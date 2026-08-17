@@ -209,6 +209,114 @@ static void test_pipeline_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_content_lifecycle(void) {
+    printf("\n[content]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(content);
+
+    /* Round-trip text via size-query + buffer protocols */
+    EXPECT_RC(TPipe_Content_setText(g_thread, content, "Hello from the C ABI"), TPIPE_OK);
+    {
+        int sz = 0;
+        int rc = TPipe_Content_getText(g_thread, content, NULL, &sz);
+        if (rc == TPIPE_OK && sz > 0) {
+            g_pass++;
+            printf("  PASS  %-50s size=%d\n", "TPipe_Content_getText(NULL)", sz);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d size=%d\n", "TPipe_Content_getText(NULL)", rc, sz);
+        }
+        char buf[64];
+        int bufSz = (int)sizeof(buf);
+        rc = TPipe_Content_getText(g_thread, content, buf, &bufSz);
+        if (rc == TPIPE_OK && strcmp(buf, "Hello from the C ABI") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = \"%s\"\n", "TPipe_Content_getText(buf)", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d str=\"%s\"\n", "TPipe_Content_getText(buf)", rc, buf);
+        }
+    }
+
+    /* Add binary content (e.g. a fake PNG header) */
+    static const unsigned char fake_png[] = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+    EXPECT_RC(TPipe_Content_addBinary(
+        g_thread, content, fake_png, (int)sizeof(fake_png),
+        "image/png", "test.png"), TPIPE_OK);
+
+    int bc = TPipe_Content_getBinaryCount(g_thread, content);
+    if (bc == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_Content_getBinaryCount");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 1)\n", "TPipe_Content_getBinaryCount", bc);
+    }
+
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_context_lifecycle(void) {
+    printf("\n[context]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ctx = TPipe_Context_create(g_thread);
+    EXPECT_NONZERO(ctx);
+
+    int before = TPipe_Context_getElementCount(g_thread, ctx);
+    if (before == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_Context_getElementCount (empty)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 0)\n", "TPipe_Context_getElementCount (empty)", before);
+    }
+
+    EXPECT_RC(TPipe_Context_addElement(g_thread, ctx, "first"), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_addElement(g_thread, ctx, "second"), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_addElement(g_thread, ctx, "third"), TPIPE_OK);
+
+    int after = TPipe_Context_getElementCount(g_thread, ctx);
+    if (after == 3) {
+        g_pass++;
+        printf("  PASS  %-50s = 3\n", "TPipe_Context_getElementCount (after 3 adds)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 3)\n", "TPipe_Context_getElementCount (after 3 adds)", after);
+    }
+
+    EXPECT_RC(TPipe_Context_release(g_thread, ctx), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_release(g_thread, ctx), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_converse_history_lifecycle(void) {
+    printf("\n[converse history]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t h = TPipe_ConverseHistory_create(g_thread);
+    EXPECT_NONZERO(h);
+
+    /* role: 0 = system, 1 = user, 2 = assistant */
+    EXPECT_RC(TPipe_ConverseHistory_add(g_thread, h, 0, "You are a helpful assistant."), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_add(g_thread, h, 1, "Hello, world."), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_add(g_thread, h, 2, "Hi! How can I help?"), TPIPE_OK);
+
+    /* Invalid role ordinal */
+    EXPECT_RC(TPipe_ConverseHistory_add(g_thread, h, 99, "bad role"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_ConverseHistory_release(g_thread, h), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -224,6 +332,9 @@ int main(void) {
     test_callback_bridge();
     test_pipe_lifecycle();
     test_pipeline_lifecycle();
+    test_content_lifecycle();
+    test_context_lifecycle();
+    test_converse_history_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

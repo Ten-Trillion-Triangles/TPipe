@@ -228,6 +228,126 @@ object NativeBridge {
         return copyStringOut(text, buffer, bufferSize)
     }
 
+    //============================================= Content (Cycle 3) =========================================
+
+    /**
+     * Create a new empty [com.TTT.Pipe.MultimodalContent]. Cycle 3 stub:
+     * the returned handle owns a real MultimodalContent; the C side can set
+     * its text + add binary content + read it back. Future cycles wire
+     * execute(content) end-to-end.
+     */
+    @JvmName("createContent")
+    fun createContent(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val content = com.TTT.Pipe.MultimodalContent()
+        return HandleRegistry.allocate(HandleKind.CONTENT, content)
+    }
+
+    @JvmName("releaseContent")
+    fun releaseContent(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("contentSetText")
+    fun contentSetText(handle: TpipeHandle, text: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        content.text = text
+        return 0
+    }
+
+    @JvmName("contentGetText")
+    fun contentGetText(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        return copyStringOut(content.text, buffer, bufferSize)
+    }
+
+    @JvmName("contentAddBinary")
+    fun contentAddBinary(handle: TpipeHandle, bytes: ByteArray, mimeType: String, filename: String?): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        content.addBinary(bytes, mimeType, filename)
+        return 0
+    }
+
+    @JvmName("contentGetBinaryCount")
+    fun contentGetBinaryCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        return content.binaryContent.size
+    }
+
+    //============================================= ContextWindow (Cycle 3) ===================================
+
+    @JvmName("createContextWindow")
+    fun createContextWindow(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val ctx = com.TTT.Context.ContextWindow()
+        return HandleRegistry.allocate(HandleKind.CONTEXT_WINDOW, ctx)
+    }
+
+    @JvmName("releaseContextWindow")
+    fun releaseContextWindow(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("contextAddElement")
+    fun contextAddElement(handle: TpipeHandle, text: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        ctx.contextElements.add(text)
+        return 0
+    }
+
+    @JvmName("contextGetElementCount")
+    fun contextGetElementCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        return ctx.contextElements.size
+    }
+
+    //============================================= ConverseHistory (Cycle 3) ================================
+
+    @JvmName("createConverseHistory")
+    fun createConverseHistory(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val h = com.TTT.Context.ConverseHistory()
+        return HandleRegistry.allocate(HandleKind.CONVERSE_HISTORY, h)
+    }
+
+    @JvmName("releaseConverseHistory")
+    fun releaseConverseHistory(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONVERSE_HISTORY) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("converseHistoryAdd")
+    fun converseHistoryAdd(handle: TpipeHandle, roleOrdinal: Int, text: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONVERSE_HISTORY) ?: return -2
+        val h = entry.target as com.TTT.Context.ConverseHistory
+        val role = com.TTT.Context.ConverseRole.entries.getOrNull(roleOrdinal)
+            ?: return -5 // TPIPE_ERR_INVALID_ARGUMENT
+        val content = com.TTT.Pipe.MultimodalContent(text = text)
+        h.add(com.TTT.Context.ConverseData(role, content))
+        return 0
+    }
+
     //============================================= Internal helpers =====================================================================
 
     /**

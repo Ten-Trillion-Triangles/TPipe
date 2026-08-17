@@ -22,7 +22,7 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
  *    error codes (0 = OK); string returns are the result and never an error (errors
  *    go through `TPipe_getLastError`).
  *  - Every method that takes a handle takes a `long` (the raw C value). The Java
- *    code converts to a [HandleTypes.TpipeHandle] via `TpipeHandle.fromRaw(...)`.
+ *    code converts to a [com.TTT.Native.TpipeHandle] via `TpipeHandle.fromRaw(...)`.
  *  - Every method that interacts with managed state takes an `IsolateThread` as its
  *    first parameter, per GraalVM convention. Pure constant-return methods
  *    (`TPipe_getVersion`, `TPipe_errorString`) omit it.
@@ -377,6 +377,172 @@ public final class TPipeBootstrap {
             }
             bufferSize.write(sizeHolder[0]);
             return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= Content (Cycle 3) =========================================
+
+    @CEntryPoint(name = "TPipe_Content_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Content_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createContent();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Content_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseContent(
+                TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Content_setText", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_setText(IsolateThread thread, long handle, CCharPointer text) {
+        try {
+            String s = text.isNull() ? "" : CTypeConversion.toJavaString(text);
+            return NativeBridge.INSTANCE.contentSetText(
+                TpipeHandleJvm.fromRaw(handle), s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Content_getText", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_getText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contentGetText(
+                TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Content_addBinary", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_addBinary(IsolateThread thread, long handle, CCharPointer bytes, int byteCount, CCharPointer mimeType, CCharPointer filename) {
+        try {
+            byte[] payload = new byte[byteCount];
+            for (int i = 0; i < byteCount; i++) {
+                payload[i] = bytes.read(i);
+            }
+            String mime = mimeType.isNull() ? "application/octet-stream" : CTypeConversion.toJavaString(mimeType);
+            String fn = filename.isNull() ? null : CTypeConversion.toJavaString(filename);
+            return NativeBridge.INSTANCE.contentAddBinary(
+                TpipeHandleJvm.fromRaw(handle), payload, mime, fn);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Content_getBinaryCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_getBinaryCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.contentGetBinaryCount(
+                TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= ContextWindow (Cycle 3) ===================================
+
+    @CEntryPoint(name = "TPipe_Context_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Context_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createContextWindow();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseContextWindow(
+                TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_addElement", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_addElement(IsolateThread thread, long handle, CCharPointer text) {
+        try {
+            String s = text.isNull() ? "" : CTypeConversion.toJavaString(text);
+            return NativeBridge.INSTANCE.contextAddElement(
+                TpipeHandleJvm.fromRaw(handle), s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_getElementCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_getElementCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.contextGetElementCount(
+                TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= ConverseHistory (Cycle 3) ================================
+
+    @CEntryPoint(name = "TPipe_ConverseHistory_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_ConverseHistory_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createConverseHistory();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ConverseHistory_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ConverseHistory_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseConverseHistory(
+                TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ConverseHistory_add", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ConverseHistory_add(IsolateThread thread, long handle, int role, CCharPointer text) {
+        try {
+            String s = text.isNull() ? "" : CTypeConversion.toJavaString(text);
+            return NativeBridge.INSTANCE.converseHistoryAdd(
+                TpipeHandleJvm.fromRaw(handle), role, s);
         } catch (Throwable t) {
             TpipeNative.INSTANCE.setLastError(t);
             return ErrorCode.UNKNOWN;
