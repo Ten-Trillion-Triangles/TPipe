@@ -1,0 +1,115 @@
+package com.TTT.Native
+
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * The handle registry. The C side sees opaque [TpipeHandle] values; this class is the
+ * one and only place that knows what they point to.
+ *
+ * Lifetime model:
+ *  - Created at [com.TTT.Native.TpipeNative.init] time. Empty.
+ *  - Populated by `TPipe_<T>_create` calls, which allocate a new index, build the
+ *    underlying TPipe object, and store it.
+ *  - Drained by `TPipe_<T>_release` calls, which remove the entry and (if the
+ *    underlying object has a `close`/`dispose` method) call it.
+ *  - Cleared wholesale at [com.TTT.Native.TpipeNative.shutdown] time. All entries
+ *    removed. Generation bumped.
+ *
+ * Concurrency: registration, lookup, and release are thread-safe (the backing map
+ * is a `ConcurrentHashMap`). The C side is responsible for not using the same handle
+ * from two threads simultaneously — the registry does not serialize per-handle
+ * access because TPipe's underlying objects are not generally safe for concurrent
+ * access either.
+ */
+object HandleRegistry {
+    private val entries = ConcurrentHashMap<Long, Entry>()
+    private val nextIndex = AtomicLong(0)
+    private val generation = AtomicInteger(0)
+
+    /** Maximum number of live handles per generation. Default 65536; configurable via [TpipeInitOptions]. */
+    @Volatile private var maxHandles: Long = 65536L
+
+    /** One entry in the registry. The `target` is whatever Kotlin object the handle points to. */
+    data class Entry(
+        val handle: TpipeHandle,
+        val kind: HandleKind,
+        val target: Any
+    )
+
+    /**
+     * Allocate a new handle of the given kind wrapping the given target.
+     * Returns [TpipeHandle.NULL] if the registry is full.
+     */
+    fun allocate(kind: HandleKind, target: Any): TpipeHandle {
+        val idx = nextIndex.getAndIncrement()
+        if (idx >= maxHandles) {
+            // Roll back; the C side sees NULL and returns TPIPE_ERR_OUT_OF_MEMORY or
+            // a more specific error.
+            nextIndex.decrementAndGet()
+            return TpipeHandle.NULL
+        }
+        val handle = TpipeHandle.pack(generation.get(), kind, idx)
+        entries[idx] = Entry(handle, kind, target)
+        return handle
+    }
+
+    /**
+     * Look up the entry for a handle. Returns null if the handle is null, the
+     * generation doesn't match, or the index was never allocated (or was released).
+     */
+    fun lookup(handle: TpipeHandle): Entry? {
+        if (handle.isNull) return null
+        if (TpipeHandle.generationOf(handle) != generation.get()) return null
+        val idx = TpipeHandle.indexOf(handle)
+        return entries[idx]
+    }
+
+    /**
+     * Release a handle. Returns the removed entry, or null if the handle was
+     * already released or invalid. The caller is responsible for invoking any
+     * `close()`/`dispose()` on the target before the entry goes out of scope.
+     */
+    fun release(handle: TpipeHandle): Entry? {
+        if (handle.isNull) return null
+        if (TpipeHandle.generationOf(handle) != generation.get()) return null
+        val idx = TpipeHandle.indexOf(handle)
+        return entries.remove(idx)
+    }
+
+    /**
+     * Iterate all live entries. Used by [com.TTT.Native.TpipeNative.shutdown] to
+     * release everything. The callback may freely call [release] on each entry
+     * (the iteration is a snapshot of the keys at the time of the call).
+     */
+    fun forEachLive(action: (Entry) -> Unit) {
+        entries.values.forEach(action)
+    }
+
+    /**
+     * Reset the registry: clear all entries, reset the index, bump the generation.
+     * Called from [TpipeNative.shutdown]. The generation bump means every previously
+     * issued handle is now stale; the C side will get null lookups and can detect the
+     * error via the capability manifest's `abiVersion` (or simply by re-initing).
+     */
+    fun reset() {
+        entries.clear()
+        nextIndex.set(0)
+        generation.incrementAndGet()
+    }
+
+    /** Number of currently live handles. */
+    fun size(): Int = entries.size
+
+    /** Set the maximum handle count. Called from init. */
+    fun configure(maxHandles: Long) {
+        require(maxHandles in 1..(1L shl TpipeHandle.INDEX_BITS)) {
+            "maxHandles out of range: $maxHandles"
+        }
+        this.maxHandles = maxHandles
+    }
+
+    /** Current generation. Exposed for tests and diagnostics. */
+    fun currentGeneration(): Int = generation.get()
+}

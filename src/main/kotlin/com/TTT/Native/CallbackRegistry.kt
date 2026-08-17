@@ -1,0 +1,95 @@
+package com.TTT.Native
+
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * The callback registry: maps stable 64-bit tokens (handed out to the C side) to
+ * C function pointers + opaque user-data.
+ *
+ * The C side calls [register] to get a token. The C side then passes the token to
+ * TPipe APIs that take a callback (e.g. `TPipe_Pipe_setStreamingCallback`). TPipe's
+ * internal code, when it would normally fire a Kotlin lambda, instead looks up the
+ * token here and calls the C function pointer through JNI.
+ *
+ * The token is the only thing either side ever holds. The C side never gives the
+ * JVM a raw function pointer; the JVM never holds a function pointer across an
+ * API boundary. This sidesteps the JVM's lack of first-class function-pointer
+ * support.
+ *
+ * @see Abi/specs/graalvm-abi-callback-bridge.md
+ */
+object CallbackRegistry {
+    private val entries = ConcurrentHashMap<Long, CallbackEntry>()
+    private val nextToken = AtomicLong(1) // 0 is the "null token" sentinel
+
+    /**
+     * One callback registration. `function` is the raw C function pointer as a `Long`
+     * (a 64-bit value on all modern platforms; native-image runs on 64-bit only).
+     * `userData` is the opaque value the host passed at registration; the C function
+     * will receive it on every fire. `kind` discriminates the signature so the right
+     * JNI shim can be called.
+     */
+    data class CallbackEntry(
+        val token: Long,
+        val kind: CallbackKind,
+        val function: Long,
+        val userData: Long
+    )
+
+    /** Discriminator for the callback signature. The C side passes one of these at register time. */
+    enum class CallbackKind(val intValue: Int) {
+        STREAMING_TEXT(1),         // void fn(uint64_t, const char*, size_t)
+        STREAMING_REASONING(2),    // same
+        PIPE_COMPLETION(3),        // void fn(uint64_t, tpipe_handle_t, tpipe_handle_t)
+        PIPELINE_COMPLETION(4),    // same
+        P2P_REQUEST(5),            // tpipe_handle_t fn(uint64_t, tpipe_handle_t)
+        VALIDATION(6),             // int32_t fn(uint64_t, tpipe_handle_t)
+        TRANSFORMATION(7),         // tpipe_handle_t fn(uint64_t, tpipe_handle_t)
+        GENERIC(99);               // void fn(uint64_t, void*, size_t)
+
+        companion object {
+            @JvmStatic
+            fun fromInt(value: Int): CallbackKind =
+                entries.firstOrNull { it.intValue == value } ?: GENERIC
+        }
+    }
+
+    /**
+     * Register a C function pointer. Returns the token (a non-zero `Long`) or 0
+     * on failure (which only happens if the C function pointer is null).
+     */
+    fun register(kind: CallbackKind, function: Long, userData: Long): Long {
+        if (function == 0L) return 0L
+        val token = nextToken.getAndIncrement()
+        entries[token] = CallbackEntry(token, kind, function, userData)
+        return token
+    }
+
+    /** Look up a callback by token. Returns null if not found. */
+    fun lookup(token: Long): CallbackEntry? {
+        if (token == 0L) return null
+        return entries[token]
+    }
+
+    /**
+     * Release a callback. Returns true if the token was found and removed.
+     * Safe to call from any thread.
+     */
+    fun release(token: Long): Boolean = entries.remove(token) != null
+
+    /** Number of live callbacks. Useful for diagnostics. */
+    fun size(): Int = entries.size
+
+    /**
+     * Clear all callbacks. Called from [TpipeNative.shutdown]. Tokens issued
+     * before this call are no longer valid.
+     */
+    fun clear() {
+        entries.clear()
+        // Don't reset the token counter; the next register should hand out a token
+        // strictly greater than any previously issued. This avoids a subtle bug
+        // where a C side that captured a token before shutdown sees it accidentally
+        // re-bound after re-init.
+    }
+}

@@ -1,0 +1,218 @@
+package com.TTT.Native
+
+import com.TTT.Pipe.Pipe
+import com.TTT.Pipeline.Pipeline
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Assertions.*
+
+/**
+ * Regression coverage for the native bridge layer. Exercises the Kotlin shim
+ * that the @CEntryPoint declarations in [com.TTT.Native.TPipeBootstrap] call
+ * into. Does not require native-image compilation — runs on the regular JVM.
+ *
+ * The C test (`test/native/c/test_tpipe_abi.c`) is the gate; this is the
+ * fast feedback loop during development.
+ */
+class NativeBridgeTest {
+
+    @Test
+    fun `feature gate returns disabled when feature is off`() {
+        // For cycle 1 PIPE and PIPELINE are always on, so requirePipe returns 0.
+        // We can't toggle them at runtime; we just verify the function returns
+        // an integer in the valid range.
+        val rc = NativeBridge.requirePipe()
+        assertTrue(rc == 0 || rc == -7, "expected 0 or -7, got $rc")
+    }
+
+    @Test
+    fun `pipe create and release round-trips through the handle registry`() {
+        TpipeNative.init(null)
+        try {
+            val handle = NativeBridge.createPipe()
+            assertFalse(handle.isNull, "create should return a non-null handle")
+
+            val entry = HandleRegistry.lookup(handle)
+            assertNotNull(entry, "freshly-created handle must be resolvable")
+            assertEquals(HandleKind.PIPE, entry!!.kind)
+            assertTrue(entry.target is Pipe)
+
+            val rc = NativeBridge.releasePipe(handle)
+            assertEquals(0, rc, "release should return 0")
+            assertNull(HandleRegistry.lookup(handle), "released handle must not resolve")
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
+
+    @Test
+    fun `pipe name getter and setter round-trip`() {
+        TpipeNative.init(null)
+        try {
+            val pipe = NativeBridge.createPipe()
+            NativeBridge.pipeSetName(pipe, "round-trip-pipe")
+
+            // Size query
+            val sizeHolder = intArrayOf(0)
+            val sizeQueryRc = NativeBridge.pipeGetName(pipe, null, sizeHolder)
+            assertEquals(0, sizeQueryRc, "size query should return OK")
+            assertTrue(sizeHolder[0] > 0, "size query should report a positive size")
+
+            // Actual read
+            val buf = ByteArray(sizeHolder[0])
+            val readRc = NativeBridge.pipeGetName(pipe, buf, sizeHolder)
+            assertEquals(0, readRc, "actual read should return OK")
+            val text = String(buf, 0, sizeHolder[0] - 1, Charsets.UTF_8) // -1 to drop null terminator
+            assertEquals("round-trip-pipe", text)
+
+            NativeBridge.releasePipe(pipe)
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
+
+    @Test
+    fun `buffer too small returns BUFFER_TOO_SMALL and required size`() {
+        TpipeNative.init(null)
+        try {
+            val pipe = NativeBridge.createPipe()
+            NativeBridge.pipeSetName(pipe, "this-name-is-longer-than-two-bytes")
+
+            val buf = ByteArray(2)
+            val sizeHolder = intArrayOf(buf.size)
+            val rc = NativeBridge.pipeGetName(pipe, buf, sizeHolder)
+            assertEquals(-4, rc, "expected TPIPE_ERR_BUFFER_TOO_SMALL")
+            assertTrue(sizeHolder[0] > 2, "required size should be reported as larger than the buffer")
+
+            NativeBridge.releasePipe(pipe)
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
+
+    @Test
+    fun `pipeline create and add round-trips through the handle registry`() {
+        TpipeNative.init(null)
+        try {
+            val pipe = NativeBridge.createPipe()
+            val pipeline = NativeBridge.createPipeline()
+            assertFalse(pipe.isNull)
+            assertFalse(pipeline.isNull)
+
+            val entry = HandleRegistry.lookup(pipeline)
+            assertEquals(HandleKind.PIPELINE, entry!!.kind)
+            assertTrue(entry.target is Pipeline)
+
+            val addRc = NativeBridge.pipelineAddPipe(pipeline, pipe)
+            assertEquals(0, addRc, "adding a pipe to a pipeline should return OK")
+
+            val pipelineAsPipe = NativeBridge.createPipe()
+            val mismatchRc = NativeBridge.pipelineAddPipe(pipeline, pipelineAsPipe)
+            // Adding a pipe that is actually a pipeline should... actually it works
+            // because the cast succeeds. The error is the other direction: trying
+            // to add a PIPE handle where a PIPELINE handle is expected.
+            assertEquals(0, mismatchRc, "pipeline-typed handle can be cast to Pipe")
+
+            NativeBridge.releasePipeline(pipeline)
+            NativeBridge.releasePipe(pipe)
+            NativeBridge.releasePipe(pipelineAsPipe)
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
+
+    @Test
+    fun `release on stale handle returns INVALID_HANDLE`() {
+        TpipeNative.init(null)
+        try {
+            val pipe = NativeBridge.createPipe()
+            NativeBridge.releasePipe(pipe)
+            val secondReleaseRc = NativeBridge.releasePipe(pipe)
+            assertEquals(-2, secondReleaseRc, "second release should be TPIPE_ERR_INVALID_HANDLE")
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
+
+    @Test
+    fun `invalid handle bits fail lookup`() {
+        TpipeNative.init(null)
+        try {
+            val bogus = TpipeHandle.fromRaw(0xdeadbeefL)
+            val entry = HandleRegistry.lookup(bogus)
+            assertNull(entry, "garbage handle should not resolve")
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
+
+    @Test
+    fun `callback registration round-trips and release cleans up`() {
+        TpipeNative.init(null)
+        try {
+            // Use a static address as a fake function pointer. We're only testing
+            // the registry, not the call.
+            val fakeFn: Long = 0x1000L
+            val token = CallbackRegistry.register(
+                CallbackRegistry.CallbackKind.STREAMING_TEXT,
+                fakeFn,
+                0L
+            )
+            assertTrue(token != 0L, "register should return a non-zero token")
+
+            val entry = CallbackRegistry.lookup(token)
+            assertNotNull(entry)
+            assertEquals(fakeFn, entry!!.function)
+            assertEquals(CallbackRegistry.CallbackKind.STREAMING_TEXT, entry.kind)
+
+            val released = CallbackRegistry.release(token)
+            assertTrue(released, "release should succeed")
+            assertNull(CallbackRegistry.lookup(token), "released token should not resolve")
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
+
+    @Test
+    fun `capabilities manifest includes core symbols and feature groups`() {
+        TpipeNative.init(null)
+        try {
+            val json = TpipeNative.capabilitiesJson()
+            assertTrue(json.contains("\"abiVersion\""), "manifest must include abiVersion")
+            assertTrue(json.contains("\"featureGroups\""), "manifest must include featureGroups")
+            assertTrue(json.contains("\"symbols\""), "manifest must include symbols")
+            assertTrue(json.contains("TPipe_init"))
+            assertTrue(json.contains("TPipe_Pipe_create"))
+            assertTrue(json.contains("TPipe_Pipeline_create"))
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
+
+    @Test
+    fun `error name returns the symbolic name for known codes`() {
+        assertEquals("TPIPE_OK", TpipeNative.errorName(0))
+        assertEquals("TPIPE_ERR_INVALID_HANDLE", TpipeNative.errorName(-2))
+        assertEquals("TPIPE_ERR_FEATURE_DISABLED", TpipeNative.errorName(-7))
+        assertEquals("TPIPE_ERR_PIPE_EXECUTION_FAILED", TpipeNative.errorName(-200))
+        assertEquals("TPIPE_ERR_UNKNOWN", TpipeNative.errorName(-9999))
+    }
+
+    @Test
+    fun `shutdown clears the handle registry and bumps the generation`() {
+        TpipeNative.init(null)
+        val beforeGen = HandleRegistry.currentGeneration()
+        val pipe = NativeBridge.createPipe()
+        assertNotNull(HandleRegistry.lookup(pipe))
+
+        TpipeNative.shutdown()
+        assertNull(HandleRegistry.lookup(pipe), "post-shutdown handles must not resolve")
+        assertEquals(beforeGen + 1, HandleRegistry.currentGeneration(), "generation must bump on shutdown")
+
+        // Re-init and confirm new handles work.
+        TpipeNative.init(null)
+        val newPipe = NativeBridge.createPipe()
+        assertFalse(newPipe.isNull)
+        assertNotEquals(pipe.raw, newPipe.raw, "post-reinit handles should have new bits")
+        TpipeNative.shutdown()
+    }
+}

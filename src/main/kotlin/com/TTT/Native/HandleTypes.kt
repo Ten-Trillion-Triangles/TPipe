@@ -1,0 +1,145 @@
+package com.TTT.Native
+
+/**
+ * Opaque 64-bit handle. The C ABI's only representation of a TPipe object.
+ *
+ * A handle is a registry index. The C side never sees a raw [com.TTT.Pipe.Pipe],
+ * [com.TTT.Pipeline.Pipeline], or any other TPipe class. It always sees a `tpipe_handle_t`
+ * (which in C is `uint64_t`).
+ *
+ * The handle value has three parts, packed into a single `Long`:
+ *  - **Generation** (16 bits, top): incremented on every `TPipe_init` and on registry
+ *    overflow. Detects stale handles across `TPipe_shutdown` / `TPipe_init` cycles.
+ *  - **Kind** (8 bits, middle): one of [HandleKind]. The C side never needs to know this,
+ *    but a debugger can extract it.
+ *  - **Index** (40 bits, bottom): index into the [HandleRegistry]'s backing map.
+ *
+ * The 40-bit index supports up to ~1 trillion live handles per generation, which is
+ * more than any realistic TPipe program will create. The 16-bit generation means
+ * the registry can be shut down and restarted 65,536 times before handles from
+ * prior generations can collide (and even then, the generation check rejects them).
+ *
+ * @see Abi/specs/graalvm-abi-symbol-export.md for the C-visible contract
+ */
+@JvmInline
+value class TpipeHandle(val raw: Long) {
+    /** True if this is the null sentinel (raw == 0L). */
+    val isNull: Boolean get() = raw == 0L
+
+    companion object {
+        /** The null handle. Every TPipe_*_create returns 0 to signal failure. */
+        val NULL: TpipeHandle = TpipeHandle(0L)
+
+        /**
+         * Factory for Java callers. Kotlin code can use the value-class constructor
+         * directly (`TpipeHandle(42L)`); Java code uses this factory because
+         * Kotlin value classes are awkward to construct from Java.
+         */
+        @JvmStatic
+        fun fromRaw(raw: Long): TpipeHandle = TpipeHandle(raw)
+
+        /** Number of bits reserved for the index portion. */
+        const val INDEX_BITS: Int = 40
+
+        /** Number of bits reserved for the kind portion. */
+        const val KIND_BITS: Int = 8
+
+        /** Number of bits reserved for the generation portion. */
+        const val GENERATION_BITS: Int = 64 - INDEX_BITS - KIND_BITS // 16
+
+        /** Mask for the index bits. */
+        const val INDEX_MASK: Long = (1L shl INDEX_BITS) - 1L
+
+        /** Mask for the kind bits, shifted to its position. */
+        const val KIND_MASK: Long = ((1L shl KIND_BITS) - 1L) shl INDEX_BITS
+
+        /** Mask for the generation bits, shifted to its position. */
+        const val GENERATION_MASK: Long = ((1L shl GENERATION_BITS) - 1L) shl (INDEX_BITS + KIND_BITS)
+
+        /**
+         * Pack a (generation, kind, index) triple into a single handle value.
+         * Returns [NULL] if any of the inputs is out of range.
+         */
+        fun pack(generation: Int, kind: HandleKind, index: Long): TpipeHandle {
+            require(generation in 0 until (1 shl GENERATION_BITS)) { "generation overflow" }
+            require(index in 0 until (1L shl INDEX_BITS)) { "index overflow" }
+            val raw = (generation.toLong() shl (INDEX_BITS + KIND_BITS)) or
+                (kind.ordinal.toLong() shl INDEX_BITS) or
+                index
+            return TpipeHandle(raw)
+        }
+
+        /** Extract the generation from a handle. */
+        fun generationOf(handle: TpipeHandle): Int =
+            ((handle.raw and GENERATION_MASK) ushr (INDEX_BITS + KIND_BITS)).toInt()
+
+        /** Extract the kind from a handle. */
+        fun kindOf(handle: TpipeHandle): HandleKind {
+            val ordinal = ((handle.raw and KIND_MASK) ushr INDEX_BITS).toInt()
+            return HandleKind.entries.getOrElse(ordinal) { HandleKind.UNKNOWN }
+        }
+
+        /** Extract the index from a handle. */
+        fun indexOf(handle: TpipeHandle): Long = handle.raw and INDEX_MASK
+    }
+}
+
+/**
+ * The kind of object a handle points to. Determines which C function is appropriate
+ * to call on it (e.g. a `TPipe_Pipeline_*` function on a [PIPELINE] handle).
+ */
+enum class HandleKind {
+    /** Unrecognized or null. The C side should never see this except from corrupt handles. */
+    UNKNOWN,
+
+    /** A [com.TTT.Pipe.Pipe] instance. */
+    PIPE,
+
+    /** A [com.TTT.Pipeline.Pipeline] instance. */
+    PIPELINE,
+
+    /** A [com.TTT.Pipe.MultimodalContent] instance. Cycle 2+. */
+    CONTENT,
+
+    /** A [com.TTT.Context.ContextWindow] instance. Cycle 2+. */
+    CONTEXT_WINDOW,
+
+    /** A [com.TTT.Context.ConverseHistory] instance. Cycle 2+. */
+    CONVERSE_HISTORY,
+
+    /** A [com.TTT.Context.MiniBank] instance. Cycle 2+. */
+    MINI_BANK,
+
+    /** A [com.TTT.Pipeline.Manifold] instance. Cycle 2+. */
+    MANIFOLD,
+
+    /** A [com.TTT.Pipeline.Junction] instance. Cycle 2+. */
+    JUNCTION,
+
+    /** A [com.TTT.Pipeline.DistributionGrid] instance. Cycle 2+. */
+    DISTRIBUTION_GRID,
+
+    /** A [com.TTT.Pipeline.Splitter] instance. Cycle 2+. */
+    SPLITTER,
+
+    /** A [com.TTT.Pipeline.Connector] instance. Cycle 2+. */
+    CONNECTOR,
+
+    /** A [com.TTT.P2P.AgentDescriptor] instance. Cycle 2+. */
+    AGENT_DESCRIPTOR,
+
+    /** A [com.TTT.Pipe.TokenBudgetSettings] instance. Cycle 2+. */
+    TOKEN_BUDGET,
+
+    /** A [com.TTT.Pipe.TruncationSettings] instance. Cycle 2+. */
+    TRUNCATION_SETTINGS,
+
+    /** A [com.TTT.Pipe.TruncationPreview] instance. Cycle 2+. */
+    TRUNCATION_PREVIEW,
+
+    /** A [com.TTT.Config.TPipeConfig] instance. Cycle 2+. */
+    TPIPE_CONFIG,
+
+    /** A [com.TTT.Pipe.StreamingCallbackManager] instance. Cycle 2+. */
+    STREAMING_CALLBACK_MANAGER,
+}

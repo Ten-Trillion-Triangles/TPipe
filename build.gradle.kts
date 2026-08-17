@@ -19,6 +19,8 @@ plugins {
     `maven-publish`
 }
 
+apply(plugin = "org.graalvm.buildtools.native")
+
 java {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(24))   // compileJava → 24
@@ -131,6 +133,10 @@ dependencies {
     // Live-LLM test dependencies (only used by PumpStationLiveLLMTest when TPIPE_LIVE_LLM_TEST=true)
     testImplementation(project(":TPipe-Defaults"))
     testImplementation(project(":TPipe-OpenRouter"))
+    implementation(libs.graalvm.sdk)
+    implementation(libs.graalvm.nativeimage)
+    implementation(libs.graalvm.word)
+    implementation(libs.graalvm.collections)
     testImplementation(project(":TPipe-Ollama"))
     testImplementation(project(":TPipe-Bedrock"))
 }

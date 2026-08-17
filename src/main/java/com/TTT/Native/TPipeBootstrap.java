@@ -1,0 +1,445 @@
+package com.TTT.Native;
+
+import com.TTT.Native.TpipeAbiFeatures;
+import com.TTT.Native.ErrorCode;
+import com.TTT.Native.NativeBridge;
+import com.TTT.Native.TpipeNative;
+import com.TTT.Native.TpipeInitOptions;
+
+import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
+import org.graalvm.nativeimage.c.type.CCharPointer;
+import org.graalvm.nativeimage.c.type.CIntPointer;
+import org.graalvm.nativeimage.c.type.CTypeConversion;
+
+/**
+ * The GraalVM @CEntryPoint surface. Every exported TPipe_* symbol is declared here.
+ *
+ * Conventions:
+ *  - Every method has a C-visible name via `@CEntryPoint(name = "...")`.
+ *  - Every method returns an `int` (the {@link ErrorCode} value) for non-string returns,
+ *    or a `CCharPointer` for string returns. The convention is: integer returns are
+ *    error codes (0 = OK); string returns are the result and never an error (errors
+ *    go through `TPipe_getLastError`).
+ *  - Every method that takes a handle takes a `long` (the raw C value). The Java
+ *    code converts to a [HandleTypes.TpipeHandle] via `TpipeHandle.fromRaw(...)`.
+ *  - Every method that interacts with managed state takes an `IsolateThread` as its
+ *    first parameter, per GraalVM convention. Pure constant-return methods
+ *    (`TPipe_getVersion`, `TPipe_errorString`) omit it.
+ *  - String-out parameters follow the contract: `char* buffer` (can be null for
+ *    size-query) and `int* buffer_size` (in: capacity, out: required size including
+ *    null terminator).
+ *  - Every method body checks the feature flag via {@link TpipeAbiFeatures} and
+ *    returns {@link ErrorCode#FEATURE_DISABLED} if disabled. Native-image's
+ *    constant folding turns this into a single branch.
+ *
+ * @see Abi/specs/graalvm-abi-overview.md for the layering
+ * @see Abi/specs/graalvm-abi-symbol-export.md for the naming + error model
+ */
+public final class TPipeBootstrap {
+
+    private TPipeBootstrap() {
+        // entry points only
+    }
+
+    //============================================= Lifecycle =====================================================================
+
+    /**
+     * Initialize TPipe. Safe to call multiple times; subsequent calls return
+     * {@link ErrorCode#ALREADY_INITIALIZED}. Pass NULL to accept defaults.
+     */
+    @CEntryPoint(name = "TPipe_init")
+    public static int TPipe_init(IsolateThread thread, CCharPointer optionsJson) {
+        try {
+            TpipeInitOptions opts = parseOptions(optionsJson);
+            boolean ok = TpipeNative.INSTANCE.init(opts);
+            return ok ? ErrorCode.OK : ErrorCode.ALREADY_INITIALIZED;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    /** Shut down TPipe. Idempotent. */
+    @CEntryPoint(name = "TPipe_shutdown")
+    public static int TPipe_shutdown(IsolateThread thread) {
+        boolean ok = TpipeNative.INSTANCE.shutdown();
+        return ok ? ErrorCode.OK : ErrorCode.NOT_INITIALIZED;
+    }
+
+    /** Returns 1 if initialized, 0 if not. No error path. */
+    @CEntryPoint(name = "TPipe_isInitialized")
+    public static int TPipe_isInitialized() {
+        return TpipeNative.INSTANCE.isInitialized() ? 1 : 0;
+    }
+
+    /** Returns the ABI/TPipe version as a UTF-8 string. Host must not free. */
+    @CEntryPoint(name = "TPipe_getVersion")
+    public static CCharPointer TPipe_getVersion() {
+        String v = TpipeNative.INSTANCE.abiVersion() + "/" + TpipeNative.INSTANCE.tpipeVersion();
+        return CTypeConversion.toCString(v).get();
+    }
+
+    /**
+     * Returns the capability manifest as a UTF-8 JSON string. Host must not free.
+     * Safe to call before init.
+     */
+    @CEntryPoint(name = "TPipe_getCapabilities")
+    public static CCharPointer TPipe_getCapabilities() {
+        return CTypeConversion.toCString(TpipeNative.INSTANCE.capabilitiesJson()).get();
+    }
+
+    /**
+     * Returns the most recent error in the current thread as a UTF-8 JSON string.
+     * Returns an empty string if no error has been set.
+     */
+    @CEntryPoint(name = "TPipe_getLastError")
+    public static CCharPointer TPipe_getLastError(IsolateThread thread) {
+        return CTypeConversion.toCString(TpipeNative.INSTANCE.lastErrorJson()).get();
+    }
+
+    /**
+     * Returns the symbolic name for an error code as a UTF-8 string. Host must not free.
+     * Pure function; safe to call before init.
+     */
+    @CEntryPoint(name = "TPipe_errorString")
+    public static CCharPointer TPipe_errorString(int code) {
+        return CTypeConversion.toCString(TpipeNative.INSTANCE.errorName(code)).get();
+    }
+
+    //============================================= Callback bridge =====================================================================
+
+    /**
+     * Register a C function pointer for use as a TPipe callback. The host supplies
+     * the kind, the function pointer, and optional user data. Returns a non-zero
+     * token on success, 0 on failure.
+     */
+    @CEntryPoint(name = "TPipe_RegisterLambda")
+    public static long TPipe_RegisterLambda(IsolateThread thread, int kind, long function, long userData) {
+        if (!TpipeAbiFeatures.CALLBACKS) return 0L;
+        try {
+            com.TTT.Native.CallbackRegistry.CallbackKind k =
+                com.TTT.Native.CallbackRegistry.CallbackKind.fromInt(kind);
+            return com.TTT.Native.CallbackRegistry.INSTANCE.register(k, function, userData);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    /**
+     * Release a previously registered callback. Returns 1 if the token was found
+     * and removed, 0 if not.
+     */
+    @CEntryPoint(name = "TPipe_ReleaseLambda")
+    public static int TPipe_ReleaseLambda(IsolateThread thread, long token) {
+        if (!TpipeAbiFeatures.CALLBACKS) return 0;
+        try {
+            return com.TTT.Native.CallbackRegistry.INSTANCE.release(token) ? 1 : 0;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0;
+        }
+    }
+
+    //============================================= Pipe =====================================================================
+
+    @CEntryPoint(name = "TPipe_Pipe_create")
+    public static long TPipe_Pipe_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try {
+            return NativeBridge.INSTANCE.createPipe();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_release")
+    public static int TPipe_Pipe_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            return NativeBridge.INSTANCE.releasePipe(handle);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setName")
+    public static int TPipe_Pipe_setName(IsolateThread thread, long handle, CCharPointer name) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pipeSetName(handle, s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getName")
+    public static int TPipe_Pipe_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pipeGetName(handle, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setSystemPrompt")
+    public static int TPipe_Pipe_setSystemPrompt(IsolateThread thread, long handle, CCharPointer prompt) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = prompt.isNull() ? "" : CTypeConversion.toJavaString(prompt);
+            return NativeBridge.INSTANCE.pipeSetSystemPrompt(handle, s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getSystemPrompt")
+    public static int TPipe_Pipe_getSystemPrompt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pipeGetSystemPrompt(handle, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setUserPrompt")
+    public static int TPipe_Pipe_setUserPrompt(IsolateThread thread, long handle, CCharPointer prompt) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = prompt.isNull() ? "" : CTypeConversion.toJavaString(prompt);
+            return NativeBridge.INSTANCE.pipeSetUserPrompt(handle, s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_execute")
+    public static int TPipe_Pipe_execute(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            return NativeBridge.INSTANCE.pipeExecute(handle);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getResultText")
+    public static int TPipe_Pipe_getResultText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pipeGetResultText(handle, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= Pipeline =====================================================================
+
+    @CEntryPoint(name = "TPipe_Pipeline_create")
+    public static long TPipe_Pipeline_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try {
+            return NativeBridge.INSTANCE.createPipeline();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_release")
+    public static int TPipe_Pipeline_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            return NativeBridge.INSTANCE.releasePipeline(handle);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_setName")
+    public static int TPipe_Pipeline_setName(IsolateThread thread, long handle, CCharPointer name) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pipelineSetName(handle, s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_getName")
+    public static int TPipe_Pipeline_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pipelineGetName(handle, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_add")
+    public static int TPipe_Pipeline_add(IsolateThread thread, long pipelineHandle, long pipeHandle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            return NativeBridge.INSTANCE.pipelineAddPipe(
+                pipelineHandle,
+                pipeHandle);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_execute")
+    public static int TPipe_Pipeline_execute(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            return NativeBridge.INSTANCE.pipelineExecute(handle);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_getResultText")
+    public static int TPipe_Pipeline_getResultText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pipelineGetResultText(handle, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= Helpers =====================================================================
+
+    /**
+     * Copy a Java byte array (with a known filled length) into a GraalVM CCharPointer
+     * buffer. Used by all string-out parameters.
+     */
+    private static void copyBytesToCBuffer(byte[] src, int filledLength, CCharPointer dst) {
+        for (int i = 0; i < filledLength; i++) {
+            dst.write(i, src[i]);
+        }
+    }
+
+    /**
+     * Minimal options parser. The host can pass a JSON string or null. For cycle 1,
+     * we accept null and a hand-rolled subset:
+     *   {"processName":"foo","maxHandles":1234}
+     * Anything beyond that is silently ignored. Cycle 2 brings in a real JSON parser.
+     */
+    private static TpipeInitOptions parseOptions(CCharPointer optionsJson) {
+        if (optionsJson.isNull()) {
+            return null;
+        }
+        String json = CTypeConversion.toJavaString(optionsJson);
+        if (json == null || json.isEmpty()) {
+            return null;
+        }
+        String processName = "TPipe";
+        long maxHandles = 65536L;
+        try {
+            int i = json.indexOf("\"processName\"");
+            if (i >= 0) {
+                int colon = json.indexOf(':', i);
+                int q1 = json.indexOf('"', colon + 1);
+                int q2 = json.indexOf('"', q1 + 1);
+                if (q1 > 0 && q2 > q1) {
+                    processName = json.substring(q1 + 1, q2);
+                }
+            }
+            int j = json.indexOf("\"maxHandles\"");
+            if (j >= 0) {
+                int colon = json.indexOf(':', j);
+                int end = colon + 1;
+                while (end < json.length() && (Character.isWhitespace(json.charAt(end)) || json.charAt(end) == '-')) end++;
+                int start = end;
+                while (end < json.length() && (Character.isDigit(json.charAt(end)) || json.charAt(end) == '-')) end++;
+                maxHandles = Long.parseLong(json.substring(start, end));
+            }
+        } catch (Throwable ignored) {
+            // Fall through with defaults
+        }
+        return new TpipeInitOptions(
+            1,
+            processName,
+            false,
+            false,
+            maxHandles,
+            16L * 1024L * 1024L
+        );
+    }
+}
