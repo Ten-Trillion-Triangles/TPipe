@@ -255,6 +255,84 @@ static void test_content_lifecycle(void) {
         printf("  FAIL  %-50s = %d (expected 1)\n", "TPipe_Content_getBinaryCount", bc);
     }
 
+    /* Cycle 4: read back the binary's variant, mime, filename, size, bytes */
+    {
+        int variant = TPipe_Content_getBinaryVariant(g_thread, content, 0);
+        if (variant == TPIPE_CONTENT_VARIANT_BYTES) {
+            g_pass++;
+            printf("  PASS  %-50s = BYTES\n", "TPipe_Content_getBinaryVariant");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected BYTES=0)\n", "TPipe_Content_getBinaryVariant", variant);
+        }
+    }
+    {
+        int sz = 0;
+        int rc = TPipe_Content_getBinaryMime(g_thread, content, 0, NULL, &sz);
+        if (rc == TPIPE_OK && sz > 0) {
+            g_pass++;
+            printf("  PASS  %-50s size=%d\n", "TPipe_Content_getBinaryMime(NULL)", sz);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d size=%d\n", "TPipe_Content_getBinaryMime(NULL)", rc, sz);
+        }
+        char mime[64];
+        int msz = (int)sizeof(mime);
+        rc = TPipe_Content_getBinaryMime(g_thread, content, 0, mime, &msz);
+        if (rc == TPIPE_OK && strcmp(mime, "image/png") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = \"%s\"\n", "TPipe_Content_getBinaryMime(buf)", mime);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d str=\"%s\"\n", "TPipe_Content_getBinaryMime(buf)", rc, mime);
+        }
+    }
+    {
+        char fn[64];
+        int fsz = (int)sizeof(fn);
+        int rc = TPipe_Content_getBinaryFilename(g_thread, content, 0, fn, &fsz);
+        if (rc == TPIPE_OK && strcmp(fn, "test.png") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = \"%s\"\n", "TPipe_Content_getBinaryFilename", fn);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d str=\"%s\"\n", "TPipe_Content_getBinaryFilename", rc, fn);
+        }
+    }
+    {
+        int bsize = TPipe_Content_getBinaryByteSize(g_thread, content, 0);
+        if (bsize == (int)sizeof(fake_png)) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_Content_getBinaryByteSize", bsize);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_Content_getBinaryByteSize",
+                   bsize, (int)sizeof(fake_png));
+        }
+    }
+    {
+        int bsz = 0;
+        int rc = TPipe_Content_getBinaryBytes(g_thread, content, 0, NULL, &bsz);
+        if (rc == TPIPE_OK && bsz == (int)sizeof(fake_png) + 1) {
+            g_pass++;
+            printf("  PASS  %-50s size=%d\n", "TPipe_Content_getBinaryBytes(NULL)", bsz);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d size=%d\n", "TPipe_Content_getBinaryBytes(NULL)", rc, bsz);
+        }
+        char buf[16];
+        int bufsz = (int)sizeof(buf);
+        rc = TPipe_Content_getBinaryBytes(g_thread, content, 0, buf, &bufsz);
+        if (rc == TPIPE_OK && (unsigned char)buf[0] == 0x89 && (unsigned char)buf[1] == 0x50) {
+            g_pass++;
+            printf("  PASS  %-50s = 0x%02X 0x%02X ...\n", "TPipe_Content_getBinaryBytes(buf)", buf[0], buf[1]);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d bytes=0x%02X 0x%02X\n",
+                   "TPipe_Content_getBinaryBytes(buf)", rc, buf[0], buf[1]);
+        }
+    }
+
     EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
     EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_ERR_INVALID_HANDLE);
 
@@ -289,6 +367,89 @@ static void test_context_lifecycle(void) {
         g_fail++;
         printf("  FAIL  %-50s = %d (expected 3)\n", "TPipe_Context_getElementCount (after 3 adds)", after);
     }
+
+    /* Cycle 4: LoreBook round-trip */
+    EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "dragon", "A fire-breathing lizard.", 50), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "castle", "An old stone fortress.", 30), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "wizard", "A wise old mage.", 70), TPIPE_OK);
+
+    {
+        int kc = TPipe_Context_getLoreBookKeyCount(g_thread, ctx);
+        if (kc == 3) {
+            g_pass++;
+            printf("  PASS  %-50s = 3\n", "TPipe_Context_getLoreBookKeyCount");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected 3)\n", "TPipe_Context_getLoreBookKeyCount", kc);
+        }
+    }
+    {
+        int w = TPipe_Context_getLoreBookWeight(g_thread, ctx, "wizard");
+        if (w == 70) {
+            g_pass++;
+            printf("  PASS  %-50s(wizard) = 70\n", "TPipe_Context_getLoreBookWeight");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s(wizard) = %d (expected 70)\n", "TPipe_Context_getLoreBookWeight", w);
+        }
+    }
+    {
+        int sz = 0;
+        int rc = TPipe_Context_getLoreBookValue(g_thread, ctx, "dragon", NULL, &sz);
+        if (rc == TPIPE_OK && sz > 0) {
+            g_pass++;
+            printf("  PASS  %-50s size=%d\n", "TPipe_Context_getLoreBookValue(NULL)", sz);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d size=%d\n", "TPipe_Context_getLoreBookValue(NULL)", rc, sz);
+        }
+        char buf[64];
+        int bsz = (int)sizeof(buf);
+        rc = TPipe_Context_getLoreBookValue(g_thread, ctx, "dragon", buf, &bsz);
+        if (rc == TPIPE_OK && strcmp(buf, "A fire-breathing lizard.") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = \"%s\"\n", "TPipe_Context_getLoreBookValue(buf)", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d str=\"%s\"\n", "TPipe_Context_getLoreBookValue(buf)", rc, buf);
+        }
+    }
+    /* Iterate keys by index. Iteration order is map iteration order; we
+     * just check that all three are present, not the specific order. */
+    {
+        int found = 0;
+        char kbuf[64];
+        for (int i = 0; i < 3; i++) {
+            int ksz = (int)sizeof(kbuf);
+            int rc = TPipe_Context_getLoreBookKeyAt(g_thread, ctx, i, kbuf, &ksz);
+            if (rc == TPIPE_OK) {
+                if (strcmp(kbuf, "dragon") == 0 || strcmp(kbuf, "castle") == 0 || strcmp(kbuf, "wizard") == 0) {
+                    found++;
+                }
+            }
+        }
+        if (found == 3) {
+            g_pass++;
+            printf("  PASS  %-50s = 3/3\n", "TPipe_Context_getLoreBookKeyAt");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d/3\n", "TPipe_Context_getLoreBookKeyAt", found);
+        }
+    }
+    /* Remove + verify */
+    EXPECT_RC(TPipe_Context_removeLoreBook(g_thread, ctx, "castle"), TPIPE_OK);
+    {
+        int kc2 = TPipe_Context_getLoreBookKeyCount(g_thread, ctx);
+        if (kc2 == 2) {
+            g_pass++;
+            printf("  PASS  %-50s = 2 (after remove)\n", "TPipe_Context_getLoreBookKeyCount");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected 2)\n", "TPipe_Context_getLoreBookKeyCount", kc2);
+        }
+    }
+    /* Removing a non-existent key returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_Context_removeLoreBook(g_thread, ctx, "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
 
     EXPECT_RC(TPipe_Context_release(g_thread, ctx), TPIPE_OK);
     EXPECT_RC(TPipe_Context_release(g_thread, ctx), TPIPE_ERR_INVALID_HANDLE);

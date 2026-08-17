@@ -159,7 +159,13 @@ int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_ha
 int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
-/*============================================= Content (Cycle 3) =====================================*/
+/*============================================= Content (Cycle 3 + 4) =================================*/
+
+/* BinaryContent variant ordinals (return value of TPipe_Content_getBinaryVariant) */
+#define TPIPE_CONTENT_VARIANT_BYTES            0
+#define TPIPE_CONTENT_VARIANT_BASE64           1
+#define TPIPE_CONTENT_VARIANT_CLOUD_REFERENCE   2
+#define TPIPE_CONTENT_VARIANT_TEXT_DOCUMENT     3
 
 tpipe_handle_t TPipe_Content_create(graal_isolatethread_t* thread);
 int TPipe_Content_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
@@ -167,13 +173,24 @@ int TPipe_Content_setText(graal_isolatethread_t* thread, tpipe_handle_t handle, 
 int TPipe_Content_getText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Content_addBinary(graal_isolatethread_t* thread, tpipe_handle_t handle, const unsigned char* bytes, int byte_count, const char* mime_type, const char* filename);
 int TPipe_Content_getBinaryCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Content_getBinaryVariant(graal_isolatethread_t* thread, tpipe_handle_t handle, int index);
+int TPipe_Content_getBinaryMime(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_Content_getBinaryFilename(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_Content_getBinaryByteSize(graal_isolatethread_t* thread, tpipe_handle_t handle, int index);
+int TPipe_Content_getBinaryBytes(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
 
-/*============================================= ContextWindow (Cycle 3) ================================*/
+/*============================================= ContextWindow (Cycle 3 + 4) ===========================*/
 
 tpipe_handle_t TPipe_Context_create(graal_isolatethread_t* thread);
 int TPipe_Context_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Context_addElement(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
 int TPipe_Context_getElementCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Context_addLoreBook(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, const char* value, int weight);
+int TPipe_Context_getLoreBookValue(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, char* buffer, int* buffer_size);
+int TPipe_Context_getLoreBookWeight(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
+int TPipe_Context_getLoreBookKeyCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Context_getLoreBookKeyAt(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_Context_removeLoreBook(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
 
 /*============================================= ConverseHistory (Cycle 3) ==============================*/
 

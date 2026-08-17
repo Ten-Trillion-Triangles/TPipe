@@ -468,6 +468,94 @@ public final class TPipeBootstrap {
         }
     }
 
+    @CEntryPoint(name = "TPipe_Content_getBinaryVariant", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_getBinaryVariant(IsolateThread thread, long handle, int index) {
+        try {
+            return NativeBridge.INSTANCE.contentGetBinaryVariant(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Content_getBinaryMime", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_getBinaryMime(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contentGetBinaryMime(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Content_getBinaryFilename", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_getBinaryFilename(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contentGetBinaryFilename(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Content_getBinaryByteSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_getBinaryByteSize(IsolateThread thread, long handle, int index) {
+        try {
+            return NativeBridge.INSTANCE.contentGetBinaryByteSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Content_getBinaryBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Content_getBinaryBytes(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contentGetBinaryBytes(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= ContextWindow (Cycle 3) ===================================
 
     @CEntryPoint(name = "TPipe_Context_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -508,6 +596,101 @@ public final class TPipeBootstrap {
         try {
             return NativeBridge.INSTANCE.contextGetElementCount(
                 TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= LoreBook (Cycle 4) =========================================
+
+    @CEntryPoint(name = "TPipe_Context_addLoreBook", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_addLoreBook(IsolateThread thread, long handle, CCharPointer key, CCharPointer value, int weight) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            String v = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.contextAddLoreBook(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, v, weight);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_getLoreBookValue", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_getLoreBookValue(IsolateThread thread, long handle, CCharPointer key, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contextGetLoreBookValue(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_getLoreBookWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_getLoreBookWeight(IsolateThread thread, long handle, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.contextGetLoreBookWeight(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_getLoreBookKeyCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_getLoreBookKeyCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.contextGetLoreBookKeyCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_getLoreBookKeyAt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_getLoreBookKeyAt(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contextGetLoreBookKeyAt(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_removeLoreBook", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_removeLoreBook(IsolateThread thread, long handle, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.contextRemoveLoreBook(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k);
         } catch (Throwable t) {
             TpipeNative.INSTANCE.setLastError(t);
             return ErrorCode.UNKNOWN;

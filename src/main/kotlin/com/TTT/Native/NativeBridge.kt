@@ -2,6 +2,8 @@ package com.TTT.Native
 
 import com.TTT.Pipe.DummyPipe
 import com.TTT.Pipe.Pipe
+import com.TTT.Pipe.getFilename
+import com.TTT.Pipe.getMimeType
 import com.TTT.Pipeline.Pipeline
 import kotlinx.coroutines.runBlocking
 
@@ -283,6 +285,139 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
         val content = entry.target as com.TTT.Pipe.MultimodalContent
         return content.binaryContent.size
+    }
+
+    /**
+     * Get the variant ordinal of binary `index` in the content's binary list.
+     * 0 = Bytes (raw), 1 = Base64String, 2 = CloudReference, 3 = TextDocument.
+     * Returns negative on out-of-range or wrong-variant reads.
+     */
+    @JvmName("contentGetBinaryVariant")
+    fun contentGetBinaryVariant(handle: TpipeHandle, index: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val bin = content.binaryContent.getOrNull(index) ?: return -5
+        return when (bin) {
+            is com.TTT.Pipe.BinaryContent.Bytes -> 0
+            is com.TTT.Pipe.BinaryContent.Base64String -> 1
+            is com.TTT.Pipe.BinaryContent.CloudReference -> 2
+            is com.TTT.Pipe.BinaryContent.TextDocument -> 3
+        }
+    }
+
+    @JvmName("contentGetBinaryMime")
+    fun contentGetBinaryMime(handle: TpipeHandle, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val bin = content.binaryContent.getOrNull(index) ?: return -5
+        val mime = bin.getMimeType()
+        return copyStringOut(mime, buffer, bufferSize)
+    }
+
+    @JvmName("contentGetBinaryFilename")
+    fun contentGetBinaryFilename(handle: TpipeHandle, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val bin = content.binaryContent.getOrNull(index) ?: return -5
+        val fn = bin.getFilename() ?: return -5
+        return copyStringOut(fn, buffer, bufferSize)
+    }
+
+    @JvmName("contentGetBinaryByteSize")
+    fun contentGetBinaryByteSize(handle: TpipeHandle, index: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val bin = content.binaryContent.getOrNull(index) ?: return -5
+        return when (bin) {
+            is com.TTT.Pipe.BinaryContent.Bytes -> bin.data.size
+            is com.TTT.Pipe.BinaryContent.Base64String -> bin.data.length
+            is com.TTT.Pipe.BinaryContent.TextDocument -> bin.content.toByteArray(Charsets.UTF_8).size
+            is com.TTT.Pipe.BinaryContent.CloudReference -> bin.uri.length
+        }
+    }
+
+    @JvmName("contentGetBinaryBytes")
+    fun contentGetBinaryBytes(handle: TpipeHandle, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val bin = content.binaryContent.getOrNull(index) ?: return -5
+        val bytes: ByteArray = when (bin) {
+            is com.TTT.Pipe.BinaryContent.Bytes -> bin.data
+            is com.TTT.Pipe.BinaryContent.Base64String -> bin.data.toByteArray(Charsets.US_ASCII)
+            is com.TTT.Pipe.BinaryContent.TextDocument -> bin.content.toByteArray(Charsets.UTF_8)
+            is com.TTT.Pipe.BinaryContent.CloudReference -> bin.uri.toByteArray(Charsets.US_ASCII)
+        }
+        val required = bytes.size + 1
+        bufferSize[0] = required
+        if (buffer == null) return 0
+        if (buffer.size < required) return -4
+        System.arraycopy(bytes, 0, buffer, 0, bytes.size)
+        buffer[bytes.size] = 0
+        return 0
+    }
+
+    //============================================= LoreBook (Cycle 4) =========================================
+
+    @JvmName("contextAddLoreBook")
+    fun contextAddLoreBook(handle: TpipeHandle, key: String, value: String, weight: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = com.TTT.Context.LoreBook().apply {
+            this.key = key
+            this.value = value
+            this.weight = weight
+        }
+        ctx.loreBookKeys[key] = lb
+        return 0
+    }
+
+    @JvmName("contextGetLoreBookValue")
+    fun contextGetLoreBookValue(handle: TpipeHandle, key: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        return copyStringOut(lb.value, buffer, bufferSize)
+    }
+
+    @JvmName("contextGetLoreBookWeight")
+    fun contextGetLoreBookWeight(handle: TpipeHandle, key: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        return lb.weight
+    }
+
+    @JvmName("contextGetLoreBookKeyCount")
+    fun contextGetLoreBookKeyCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        return ctx.loreBookKeys.size
+    }
+
+    @JvmName("contextGetLoreBookKeyAt")
+    fun contextGetLoreBookKeyAt(handle: TpipeHandle, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val key = ctx.loreBookKeys.keys.elementAtOrNull(index) ?: return -5
+        return copyStringOut(key, buffer, bufferSize)
+    }
+
+    @JvmName("contextRemoveLoreBook")
+    fun contextRemoveLoreBook(handle: TpipeHandle, key: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        return if (ctx.loreBookKeys.remove(key) != null) 0 else -5
     }
 
     //============================================= ContextWindow (Cycle 3) ===================================
