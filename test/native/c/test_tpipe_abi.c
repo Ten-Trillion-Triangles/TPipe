@@ -478,6 +478,176 @@ static void test_converse_history_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_context_json_lifecycle(void) {
+    printf("\n[context json]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ctx = TPipe_Context_create(g_thread);
+    EXPECT_NONZERO(ctx);
+
+    EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "alpha", "first entry", 10), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "beta", "second entry", 20), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_addElement(g_thread, ctx, "raw context element"), TPIPE_OK);
+
+    /* canSelectLoreBookKey: 1 = can, 0 = locked, -5 = key not found */
+    int can = TPipe_Context_canSelectLoreBookKey(g_thread, ctx, "alpha");
+    if (can == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_Context_canSelectLoreBookKey(alpha)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 1)\n", "TPipe_Context_canSelectLoreBookKey(alpha)", can);
+    }
+    int cant = TPipe_Context_canSelectLoreBookKey(g_thread, ctx, "nope");
+    if (cant == TPIPE_ERR_INVALID_ARGUMENT) {
+        g_pass++;
+        printf("  PASS  %-50s = -5\n", "TPipe_Context_canSelectLoreBookKey(nope)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected -5)\n", "TPipe_Context_canSelectLoreBookKey(nope)", cant);
+    }
+
+    /* Size-query the JSON, then read it back */
+    {
+        int sz = 0;
+        int rc = TPipe_Context_getContextJson(g_thread, ctx, NULL, &sz);
+        if (rc == TPIPE_OK && sz > 0) {
+            g_pass++;
+            printf("  PASS  %-50s size=%d\n", "TPipe_Context_getContextJson(NULL)", sz);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d size=%d\n", "TPipe_Context_getContextJson(NULL)", rc, sz);
+        }
+        char* jbuf = (char*)malloc((size_t)sz);
+        if (jbuf != NULL) {
+            int bsz = sz;
+            rc = TPipe_Context_getContextJson(g_thread, ctx, jbuf, &bsz);
+            if (rc == TPIPE_OK && strlen(jbuf) > 0 && strstr(jbuf, "alpha") != NULL && strstr(jbuf, "beta") != NULL && strstr(jbuf, "raw context element") != NULL) {
+                g_pass++;
+                printf("  PASS  %-50s contains alpha/beta/raw\n", "TPipe_Context_getContextJson(buf)");
+            } else {
+                g_fail++;
+                printf("  FAIL  %-50s rc=%d str=%.80s...\n", "TPipe_Context_getContextJson(buf)", rc, jbuf);
+            }
+            free(jbuf);
+        }
+    }
+
+    EXPECT_RC(TPipe_Context_release(g_thread, ctx), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_minibank_lifecycle(void) {
+    printf("\n[minibank]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t mb = TPipe_MiniBank_create(g_thread);
+    EXPECT_NONZERO(mb);
+
+    /* Empty: 0 pages */
+    {
+        int pc = TPipe_MiniBank_getPageCount(g_thread, mb);
+        if (pc == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = 0\n", "TPipe_MiniBank_getPageCount (empty)");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected 0)\n", "TPipe_MiniBank_getPageCount (empty)", pc);
+        }
+    }
+
+    /* Add two pages. Each page is a separate ContextWindow we own before adding. */
+    tpipe_handle_t page1 = TPipe_Context_create(g_thread);
+    tpipe_handle_t page2 = TPipe_Context_create(g_thread);
+    EXPECT_NONZERO(page1);
+    EXPECT_NONZERO(page2);
+    EXPECT_RC(TPipe_Context_addElement(g_thread, page1, "page-one content"), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_addElement(g_thread, page2, "page-two content"), TPIPE_OK);
+
+    EXPECT_RC(TPipe_MiniBank_addPage(g_thread, mb, "alpha", page1), TPIPE_OK);
+    EXPECT_RC(TPipe_MiniBank_addPage(g_thread, mb, "beta", page2), TPIPE_OK);
+    /* Adding a duplicate key returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_MiniBank_addPage(g_thread, mb, "alpha", page2), TPIPE_ERR_INVALID_ARGUMENT);
+
+    {
+        int pc = TPipe_MiniBank_getPageCount(g_thread, mb);
+        if (pc == 2) {
+            g_pass++;
+            printf("  PASS  %-50s = 2\n", "TPipe_MiniBank_getPageCount (after 2 adds)");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected 2)\n", "TPipe_MiniBank_getPageCount (after 2 adds)", pc);
+        }
+    }
+
+    /* Iterate keys. Order is map iteration order; just check both are present. */
+    {
+        int found = 0;
+        char kbuf[64];
+        for (int i = 0; i < 2; i++) {
+            int ksz = (int)sizeof(kbuf);
+            int rc = TPipe_MiniBank_getPageKeyAt(g_thread, mb, i, kbuf, &ksz);
+            if (rc == TPIPE_OK) {
+                if (strcmp(kbuf, "alpha") == 0 || strcmp(kbuf, "beta") == 0) found++;
+            }
+        }
+        if (found == 2) {
+            g_pass++;
+            printf("  PASS  %-50s = 2/2\n", "TPipe_MiniBank_getPageKeyAt");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d/2\n", "TPipe_MiniBank_getPageKeyAt", found);
+        }
+    }
+
+    /* Get page back as a new handle. Verify the element we added survives. */
+    {
+        tpipe_handle_t got = TPipe_MiniBank_getPage(g_thread, mb, "alpha");
+        EXPECT_NONZERO(got);
+        int gotCount = TPipe_Context_getElementCount(g_thread, got);
+        if (gotCount == 1) {
+            g_pass++;
+            printf("  PASS  %-50s(alpha) = 1\n", "TPipe_MiniBank_getPage+getElementCount");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s(alpha) = %d (expected 1)\n", "TPipe_MiniBank_getPage+getElementCount", gotCount);
+        }
+        EXPECT_RC(TPipe_Context_release(g_thread, got), TPIPE_OK);
+    }
+
+    /* Get non-existent page returns 0 */
+    {
+        tpipe_handle_t missing = TPipe_MiniBank_getPage(g_thread, mb, "nope");
+        if (missing == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = 0 (not found)\n", "TPipe_MiniBank_getPage(nope)");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %llu (expected 0)\n", "TPipe_MiniBank_getPage(nope)", (unsigned long long)missing);
+        }
+    }
+
+    /* Remove a page. The minibank still has 1. */
+    EXPECT_RC(TPipe_MiniBank_removePage(g_thread, mb, "alpha"), TPIPE_OK);
+    EXPECT_RC(TPipe_MiniBank_removePage(g_thread, mb, "alpha"), TPIPE_ERR_INVALID_ARGUMENT);
+    {
+        int pc = TPipe_MiniBank_getPageCount(g_thread, mb);
+        if (pc == 1) {
+            g_pass++;
+            printf("  PASS  %-50s = 1 (after remove)\n", "TPipe_MiniBank_getPageCount");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected 1)\n", "TPipe_MiniBank_getPageCount", pc);
+        }
+    }
+
+    /* Release the minibank. The remaining page is owned by it and gets cleaned up too. */
+    EXPECT_RC(TPipe_MiniBank_release(g_thread, mb), TPIPE_OK);
+    EXPECT_RC(TPipe_MiniBank_release(g_thread, mb), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -496,6 +666,8 @@ int main(void) {
     test_content_lifecycle();
     test_context_lifecycle();
     test_converse_history_lifecycle();
+    test_context_json_lifecycle();
+    test_minibank_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

@@ -483,6 +483,127 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= MiniBank (Cycle 5) =========================================
+
+    /**
+     * Create a new empty [com.TTT.Context.MiniBank].
+     */
+    @JvmName("createMiniBank")
+    fun createMiniBank(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val mb = com.TTT.Context.MiniBank()
+        return HandleRegistry.allocate(HandleKind.MINI_BANK, mb)
+    }
+
+    @JvmName("releaseMiniBank")
+    fun releaseMiniBank(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MINI_BANK) ?: return -2
+        val mb = entry.target as com.TTT.Context.MiniBank
+        // Release the wrapped ContextWindows from the handle registry too
+        // so the C side doesn't leak them.
+        mb.contextMap.values.forEach { ctx ->
+            HandleRegistry.findByTarget(ctx)
+                ?.let { HandleRegistry.release(it.handle) }
+        }
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    /**
+     * Move ownership of the context at [contextHandle] into the minibank
+     * under [pageKey]. The C side MUST NOT use [contextHandle] after this
+     * call returns (it is no longer in the registry). Returns a new
+     * contextHandle on the same object, or 0 on failure.
+     *
+     * If [pageKey] already exists, returns -5 (INVALID_ARGUMENT).
+     */
+    @JvmName("miniBankAddPage")
+    fun miniBankAddPage(minibankHandle: TpipeHandle, contextHandle: TpipeHandle, pageKey: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val mbEntry = TpipeNative.resolveHandle(minibankHandle, HandleKind.MINI_BANK) ?: return -2
+        val ctxEntry = TpipeNative.resolveHandle(contextHandle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val mb = mbEntry.target as com.TTT.Context.MiniBank
+        val ctx = ctxEntry.target as com.TTT.Context.ContextWindow
+        if (pageKey in mb.contextMap) return -5
+        mb.contextMap[pageKey] = ctx
+        return 0
+    }
+
+    @JvmName("miniBankGetPageCount")
+    fun miniBankGetPageCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MINI_BANK) ?: return -2
+        val mb = entry.target as com.TTT.Context.MiniBank
+        return mb.contextMap.size
+    }
+
+    @JvmName("miniBankGetPageKeyAt")
+    fun miniBankGetPageKeyAt(handle: TpipeHandle, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MINI_BANK) ?: return -2
+        val mb = entry.target as com.TTT.Context.MiniBank
+        val key = mb.contextMap.keys.elementAtOrNull(index) ?: return -5
+        return copyStringOut(key, buffer, bufferSize)
+    }
+
+    /**
+     * Look up the ContextWindow stored under [pageKey] in the minibank and
+     * register a new handle for it. Returns the new handle, or 0 if not
+     * found. The C side owns the returned handle and must release it
+     * separately — the underlying ContextWindow remains in the minibank.
+     */
+    @JvmName("miniBankGetPage")
+    fun miniBankGetPage(minibankHandle: TpipeHandle, pageKey: String): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val entry = TpipeNative.resolveHandle(minibankHandle, HandleKind.MINI_BANK)
+            ?: return TpipeHandle.NULL
+        val mb = entry.target as com.TTT.Context.MiniBank
+        val ctx = mb.contextMap[pageKey] ?: return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.CONTEXT_WINDOW, ctx)
+    }
+
+    @JvmName("miniBankRemovePage")
+    fun miniBankRemovePage(handle: TpipeHandle, pageKey: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MINI_BANK) ?: return -2
+        val mb = entry.target as com.TTT.Context.MiniBank
+        val removed = mb.contextMap.remove(pageKey) ?: return -5
+        // If the removed page is still in the handle registry, release it
+        val orphan = HandleRegistry.findByTarget(removed)
+        if (orphan != null) HandleRegistry.release(orphan.handle)
+        return 0
+    }
+
+    //============================================= ContextWindow extras (Cycle 5) ==============================
+
+    /**
+     * Serialize the ContextWindow to JSON. Uses TPipe's
+     * `com.TTT.Util.serialize` (which handles kotlinx.serialization
+     * gracefully), so the output is the same JSON the JVM would produce.
+     */
+    @JvmName("contextGetContextJson")
+    fun contextGetContextJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val json = com.TTT.Util.serialize(ctx)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    /**
+     * Returns 1 if the lorebook key can be selected (not locked), 0 if it
+     * can't, -2 if the handle is invalid, -5 if the key doesn't exist.
+     */
+    @JvmName("contextCanSelectLoreBookKey")
+    fun contextCanSelectLoreBookKey(handle: TpipeHandle, key: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        if (key !in ctx.loreBookKeys) return -5
+        return if (ctx.canSelectLoreBookKey(key)) 1 else 0
+    }
+
     //============================================= Internal helpers =====================================================================
 
     /**

@@ -88,6 +88,14 @@ object HandleRegistry {
     }
 
     /**
+     * Find the live entry whose [Entry.target] is the given object (by
+     * reference equality), or null if no such entry exists. Used by
+     * MiniBank release logic to find the registry handle for a wrapped
+     * ContextWindow so it can be released when the minibank is destroyed.
+     */
+    fun findByTarget(target: Any): Entry? = entries.values.firstOrNull { it.target === target }
+
+    /**
      * Reset the registry: clear all entries, reset the index, bump the generation.
      * Called from [TpipeNative.shutdown]. The generation bump means every previously
      * issued handle is now stale; the C side will get null lookups and can detect the

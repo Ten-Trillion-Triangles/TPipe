@@ -191,6 +191,22 @@ int TPipe_Context_getLoreBookWeight(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_Context_getLoreBookKeyCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Context_getLoreBookKeyAt(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
 int TPipe_Context_removeLoreBook(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
+int TPipe_Context_getContextJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Context_canSelectLoreBookKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
+
+/*============================================= MiniBank (Cycle 5) =====================================*/
+
+tpipe_handle_t TPipe_MiniBank_create(graal_isolatethread_t* thread);
+int TPipe_MiniBank_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+/* Moves ownership of the context at contextHandle into the minibank under pageKey.
+ * After this call, contextHandle is no longer valid in the handle registry. */
+int TPipe_MiniBank_addPage(graal_isolatethread_t* thread, tpipe_handle_t minibank_handle, const char* page_key, tpipe_handle_t context_handle);
+int TPipe_MiniBank_getPageCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MiniBank_getPageKeyAt(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+/* Returns a new contextHandle for the page at pageKey. The minibank retains
+ * ownership; the C side must release the returned handle. Returns 0 on failure. */
+tpipe_handle_t TPipe_MiniBank_getPage(graal_isolatethread_t* thread, tpipe_handle_t minibank_handle, const char* page_key);
+int TPipe_MiniBank_removePage(graal_isolatethread_t* thread, tpipe_handle_t minibank_handle, const char* page_key);
 
 /*============================================= ConverseHistory (Cycle 3) ==============================*/
 

@@ -732,6 +732,136 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= MiniBank (Cycle 5) =========================================
+
+    @CEntryPoint(name = "TPipe_MiniBank_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MiniBank_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createMiniBank();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MiniBank_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MiniBank_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseMiniBank(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MiniBank_addPage", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MiniBank_addPage(IsolateThread thread, long minibankHandle, CCharPointer pageKey, long contextHandle) {
+        try {
+            String k = pageKey.isNull() ? "" : CTypeConversion.toJavaString(pageKey);
+            return NativeBridge.INSTANCE.miniBankAddPage(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(minibankHandle),
+                com.TTT.Native.TpipeHandleJvm.fromRaw(contextHandle),
+                k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MiniBank_getPageCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MiniBank_getPageCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.miniBankGetPageCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MiniBank_getPageKeyAt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MiniBank_getPageKeyAt(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.miniBankGetPageKeyAt(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MiniBank_getPage", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MiniBank_getPage(IsolateThread thread, long minibankHandle, CCharPointer pageKey) {
+        try {
+            String k = pageKey.isNull() ? "" : CTypeConversion.toJavaString(pageKey);
+            return NativeBridge.INSTANCE.miniBankGetPage(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(minibankHandle), k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MiniBank_removePage", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MiniBank_removePage(IsolateThread thread, long minibankHandle, CCharPointer pageKey) {
+        try {
+            String k = pageKey.isNull() ? "" : CTypeConversion.toJavaString(pageKey);
+            return NativeBridge.INSTANCE.miniBankRemovePage(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(minibankHandle), k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= ContextWindow extras (Cycle 5) ==============================
+
+    @CEntryPoint(name = "TPipe_Context_getContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_getContextJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contextGetContextJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_canSelectLoreBookKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_canSelectLoreBookKey(IsolateThread thread, long handle, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.contextCanSelectLoreBookKey(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Helpers =====================================================================
 
     /**
