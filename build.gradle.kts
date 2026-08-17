@@ -16,10 +16,9 @@ plugins {
     alias(libs.plugins.kotlin.plugin.serialization)
     alias(libs.plugins.shadow)
     alias(libs.plugins.dokka)
+    alias(libs.plugins.graalvm.native)
     `maven-publish`
 }
-
-apply(plugin = "org.graalvm.buildtools.native")
 
 java {
     toolchain {
@@ -208,4 +207,151 @@ sourceSets.test {
         "**/CoercionTest.kt",
         "**/JsonRepairTest.kt"
     )
+}
+
+// =====================================================================
+// TPipe GraalVM Native ABI build wiring
+// =====================================================================
+//
+// The C ABI lives in src/main/{java,kotlin}/com/TTT/Native/ and is exposed
+// via @CEntryPoint declarations. The Kotlin/Java classes are compiled by
+// the normal `compileKotlin` / `compileJava` tasks; this block configures
+// the GraalVM Native Build Tools plugin (already applied at the top of
+// this file) to produce `libtpipe-abi.so`.
+//
+// We register a *separate* binary named `tpipeAbi` rather than reusing
+// the default `main` binary, because `main` inherits the `application`
+// plugin's mainClass (`com.TTT.ApplicationKt`) and we don't want a main
+// entry point for a shared library — the C side enters via @CEntryPoint
+// methods. The `tpipeAbi` binary has no mainClass, just the shared-library
+// config.
+//
+// The Gradle plugin handles the JVM env wiring, reachability metadata
+// collection, and (with `collectReachabilityMetadata`) runs the JVM with
+// the GraalVM tracing agent to capture reflection/serialization config
+// that we commit alongside the source. See `Abi/specs/graalvm-abi-reflection.md`
+// for the rationale and the workflow.
+
+// NOTE: We do NOT use the `org.graalvm.buildtools.native` plugin's
+// `graalvmNative { binaries { ... } }` extension to build the .so. The
+// plugin's `buildArgs.add(...)` is injected into the native-image command
+// line AFTER the `-cp` argument, which corrupts the classpath (it ends up
+// as `-cp <empty> --no-fallback ...`). See git history for the abandoned
+// attempt.
+//
+// Instead, the `tpipeAbiSharedLibrary` task below invokes `native-image`
+// directly with the right argument order. The plugin is still applied (for
+// `collectReachabilityMetadata`) but its binary DSL is not configured.
+
+// `graalvmNative {}` is intentionally not called. We only use the plugin
+// for the `collectReachabilityMetadata` task. See the comment above.
+
+val tpipeAbiOutputDir = layout.buildDirectory.dir("native-image").get().asFile
+
+// Prints the runtime classpath for the shared library build, used by
+// external scripts (e.g. `build-abi.sh`) that shell out to native-image
+// directly when the Gradle plugin is bypassed.
+val printTpipeAbiClasspath by tasks.registering {
+    val cp = configurations.runtimeClasspath
+    description = "Prints the runtime classpath used for the native-image build."
+    group = "tpipeAbi"
+    doLast {
+        val sep = File.pathSeparator
+        println(cp.get().joinToString(sep) { it.absolutePath })
+    }
+}
+
+// Wraps the plugin's `collectReachabilityMetadata` task so
+// `./gradlew tpipeAbiReachabilityMetadata` works as a single command.
+// The plugin emits configs into `build/native-reachability-metadata/`;
+// we run a SECOND agent pass over our test suite (which exercises the
+// NativeBridge + DummyPipe + Pipeline paths) to capture reflection/
+// serialization usage that's specific to TPipe.
+val tpipeAbiReachabilityMetadata by tasks.registering {
+    group = "tpipeAbi"
+    description = "Runs the JVM with the native-image tracing agent against the TPipe tests and produces META-INF/native-image/* configs."
+    dependsOn("collectReachabilityMetadata", "compileTestKotlin")
+
+    doLast {
+        val outDir = layout.buildDirectory.dir("native-reachability-metadata/tpipe").get().asFile
+        outDir.deleteRecursively()
+        outDir.mkdirs()
+        val sep = File.pathSeparator
+        val runtimeCp = configurations.runtimeClasspath.get().map { it.absolutePath }
+        val testCp = configurations.testRuntimeClasspath.get().map { it.absolutePath }
+        val testClasses = layout.buildDirectory.dir("classes/kotlin/test").get().asFile.absolutePath
+        val mainClasses = layout.buildDirectory.dir("classes/kotlin/main").get().asFile.absolutePath
+        val javaClasses = layout.buildDirectory.dir("classes/java/main").get().asFile.absolutePath
+        val cp = (listOf(testClasses, mainClasses, javaClasses) + runtimeCp + testCp).joinToString(sep)
+        val agentArg = "-agentlib:native-image-agent=config-output-dir=${outDir.absolutePath},experimental-class-loader-support"
+        val testClasses_filter = "com.TTT.Native.NativeBridgeTest"
+        println("[tpipeAbiReachabilityMetadata] running agent over $testClasses_filter with output -> ${outDir.absolutePath}")
+        val cmd = listOf("java", agentArg, "-cp", cp, "org.junit.platform.console.ConsoleLauncher", "--select-class", testClasses_filter)
+        val process = ProcessBuilder(cmd)
+            .redirectErrorStream(true)
+            .start()
+        process.inputStream.bufferedReader().forEachLine { println("[agent] $it") }
+        val exit = process.waitFor()
+        println("[tpipeAbiReachabilityMetadata] agent run finished with exit=$exit")
+        println("[tpipeAbiReachabilityMetadata] review: ls -la ${outDir.absolutePath}")
+        println("[tpipeAbiReachabilityMetadata] then: cp -r ${outDir.absolutePath}/META-INF/* src/main/resources/META-INF/")
+    }
+}
+
+// Builds `libtpipe-abi.so` by invoking `native-image` directly. We bypass
+// the GraalVM Gradle plugin's binary DSL (see the comment block above) and
+// construct the command line manually so the argument order is correct:
+//
+//   native-image --shared --no-fallback -H:+UnlockExperimentalVMOptions \
+//       -H:Name=libtpipe-abi \
+//       -H:Path=build/native-image \
+//       -H:Class=com.TTT.Native.TPipeBootstrap \
+//       -cp <classpath>
+//
+// The `-H:Class=...` flag tells native-image to use this class for
+// @CEntryPoint method discovery without treating it as a main class. The
+// `publishAs = CEntryPoint.Publish.SymbolOnly` annotation on each entry
+// point then exports the method as a C symbol.
+val tpipeAbiSharedLibrary by tasks.registering {
+    group = "tpipeAbi"
+    description = "Builds libtpipe-abi.so by invoking native-image directly. The C-side host links against this."
+    dependsOn("compileKotlin", "compileJava", "jar", "processResources")
+
+    val classpathProvider = configurations.runtimeClasspath
+    val mainClasses = layout.buildDirectory.dir("classes/kotlin/main")
+    val javaClasses = layout.buildDirectory.dir("classes/java/main")
+    val outputDir = tpipeAbiOutputDir
+
+    doLast {
+        outputDir.mkdirs()
+        val sep = File.pathSeparator
+        val cp = listOf(mainClasses.get().asFile, javaClasses.get().asFile) +
+            classpathProvider.get().map { it.absolutePath }
+        val classpath = cp.joinToString(sep)
+        // Note: order matters. The `-cp` argument and its value must be
+        // consecutive tokens; native-image's argument parser is whitespace-
+        // sensitive. We pass them as separate list entries joined by spaces.
+        val command = listOf(
+            "native-image",
+            "--shared",
+            "--no-fallback",
+            "-H:+UnlockExperimentalVMOptions",
+            "-H:Name=libtpipe-abi",
+            "-H:Path=${outputDir.absolutePath}",
+            "-H:Class=com.TTT.Native.TPipeBootstrap",
+            "-cp", classpath
+        )
+        println("[tpipeAbiSharedLibrary] classpath entries: ${cp.size}")
+        println("[tpipeAbiSharedLibrary] invoking native-image directly (bypassing plugin DSL due to classpath-order bug)")
+        val process = ProcessBuilder(command)
+            .redirectErrorStream(true)
+            .start()
+        process.inputStream.bufferedReader().forEachLine { println("[native-image] $it") }
+        val exit = process.waitFor()
+        if (exit != 0) {
+            throw GradleException("native-image exited with code $exit")
+        }
+        val soPath = outputDir.resolve("libtpipe-abi.so")
+        println("[tpipeAbiSharedLibrary] produced: ${soPath.absolutePath}")
+    }
 }

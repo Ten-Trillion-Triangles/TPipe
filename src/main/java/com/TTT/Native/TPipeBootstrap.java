@@ -16,7 +16,7 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
  * The GraalVM @CEntryPoint surface. Every exported TPipe_* symbol is declared here.
  *
  * Conventions:
- *  - Every method has a C-visible name via `@CEntryPoint(name = "...")`.
+ *  - Every method has a C-visible name via `@CEntryPoint(name = "...", publishAs = CEntryPoint.Publish.SymbolOnly)`.
  *  - Every method returns an `int` (the {@link ErrorCode} value) for non-string returns,
  *    or a `CCharPointer` for string returns. The convention is: integer returns are
  *    error codes (0 = OK); string returns are the result and never an error (errors
@@ -48,7 +48,7 @@ public final class TPipeBootstrap {
      * Initialize TPipe. Safe to call multiple times; subsequent calls return
      * {@link ErrorCode#ALREADY_INITIALIZED}. Pass NULL to accept defaults.
      */
-    @CEntryPoint(name = "TPipe_init")
+    @CEntryPoint(name = "TPipe_init", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_init(IsolateThread thread, CCharPointer optionsJson) {
         try {
             TpipeInitOptions opts = parseOptions(optionsJson);
@@ -61,20 +61,20 @@ public final class TPipeBootstrap {
     }
 
     /** Shut down TPipe. Idempotent. */
-    @CEntryPoint(name = "TPipe_shutdown")
+    @CEntryPoint(name = "TPipe_shutdown", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_shutdown(IsolateThread thread) {
         boolean ok = TpipeNative.INSTANCE.shutdown();
         return ok ? ErrorCode.OK : ErrorCode.NOT_INITIALIZED;
     }
 
     /** Returns 1 if initialized, 0 if not. No error path. */
-    @CEntryPoint(name = "TPipe_isInitialized")
+    @CEntryPoint(name = "TPipe_isInitialized", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_isInitialized() {
         return TpipeNative.INSTANCE.isInitialized() ? 1 : 0;
     }
 
     /** Returns the ABI/TPipe version as a UTF-8 string. Host must not free. */
-    @CEntryPoint(name = "TPipe_getVersion")
+    @CEntryPoint(name = "TPipe_getVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static CCharPointer TPipe_getVersion() {
         String v = TpipeNative.INSTANCE.abiVersion() + "/" + TpipeNative.INSTANCE.tpipeVersion();
         return CTypeConversion.toCString(v).get();
@@ -84,7 +84,7 @@ public final class TPipeBootstrap {
      * Returns the capability manifest as a UTF-8 JSON string. Host must not free.
      * Safe to call before init.
      */
-    @CEntryPoint(name = "TPipe_getCapabilities")
+    @CEntryPoint(name = "TPipe_getCapabilities", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static CCharPointer TPipe_getCapabilities() {
         return CTypeConversion.toCString(TpipeNative.INSTANCE.capabilitiesJson()).get();
     }
@@ -93,7 +93,7 @@ public final class TPipeBootstrap {
      * Returns the most recent error in the current thread as a UTF-8 JSON string.
      * Returns an empty string if no error has been set.
      */
-    @CEntryPoint(name = "TPipe_getLastError")
+    @CEntryPoint(name = "TPipe_getLastError", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static CCharPointer TPipe_getLastError(IsolateThread thread) {
         return CTypeConversion.toCString(TpipeNative.INSTANCE.lastErrorJson()).get();
     }
@@ -102,7 +102,7 @@ public final class TPipeBootstrap {
      * Returns the symbolic name for an error code as a UTF-8 string. Host must not free.
      * Pure function; safe to call before init.
      */
-    @CEntryPoint(name = "TPipe_errorString")
+    @CEntryPoint(name = "TPipe_errorString", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static CCharPointer TPipe_errorString(int code) {
         return CTypeConversion.toCString(TpipeNative.INSTANCE.errorName(code)).get();
     }
@@ -114,7 +114,7 @@ public final class TPipeBootstrap {
      * the kind, the function pointer, and optional user data. Returns a non-zero
      * token on success, 0 on failure.
      */
-    @CEntryPoint(name = "TPipe_RegisterLambda")
+    @CEntryPoint(name = "TPipe_RegisterLambda", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_RegisterLambda(IsolateThread thread, int kind, long function, long userData) {
         if (!TpipeAbiFeatures.CALLBACKS) return 0L;
         try {
@@ -131,7 +131,7 @@ public final class TPipeBootstrap {
      * Release a previously registered callback. Returns 1 if the token was found
      * and removed, 0 if not.
      */
-    @CEntryPoint(name = "TPipe_ReleaseLambda")
+    @CEntryPoint(name = "TPipe_ReleaseLambda", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ReleaseLambda(IsolateThread thread, long token) {
         if (!TpipeAbiFeatures.CALLBACKS) return 0;
         try {
@@ -144,7 +144,7 @@ public final class TPipeBootstrap {
 
     //============================================= Pipe =====================================================================
 
-    @CEntryPoint(name = "TPipe_Pipe_create")
+    @CEntryPoint(name = "TPipe_Pipe_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_Pipe_create(IsolateThread thread) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
         try {
@@ -155,7 +155,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipe_release")
+    @CEntryPoint(name = "TPipe_Pipe_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_release(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -166,7 +166,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipe_setName")
+    @CEntryPoint(name = "TPipe_Pipe_setName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_setName(IsolateThread thread, long handle, CCharPointer name) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -178,7 +178,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipe_getName")
+    @CEntryPoint(name = "TPipe_Pipe_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -200,7 +200,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipe_setSystemPrompt")
+    @CEntryPoint(name = "TPipe_Pipe_setSystemPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_setSystemPrompt(IsolateThread thread, long handle, CCharPointer prompt) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -212,7 +212,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipe_getSystemPrompt")
+    @CEntryPoint(name = "TPipe_Pipe_getSystemPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_getSystemPrompt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -234,7 +234,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipe_setUserPrompt")
+    @CEntryPoint(name = "TPipe_Pipe_setUserPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_setUserPrompt(IsolateThread thread, long handle, CCharPointer prompt) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -246,7 +246,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipe_execute")
+    @CEntryPoint(name = "TPipe_Pipe_execute", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_execute(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -257,7 +257,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipe_getResultText")
+    @CEntryPoint(name = "TPipe_Pipe_getResultText", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_getResultText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -281,7 +281,7 @@ public final class TPipeBootstrap {
 
     //============================================= Pipeline =====================================================================
 
-    @CEntryPoint(name = "TPipe_Pipeline_create")
+    @CEntryPoint(name = "TPipe_Pipeline_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_Pipeline_create(IsolateThread thread) {
         if (!TpipeAbiFeatures.PIPELINE) return 0L;
         try {
@@ -292,7 +292,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipeline_release")
+    @CEntryPoint(name = "TPipe_Pipeline_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_release(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -303,7 +303,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipeline_setName")
+    @CEntryPoint(name = "TPipe_Pipeline_setName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_setName(IsolateThread thread, long handle, CCharPointer name) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -315,7 +315,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipeline_getName")
+    @CEntryPoint(name = "TPipe_Pipeline_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -337,7 +337,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipeline_add")
+    @CEntryPoint(name = "TPipe_Pipeline_add", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_add(IsolateThread thread, long pipelineHandle, long pipeHandle) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -350,7 +350,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipeline_execute")
+    @CEntryPoint(name = "TPipe_Pipeline_execute", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_execute(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
@@ -361,7 +361,7 @@ public final class TPipeBootstrap {
         }
     }
 
-    @CEntryPoint(name = "TPipe_Pipeline_getResultText")
+    @CEntryPoint(name = "TPipe_Pipeline_getResultText", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getResultText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
