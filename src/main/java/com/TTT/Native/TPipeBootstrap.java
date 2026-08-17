@@ -69,13 +69,13 @@ public final class TPipeBootstrap {
 
     /** Returns 1 if initialized, 0 if not. No error path. */
     @CEntryPoint(name = "TPipe_isInitialized", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_isInitialized() {
+    public static int TPipe_isInitialized(IsolateThread thread) {
         return TpipeNative.INSTANCE.isInitialized() ? 1 : 0;
     }
 
     /** Returns the ABI/TPipe version as a UTF-8 string. Host must not free. */
     @CEntryPoint(name = "TPipe_getVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static CCharPointer TPipe_getVersion() {
+    public static CCharPointer TPipe_getVersion(IsolateThread thread) {
         String v = TpipeNative.INSTANCE.abiVersion() + "/" + TpipeNative.INSTANCE.tpipeVersion();
         return CTypeConversion.toCString(v).get();
     }
@@ -85,7 +85,7 @@ public final class TPipeBootstrap {
      * Safe to call before init.
      */
     @CEntryPoint(name = "TPipe_getCapabilities", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static CCharPointer TPipe_getCapabilities() {
+    public static CCharPointer TPipe_getCapabilities(IsolateThread thread) {
         return CTypeConversion.toCString(TpipeNative.INSTANCE.capabilitiesJson()).get();
     }
 
@@ -103,7 +103,7 @@ public final class TPipeBootstrap {
      * Pure function; safe to call before init.
      */
     @CEntryPoint(name = "TPipe_errorString", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static CCharPointer TPipe_errorString(int code) {
+    public static CCharPointer TPipe_errorString(IsolateThread thread, int code) {
         return CTypeConversion.toCString(TpipeNative.INSTANCE.errorName(code)).get();
     }
 

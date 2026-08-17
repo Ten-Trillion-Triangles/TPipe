@@ -13,7 +13,13 @@ gradle-app.setting
 *.nar
 hs_err_pid*
 replay_pid*
+# META-INF/ is generally ignored to avoid pulling in build-classpath
+# metadata, but the TPipe GraalVM ABI needs the
+# src/main/resources/META-INF/native-image/ configs (reflection, serialization,
+# resource) to be tracked so they ship in the published jar. Whitelist
+# that specific subtree.
 META-INF/
+!src/main/resources/META-INF/
 
 # IDE
 .idea/

@@ -24,6 +24,12 @@
 #include <stdint.h>
 #include <stddef.h>
 
+/* The native-image build generates `graal_isolate.h` next to the .so. We
+ * include it for the `graal_isolatethread_t` type and the `graal_create_isolate`
+ * / `graal_attach_thread` / `graal_tear_down_isolate` lifecycle functions
+ * that all @CEntryPoint methods require. */
+#include "graal_isolate.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -81,7 +87,9 @@ typedef uint64_t tpipe_callback_token_t;
 /*============================================= Lifecycle ===========================================*/
 
 /*
- * Initialize TPipe.
+ * Initialize TPipe. Every @CEntryPoint method requires a per-thread
+ * `graal_isolatethread_t*` context — obtain one with `graal_create_isolate`
+ * before calling any other TPipe_* function.
  *
  * options_json: a JSON string with init options, or NULL for defaults.
  *   For cycle 1 the recognized fields are:
@@ -91,28 +99,28 @@ typedef uint64_t tpipe_callback_token_t;
  *
  * Returns TPIPE_OK on success, TPIPE_ERR_ALREADY_INITIALIZED on duplicate init.
  */
-int TPipe_init(const char* options_json);
+int TPipe_init(graal_isolatethread_t* thread, const char* options_json);
 
 /* Shut down TPipe. Releases all live handles, clears the callback registry. */
-int TPipe_shutdown(void);
+int TPipe_shutdown(graal_isolatethread_t* thread);
 
 /* Returns 1 if initialized, 0 if not. Cheap; safe before init. */
-int TPipe_isInitialized(void);
+int TPipe_isInitialized(graal_isolatethread_t* thread);
 
 /* Returns the ABI/TPipe version as "abiVersion/tpipeVersion". Host must not free. */
-const char* TPipe_getVersion(void);
+const char* TPipe_getVersion(graal_isolatethread_t* thread);
 
 /* Returns the capability manifest as JSON. Host must not free. Safe before init. */
-const char* TPipe_getCapabilities(void);
+const char* TPipe_getCapabilities(graal_isolatethread_t* thread);
 
 /*
  * Returns the most recent error in the current thread as a JSON string.
  * Returns empty string if no error has been set. Host must not free.
  */
-const char* TPipe_getLastError(void);
+const char* TPipe_getLastError(graal_isolatethread_t* thread);
 
 /* Returns the symbolic name for an error code (e.g. "TPIPE_ERR_NOT_INITIALIZED"). */
-const char* TPipe_errorString(int code);
+const char* TPipe_errorString(graal_isolatethread_t* thread, int code);
 
 /*============================================= Callback bridge =====================================*/
 
@@ -124,32 +132,32 @@ const char* TPipe_errorString(int code);
  *
  * Returns a non-zero token on success, 0 on failure.
  */
-tpipe_callback_token_t TPipe_RegisterLambda(int kind, void (*function)(void), void* user_data);
+tpipe_callback_token_t TPipe_RegisterLambda(graal_isolatethread_t* thread, int kind, void (*function)(void), void* user_data);
 
 /* Release a previously registered callback. Returns 1 if found, 0 if not. */
-int TPipe_ReleaseLambda(tpipe_callback_token_t token);
+int TPipe_ReleaseLambda(graal_isolatethread_t* thread, tpipe_callback_token_t token);
 
 /*============================================= Pipe ===============================================*/
 
-tpipe_handle_t TPipe_Pipe_create(void);
-int TPipe_Pipe_release(tpipe_handle_t handle);
-int TPipe_Pipe_setName(tpipe_handle_t handle, const char* name);
-int TPipe_Pipe_getName(tpipe_handle_t handle, char* buffer, int* buffer_size);
-int TPipe_Pipe_setSystemPrompt(tpipe_handle_t handle, const char* prompt);
-int TPipe_Pipe_getSystemPrompt(tpipe_handle_t handle, char* buffer, int* buffer_size);
-int TPipe_Pipe_setUserPrompt(tpipe_handle_t handle, const char* prompt);
-int TPipe_Pipe_execute(tpipe_handle_t handle);
-int TPipe_Pipe_getResultText(tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_Pipe_create(graal_isolatethread_t* thread);
+int TPipe_Pipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+int TPipe_Pipe_getName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* prompt);
+int TPipe_Pipe_getSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* prompt);
+int TPipe_Pipe_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
 /*============================================= Pipeline ===========================================*/
 
-tpipe_handle_t TPipe_Pipeline_create(void);
-int TPipe_Pipeline_release(tpipe_handle_t handle);
-int TPipe_Pipeline_setName(tpipe_handle_t handle, const char* name);
-int TPipe_Pipeline_getName(tpipe_handle_t handle, char* buffer, int* buffer_size);
-int TPipe_Pipeline_add(tpipe_handle_t pipeline_handle, tpipe_handle_t pipe_handle);
-int TPipe_Pipeline_execute(tpipe_handle_t handle);
-int TPipe_Pipeline_getResultText(tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_Pipeline_create(graal_isolatethread_t* thread);
+int TPipe_Pipeline_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_setName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+int TPipe_Pipeline_getName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_handle, tpipe_handle_t pipe_handle);
+int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
 #ifdef __cplusplus
 }

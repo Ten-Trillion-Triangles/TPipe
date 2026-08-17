@@ -232,19 +232,19 @@ sourceSets.test {
 // that we commit alongside the source. See `Abi/specs/graalvm-abi-reflection.md`
 // for the rationale and the workflow.
 
-// NOTE: We do NOT use the `org.graalvm.buildtools.native` plugin's
-// `graalvmNative { binaries { ... } }` extension to build the .so. The
-// plugin's `buildArgs.add(...)` is injected into the native-image command
-// line AFTER the `-cp` argument, which corrupts the classpath (it ends up
-// as `-cp <empty> --no-fallback ...`). See git history for the abandoned
-// attempt.
-//
-// Instead, the `tpipeAbiSharedLibrary` task below invokes `native-image`
-// directly with the right argument order. The plugin is still applied (for
-// `collectReachabilityMetadata`) but its binary DSL is not configured.
-
-// `graalvmNative {}` is intentionally not called. We only use the plugin
-// for the `collectReachabilityMetadata` task. See the comment above.
+// Use the GraalVM Gradle plugin's default `main` binary with sharedLibrary
+// = true. The default binary inherits the `application` plugin's classpath
+// (which IS the project's main source set) and mainClass
+// (`com.TTT.ApplicationKt`), so the plugin's main-entry-point check passes
+// and the classpath is correctly populated.
+graalvmNative {
+    binaries.named("main") {
+        sharedLibrary = true
+        imageName = "tpipe-abi"
+        // mainClass stays as com.TTT.ApplicationKt (from the application plugin).
+        // The Java `main()` method runs, but the C side enters via @CEntryPoint.
+    }
+}
 
 val tpipeAbiOutputDir = layout.buildDirectory.dir("native-image").get().asFile
 
@@ -325,8 +325,18 @@ val tpipeAbiSharedLibrary by tasks.registering {
     doLast {
         outputDir.mkdirs()
         val sep = File.pathSeparator
+        // GraalVM bundles reflection/serialization configs for jline in
+        // $JAVA_HOME/lib/graalvm/*.jar. Without these on the classpath, the
+        // build errors out with "Could not find reflection configuration
+        // resource ..." for jline. We add the GraalVM lib jars so the configs
+        // are found.
+        val graalvmLib = System.getenv("JAVA_HOME")?.let { File(it, "lib/graalvm") }
+        val graalvmLibEntries = if (graalvmLib != null && graalvmLib.exists()) {
+            graalvmLib.listFiles { f -> f.extension == "jar" }?.map { it.absolutePath } ?: emptyList()
+        } else emptyList()
         val cp = listOf(mainClasses.get().asFile, javaClasses.get().asFile) +
-            classpathProvider.get().map { it.absolutePath }
+            classpathProvider.get().map { it.absolutePath } +
+            graalvmLibEntries
         val classpath = cp.joinToString(sep)
         // Note: order matters. The `-cp` argument and its value must be
         // consecutive tokens; native-image's argument parser is whitespace-
@@ -338,13 +348,22 @@ val tpipeAbiSharedLibrary by tasks.registering {
             "-H:+UnlockExperimentalVMOptions",
             "-H:Name=libtpipe-abi",
             "-H:Path=${outputDir.absolutePath}",
-            "-H:Class=com.TTT.Native.TPipeBootstrap",
             "-cp", classpath
         )
         println("[tpipeAbiSharedLibrary] classpath entries: ${cp.size}")
         println("[tpipeAbiSharedLibrary] invoking native-image directly (bypassing plugin DSL due to classpath-order bug)")
         val process = ProcessBuilder(command)
             .redirectErrorStream(true)
+            .also { p ->
+                // Java 24 module access — must be set on the JVM that runs
+                // native-image. The native-image launcher reads JAVA_OPTS.
+                p.environment()["JAVA_OPTS"] = listOf(
+                    "--add-exports=jdk.internal.vm.compiler/com.oracle.svm.util=ALL-UNNAMED",
+                    "--add-exports=jdk.internal.vm.compiler/com.oracle.svm.configure.config=ALL-UNNAMED",
+                    "--add-exports=org.graalvm.nativeimage.base/com.oracle.svm.util=ALL-UNNAMED",
+                    "--add-opens=org.graalvm.nativeimage.base/com.oracle.svm.util=ALL-UNNAMED"
+                ).joinToString(" ")
+            }
             .start()
         process.inputStream.bufferedReader().forEachLine { println("[native-image] $it") }
         val exit = process.waitFor()
