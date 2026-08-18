@@ -3107,6 +3107,269 @@ object NativeBridge {
         return copyStringOut(msg, buffer, bufferSize)
     }
 
+    //============================================= Per-handle P2PInterface (Cycle 25) =============================
+    //
+    // P2PInterface state (p2pDescriptor, p2pTransport, p2pRequirements) is
+    // implemented by Manifold, Junction, and DistributionGrid in addition
+    // to Pipe. Cycle 22 shipped the accessors on Pipe; cycle 25 ships the
+    // same JSON round-trip on the three container types.
+    //
+    // The fields are private on each container class. The bridge reflects
+    // on the container class to find them. The P2PRequirements class
+    // gained @Serializable in cycle 22 so the JSON round-trip works.
+
+    @JvmName("manifoldGetP2pDescriptionJson")
+    fun manifoldGetP2pDescriptionJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = m.javaClass.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val desc = f.get(m) as? com.TTT.P2P.P2PDescriptor ?: return -2
+            copyStringOut(com.TTT.Util.serialize(desc), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldSetP2pDescriptionJson")
+    fun manifoldSetP2pDescriptionJson(handle: TpipeHandle, descriptionJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val desc = com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(descriptionJson.toString(Charsets.UTF_8)) ?: return -5
+            val f = m.javaClass.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            f.set(m, desc)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldGetP2pTransportJson")
+    fun manifoldGetP2pTransportJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = m.javaClass.getDeclaredField("p2pTransport")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val t = f.get(m) as? com.TTT.P2P.P2PTransport ?: return -2
+            copyStringOut(com.TTT.Util.serialize(t), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldSetP2pTransportJson")
+    fun manifoldSetP2pTransportJson(handle: TpipeHandle, transportJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val t = com.TTT.Util.deserialize<com.TTT.P2P.P2PTransport>(transportJson.toString(Charsets.UTF_8)) ?: return -5
+            val f = m.javaClass.getDeclaredField("p2pTransport")
+            f.isAccessible = true
+            f.set(m, t)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldGetP2pRequirementsJson")
+    fun manifoldGetP2pRequirementsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = m.javaClass.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val r = f.get(m) as? com.TTT.P2P.P2PRequirements ?: return -2
+            copyStringOut(com.TTT.Util.serialize(r), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldSetP2pRequirementsJson")
+    fun manifoldSetP2pRequirementsJson(handle: TpipeHandle, requirementsJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val r = com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(requirementsJson.toString(Charsets.UTF_8)) ?: return -5
+            val f = m.javaClass.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            f.set(m, r)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionGetP2pDescriptionJson")
+    fun junctionGetP2pDescriptionJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = j.javaClass.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val desc = f.get(j) as? com.TTT.P2P.P2PDescriptor ?: return -2
+            copyStringOut(com.TTT.Util.serialize(desc), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionSetP2pDescriptionJson")
+    fun junctionSetP2pDescriptionJson(handle: TpipeHandle, descriptionJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val desc = com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(descriptionJson.toString(Charsets.UTF_8)) ?: return -5
+            val f = j.javaClass.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            f.set(j, desc)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionGetP2pTransportJson")
+    fun junctionGetP2pTransportJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = j.javaClass.getDeclaredField("p2pTransport")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val t = f.get(j) as? com.TTT.P2P.P2PTransport ?: return -2
+            copyStringOut(com.TTT.Util.serialize(t), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionSetP2pTransportJson")
+    fun junctionSetP2pTransportJson(handle: TpipeHandle, transportJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val t = com.TTT.Util.deserialize<com.TTT.P2P.P2PTransport>(transportJson.toString(Charsets.UTF_8)) ?: return -5
+            val f = j.javaClass.getDeclaredField("p2pTransport")
+            f.isAccessible = true
+            f.set(j, t)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionGetP2pRequirementsJson")
+    fun junctionGetP2pRequirementsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = j.javaClass.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val r = f.get(j) as? com.TTT.P2P.P2PRequirements ?: return -2
+            copyStringOut(com.TTT.Util.serialize(r), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionSetP2pRequirementsJson")
+    fun junctionSetP2pRequirementsJson(handle: TpipeHandle, requirementsJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val r = com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(requirementsJson.toString(Charsets.UTF_8)) ?: return -5
+            val f = j.javaClass.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            f.set(j, r)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridGetP2pDescriptionJson")
+    fun distributionGridGetP2pDescriptionJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val f = g.javaClass.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val desc = f.get(g) as? com.TTT.P2P.P2PDescriptor ?: return -2
+            copyStringOut(com.TTT.Util.serialize(desc), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridSetP2pDescriptionJson")
+    fun distributionGridSetP2pDescriptionJson(handle: TpipeHandle, descriptionJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val desc = com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(descriptionJson.toString(Charsets.UTF_8)) ?: return -5
+            val f = g.javaClass.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            f.set(g, desc)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridGetP2pTransportJson")
+    fun distributionGridGetP2pTransportJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val f = g.javaClass.getDeclaredField("p2pTransport")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val t = f.get(g) as? com.TTT.P2P.P2PTransport ?: return -2
+            copyStringOut(com.TTT.Util.serialize(t), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridSetP2pTransportJson")
+    fun distributionGridSetP2pTransportJson(handle: TpipeHandle, transportJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val t = com.TTT.Util.deserialize<com.TTT.P2P.P2PTransport>(transportJson.toString(Charsets.UTF_8)) ?: return -5
+            val f = g.javaClass.getDeclaredField("p2pTransport")
+            f.isAccessible = true
+            f.set(g, t)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridGetP2pRequirementsJson")
+    fun distributionGridGetP2pRequirementsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val f = g.javaClass.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val r = f.get(g) as? com.TTT.P2P.P2PRequirements ?: return -2
+            copyStringOut(com.TTT.Util.serialize(r), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridSetP2pRequirementsJson")
+    fun distributionGridSetP2pRequirementsJson(handle: TpipeHandle, requirementsJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val r = com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(requirementsJson.toString(Charsets.UTF_8)) ?: return -5
+            val f = g.javaClass.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            f.set(g, r)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
     //============================================= ContextLock (Cycle 20) ========================================
     //
     // com.TTT.Context.ContextLock is a Kotlin singleton that manages

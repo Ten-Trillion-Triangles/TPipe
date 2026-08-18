@@ -2895,6 +2895,129 @@ static void test_pipe_p2p_interface_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Container P2PInterface (Cycle 25) =============================*/
+
+static void test_container_p2p_interface_lifecycle(void) {
+    printf("\n[container p2p interface cycle 25]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    const char* desc_json =
+        "{\"agentName\":\"cycle25-desc\","
+        "\"agentDescription\":\"Cycle 25 container P2PInterface description.\","
+        "\"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"\",\"transportAuthBody\":\"\"},"
+        "\"requiresAuth\":false,"
+        "\"usesConverse\":false,"
+        "\"allowsAgentDuplication\":false,"
+        "\"allowsCustomContext\":false,"
+        "\"allowsCustomAgentJson\":false,"
+        "\"recordsInteractionContext\":false,"
+        "\"recordsPromptContent\":false,"
+        "\"allowsExternalContext\":false,"
+        "\"contextProtocol\":\"none\","
+        "\"contextWindowSize\":4096,"
+        "\"inputPromptSchema\":\"\"}";
+
+    /* --- Manifold --- */
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+    EXPECT_RC(TPipe_Manifold_getP2pDescriptionJson(g_thread, m, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Manifold_setP2pDescriptionJson(g_thread, m, desc_json), TPIPE_OK);
+    {
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getP2pDescriptionJson(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "cycle25-desc") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Manifold_set/getP2pDescriptionJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Manifold_set/getP2pDescriptionJson", buf); }
+    }
+    {
+        const char* tj = "{\"transportMethod\":\"Http\",\"transportAddress\":\"http://m.example\",\"transportAuthBody\":\"\"}";
+        EXPECT_RC(TPipe_Manifold_setP2pTransportJson(g_thread, m, tj), TPIPE_OK);
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getP2pTransportJson(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "m.example") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Manifold_set/getP2pTransportJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Manifold_set/getP2pTransportJson", buf); }
+    }
+    {
+        const char* rj = "{\"allowExternalConnections\":true,\"allowAgentDuplication\":false,\"allowCustomContext\":true,\"allowCustomJson\":false}";
+        EXPECT_RC(TPipe_Manifold_setP2pRequirementsJson(g_thread, m, rj), TPIPE_OK);
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getP2pRequirementsJson(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "allowExternalConnections") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Manifold_set/getP2pRequirementsJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Manifold_set/getP2pRequirementsJson", buf); }
+    }
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+
+    /* --- Junction --- */
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+    EXPECT_RC(TPipe_Junction_getP2pDescriptionJson(g_thread, j, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Junction_setP2pDescriptionJson(g_thread, j, desc_json), TPIPE_OK);
+    {
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getP2pDescriptionJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "cycle25-desc") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Junction_set/getP2pDescriptionJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Junction_set/getP2pDescriptionJson", buf); }
+    }
+    {
+        const char* tj = "{\"transportMethod\":\"Http\",\"transportAddress\":\"http://j.example\",\"transportAuthBody\":\"\"}";
+        EXPECT_RC(TPipe_Junction_setP2pTransportJson(g_thread, j, tj), TPIPE_OK);
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getP2pTransportJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "j.example") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Junction_set/getP2pTransportJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Junction_set/getP2pTransportJson", buf); }
+    }
+    {
+        const char* rj = "{\"allowExternalConnections\":false,\"allowAgentDuplication\":true,\"allowCustomContext\":false,\"allowCustomJson\":false}";
+        EXPECT_RC(TPipe_Junction_setP2pRequirementsJson(g_thread, j, rj), TPIPE_OK);
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getP2pRequirementsJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "allowAgentDuplication") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Junction_set/getP2pRequirementsJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Junction_set/getP2pRequirementsJson", buf); }
+    }
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+
+    /* --- DistributionGrid --- */
+    tpipe_handle_t g = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(g);
+    EXPECT_RC(TPipe_DistributionGrid_getP2pDescriptionJson(g_thread, g, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_DistributionGrid_setP2pDescriptionJson(g_thread, g, desc_json), TPIPE_OK);
+    {
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getP2pDescriptionJson(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "cycle25-desc") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_DistributionGrid_set/getP2pDescriptionJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_DistributionGrid_set/getP2pDescriptionJson", buf); }
+    }
+    {
+        const char* tj = "{\"transportMethod\":\"Http\",\"transportAddress\":\"http://g.example\",\"transportAuthBody\":\"\"}";
+        EXPECT_RC(TPipe_DistributionGrid_setP2pTransportJson(g_thread, g, tj), TPIPE_OK);
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getP2pTransportJson(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "g.example") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_DistributionGrid_set/getP2pTransportJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_DistributionGrid_set/getP2pTransportJson", buf); }
+    }
+    {
+        const char* rj = "{\"allowExternalConnections\":true,\"allowAgentDuplication\":true,\"allowCustomContext\":true,\"allowCustomJson\":true}";
+        EXPECT_RC(TPipe_DistributionGrid_setP2pRequirementsJson(g_thread, g, rj), TPIPE_OK);
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getP2pRequirementsJson(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "allowExternalConnections") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_DistributionGrid_set/getP2pRequirementsJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_DistributionGrid_set/getP2pRequirementsJson", buf); }
+    }
+    /* Malformed JSON: returns INVALID_ARGUMENT (-5). */
+    EXPECT_RC(TPipe_DistributionGrid_setP2pDescriptionJson(g_thread, g, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, g), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -2945,6 +3068,7 @@ int main(void) {
     test_context_bank_lifecycle();
     test_pipe_getters_cycle21_lifecycle();
     test_pipe_p2p_interface_lifecycle();
+    test_container_p2p_interface_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);
