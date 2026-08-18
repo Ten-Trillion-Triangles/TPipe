@@ -5514,6 +5514,251 @@ object NativeBridge {
         return try { usage.recalculateTotals(); 0 } catch (t: Throwable) { -1 }
     }
 
+    //============================================= Pipe prompt settings (Cycle 36) ====================================
+    //
+    // Cycle 36 ships the prompt-settings accessors on Pipe's TokenBudgetSettings.
+    // The `tokenBudgetSettings` field on Pipe is `protected var`, accessed via
+    // reflection (same pattern as cycle 28's `contextWindowSize`). The
+    // TokenBudgetSettings data class properties are accessed via public property
+    // accessors — AOT strips the data-class backing-field metadata, so direct
+    // reflection on `TokenBudgetSettings::class.java.getDeclaredField("userPromptSize")`
+    // throws `NoSuchFieldException` at runtime (Finding 1 in REVIEW-abi-cycle-36.md).
+
+    /** Get the Pipe's TokenBudgetSettings, or null if not set. */
+    private fun pipeGetTokenBudgetSettings(pipe: com.TTT.Pipe.Pipe): com.TTT.Pipe.TokenBudgetSettings? {
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("tokenBudgetSettings")
+        f.isAccessible = true
+        return f.get(pipe) as? com.TTT.Pipe.TokenBudgetSettings
+    }
+
+    /** Get the Pipe's TokenBudgetSettings, creating one if absent (for setters). */
+    private fun pipeGetOrCreateTokenBudgetSettings(pipe: com.TTT.Pipe.Pipe): com.TTT.Pipe.TokenBudgetSettings {
+        val existing = pipeGetTokenBudgetSettings(pipe)
+        if (existing != null) return existing
+        val fresh = com.TTT.Pipe.TokenBudgetSettings()
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("tokenBudgetSettings")
+        f.isAccessible = true
+        f.set(pipe, fresh)
+        return fresh
+    }
+
+    @JvmName("pipeGetUserPromptSize")
+    fun pipeGetUserPromptSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return tbs.userPromptSize ?: -1
+    }
+
+    @JvmName("pipeSetUserPromptSize")
+    fun pipeSetUserPromptSize(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.userPromptSize = if (value == -1) null else value
+        return 0
+    }
+
+    @JvmName("pipeGetMaxTokens")
+    fun pipeGetMaxTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return tbs.maxTokens ?: -1
+    }
+
+    @JvmName("pipeSetMaxTokens")
+    fun pipeSetMaxTokens(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.maxTokens = if (value == -1) null else value
+        return 0
+    }
+
+    @JvmName("pipeGetReasoningBudget")
+    fun pipeGetReasoningBudget(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return tbs.reasoningBudget ?: -1
+    }
+
+    @JvmName("pipeSetReasoningBudget")
+    fun pipeSetReasoningBudget(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.reasoningBudget = if (value == -1) null else value
+        return 0
+    }
+
+    @JvmName("pipeGetSubtractReasoningFromInput")
+    fun pipeGetSubtractReasoningFromInput(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return if (tbs.subtractReasoningFromInput) 1 else 0
+    }
+
+    @JvmName("pipeSetSubtractReasoningFromInput")
+    fun pipeSetSubtractReasoningFromInput(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.subtractReasoningFromInput = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetAllowUserPromptTruncation")
+    fun pipeGetAllowUserPromptTruncation(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return if (tbs.allowUserPromptTruncation) 1 else 0
+    }
+
+    @JvmName("pipeSetAllowUserPromptTruncation")
+    fun pipeSetAllowUserPromptTruncation(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.allowUserPromptTruncation = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetPreserveJsonInUserPrompt")
+    fun pipeGetPreserveJsonInUserPrompt(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return if (tbs.preserveJsonInUserPrompt) 1 else 0
+    }
+
+    @JvmName("pipeSetPreserveJsonInUserPrompt")
+    fun pipeSetPreserveJsonInUserPrompt(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.preserveJsonInUserPrompt = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetCompressUserPrompt")
+    fun pipeGetCompressUserPrompt(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return if (tbs.compressUserPrompt) 1 else 0
+    }
+
+    @JvmName("pipeSetCompressUserPrompt")
+    fun pipeSetCompressUserPrompt(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.compressUserPrompt = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetTruncateContextWindowAsString")
+    fun pipeGetTruncateContextWindowAsString(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return if (tbs.truncateContextWindowAsString) 1 else 0
+    }
+
+    @JvmName("pipeSetTruncateContextWindowAsString")
+    fun pipeSetTruncateContextWindowAsString(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.truncateContextWindowAsString = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetPreserveTextMatches")
+    fun pipeGetPreserveTextMatches(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return if (tbs.preserveTextMatches) 1 else 0
+    }
+
+    @JvmName("pipeSetPreserveTextMatches")
+    fun pipeSetPreserveTextMatches(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.preserveTextMatches = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetReserveEmptyPageBudget")
+    fun pipeGetReserveEmptyPageBudget(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return if (tbs.reserveEmptyPageBudget) 1 else 0
+    }
+
+    @JvmName("pipeSetReserveEmptyPageBudget")
+    fun pipeSetReserveEmptyPageBudget(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.reserveEmptyPageBudget = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetTruncationMethodOrdinal")
+    fun pipeGetTruncationMethodOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        return tbs.truncationMethod.ordinal
+    }
+
+    @JvmName("pipeSetTruncationMethodOrdinal")
+    fun pipeSetTruncationMethodOrdinal(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val arr = com.TTT.Enums.ContextWindowSettings.entries
+        if (ordinal < 0 || ordinal >= arr.size) return -5
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        tbs.truncationMethod = arr[ordinal]
+        return 0
+    }
+
+    @JvmName("pipeGetPageWeightsJson")
+    fun pipeGetPageWeightsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe) ?: return -5
+        val map = tbs.pageWeights
+        if (map == null) return copyStringOut("null", buffer, bufferSize)
+        val pairs = map.entries.joinToString(",") { (k, v) ->
+            "\"${k.replace("\\", "\\\\").replace("\"", "\\\"")}\":$v"
+        }
+        return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
+    @JvmName("pipeSetPageWeightsJson")
+    fun pipeSetPageWeightsJson(handle: TpipeHandle, weightsJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val tbs = pipeGetOrCreateTokenBudgetSettings(entry.target as com.TTT.Pipe.Pipe)
+        val s = weightsJson.toString(Charsets.UTF_8)
+        if (s == "null" || s == "{}") {
+            tbs.pageWeights = null
+        } else {
+            val map = com.TTT.Util.deserialize<Map<String, Double>>(s) ?: return -5
+            tbs.pageWeights = map
+        }
+        return 0
+    }
+
     //============================================= Internal helpers =====================================================================
 
     /**

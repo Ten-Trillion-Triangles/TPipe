@@ -3030,6 +3030,101 @@ static void test_container_p2p_interface_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe prompt settings (Cycle 36) =================================*/
+
+static void test_pipe_prompt_settings_cycle36_lifecycle(void) {
+    printf("\n[pipe prompt settings cycle 36]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    /* Initial values: userPromptSize, maxTokens, reasoningBudget are null. Returns -5
+     * when no TokenBudgetSettings is attached (which is the case for a fresh Pipe),
+     * matching the convention used by TPipe_TokenBudgetSettings_getUserPromptSize
+     * (cycle 23) and TPipe_Manifold_getManagerTokenBudget_* (cycle 24). */
+    if (TPipe_Pipe_getUserPromptSize(g_thread, pipe) == -5) {
+        g_pass++; printf("  PASS  %-50s = -5 (no TBS / null)\n", "TPipe_Pipe_getUserPromptSize (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s != -5\n", "TPipe_Pipe_getUserPromptSize (initial)"); }
+    if (TPipe_Pipe_getMaxTokens(g_thread, pipe) == -5) {
+        g_pass++; printf("  PASS  %-50s = -5 (no TBS / null)\n", "TPipe_Pipe_getMaxTokens (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s != -5\n", "TPipe_Pipe_getMaxTokens (initial)"); }
+    if (TPipe_Pipe_getReasoningBudget(g_thread, pipe) == -5) {
+        g_pass++; printf("  PASS  %-50s = -5 (no TBS / null)\n", "TPipe_Pipe_getReasoningBudget (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s != -5\n", "TPipe_Pipe_getReasoningBudget (initial)"); }
+
+    /* Set + get round-trip for nullable ints. */
+    EXPECT_RC(TPipe_Pipe_setUserPromptSize(g_thread, pipe, 12000), TPIPE_OK);
+    if (TPipe_Pipe_getUserPromptSize(g_thread, pipe) == 12000) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getUserPromptSize");
+    } else { g_fail++; printf("  FAIL  %-50s != 12000\n", "TPipe_Pipe_getUserPromptSize (after set)"); }
+    EXPECT_RC(TPipe_Pipe_setMaxTokens(g_thread, pipe, 20000), TPIPE_OK);
+    if (TPipe_Pipe_getMaxTokens(g_thread, pipe) == 20000) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getMaxTokens");
+    } else { g_fail++; printf("  FAIL  %-50s != 20000\n", "TPipe_Pipe_getMaxTokens (after set)"); }
+    EXPECT_RC(TPipe_Pipe_setReasoningBudget(g_thread, pipe, 8000), TPIPE_OK);
+    if (TPipe_Pipe_getReasoningBudget(g_thread, pipe) == 8000) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getReasoningBudget");
+    } else { g_fail++; printf("  FAIL  %-50s != 8000\n", "TPipe_Pipe_getReasoningBudget (after set)"); }
+    /* -1 clears to null. */
+    EXPECT_RC(TPipe_Pipe_setUserPromptSize(g_thread, pipe, -1), TPIPE_OK);
+    if (TPipe_Pipe_getUserPromptSize(g_thread, pipe) == -1) {
+        g_pass++; printf("  PASS  %-50s = -1 (after -1 clear)\n", "TPipe_Pipe_getUserPromptSize");
+    } else { g_fail++; printf("  FAIL  %-50s != -1 after clear\n", "TPipe_Pipe_getUserPromptSize"); }
+
+    /* Boolean setters / getters. */
+    EXPECT_RC(TPipe_Pipe_setSubtractReasoningFromInput(g_thread, pipe, 1), TPIPE_OK);
+    if (TPipe_Pipe_getSubtractReasoningFromInput(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getSubtractReasoningFromInput");
+    } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_Pipe_getSubtractReasoningFromInput"); }
+    EXPECT_RC(TPipe_Pipe_setAllowUserPromptTruncation(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPreserveJsonInUserPrompt(g_thread, pipe, 0), TPIPE_OK);
+    if (TPipe_Pipe_getPreserveJsonInUserPrompt(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (overridden default)\n", "TPipe_Pipe_getPreserveJsonInUserPrompt");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getPreserveJsonInUserPrompt"); }
+    EXPECT_RC(TPipe_Pipe_setCompressUserPrompt(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setTruncateContextWindowAsString(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPreserveTextMatches(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setReserveEmptyPageBudget(g_thread, pipe, 0), TPIPE_OK);
+    if (TPipe_Pipe_getReserveEmptyPageBudget(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (overridden default)\n", "TPipe_Pipe_getReserveEmptyPageBudget");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getReserveEmptyPageBudget"); }
+
+    /* Truncation method ordinal. */
+    if (TPipe_Pipe_getTruncationMethodOrdinal(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (TruncateTop default)\n", "TPipe_Pipe_getTruncationMethodOrdinal");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getTruncationMethodOrdinal"); }
+    EXPECT_RC(TPipe_Pipe_setTruncationMethodOrdinal(g_thread, pipe, 1), TPIPE_OK);
+    if (TPipe_Pipe_getTruncationMethodOrdinal(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getTruncationMethodOrdinal");
+    } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_Pipe_getTruncationMethodOrdinal (after set)"); }
+    EXPECT_RC(TPipe_Pipe_setTruncationMethodOrdinal(g_thread, pipe, 999), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Page weights JSON round-trip. */
+    EXPECT_RC(TPipe_Pipe_setPageWeightsJson(g_thread, pipe, "{\"alpha\":0.5,\"beta\":1.0}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getPageWeightsJson(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "alpha") != NULL && strstr(buf, "0.5") != NULL && strstr(buf, "beta") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getPageWeightsJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_getPageWeightsJson", buf); }
+    }
+    /* Clear with null. */
+    EXPECT_RC(TPipe_Pipe_setPageWeightsJson(g_thread, pipe, "null"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getPageWeightsJson(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null' (after clear)\n", "TPipe_Pipe_getPageWeightsJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_getPageWeightsJson (after clear)", buf); }
+    }
+    /* Malformed JSON returns INVALID_ARGUMENT. */
+    EXPECT_RC(TPipe_Pipe_setPageWeightsJson(g_thread, pipe, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PipeTimeoutManager (Cycle 26) ==============================*/
 
 static void test_pipe_timeout_manager_lifecycle(void) {
@@ -3969,6 +4064,7 @@ int main(void) {
     test_manifold_bindings_cycle29_lifecycle();
     test_junction_dg_bindings_cycle30_lifecycle();
     test_connector_splitter_multi_cycle31_lifecycle();
+    test_pipe_prompt_settings_cycle36_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
     test_manifold_bindings_mutate_cycle33_lifecycle();

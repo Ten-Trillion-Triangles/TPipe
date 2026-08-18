@@ -884,6 +884,33 @@ int TPipe_Pipe_applySystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t h
 int TPipe_Pipe_addChildUsage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* pipe_name, int input_tokens, int output_tokens);
 int TPipe_Pipe_recalculateTotals(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Pipe prompt settings (Cycle 36) =================================*/
+
+int TPipe_Pipe_getUserPromptSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setUserPromptSize(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getMaxTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setMaxTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getReasoningBudget(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setReasoningBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getSubtractReasoningFromInput(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setSubtractReasoningFromInput(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getAllowUserPromptTruncation(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setAllowUserPromptTruncation(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getPreserveJsonInUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setPreserveJsonInUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getCompressUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setCompressUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getTruncateContextWindowAsString(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setTruncateContextWindowAsString(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getPreserveTextMatches(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setPreserveTextMatches(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getReserveEmptyPageBudget(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setReserveEmptyPageBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getTruncationMethodOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setTruncationMethodOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Pipe_getPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* weights_json);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 
