@@ -533,6 +533,33 @@ tpipe_handle_t TPipe_PcpThreadPool_create(graal_isolatethread_t* thread);
 int TPipe_PcpThreadPool_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PcpThreadPool_getMaxConcurrency(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= PipeTracer (Cycle 18) =======================================*/
+/*  com.TTT.Debug.PipeTracer singleton — runtime trace state. Events are    */
+/*  exchanged as JSON via com.TTT.Util.serialize (TraceEvent is serializable).*/
+
+int TPipe_PipeTracer_enable(graal_isolatethread_t* thread);
+int TPipe_PipeTracer_disable(graal_isolatethread_t* thread);
+int TPipe_PipeTracer_isEnabled(graal_isolatethread_t* thread);
+int TPipe_PipeTracer_setMaxHistory(graal_isolatethread_t* thread, int max);
+int TPipe_PipeTracer_getMaxHistory(graal_isolatethread_t* thread);
+int TPipe_PipeTracer_startTrace(graal_isolatethread_t* thread, const char* pipeline_id);
+int TPipe_PipeTracer_clearTrace(graal_isolatethread_t* thread, const char* pipeline_id);
+int TPipe_PipeTracer_clearAllTraces(graal_isolatethread_t* thread);
+int TPipe_PipeTracer_getTraceEventCount(graal_isolatethread_t* thread, const char* pipeline_id);
+int TPipe_PipeTracer_getTraceEventJson(graal_isolatethread_t* thread, const char* pipeline_id, int index, char* buffer, int* buffer_size);
+int TPipe_PipeTracer_getAllTracesJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+
+/*============================================= RemoteTraceConfig (Cycle 18) ==============================*/
+/*  com.TTT.Debug.RemoteTraceConfig singleton — remote-trace server URL +   */
+/*  auth header + auto-dispatch flag.                                          */
+
+int TPipe_RemoteTraceConfig_getRemoteServerUrl(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_RemoteTraceConfig_setRemoteServerUrl(graal_isolatethread_t* thread, const char* value);
+int TPipe_RemoteTraceConfig_getAuthHeader(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_RemoteTraceConfig_setAuthHeader(graal_isolatethread_t* thread, const char* value);
+int TPipe_RemoteTraceConfig_isDispatchAutomatically(graal_isolatethread_t* thread);
+int TPipe_RemoteTraceConfig_setDispatchAutomatically(graal_isolatethread_t* thread, int value);
+
 #ifdef __cplusplus
 }
 #endif

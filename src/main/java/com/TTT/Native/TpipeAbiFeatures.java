@@ -29,7 +29,7 @@ public final class TpipeAbiFeatures {
     public static final boolean MEMORY = false;
     public static final boolean PIPE_CONFIG = false;
     public static final boolean TRUNCATION = false;
-    public static final boolean TRACING = false;
+    public static final boolean TRACING = true;
     public static final boolean REASONING = false;
     public static final boolean DISTRIBUTION_GRID_ENVELOPE = false;
     public static final boolean PCP = true;

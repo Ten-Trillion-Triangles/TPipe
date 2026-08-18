@@ -2308,6 +2308,168 @@ static void test_pcp_thread_pool_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PipeTracer (Cycle 18) =====================================*/
+
+static void test_pipe_tracer_lifecycle(void) {
+    printf("\n[pipe tracer]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Ensure a known starting state: disable tracing. Earlier test runs may
+     * have enabled it through a withTracing call, and PipeTracer is a
+     * Kotlin singleton (state persists across TPipe_init/shutdown). */
+    EXPECT_RC(TPipe_PipeTracer_disable(g_thread), TPIPE_OK);
+    if (TPipe_PipeTracer_isEnabled(g_thread) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (default)\n", "TPipe_PipeTracer_isEnabled");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_PipeTracer_isEnabled (default)");
+    }
+
+    /* Enable. */
+    EXPECT_RC(TPipe_PipeTracer_enable(g_thread), TPIPE_OK);
+    if (TPipe_PipeTracer_isEnabled(g_thread) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1 (after enable)\n", "TPipe_PipeTracer_isEnabled");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_PipeTracer_isEnabled (after enable)");
+    }
+
+    /* Max-history round-trip. */
+    EXPECT_RC(TPipe_PipeTracer_setMaxHistory(g_thread, 500), TPIPE_OK);
+    if (TPipe_PipeTracer_getMaxHistory(g_thread) == 500) {
+        g_pass++;
+        printf("  PASS  %-50s = 500\n", "TPipe_PipeTracer_set/getMaxHistory");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 500\n", "TPipe_PipeTracer_set/getMaxHistory");
+    }
+
+    /* startTrace, count, get-by-index, clear, clearAll. */
+    EXPECT_RC(TPipe_PipeTracer_startTrace(g_thread, "cycle18-pipe"), TPIPE_OK);
+    /* startTrace is idempotent — count is 0 (no events added yet). */
+    if (TPipe_PipeTracer_getTraceEventCount(g_thread, "cycle18-pipe") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_PipeTracer_getTraceEventCount (after startTrace, no events)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_PipeTracer_getTraceEventCount (after startTrace)");
+    }
+
+    /* getTraceEventJson on an empty list returns INVALID_ARGUMENT. */
+    {
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PipeTracer_getTraceEventJson(g_thread, "cycle18-pipe", 0, buf, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+    }
+
+    /* getAllTracesJson: returns a JSON map (may be empty). */
+    {
+        char buf[1024];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PipeTracer_getAllTracesJson(g_thread, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') {
+            g_pass++;
+            printf("  PASS  %-50s starts with '{'\n", "TPipe_PipeTracer_getAllTracesJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PipeTracer_getAllTracesJson", buf);
+        }
+    }
+
+    /* clearTrace for one pipeline. */
+    EXPECT_RC(TPipe_PipeTracer_clearTrace(g_thread, "cycle18-pipe"), TPIPE_OK);
+    if (TPipe_PipeTracer_getTraceEventCount(g_thread, "cycle18-pipe") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (after clear)\n", "TPipe_PipeTracer_getTraceEventCount (after clear)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0 (after clear)\n", "TPipe_PipeTracer_getTraceEventCount");
+    }
+
+    /* clearAllTraces: drops everything. */
+    EXPECT_RC(TPipe_PipeTracer_clearAllTraces(g_thread), TPIPE_OK);
+
+    /* Disable. */
+    EXPECT_RC(TPipe_PipeTracer_disable(g_thread), TPIPE_OK);
+    if (TPipe_PipeTracer_isEnabled(g_thread) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (after disable)\n", "TPipe_PipeTracer_isEnabled (after disable)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_PipeTracer_isEnabled (after disable)");
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= RemoteTraceConfig (Cycle 18) ==============================*/
+
+static void test_remote_trace_config_lifecycle(void) {
+    printf("\n[remote trace config]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Default: dispatchAutomatically is false. */
+    if (TPipe_RemoteTraceConfig_isDispatchAutomatically(g_thread) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (default)\n", "TPipe_RemoteTraceConfig_isDispatchAutomatically");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_RemoteTraceConfig_isDispatchAutomatically (default)");
+    }
+
+    /* URL round-trip. */
+    EXPECT_RC(TPipe_RemoteTraceConfig_setRemoteServerUrl(g_thread, "http://trace-server:8080"), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_RemoteTraceConfig_getRemoteServerUrl(g_thread, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "http://trace-server:8080") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_RemoteTraceConfig_set/getRemoteServerUrl", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_RemoteTraceConfig_set/getRemoteServerUrl", buf);
+        }
+    }
+
+    /* Auth header round-trip. */
+    EXPECT_RC(TPipe_RemoteTraceConfig_setAuthHeader(g_thread, "Bearer cycle18-token"), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_RemoteTraceConfig_getAuthHeader(g_thread, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Bearer cycle18-token") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_RemoteTraceConfig_set/getAuthHeader", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_RemoteTraceConfig_set/getAuthHeader", buf);
+        }
+    }
+
+    /* Auto-dispatch round-trip. */
+    EXPECT_RC(TPipe_RemoteTraceConfig_setDispatchAutomatically(g_thread, 1), TPIPE_OK);
+    if (TPipe_RemoteTraceConfig_isDispatchAutomatically(g_thread) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_RemoteTraceConfig_set/isDispatchAutomatically");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_RemoteTraceConfig_set/isDispatchAutomatically");
+    }
+    EXPECT_RC(TPipe_RemoteTraceConfig_setDispatchAutomatically(g_thread, 0), TPIPE_OK);
+    if (TPipe_RemoteTraceConfig_isDispatchAutomatically(g_thread) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (back to off)\n", "TPipe_RemoteTraceConfig_set/isDispatchAutomatically");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0 (back to off)\n", "TPipe_RemoteTraceConfig_set/isDispatchAutomatically");
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -2343,6 +2505,8 @@ int main(void) {
     test_p2p_hosted_registry_lifecycle();
     test_pcp_registry_lifecycle();
     test_pcp_thread_pool_lifecycle();
+    test_pipe_tracer_lifecycle();
+    test_remote_trace_config_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

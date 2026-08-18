@@ -3570,6 +3570,208 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= PipeTracer (Cycle 18) ==========================================
+
+    @CEntryPoint(name = "TPipe_PipeTracer_enable", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_enable(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.pipeTracerEnable();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_disable", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_disable(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.pipeTracerDisable();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_isEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_isEnabled(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.pipeTracerIsEnabled();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_setMaxHistory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_setMaxHistory(IsolateThread thread, int max) {
+        try {
+            return NativeBridge.INSTANCE.pipeTracerSetMaxHistory(max);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_getMaxHistory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_getMaxHistory(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.pipeTracerGetMaxHistory();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_startTrace", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_startTrace(IsolateThread thread, CCharPointer pipelineId) {
+        try {
+            String s = pipelineId.isNull() ? "" : CTypeConversion.toJavaString(pipelineId);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipeTracerStartTrace(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_clearTrace", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_clearTrace(IsolateThread thread, CCharPointer pipelineId) {
+        try {
+            String s = pipelineId.isNull() ? "" : CTypeConversion.toJavaString(pipelineId);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipeTracerClearTrace(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_clearAllTraces", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_clearAllTraces(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.pipeTracerClearAllTraces();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_getTraceEventCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_getTraceEventCount(IsolateThread thread, CCharPointer pipelineId) {
+        try {
+            String s = pipelineId.isNull() ? "" : CTypeConversion.toJavaString(pipelineId);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipeTracerGetTraceEventCount(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_getTraceEventJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_getTraceEventJson(IsolateThread thread, CCharPointer pipelineId, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String s = pipelineId.isNull() ? "" : CTypeConversion.toJavaString(pipelineId);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pipeTracerGetTraceEventJson(bytes, index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_getAllTracesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_getAllTracesJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pipeTracerGetAllTracesJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= RemoteTraceConfig (Cycle 18) ====================================
+
+    @CEntryPoint(name = "TPipe_RemoteTraceConfig_getRemoteServerUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_RemoteTraceConfig_getRemoteServerUrl(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.remoteTraceConfigGetRemoteServerUrl(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_RemoteTraceConfig_setRemoteServerUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_RemoteTraceConfig_setRemoteServerUrl(IsolateThread thread, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.remoteTraceConfigSetRemoteServerUrl(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_RemoteTraceConfig_getAuthHeader", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_RemoteTraceConfig_getAuthHeader(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.remoteTraceConfigGetAuthHeader(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_RemoteTraceConfig_setAuthHeader", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_RemoteTraceConfig_setAuthHeader(IsolateThread thread, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.remoteTraceConfigSetAuthHeader(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_RemoteTraceConfig_isDispatchAutomatically", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_RemoteTraceConfig_isDispatchAutomatically(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.remoteTraceConfigIsDispatchAutomatically();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_RemoteTraceConfig_setDispatchAutomatically", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_RemoteTraceConfig_setDispatchAutomatically(IsolateThread thread, int value) {
+        try {
+            return NativeBridge.INSTANCE.remoteTraceConfigSetDispatchAutomatically(value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Helpers =====================================================================
 
     /**

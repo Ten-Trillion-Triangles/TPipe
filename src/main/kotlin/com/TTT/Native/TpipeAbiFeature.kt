@@ -65,7 +65,7 @@ object TpipeAbiFeature {
     const val TRUNCATION: Boolean = false
 
     /** TPipe_Trace_* symbols. Cycle 2+. */
-    const val TRACING: Boolean = false
+    const val TRACING: Boolean = true
 
     /** TPipe_ReasoningRound_* symbols. Cycle 2+. */
     const val REASONING: Boolean = false

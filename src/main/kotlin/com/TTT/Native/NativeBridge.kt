@@ -2684,6 +2684,155 @@ object NativeBridge {
         return pool.maxConcurrency
     }
 
+    //============================================= PipeTracer (Cycle 18) ========================================
+    //
+    // com.TTT.Debug.PipeTracer is a Kotlin singleton that holds the runtime
+    // trace state for all pipelines. Cycle 18 ships the inspectable state
+    // and the start/clear mutators. Trace events are exchanged with the
+    // C ABI as JSON via com.TTT.Util.serialize (TraceEvent is a
+    // @Serializable data class).
+    //
+    // The wider tracing surface (TraceConfig per-pipe, RemoteTraceDispatcher,
+    // GenerateTraceHtml, TraceVisualizer, etc.) lands in later cycles.
+
+    @JvmName("pipeTracerEnable")
+    fun pipeTracerEnable(): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        com.TTT.Debug.PipeTracer.enable()
+        return 0
+    }
+
+    @JvmName("pipeTracerDisable")
+    fun pipeTracerDisable(): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        com.TTT.Debug.PipeTracer.disable()
+        return 0
+    }
+
+    @JvmName("pipeTracerIsEnabled")
+    fun pipeTracerIsEnabled(): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        // Reflect on the private isEnabled field; the public surface only
+        // exposes enable() and disable() (no public getter).
+        val f = com.TTT.Debug.PipeTracer::class.java.getDeclaredField("isEnabled")
+        f.isAccessible = true
+        return if (f.getBoolean(com.TTT.Debug.PipeTracer)) 1 else 0
+    }
+
+    @JvmName("pipeTracerSetMaxHistory")
+    fun pipeTracerSetMaxHistory(max: Int): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        com.TTT.Debug.PipeTracer.setMaxHistory(max)
+        return 0
+    }
+
+    @JvmName("pipeTracerGetMaxHistory")
+    fun pipeTracerGetMaxHistory(): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        return com.TTT.Debug.PipeTracer.getMaxHistoryForTest()
+    }
+
+    @JvmName("pipeTracerStartTrace")
+    fun pipeTracerStartTrace(pipelineId: ByteArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        val id = pipelineId.toString(Charsets.UTF_8)
+        com.TTT.Debug.PipeTracer.startTrace(id)
+        return 0
+    }
+
+    @JvmName("pipeTracerClearTrace")
+    fun pipeTracerClearTrace(pipelineId: ByteArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        val id = pipelineId.toString(Charsets.UTF_8)
+        com.TTT.Debug.PipeTracer.clearTrace(id)
+        return 0
+    }
+
+    @JvmName("pipeTracerClearAllTraces")
+    fun pipeTracerClearAllTraces(): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        // No public clearAllTraces; reflect on the private traces map and
+        // call clear() on it.
+        val f = com.TTT.Debug.PipeTracer::class.java.getDeclaredField("traces")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(com.TTT.Debug.PipeTracer) as MutableMap<String, Any>
+        map.clear()
+        return 0
+    }
+
+    @JvmName("pipeTracerGetTraceEventCount")
+    fun pipeTracerGetTraceEventCount(pipelineId: ByteArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        val id = pipelineId.toString(Charsets.UTF_8)
+        return com.TTT.Debug.PipeTracer.getTrace(id).size
+    }
+
+    @JvmName("pipeTracerGetTraceEventJson")
+    fun pipeTracerGetTraceEventJson(pipelineId: ByteArray, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        val id = pipelineId.toString(Charsets.UTF_8)
+        val events = com.TTT.Debug.PipeTracer.getTrace(id)
+        if (index < 0 || index >= events.size) return -5
+        return try {
+            val json = com.TTT.Util.serialize(events[index])
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeTracerGetAllTracesJson")
+    fun pipeTracerGetAllTracesJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        return try {
+            val all = com.TTT.Debug.PipeTracer.getAllTraces()
+            val json = com.TTT.Util.serialize(all)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    //============================================= RemoteTraceConfig (Cycle 18) =================================
+
+    @JvmName("remoteTraceConfigGetRemoteServerUrl")
+    fun remoteTraceConfigGetRemoteServerUrl(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        val v = com.TTT.Debug.RemoteTraceConfig.remoteServerUrl ?: ""
+        return copyStringOut(v, buffer, bufferSize)
+    }
+
+    @JvmName("remoteTraceConfigSetRemoteServerUrl")
+    fun remoteTraceConfigSetRemoteServerUrl(value: ByteArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        com.TTT.Debug.RemoteTraceConfig.remoteServerUrl = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("remoteTraceConfigGetAuthHeader")
+    fun remoteTraceConfigGetAuthHeader(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        val v = com.TTT.Debug.RemoteTraceConfig.authHeader ?: ""
+        return copyStringOut(v, buffer, bufferSize)
+    }
+
+    @JvmName("remoteTraceConfigSetAuthHeader")
+    fun remoteTraceConfigSetAuthHeader(value: ByteArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        com.TTT.Debug.RemoteTraceConfig.authHeader = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("remoteTraceConfigIsDispatchAutomatically")
+    fun remoteTraceConfigIsDispatchAutomatically(): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        return if (com.TTT.Debug.RemoteTraceConfig.dispatchAutomatically) 1 else 0
+    }
+
+    @JvmName("remoteTraceConfigSetDispatchAutomatically")
+    fun remoteTraceConfigSetDispatchAutomatically(value: Int): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        com.TTT.Debug.RemoteTraceConfig.dispatchAutomatically = (value != 0)
+        return 0
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default
