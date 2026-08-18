@@ -6294,6 +6294,109 @@ public final class TPipeBootstrap {
     }
 
 
+    //============================================= ContextBank cache + extras (Cycle 49) ================
+
+    @CEntryPoint(name = "TPipe_ContextBank_configureCachePolicyJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_configureCachePolicyJson(IsolateThread thread, CCharPointer value) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextBankConfigureCachePolicyJson(sBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_getCacheStatisticsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_getCacheStatisticsJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.contextBankGetCacheStatisticsJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_deletePersistingBankKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_deletePersistingBankKey(IsolateThread thread, CCharPointer key, int skipRemote) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextBankDeletePersistingBankKey(sBytes, skipRemote);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_evictTodoListFromMemory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_evictTodoListFromMemory(IsolateThread thread, CCharPointer key) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextBankEvictTodoListFromMemory(sBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_evictAllTodoListsFromMemory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_evictAllTodoListsFromMemory(IsolateThread thread) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.contextBankEvictAllTodoListsFromMemory(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_emplaceTodoListJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_emplaceTodoListJson(IsolateThread thread, CCharPointer key, CCharPointer todoListJson, int allowUpdatesOnly, int allowCompletionsOnly, int persistToDisk, int skipRemote) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String ks = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            String ts = todoListJson.isNull() ? "" : CTypeConversion.toJavaString(todoListJson);
+            byte[] kBytes = ks.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] tBytes = ts.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextBankEmplaceTodoListJson(kBytes, tBytes, allowUpdatesOnly, allowCompletionsOnly, persistToDisk, skipRemote);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_getBankedContextWindowJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_getBankedContextWindowJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.contextBankGetBankedContextWindowJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_getContextFromBankJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_getContextFromBankJson(IsolateThread thread, CCharPointer key, int copy, int skipRemote, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            String s = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.contextBankGetContextFromBankJson(sBytes, copy, skipRemote, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_swapBank", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_swapBank(IsolateThread thread, CCharPointer key, int copy) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextBankSwapBank(sBytes, copy);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+
     //============================================= P2PRequest + P2PResponse missing fields (Cycle 45) ==
     //
     // 14 new exports: 7 JSON getter/setter pairs for the missing fields

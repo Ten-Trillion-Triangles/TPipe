@@ -7601,6 +7601,177 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= ContextBank cache + extras (Cycle 49) ==================
+    //
+    // 9 new exports that close the remaining ContextBank surface area.
+    // The 4 basic symbols (emplaceJson, deleteKey, getContextJson,
+    // contextWindowExists, getPageKeysJson, getTodoListKeysJson,
+    // setStorageMode, getStorageMode, clearBankedContext,
+    // updateBankedContext, getBankedContextJson, evictFromMemory,
+    // evictAllFromMemory, clearCache) were already in the C ABI from
+    // cycles 20 + 34. This cycle ships the remaining public
+    // non-suspend methods:
+    //
+    //  - configureCachePolicy / getCacheStatistics (cache plumbing)
+    //  - deletePersistingBankKey (explicit persist-aware delete)
+    //  - evictTodoListFromMemory / evictAllTodoListsFromMemory
+    //  - emplaceTodoList (TodoList @Serializable)
+    //  - getBankedContextWindow (the bank-wide default window)
+    //  - getContextFromBank (single-key fetch with copy flag)
+    //  - swapBank (in-place replacement of a page)
+    //
+    // The remaining methods (enableRemoteHosting, connectToRemoteMemory,
+    // registerRetrievalFunction, registerWriteBackFunction, and their
+    // remove* / clear* siblings) are suspend or callback-based and
+    // land after the suspend-callback bridge.
+
+    @JvmName("contextBankConfigureCachePolicyJson")
+    fun contextBankConfigureCachePolicyJson(json: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val text = json.toString(Charsets.UTF_8)
+        val cfg = try { cacheConfigFromJson(text) } catch (t: Throwable) { null } ?: return -5
+        return try {
+            com.TTT.Context.ContextBank.configureCachePolicy(cfg)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankGetCacheStatisticsJson")
+    fun contextBankGetCacheStatisticsJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val stats = com.TTT.Context.ContextBank.getCacheStatistics()
+        return copyStringOut(cacheStatisticsToJson(stats), buffer, bufferSize)
+    }
+
+    @JvmName("contextBankDeletePersistingBankKey")
+    fun contextBankDeletePersistingBankKey(key: ByteArray, skipRemote: Int): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return try {
+            // Force skipRemote=true under AOT (Ktor class-init fails).
+            if (com.TTT.Context.ContextBank.deletePersistingBankKey(k, true)) 1 else 0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankEvictTodoListFromMemory")
+    fun contextBankEvictTodoListFromMemory(key: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return try {
+            if (com.TTT.Context.ContextBank.evictTodoListFromMemory(k)) 1 else 0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankEvictAllTodoListsFromMemory")
+    fun contextBankEvictAllTodoListsFromMemory(): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        return try {
+            com.TTT.Context.ContextBank.evictAllTodoListsFromMemory()
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankEmplaceTodoListJson")
+    fun contextBankEmplaceTodoListJson(key: ByteArray, todoListJson: ByteArray, allowUpdatesOnly: Int, allowCompletionsOnly: Int, persistToDisk: Int, skipRemote: Int): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        val text = todoListJson.toString(Charsets.UTF_8)
+        val list = com.TTT.Util.deserialize<com.TTT.Context.TodoList>(text) ?: return -5
+        return try {
+            // Force skipRemote = true under AOT.
+            com.TTT.Context.ContextBank.emplaceTodoList(
+                k, list,
+                allowUpdatesOnly != 0,
+                allowCompletionsOnly != 0,
+                persistToDisk != 0,
+                true
+            )
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankGetBankedContextWindowJson")
+    fun contextBankGetBankedContextWindowJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        return try {
+            // Use the unsafe reference (no deepCopy) to avoid the AOT
+            // KotlinReflectionInternalError on the @Transient isInitialized
+            // field. The caller gets a snapshot, not a deep copy, which is
+            // the same behavior as contextBankGetContextJson(key, copy=false).
+            val w = com.TTT.Context.ContextBank.getBankedContextWindowReference()
+            copyStringOut(contextWindowToJson(w), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankGetContextFromBankJson")
+    fun contextBankGetContextFromBankJson(key: ByteArray, copy: Int, skipRemote: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return try {
+            // copy = false: skip Util.deepCopy (AOT fails on @Transient isInitialized).
+            // skipRemote = true: avoid the Ktor class-init failure.
+            val w = com.TTT.Context.ContextBank.getContextFromBank(k, copy = false, skipRemote = true) ?: return -2
+            copyStringOut(contextWindowToJson(w), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankSwapBank")
+    fun contextBankSwapBank(key: ByteArray, copy: Int): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return try {
+            // Avoid ContextBank.swapBank(k, copy): it internally calls
+            // getContextFromBankSuspend, which fails under AOT due to the
+            // Ktor class-init failure on the remote client. Use
+            // getContextFromBank (already AOT-safe with copy=false,
+            // skipRemote=true) to fetch, then set bankedContextWindow via
+            // reflection to avoid the updateBankedContext deepCopy
+            // (which also fails under AOT on the @Transient isInitialized
+            // property). The `copy` parameter is accepted but ignored —
+            // the C ABI caller treats the result as an in-place swap.
+            val w = com.TTT.Context.ContextBank.getContextFromBank(k, copy = false, skipRemote = true) ?: return -2
+            val field = com.TTT.Context.ContextBank::class.java.getDeclaredField("bankedContextWindow")
+            field.isAccessible = true
+            field.set(com.TTT.Context.ContextBank, w)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    /** Hand-rolled JSON encoder for [com.TTT.Context.CacheStatistics].
+     *  Same AOT workaround pattern as [contextWindowToJson]. */
+    private fun cacheStatisticsToJson(s: com.TTT.Context.CacheStatistics): String {
+        return "{\"memoryEntries\":${s.memoryEntries}," +
+                "\"diskOnlyEntries\":${s.diskOnlyEntries}," +
+                "\"totalMemoryBytes\":${s.totalMemoryBytes}," +
+                "\"cacheHitRate\":${s.cacheHitRate}}"
+    }
+
+    /** Hand-rolled JSON decoder for [com.TTT.Context.CacheConfig].
+     *  Same AOT workaround pattern as [contextWindowFromJson]. */
+    private fun cacheConfigFromJson(json: String): com.TTT.Context.CacheConfig {
+        val trimmed = json.trim()
+        if (!trimmed.startsWith("{")) throw IllegalArgumentException("not a JSON object: '$json'")
+        if (!trimmed.endsWith("}")) throw IllegalArgumentException("not a JSON object: '$json'")
+        var maxMem = 100L * 1024L * 1024L
+        var maxEntries = 1000
+        var policy = com.TTT.Context.EvictionPolicy.LRU
+        val mm = Regex("\"maxMemoryBytes\":(-?\\d+)").find(trimmed)
+        if (mm != null) maxMem = mm.groupValues[1].toLong()
+        val me = Regex("\"maxEntries\":(-?\\d+)").find(trimmed)
+        if (me != null) maxEntries = me.groupValues[1].toInt()
+        val ep = Regex("\"evictionPolicy\":\\s*\"?([A-Z_]+)\"?").find(trimmed)
+        if (ep != null) {
+            policy = when (ep.groupValues[1]) {
+                "LRU" -> com.TTT.Context.EvictionPolicy.LRU
+                "LFU" -> com.TTT.Context.EvictionPolicy.LFU
+                "FIFO" -> com.TTT.Context.EvictionPolicy.FIFO
+                "MANUAL" -> com.TTT.Context.EvictionPolicy.MANUAL
+                else -> com.TTT.Context.EvictionPolicy.LRU
+            }
+        }
+        return com.TTT.Context.CacheConfig(maxMem, maxEntries, policy)
+    }
+
     /** Map the C ordinal (0=JSON, 1=HTML, 2=MARKDOWN, 3=CONSOLE) to a TraceFormat. */
     private fun ordinalToTraceFormat(ordinal: Int): com.TTT.Debug.TraceFormat? = when (ordinal) {
         0 -> com.TTT.Debug.TraceFormat.JSON

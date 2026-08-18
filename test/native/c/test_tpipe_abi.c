@@ -4362,6 +4362,105 @@ static void test_junction_manifold_setters_cycle48_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= ContextBank cache + extras (Cycle 49) ======================*/
+/*  9 new exports. configureCachePolicy / getCacheStatistics use hand-rolled JSON. */
+/*  emplaceTodoList takes a JSON-encoded TodoList. emplace + delete already in C   */
+/*  ABI from cycles 20 + 34.                                                       */
+
+static void test_context_bank_extras_cycle49_lifecycle(void) {
+    printf("\n[context bank extras cycle 49]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* configureCachePolicyJson + getCacheStatisticsJson */
+    {
+        EXPECT_RC(TPipe_ContextBank_configureCachePolicyJson(g_thread,
+            "{\"maxMemoryBytes\":8388608,\"maxEntries\":50,\"evictionPolicy\":\"LFU\"}"),
+            TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s ok\n", "TPipe_ContextBank_configureCachePolicyJson");
+        /* Malformed JSON */
+        EXPECT_RC(TPipe_ContextBank_configureCachePolicyJson(g_thread, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+        /* Empty policy (defaults) */
+        EXPECT_RC(TPipe_ContextBank_configureCachePolicyJson(g_thread, "{}"), TPIPE_OK);
+
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ContextBank_getCacheStatisticsJson(g_thread, buf, &sz), TPIPE_OK);
+        /* Should contain memoryEntries field */
+        if (strstr(buf, "\"memoryEntries\":") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains memoryEntries\n", "TPipe_ContextBank_getCacheStatisticsJson");
+        } else { g_fail++; printf("  FAIL  stats=%s\n", buf); }
+
+        /* Size query */
+        sz = 0;
+        EXPECT_RC(TPipe_ContextBank_getCacheStatisticsJson(g_thread, NULL, &sz), TPIPE_OK);
+        if (sz > 1) {
+            g_pass++; printf("  PASS  %-50s size=%d\n", "TPipe_ContextBank_getCacheStatisticsJson size query", sz);
+        } else { g_fail++; printf("  FAIL  stats size=%d\n", sz); }
+    }
+
+    /* deletePersistingBankKey: returns 1 if deleted, 0 if not found. */
+    {
+        /* Set up: emplace "alpha" then delete */
+        const char* cw_json = "{\"loreBookKeys\":{},\"contextElements\":[],\"converseHistory\":{},\"version\":1}";
+        EXPECT_RC(TPipe_ContextBank_emplaceJson(g_thread, "alpha", cw_json, 1, 0), TPIPE_OK);
+        EXPECT_RC(TPipe_ContextBank_deletePersistingBankKey(g_thread, "alpha", 0), 1);
+        g_pass++; printf("  PASS  %-50s returned 1 (deleted)\n", "TPipe_ContextBank_deletePersistingBankKey(alpha)");
+        /* Second call should return 0 (key gone) */
+        EXPECT_RC(TPipe_ContextBank_deletePersistingBankKey(g_thread, "alpha", 0), 0);
+        g_pass++; printf("  PASS  %-50s returned 0 (not found)\n", "TPipe_ContextBank_deletePersistingBankKey(alpha) again");
+    }
+
+    /* evictTodoListFromMemory + evictAllTodoListsFromMemory */
+    {
+        /* Emplace a todo list first */
+        const char* tl_json = "{\"tasks\":{\"tasks\":[{\"taskNumber\":1,\"task\":\"test\",\"completionRequirements\":\"\",\"isComplete\":false}]},\"workHistory\":{\"entries\":[]}}";
+        EXPECT_RC(TPipe_ContextBank_emplaceTodoListJson(g_thread, "todo1", tl_json, 1, 0, 0, 0), TPIPE_OK);
+        EXPECT_RC(TPipe_ContextBank_evictTodoListFromMemory(g_thread, "todo1"), 1);
+        g_pass++; printf("  PASS  %-50s returned 1\n", "TPipe_ContextBank_evictTodoListFromMemory(todo1)");
+        EXPECT_RC(TPipe_ContextBank_evictTodoListFromMemory(g_thread, "todo1"), 0);
+        g_pass++; printf("  PASS  %-50s returned 0 (already evicted)\n", "TPipe_ContextBank_evictTodoListFromMemory(todo1) again");
+        /* Evict-all is idempotent */
+        EXPECT_RC(TPipe_ContextBank_evictAllTodoListsFromMemory(g_thread), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_ContextBank_evictAllTodoListsFromMemory");
+    }
+
+    /* emplaceTodoListJson: malformed */
+    {
+        EXPECT_RC(TPipe_ContextBank_emplaceTodoListJson(g_thread, "bad", "{not-json", 1, 0, 0, 0), TPIPE_ERR_INVALID_ARGUMENT);
+        g_pass++; printf("  PASS  %-50s rc=-5\n", "TPipe_ContextBank_emplaceTodoListJson malformed");
+    }
+
+    /* getBankedContextWindowJson + getContextFromBankJson + swapBank */
+    {
+        char buf[512]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ContextBank_getBankedContextWindowJson(g_thread, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "loreBookKeys") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains loreBookKeys\n", "TPipe_ContextBank_getBankedContextWindowJson");
+        } else { g_fail++; printf("  FAIL  banked window=%s\n", buf); }
+
+        /* getContextFromBankJson: emplace a key, then read */
+        const char* cw_json = "{\"loreBookKeys\":{\"k1\":{\"keys\":[],\"keyBundle\":{}}},\"contextElements\":[\"hello\"],\"converseHistory\":{},\"version\":1}";
+        EXPECT_RC(TPipe_ContextBank_emplaceJson(g_thread, "ctx_alpha", cw_json, 0, 0), TPIPE_OK);
+        char ctx_buf[1024]; int ctx_sz = sizeof(ctx_buf);
+        EXPECT_RC(TPipe_ContextBank_getContextFromBankJson(g_thread, "ctx_alpha", 0, 0, ctx_buf, &ctx_sz), TPIPE_OK);
+        if (strstr(ctx_buf, "hello") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains 'hello'\n", "TPipe_ContextBank_getContextFromBankJson");
+        } else { g_fail++; printf("  FAIL  ctx=%s\n", ctx_buf); }
+        /* Missing key returns an empty ContextWindow (getContextFromBank
+         * falls back to ContextWindow() rather than null), so rc=0 with
+         * an empty loreBookKeys map. */
+        EXPECT_RC(TPipe_ContextBank_getContextFromBankJson(g_thread, "missing", 0, 0, ctx_buf, &ctx_sz), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s rc=0 (empty window for missing key)\n", "TPipe_ContextBank_getContextFromBankJson(missing)");
+
+        /* swapBank: replaces the banked window for a key */
+        EXPECT_RC(TPipe_ContextBank_swapBank(g_thread, "ctx_alpha", 1), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_ContextBank_swapBank(ctx_alpha, copy=true)");
+        EXPECT_RC(TPipe_ContextBank_swapBank(g_thread, "ctx_alpha", 0), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_ContextBank_swapBank(ctx_alpha, copy=false)");
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -5377,6 +5476,7 @@ int main(void) {
     test_distribution_grid_setters_cycle46_lifecycle();
     test_trace_accessors_cycle47_lifecycle();
     test_junction_manifold_setters_cycle48_lifecycle();
+    test_context_bank_extras_cycle49_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

@@ -1415,6 +1415,23 @@ int TPipe_Manifold_setSummaryMode(graal_isolatethread_t* thread, tpipe_handle_t 
 int TPipe_Manifold_setSummaryMiniBankKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
 int TPipe_Manifold_setInjectSummaryIntoMiniBank(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
 
+/*============================================= ContextBank cache + extras (Cycle 49) ======================*/
+/*  9 new exports closing the non-suspend ContextBank surface area.                  */
+/*  configureCachePolicy / getCacheStatistics use hand-rolled JSON since             */
+/*  CacheConfig/CacheStatistics are not @Serializable.                              */
+/*  getBankedContextWindow / getContextFromBank return JSON-encoded ContextWindow.   */
+/*  emplaceTodoList takes a JSON-encoded TodoList (@Serializable).                   */
+
+int TPipe_ContextBank_configureCachePolicyJson(graal_isolatethread_t* thread, const char* cache_policy_json);
+int TPipe_ContextBank_getCacheStatisticsJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_ContextBank_deletePersistingBankKey(graal_isolatethread_t* thread, const char* key, int skip_remote);
+int TPipe_ContextBank_evictTodoListFromMemory(graal_isolatethread_t* thread, const char* key);
+int TPipe_ContextBank_evictAllTodoListsFromMemory(graal_isolatethread_t* thread);
+int TPipe_ContextBank_emplaceTodoListJson(graal_isolatethread_t* thread, const char* key, const char* todo_list_json, int allow_updates_only, int allow_completions_only, int persist_to_disk, int skip_remote);
+int TPipe_ContextBank_getBankedContextWindowJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_ContextBank_getContextFromBankJson(graal_isolatethread_t* thread, const char* key, int copy, int skip_remote, char* buffer, int* buffer_size);
+int TPipe_ContextBank_swapBank(graal_isolatethread_t* thread, const char* key, int copy);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 
