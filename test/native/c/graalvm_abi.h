@@ -368,6 +368,74 @@ int TPipe_ConverseHistory_release(graal_isolatethread_t* thread, tpipe_handle_t 
 /* role: 0 = system, 1 = user, 2 = assistant, 3 = agent (matches ConverseRole ordinals) */
 int TPipe_ConverseHistory_add(graal_isolatethread_t* thread, tpipe_handle_t handle, int role, const char* text);
 
+/*============================================= PumpStation (Cycle 14) =====================================*/
+/*  PumpStationPausePhase ordinals:                                                  */
+/*    0=BeforeJudge, 1=AfterJudge, 2=BeforeDispatch, 3=AfterDispatch,                */
+/*    4=BeforePathSafety, 5=BeforePathExecution, 6=AfterPathExecution,               */
+/*    7=BeforeMemoryUpdate, 8=BeforeCompaction, 9=BeforeGoalValidation, 10=BeforeExit */
+/*  PumpStationConcurrencyMode ordinals: 0=Async, 1=Blocking                        */
+/*  PumpStationMemoryManagementMode ordinals: 0=Compaction, 1=Truncation, 2=Hybrid */
+/*  PumpStationCompactionStrategy ordinals: 0=Whole, 1=Chunked, 2=Hybrid            */
+/*  PumpStationJudgeRunMode ordinals: 0=Always, 1=FlagTriggered                     */
+/*  PathExecutionShape ordinals: 0=SinglePath, 1=MultiPath                           */
+
+tpipe_handle_t TPipe_PumpStation_create(graal_isolatethread_t* thread);
+int TPipe_PumpStation_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_tripKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getTraceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_requestJudgeNextTurn(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_pauseAt(graal_isolatethread_t* thread, tpipe_handle_t handle, int phase_ordinal);
+
+int TPipe_PumpStation_getMaxTurns(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setMaxTurns(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_getMaxTurnHistorySize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setMaxTurnHistorySize(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+int TPipe_PumpStation_getPersonality(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setPersonality(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getSystemTask(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setSystemTask(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getUserGuidelines(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setUserGuidelines(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getEntryUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setEntryUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getTurnSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+int TPipe_PumpStation_getConcurrencyMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setConcurrencyMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_PumpStation_getMemoryManagementMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setMemoryManagementMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_PumpStation_getCompactionStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setCompactionStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+double TPipe_PumpStation_getCompactionThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setCompactionThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+
+int TPipe_PumpStation_getJudgeRunMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setJudgeRunMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_PumpStation_getSkipJudgeOnFirstTurn(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setSkipJudgeOnFirstTurn(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_getPathExecutionShape(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setPathExecutionShape(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
+int TPipe_PumpStation_getMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_getMaxConcurrentForegroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setMaxConcurrentForegroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_getForegroundTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setForegroundTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_getBackgroundTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setBackgroundTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+int TPipe_PumpStation_getStopHarnessOnInvalidPathRequest(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setStopHarnessOnInvalidPathRequest(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_getRequirePathSelectionRationale(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setRequirePathSelectionRationale(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_isHarnessReady(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getSafePruneEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setSafePruneEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_getSafePruneSizeThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setSafePruneSizeThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 #ifdef __cplusplus
 }
 #endif

@@ -334,13 +334,21 @@ val tpipeAbiSharedLibrary by tasks.registering {
         val graalvmLibEntries = if (graalvmLib != null && graalvmLib.exists()) {
             graalvmLib.listFiles { f -> f.extension == "jar" }?.map { it.absolutePath } ?: emptyList()
         } else emptyList()
-        val cp = listOf(mainClasses.get().asFile, javaClasses.get().asFile) +
+        // Also include processed resources so META-INF/native-image/* configs
+        // (e.g. com.TTT/TPipe/1.0.0/reachability-metadata.json + jline stubs)
+        // are visible to native-image. The TPipe project's own jar is NOT on
+        // the runtime classpath so we cannot rely on it.
+        val resourcesDir = layout.buildDirectory.dir("resources/main").get().asFile
+        val cp = listOf(mainClasses.get().asFile, javaClasses.get().asFile, resourcesDir) +
             classpathProvider.get().map { it.absolutePath } +
             graalvmLibEntries
         val classpath = cp.joinToString(sep)
         // Note: order matters. The `-cp` argument and its value must be
         // consecutive tokens; native-image's argument parser is whitespace-
         // sensitive. We pass them as separate list entries joined by spaces.
+        // The `-J` prefix is the documented way to forward JVM args to the
+        // native-image embedded JVM. JAVA_OPTS env-var is unreliable in
+        // some native-image launcher versions, so we use -J explicitly.
         val command = listOf(
             "native-image",
             "--shared",
@@ -356,12 +364,30 @@ val tpipeAbiSharedLibrary by tasks.registering {
             .redirectErrorStream(true)
             .also { p ->
                 // Java 24 module access — must be set on the JVM that runs
-                // native-image. The native-image launcher reads JAVA_OPTS.
-                p.environment()["JAVA_OPTS"] = listOf(
+                // native-image. The native-image launcher is a C binary that
+                // reads the NATIVE_IMAGE_OPTIONS env var and forwards it as
+                // JVM args. JAVA_OPTS is read by the launcher too, but
+                // NATIVE_IMAGE_OPTIONS is the documented channel in GraalVM 24.
+                p.environment()["NATIVE_IMAGE_OPTIONS"] = listOf(
                     "--add-exports=jdk.internal.vm.compiler/com.oracle.svm.util=ALL-UNNAMED",
                     "--add-exports=jdk.internal.vm.compiler/com.oracle.svm.configure.config=ALL-UNNAMED",
+                    "--add-exports=jdk.graal.compiler/jdk.graal.compiler.util.json=ALL-UNNAMED",
                     "--add-exports=org.graalvm.nativeimage.base/com.oracle.svm.util=ALL-UNNAMED",
-                    "--add-opens=org.graalvm.nativeimage.base/com.oracle.svm.util=ALL-UNNAMED"
+                    "--add-opens=org.graalvm.nativeimage.base/com.oracle.svm.util=ALL-UNNAMED",
+                    "--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core=ALL-UNNAMED",
+                    "--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.c=ALL-UNNAMED",
+                    "--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.c.function=ALL-UNNAMED",
+                    "--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.jni.headers=ALL-UNNAMED",
+                    "--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.jni=ALL-UNNAMED",
+                    // Logback classes need build-time init for native-image
+                    // to accept them being stored in the image heap. We pass
+                    // the package name `ch.qos.logback` (which the GraalVM
+                    // docs say initializes all classes in that package and
+                    // superclasses). We also include `org.slf4j` (the slf4j
+                    // bridge) and `org.xml.sax.helpers` (logback's joran
+                    // event builder stores SaxEvent.locator = LocatorImpl in
+                    // the image heap).
+                    "--initialize-at-build-time=ch.qos.logback,org.slf4j,org.xml.sax.helpers"
                 ).joinToString(" ")
             }
             .start()

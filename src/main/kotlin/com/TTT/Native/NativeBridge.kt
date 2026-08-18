@@ -1589,6 +1589,544 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= PumpStation (Cycle 14) =========================================
+    //
+    // Public surface of com.TTT.Pipeline.PumpStation. Each accessor below targets
+    // a private/internal field of the PumpStation class. Where a public setter
+    // or getter exists on PumpStation we use that; otherwise we reflect on the
+    // private field directly (cycles 1-9 established this pattern for fields
+    // that the host needs read/write but the Kotlin source does not expose).
+    //
+    // The two legacy symbols TPipe_PumpStation_isRunsInBackground /
+    // _setRunsInBackground and the _suppressHistoryEmit pair are intentionally
+    // NOT exposed at the PumpStation level: those fields live on PathObject,
+    // not on PumpStation. The bridge reflects the wrong field and would crash
+    // at runtime. PathObject-level accessors belong to a future cycle that
+    // also adds a PATH_OBJECT handle kind.
+
+    @JvmName("createPumpStation")
+    fun createPumpStation(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val ps = com.TTT.Pipeline.PumpStation()
+        return HandleRegistry.allocate(HandleKind.PUMP_STATION, ps)
+    }
+
+    @JvmName("releasePumpStation")
+    fun releasePumpStation(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("pumpStationTripKillSwitch")
+    fun pumpStationTripKillSwitch(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.tripKillSwitch()
+        return 0
+    }
+
+    @JvmName("pumpStationGetTraceId")
+    fun pumpStationGetTraceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val id = ps.getTraceId() ?: ""
+        return copyStringOut(id, buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationRequestJudgeNextTurn")
+    fun pumpStationRequestJudgeNextTurn(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.requestJudgeNextTurn()
+        return 0
+    }
+
+    @JvmName("pumpStationPauseAt")
+    fun pumpStationPauseAt(handle: TpipeHandle, phaseOrdinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val phase = com.TTT.Pipeline.PumpStationPausePhase.entries.getOrNull(phaseOrdinal)
+            ?: return -5
+        ps.pauseAt(phase)
+        return 0
+    }
+
+    //--- maxTurns (private Int, public setter/getter setMaxTurns / getMaxTurns) ---
+
+    @JvmName("pumpStationGetMaxTurns")
+    fun pumpStationGetMaxTurns(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        return ps.getMaxTurns()
+    }
+
+    @JvmName("pumpStationSetMaxTurns")
+    fun pumpStationSetMaxTurns(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setMaxTurns(value)
+        return 0
+    }
+
+    //--- maxTurnHistorySize (private Int, public setter setMaxTurnHistorySize, no public getter) ---
+
+    @JvmName("pumpStationGetMaxTurnHistorySize")
+    fun pumpStationGetMaxTurnHistorySize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("maxTurnHistorySize")
+        f.isAccessible = true
+        return f.getInt(ps)
+    }
+
+    @JvmName("pumpStationSetMaxTurnHistorySize")
+    fun pumpStationSetMaxTurnHistorySize(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setMaxTurnHistorySize(value)
+        return 0
+    }
+
+    //--- personality (internal String, public setter/getter) ---
+
+    @JvmName("pumpStationGetPersonality")
+    fun pumpStationGetPersonality(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        return copyStringOut(ps.getPersonality(), buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetPersonality")
+    fun pumpStationSetPersonality(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val str = value.toString(Charsets.UTF_8)
+        ps.setPersonality(str)
+        return 0
+    }
+
+    //--- systemTask (internal String, public setter setSystemTask, no public getter) ---
+
+    @JvmName("pumpStationGetSystemTask")
+    fun pumpStationGetSystemTask(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("systemTask")
+        f.isAccessible = true
+        val v = (f.get(ps) as? String) ?: ""
+        return copyStringOut(v, buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetSystemTask")
+    fun pumpStationSetSystemTask(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setSystemTask(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    //--- userGuidelines (internal String, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetUserGuidelines")
+    fun pumpStationGetUserGuidelines(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("userGuidelines")
+        f.isAccessible = true
+        val v = (f.get(ps) as? String) ?: ""
+        return copyStringOut(v, buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetUserGuidelines")
+    fun pumpStationSetUserGuidelines(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setUserGuidelines(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    //--- entryUserPrompt (internal String, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetEntryUserPrompt")
+    fun pumpStationGetEntryUserPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("entryUserPrompt")
+        f.isAccessible = true
+        val v = (f.get(ps) as? String) ?: ""
+        return copyStringOut(v, buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetEntryUserPrompt")
+    fun pumpStationSetEntryUserPrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setEntryUserPrompt(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    //--- turnSummary (internal String, no public setter/getter) ---
+
+    @JvmName("pumpStationGetTurnSummary")
+    fun pumpStationGetTurnSummary(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("turnSummary")
+        f.isAccessible = true
+        val v = (f.get(ps) as? String) ?: ""
+        return copyStringOut(v, buffer, bufferSize)
+    }
+
+    //--- concurrencyMode (private enum, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetConcurrencyMode")
+    fun pumpStationGetConcurrencyMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("concurrencyMode")
+        f.isAccessible = true
+        return (f.get(ps) as com.TTT.Pipeline.PumpStationConcurrencyMode).ordinal
+    }
+
+    @JvmName("pumpStationSetConcurrencyMode")
+    fun pumpStationSetConcurrencyMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val v = com.TTT.Pipeline.PumpStationConcurrencyMode.entries.getOrNull(ordinal) ?: return -5
+        ps.setConcurrencyMode(v)
+        return 0
+    }
+
+    //--- memoryManagementMode (private enum, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetMemoryManagementMode")
+    fun pumpStationGetMemoryManagementMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("memoryManagementMode")
+        f.isAccessible = true
+        return (f.get(ps) as com.TTT.Pipeline.PumpStationMemoryManagementMode).ordinal
+    }
+
+    @JvmName("pumpStationSetMemoryManagementMode")
+    fun pumpStationSetMemoryManagementMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val v = com.TTT.Pipeline.PumpStationMemoryManagementMode.entries.getOrNull(ordinal) ?: return -5
+        ps.setMemoryManagementMode(v)
+        return 0
+    }
+
+    //--- compactionStrategy (private enum, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetCompactionStrategy")
+    fun pumpStationGetCompactionStrategy(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("compactionStrategy")
+        f.isAccessible = true
+        return (f.get(ps) as com.TTT.Pipeline.PumpStationCompactionStrategy).ordinal
+    }
+
+    @JvmName("pumpStationSetCompactionStrategy")
+    fun pumpStationSetCompactionStrategy(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val v = com.TTT.Pipeline.PumpStationCompactionStrategy.entries.getOrNull(ordinal) ?: return -5
+        ps.setCompactionStrategy(v)
+        return 0
+    }
+
+    //--- compactionThreshold (private Double, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetCompactionThreshold")
+    fun pumpStationGetCompactionThreshold(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2.0
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("compactionThreshold")
+        f.isAccessible = true
+        return f.getDouble(ps)
+    }
+
+    @JvmName("pumpStationSetCompactionThreshold")
+    fun pumpStationSetCompactionThreshold(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setCompactionThreshold(value)
+        return 0
+    }
+
+    //--- judgeRunModeInternal (internal enum, public setter/getter) ---
+
+    @JvmName("pumpStationGetJudgeRunMode")
+    fun pumpStationGetJudgeRunMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        return ps.getJudgeRunMode().ordinal
+    }
+
+    @JvmName("pumpStationSetJudgeRunMode")
+    fun pumpStationSetJudgeRunMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val v = com.TTT.Pipeline.PumpStationJudgeRunMode.entries.getOrNull(ordinal) ?: return -5
+        ps.setJudgeRunMode(v)
+        return 0
+    }
+
+    //--- skipJudgeOnFirstTurnInternal (internal Boolean, public setter/getter) ---
+
+    @JvmName("pumpStationGetSkipJudgeOnFirstTurn")
+    fun pumpStationGetSkipJudgeOnFirstTurn(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        return if (ps.getSkipJudgeOnFirstTurn()) 1 else 0
+    }
+
+    @JvmName("pumpStationSetSkipJudgeOnFirstTurn")
+    fun pumpStationSetSkipJudgeOnFirstTurn(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setSkipJudgeOnFirstTurn(value != 0)
+        return 0
+    }
+
+    //--- pathExecutionShape (internal enum, public setter/getter) ---
+
+    @JvmName("pumpStationGetPathExecutionShape")
+    fun pumpStationGetPathExecutionShape(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        return ps.getPathExecutionShape().ordinal
+    }
+
+    @JvmName("pumpStationSetPathExecutionShape")
+    fun pumpStationSetPathExecutionShape(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val v = com.TTT.Pipeline.PathExecutionShape.entries.getOrNull(ordinal) ?: return -5
+        ps.setPathExecutionShape(v)
+        return 0
+    }
+
+    //--- maxConcurrentBackgroundAgents (private Int, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetMaxConcurrentBackgroundAgents")
+    fun pumpStationGetMaxConcurrentBackgroundAgents(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("maxConcurrentBackgroundAgents")
+        f.isAccessible = true
+        return f.getInt(ps)
+    }
+
+    @JvmName("pumpStationSetMaxConcurrentBackgroundAgents")
+    fun pumpStationSetMaxConcurrentBackgroundAgents(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setMaxConcurrentBackgroundAgents(value)
+        return 0
+    }
+
+    //--- maxConcurrentForegroundAgents (private Int, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetMaxConcurrentForegroundAgents")
+    fun pumpStationGetMaxConcurrentForegroundAgents(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("maxConcurrentForegroundAgents")
+        f.isAccessible = true
+        return f.getInt(ps)
+    }
+
+    @JvmName("pumpStationSetMaxConcurrentForegroundAgents")
+    fun pumpStationSetMaxConcurrentForegroundAgents(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setMaxConcurrentForegroundAgents(value)
+        return 0
+    }
+
+    //--- foregroundTurnInterval (private Int, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetForegroundTurnInterval")
+    fun pumpStationGetForegroundTurnInterval(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("foregroundTurnInterval")
+        f.isAccessible = true
+        return f.getInt(ps)
+    }
+
+    @JvmName("pumpStationSetForegroundTurnInterval")
+    fun pumpStationSetForegroundTurnInterval(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setForegroundTurnInterval(value)
+        return 0
+    }
+
+    //--- backgroundTurnInterval (private Int, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetBackgroundTurnInterval")
+    fun pumpStationGetBackgroundTurnInterval(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("backgroundTurnInterval")
+        f.isAccessible = true
+        return f.getInt(ps)
+    }
+
+    @JvmName("pumpStationSetBackgroundTurnInterval")
+    fun pumpStationSetBackgroundTurnInterval(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setBackgroundTurnInterval(value)
+        return 0
+    }
+
+    //--- stopHarnessOnInvalidPathRequest (private Boolean, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetStopHarnessOnInvalidPathRequest")
+    fun pumpStationGetStopHarnessOnInvalidPathRequest(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("stopHarnessOnInvalidPathRequest")
+        f.isAccessible = true
+        return if (f.getBoolean(ps)) 1 else 0
+    }
+
+    @JvmName("pumpStationSetStopHarnessOnInvalidPathRequest")
+    fun pumpStationSetStopHarnessOnInvalidPathRequest(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setStopHarnessOnInvalidPathRequest(value != 0)
+        return 0
+    }
+
+    //--- requirePathSelectionRationale (private Boolean, public setter, no public getter) ---
+
+    @JvmName("pumpStationGetRequirePathSelectionRationale")
+    fun pumpStationGetRequirePathSelectionRationale(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("requirePathSelectionRationale")
+        f.isAccessible = true
+        return if (f.getBoolean(ps)) 1 else 0
+    }
+
+    @JvmName("pumpStationSetRequirePathSelectionRationale")
+    fun pumpStationSetRequirePathSelectionRationale(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        ps.setRequirePathSelectionRationale(value != 0)
+        return 0
+    }
+
+    //--- harnessIsReady (private Boolean, no public setter/getter) ---
+
+    @JvmName("pumpStationIsHarnessReady")
+    fun pumpStationIsHarnessReady(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("harnessIsReady")
+        f.isAccessible = true
+        return if (f.getBoolean(ps)) 1 else 0
+    }
+
+    //--- safePruneEnabled (private Boolean, no public setter/getter) ---
+
+    @JvmName("pumpStationGetSafePruneEnabled")
+    fun pumpStationGetSafePruneEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("safePruneEnabled")
+        f.isAccessible = true
+        return if (f.getBoolean(ps)) 1 else 0
+    }
+
+    @JvmName("pumpStationSetSafePruneEnabled")
+    fun pumpStationSetSafePruneEnabled(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("safePruneEnabled")
+        f.isAccessible = true
+        f.setBoolean(ps, value != 0)
+        return 0
+    }
+
+    //--- safePruneSizeThreshold (private Int, no public setter/getter) ---
+
+    @JvmName("pumpStationGetSafePruneSizeThreshold")
+    fun pumpStationGetSafePruneSizeThreshold(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("safePruneSizeThreshold")
+        f.isAccessible = true
+        return f.getInt(ps)
+    }
+
+    @JvmName("pumpStationSetSafePruneSizeThreshold")
+    fun pumpStationSetSafePruneSizeThreshold(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val f = ps.javaClass.getDeclaredField("safePruneSizeThreshold")
+        f.isAccessible = true
+        f.setInt(ps, value)
+        return 0
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default

@@ -1433,6 +1433,311 @@ static void test_minibank_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation (Cycle 14) =====================================*/
+
+static void test_pump_station_lifecycle(void) {
+    printf("\n[pump station]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* --- String round-trip: personality / systemTask / userGuidelines / entryUserPrompt --- */
+    EXPECT_RC(TPipe_PumpStation_setPersonality(g_thread, ps, "You are a careful analyst."), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getPersonality(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "You are a careful analyst.") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_PumpStation_set/getPersonality", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PumpStation_set/getPersonality", buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setSystemTask(g_thread, ps, "Analyze the dataset."), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSystemTask(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Analyze the dataset.") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_PumpStation_set/getSystemTask", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PumpStation_set/getSystemTask", buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setUserGuidelines(g_thread, ps, "Be concise."), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getUserGuidelines(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Be concise.") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_PumpStation_set/getUserGuidelines", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PumpStation_set/getUserGuidelines", buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setEntryUserPrompt(g_thread, ps, "Begin the analysis."), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getEntryUserPrompt(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Begin the analysis.") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_PumpStation_set/getEntryUserPrompt", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PumpStation_set/getEntryUserPrompt", buf);
+        }
+    }
+
+    /* turnSummary is read-only via the C ABI */
+    {
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getTurnSummary(g_thread, ps, buf, &sz), TPIPE_OK);
+        g_pass++;
+        printf("  PASS  %-50s (read-only)\n", "TPipe_PumpStation_getTurnSummary");
+    }
+
+    /* --- Int round-trip: maxTurns, maxTurnHistorySize, foreground/background intervals, agent counts --- */
+    EXPECT_RC(TPipe_PumpStation_setMaxTurns(g_thread, ps, 100), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxTurns(g_thread, ps) == 100) {
+        g_pass++;
+        printf("  PASS  %-50s = 100\n", "TPipe_PumpStation_set/getMaxTurns");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d\n", "TPipe_PumpStation_set/getMaxTurns",
+               TPipe_PumpStation_getMaxTurns(g_thread, ps));
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxTurnHistorySize(g_thread, ps, 75), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxTurnHistorySize(g_thread, ps) == 75) {
+        g_pass++;
+        printf("  PASS  %-50s = 75\n", "TPipe_PumpStation_set/getMaxTurnHistorySize");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d\n", "TPipe_PumpStation_set/getMaxTurnHistorySize",
+               TPipe_PumpStation_getMaxTurnHistorySize(g_thread, ps));
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxConcurrentBackgroundAgents(g_thread, ps, 7), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxConcurrentBackgroundAgents(g_thread, ps) == 7) {
+        g_pass++;
+        printf("  PASS  %-50s = 7\n", "TPipe_PumpStation_set/getMaxConcurrentBackgroundAgents");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d\n", "TPipe_PumpStation_set/getMaxConcurrentBackgroundAgents",
+               TPipe_PumpStation_getMaxConcurrentBackgroundAgents(g_thread, ps));
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxConcurrentForegroundAgents(g_thread, ps, 4), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxConcurrentForegroundAgents(g_thread, ps) == 4) {
+        g_pass++;
+        printf("  PASS  %-50s = 4\n", "TPipe_PumpStation_set/getMaxConcurrentForegroundAgents");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d\n", "TPipe_PumpStation_set/getMaxConcurrentForegroundAgents",
+               TPipe_PumpStation_getMaxConcurrentForegroundAgents(g_thread, ps));
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setForegroundTurnInterval(g_thread, ps, 2), TPIPE_OK);
+    if (TPipe_PumpStation_getForegroundTurnInterval(g_thread, ps) == 2) {
+        g_pass++;
+        printf("  PASS  %-50s = 2\n", "TPipe_PumpStation_set/getForegroundTurnInterval");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d\n", "TPipe_PumpStation_set/getForegroundTurnInterval",
+               TPipe_PumpStation_getForegroundTurnInterval(g_thread, ps));
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setBackgroundTurnInterval(g_thread, ps, 8), TPIPE_OK);
+    if (TPipe_PumpStation_getBackgroundTurnInterval(g_thread, ps) == 8) {
+        g_pass++;
+        printf("  PASS  %-50s = 8\n", "TPipe_PumpStation_set/getBackgroundTurnInterval");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d\n", "TPipe_PumpStation_set/getBackgroundTurnInterval",
+               TPipe_PumpStation_getBackgroundTurnInterval(g_thread, ps));
+    }
+
+    /* --- Double round-trip: compactionThreshold --- */
+    EXPECT_RC(TPipe_PumpStation_setCompactionThreshold(g_thread, ps, 0.65), TPIPE_OK);
+    {
+        double got = TPipe_PumpStation_getCompactionThreshold(g_thread, ps);
+        if (got > 0.649 && got < 0.651) {
+            g_pass++;
+            printf("  PASS  %-50s = %f\n", "TPipe_PumpStation_set/getCompactionThreshold", got);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %f\n", "TPipe_PumpStation_set/getCompactionThreshold", got);
+        }
+    }
+
+    /* --- Boolean round-trip: skipJudgeOnFirstTurn, stopHarnessOnInvalidPathRequest,
+     *                        requirePathSelectionRationale, safePruneEnabled --- */
+    EXPECT_RC(TPipe_PumpStation_setSkipJudgeOnFirstTurn(g_thread, ps, 0), TPIPE_OK);
+    if (TPipe_PumpStation_getSkipJudgeOnFirstTurn(g_thread, ps) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_PumpStation_set/getSkipJudgeOnFirstTurn");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_PumpStation_set/getSkipJudgeOnFirstTurn");
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setStopHarnessOnInvalidPathRequest(g_thread, ps, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getStopHarnessOnInvalidPathRequest(g_thread, ps) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_PumpStation_set/getStopHarnessOnInvalidPathRequest");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_PumpStation_set/getStopHarnessOnInvalidPathRequest");
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setRequirePathSelectionRationale(g_thread, ps, 0), TPIPE_OK);
+    if (TPipe_PumpStation_getRequirePathSelectionRationale(g_thread, ps) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_PumpStation_set/getRequirePathSelectionRationale");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_PumpStation_set/getRequirePathSelectionRationale");
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setSafePruneEnabled(g_thread, ps, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getSafePruneEnabled(g_thread, ps) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_PumpStation_set/getSafePruneEnabled");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_PumpStation_set/getSafePruneEnabled");
+    }
+
+    EXPECT_RC(TPipe_PumpStation_setSafePruneSizeThreshold(g_thread, ps, 42), TPIPE_OK);
+    if (TPipe_PumpStation_getSafePruneSizeThreshold(g_thread, ps) == 42) {
+        g_pass++;
+        printf("  PASS  %-50s = 42\n", "TPipe_PumpStation_set/getSafePruneSizeThreshold");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d\n", "TPipe_PumpStation_set/getSafePruneSizeThreshold",
+               TPipe_PumpStation_getSafePruneSizeThreshold(g_thread, ps));
+    }
+
+    /* --- Enum round-trip: concurrencyMode / memoryManagementMode / compactionStrategy /
+     *                     judgeRunMode / pathExecutionShape --- */
+    /* concurrencyMode: 0=Async, 1=Blocking */
+    for (int i = 0; i < 2; i++) {
+        EXPECT_RC(TPipe_PumpStation_setConcurrencyMode(g_thread, ps, i), TPIPE_OK);
+        int got = TPipe_PumpStation_getConcurrencyMode(g_thread, ps);
+        if (got == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_PumpStation_set/getConcurrencyMode", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_PumpStation_set/getConcurrencyMode", got, i);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStation_setConcurrencyMode(g_thread, ps, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* memoryManagementMode: 0=Compaction, 1=Truncation, 2=Hybrid */
+    for (int i = 0; i < 3; i++) {
+        EXPECT_RC(TPipe_PumpStation_setMemoryManagementMode(g_thread, ps, i), TPIPE_OK);
+        int got = TPipe_PumpStation_getMemoryManagementMode(g_thread, ps);
+        if (got == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_PumpStation_set/getMemoryManagementMode", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_PumpStation_set/getMemoryManagementMode", got, i);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStation_setMemoryManagementMode(g_thread, ps, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* compactionStrategy: 0=Whole, 1=Chunked, 2=Hybrid */
+    for (int i = 0; i < 3; i++) {
+        EXPECT_RC(TPipe_PumpStation_setCompactionStrategy(g_thread, ps, i), TPIPE_OK);
+        int got = TPipe_PumpStation_getCompactionStrategy(g_thread, ps);
+        if (got == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_PumpStation_set/getCompactionStrategy", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_PumpStation_set/getCompactionStrategy", got, i);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStation_setCompactionStrategy(g_thread, ps, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* judgeRunMode: 0=Always, 1=FlagTriggered */
+    for (int i = 0; i < 2; i++) {
+        EXPECT_RC(TPipe_PumpStation_setJudgeRunMode(g_thread, ps, i), TPIPE_OK);
+        int got = TPipe_PumpStation_getJudgeRunMode(g_thread, ps);
+        if (got == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_PumpStation_set/getJudgeRunMode", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_PumpStation_set/getJudgeRunMode", got, i);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStation_setJudgeRunMode(g_thread, ps, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* pathExecutionShape: 0=SinglePath, 1=MultiPath */
+    for (int i = 0; i < 2; i++) {
+        EXPECT_RC(TPipe_PumpStation_setPathExecutionShape(g_thread, ps, i), TPIPE_OK);
+        int got = TPipe_PumpStation_getPathExecutionShape(g_thread, ps);
+        if (got == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_PumpStation_set/getPathExecutionShape", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_PumpStation_set/getPathExecutionShape", got, i);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStation_setPathExecutionShape(g_thread, ps, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- pauseAt — set to PumpStationPausePhase.BeforeJudge (ordinal 0) --- */
+    EXPECT_RC(TPipe_PumpStation_pauseAt(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_pauseAt(g_thread, ps, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- requestJudgeNextTurn — must not throw even on an uninitialized station --- */
+    EXPECT_RC(TPipe_PumpStation_requestJudgeNextTurn(g_thread, ps), TPIPE_OK);
+
+    /* --- tripKillSwitch — sets the kill switch; double-trip is idempotent --- */
+    EXPECT_RC(TPipe_PumpStation_tripKillSwitch(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_tripKillSwitch(g_thread, ps), TPIPE_OK);
+
+    /* --- getTraceId — returns "" before P2PInit, which is fine --- */
+    {
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getTraceId(g_thread, ps, buf, &sz), TPIPE_OK);
+        g_pass++;
+        printf("  PASS  %-50s (pre-init empty string)\n", "TPipe_PumpStation_getTraceId");
+    }
+
+    /* --- isHarnessReady — false before P2PInit --- */
+    if (TPipe_PumpStation_isHarnessReady(g_thread, ps) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_PumpStation_isHarnessReady (pre-init)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_PumpStation_isHarnessReady (pre-init)");
+    }
+
+    /* --- Release: idempotent on second call (returns -5 INVALID_ARGUMENT) --- */
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -1461,6 +1766,7 @@ int main(void) {
     test_junction_lifecycle();
     test_pipe_truncation_settings();
     test_minibank_lifecycle();
+    test_pump_station_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

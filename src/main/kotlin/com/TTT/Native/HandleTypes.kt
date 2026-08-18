@@ -157,4 +157,7 @@ enum class HandleKind {
 
     /** A [com.TTT.Context.MemoryIntrospectionConfig] instance. */
     MEMORY_INTROSPECTION_CONFIG,
+
+    /** A [com.TTT.Pipeline.PumpStation] instance. */
+    PUMP_STATION,
 }
