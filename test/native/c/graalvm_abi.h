@@ -713,6 +713,20 @@ int TPipe_Manifold_setP2pTransportJson(graal_isolatethread_t* thread, tpipe_hand
 int TPipe_Manifold_getP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Manifold_setP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* requirements_json);
 
+/*============================================= Manifold read-only bindings (Cycle 29) =====================*/
+
+int TPipe_Manifold_workersHaveOverflowProtection(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getWorkersWithoutOverflowProtection(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getWorkerNames(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getPipelinesFromInterfaceJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_Manifold_getManagerPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getWorkerPipelineHandlesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getWorkerComponentHandlesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getContainerObjectJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_Manifold_getParentP2PInterfaceHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getLoopIterationCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 int TPipe_Junction_getP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_setP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* description_json);
 int TPipe_Junction_getP2pTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);

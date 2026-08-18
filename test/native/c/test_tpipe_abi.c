@@ -3112,6 +3112,96 @@ static void test_pipe_timeout_manager_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Manifold read-only bindings (Cycle 29) ======================*/
+
+static void test_manifold_bindings_cycle29_lifecycle(void) {
+    printf("\n[manifold bindings cycle 29]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* On a fresh Manifold with no workers, workersHaveOverflowProtection
+     * returns true (the default assumption). getWorkersWithoutOverflowProtection
+     * returns an empty list. */
+    if (TPipe_Manifold_workersHaveOverflowProtection(g_thread, m) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 (no workers)\n", "TPipe_Manifold_workersHaveOverflowProtection");
+    } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_Manifold_workersHaveOverflowProtection"); }
+
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getWorkersWithoutOverflowProtection(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_Manifold_getWorkersWithoutOverflowProtection");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Manifold_getWorkersWithoutOverflowProtection", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getWorkerNames(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_Manifold_getWorkerNames");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Manifold_getWorkerNames", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getPipelinesFromInterfaceJson(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_Manifold_getPipelinesFromInterfaceJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Manifold_getPipelinesFromInterfaceJson", buf); }
+    }
+
+    /* Wrapped manager pipeline handle. */
+    {
+        tpipe_handle_t mp = TPipe_Manifold_getManagerPipelineHandle(g_thread, m);
+        EXPECT_NONZERO(mp);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, mp), TPIPE_OK);
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getWorkerPipelineHandlesJson(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_Manifold_getWorkerPipelineHandlesJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Manifold_getWorkerPipelineHandlesJson", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getWorkerComponentHandlesJson(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_Manifold_getWorkerComponentHandlesJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Manifold_getWorkerComponentHandlesJson", buf); }
+    }
+
+    /* ContainerObject: returns -2 (null) on a fresh Manifold. */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getContainerObjectJson(g_thread, m, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+    /* ParentP2PInterface: 0L (null) on a fresh Manifold. */
+    {
+        long parent = TPipe_Manifold_getParentP2PInterfaceHandle(g_thread, m);
+        if (parent == 0L) {
+            g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_Manifold_getParentP2PInterfaceHandle");
+        } else { g_fail++; printf("  FAIL  %-50s = %ld (expected 0)\n", "TPipe_Manifold_getParentP2PInterfaceHandle", parent); }
+    }
+
+    /* Loop iteration count starts at 0. */
+    if (TPipe_Manifold_getLoopIterationCount(g_thread, m) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_Manifold_getLoopIterationCount");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Manifold_getLoopIterationCount"); }
+
+    /* ID is a UUID string. */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getId(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strlen(buf) >= 32 && strchr(buf, '-') != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_Manifold_getId (UUID shape)", buf);
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Manifold_getId", buf); }
+    }
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Pipe runtime state (Cycle 28) ==============================*/
 
 static void test_pipe_runtime_state_cycle28_lifecycle(void) {
@@ -3347,6 +3437,7 @@ int main(void) {
     test_container_p2p_interface_lifecycle();
     test_pipe_timeout_manager_lifecycle();
     test_pipe_runtime_state_cycle28_lifecycle();
+    test_manifold_bindings_cycle29_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

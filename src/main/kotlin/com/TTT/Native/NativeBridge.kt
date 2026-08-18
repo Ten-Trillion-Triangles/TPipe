@@ -1027,6 +1027,178 @@ object NativeBridge {
         return manifoldGetManagerBudgetField(entry.target as com.TTT.Pipeline.Manifold, "contextWindowSize")
     }
 
+    //============================================= Manifold read-only bindings (Cycle 29) ==========================
+    //
+    // Cycle 29 ships the Manifold binding accessors: the worker/manager pipeline
+    // surface, parent-interface access, container-object access, and the loop
+    // iteration counter. All read-only — the matching setters remain the Kotlin
+    // DSL builder methods which the C ABI cannot invoke (they take suspend
+    // function-typed parameters).
+
+    @JvmName("manifoldWorkersHaveOverflowProtection")
+    fun manifoldWorkersHaveOverflowProtection(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return if (m.workersHaveOverflowProtection()) 1 else 0
+    }
+
+    @JvmName("manifoldGetWorkersWithoutOverflowProtection")
+    fun manifoldGetWorkersWithoutOverflowProtection(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val names = m.getWorkersWithoutOverflowProtection()
+        val json = names.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return copyStringOut("[$json]", buffer, bufferSize)
+    }
+
+    /**
+     * Returns a JSON array of the names of all worker components registered
+     * on this Manifold (synthesized from [Manifold.workerComponentsByAgentName]).
+     */
+    @JvmName("manifoldGetWorkerNames")
+    fun manifoldGetWorkerNames(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("workerComponentsByAgentName")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(m) as? Map<String, com.TTT.P2P.P2PInterface> ?: emptyMap()
+        val json = map.keys.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return copyStringOut("[$json]", buffer, bufferSize)
+    }
+
+    /**
+     * Returns a JSON array of all pipeline names known to this Manifold
+     * (synthesized from the worker pipelines + the manager pipeline).
+     */
+    @JvmName("manifoldGetPipelinesFromInterfaceJson")
+    fun manifoldGetPipelinesFromInterfaceJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val pipelines = m.getPipelinesFromInterface()
+        val names = pipelines.map { it.pipelineName }
+        val json = names.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return copyStringOut("[$json]", buffer, bufferSize)
+    }
+
+    /**
+     * Wrap the Manifold's manager [Pipeline] as a C handle. The C side must
+     * release this handle independently of the parent Manifold.
+     */
+    @JvmName("manifoldGetManagerPipelineHandle")
+    fun manifoldGetManagerPipelineHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val pipe = m.getManagerPipeline()
+        val h = HandleRegistry.allocate(HandleKind.PIPELINE, pipe)
+        return if (h.isNull) -6 else h.raw
+    }
+
+    /**
+     * Wrap each of the Manifold's worker [Pipeline]s as C handles, returned
+     * as a JSON array of integer handle raw values (e.g. `[123,456,789]`).
+     * Non-Pipeline worker components are skipped (cycle 29 only exposes
+     * Pipeline workers; component workers are added in cycle 31).
+     */
+    @JvmName("manifoldGetWorkerPipelineHandlesJson")
+    fun manifoldGetWorkerPipelineHandlesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val workers = m.getWorkerPipelines()
+        val handleList = workers.mapNotNull { p ->
+            val h = HandleRegistry.allocate(HandleKind.PIPELINE, p)
+            if (h.isNull) null else h.raw.toString()
+        }
+        return copyStringOut("[${handleList.joinToString(",")}]", buffer, bufferSize)
+    }
+
+    /**
+     * Wrap each of the Manifold's worker [P2PInterface]s (Pipelines, Junctions,
+     * DistributionGrids, Manifolds, PumpStations) as C handles, returned as a
+     * JSON array of handle raw values.
+     */
+    @JvmName("manifoldGetWorkerComponentHandlesJson")
+    fun manifoldGetWorkerComponentHandlesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val components = m.getWorkerComponents()
+        val handleList = components.mapNotNull { c ->
+            val kind = HandleKind.UNKNOWN
+            val h = HandleRegistry.allocate(kind, c)
+            if (h.isNull) null else h.raw.toString()
+        }
+        return copyStringOut("[${handleList.joinToString(",")}]", buffer, bufferSize)
+    }
+
+    /**
+     * JSON serialization of the Manifold's containerObject. Returns -2
+     * (INVALID_HANDLE) if the containerObject is null.
+     */
+    @JvmName("manifoldGetContainerObjectJson")
+    fun manifoldGetContainerObjectJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val obj = m.getContainerObject() ?: return -2
+        // Best-effort: use Util.serialize if the object is @Serializable;
+        // otherwise return its toString(). This avoids type-specific reflection.
+        return try {
+            val json = com.TTT.Util.serialize(obj)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            val escaped = obj.toString().replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+            copyStringOut("\"$escaped\"", buffer, bufferSize)
+        }
+    }
+
+    /**
+     * Wrap the Manifold's parent [P2PInterface] as a C handle. Returns 0L
+     * (null) if there is no parent.
+     */
+    @JvmName("manifoldGetParentP2PInterfaceHandle")
+    fun manifoldGetParentP2PInterfaceHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val parent = m.getParentP2PInterface() ?: return 0L
+        val h = HandleRegistry.allocate(HandleKind.UNKNOWN, parent)
+        return if (h.isNull) -6 else h.raw
+    }
+
+    /**
+     * The runtime loop-iteration counter (currentTaskProgress field).
+     * Returns 0 if the manifold has not yet run.
+     */
+    @JvmName("manifoldGetLoopIterationCount")
+    fun manifoldGetLoopIterationCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("loopIterationCount")
+        f.isAccessible = true
+        return f.getInt(m)
+    }
+
+    /**
+     * The Manifold's unique ID (UUID string).
+     */
+    @JvmName("manifoldGetId")
+    fun manifoldGetId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("manifoldId")
+        f.isAccessible = true
+        return copyStringOut(f.get(m) as? String ?: "", buffer, bufferSize)
+    }
+
     //============================================= P2P core types (Cycle 10) ======================================
 
     // --- P2PDescriptor ---
