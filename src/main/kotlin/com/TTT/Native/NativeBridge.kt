@@ -6038,6 +6038,140 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= P2PDescriptor complex JSON fields (Cycle 44) ===========
+    //
+    // Cycle 44 ships the 6 remaining complex-typed fields on
+    // com.TTT.P2P.P2PDescriptor as JSON getters + setters:
+    //   - supportedContentTypes: List<SupportedContentTypes>
+    //   - agentSkills: List<P2PSkills>?
+    //   - pcpDescriptor: PcpContext
+    //   - allowedModels: Map<String, List<String>>?
+    //   - requestTemplate: P2PRequest?
+    //   - distributionGridMetadata: DistributionGridNodeMetadata?
+    //
+    // All six types are @Serializable data classes, so Util.serialize /
+    // Util.deserialize handle the JSON. The C side passes JSON and the
+    // bridge does the conversion.
+
+    @JvmName("p2pDescriptorGetSupportedContentTypesJson")
+    fun p2pDescriptorGetSupportedContentTypesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val list = d.supportedContentTypes
+        val items = list.joinToString(",") { "\"" + it.name + "\"" }
+        return copyStringOut("[$items]", buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetSupportedContentTypesJson")
+    fun p2pDescriptorSetSupportedContentTypesJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        if (s == "null" || s == "[]") {
+            d.supportedContentTypes = mutableListOf(com.TTT.P2P.SupportedContentTypes.text)
+        } else {
+            val arr = com.TTT.Util.deserialize<List<String>>(s) ?: return -5
+            val enumList = arr.mapNotNull { name ->
+                com.TTT.P2P.SupportedContentTypes.entries.find { it.name == name }
+            }.toMutableList()
+            d.supportedContentTypes = enumList
+        }
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetAgentSkillsJson")
+    fun p2pDescriptorGetAgentSkillsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val list = d.agentSkills ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(list)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetAgentSkillsJson")
+    fun p2pDescriptorSetAgentSkillsJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        d.agentSkills = if (s == "null" || s.isEmpty()) null
+                        else com.TTT.Util.deserialize<MutableList<com.TTT.P2P.P2PSkills>>(s) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetPcpDescriptorJson")
+    fun p2pDescriptorGetPcpDescriptorJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val json = com.TTT.Util.serialize(d.pcpDescriptor)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetPcpDescriptorJson")
+    fun p2pDescriptorSetPcpDescriptorJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        d.pcpDescriptor = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.PcpContext>(s) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetAllowedModelsJson")
+    fun p2pDescriptorGetAllowedModelsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val map = d.allowedModels ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(map)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetAllowedModelsJson")
+    fun p2pDescriptorSetAllowedModelsJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        d.allowedModels = if (s == "null" || s.isEmpty()) null
+                          else com.TTT.Util.deserialize<MutableMap<String, MutableList<String>>>(s) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetRequestTemplateJson")
+    fun p2pDescriptorGetRequestTemplateJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val rt = d.requestTemplate ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(rt)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetRequestTemplateJson")
+    fun p2pDescriptorSetRequestTemplateJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        d.requestTemplate = if (s == "null" || s.isEmpty()) null
+                            else com.TTT.Util.deserialize<com.TTT.P2P.P2PRequest>(s) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetDistributionGridMetadataJson")
+    fun p2pDescriptorGetDistributionGridMetadataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val m = d.distributionGridMetadata ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(m)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetDistributionGridMetadataJson")
+    fun p2pDescriptorSetDistributionGridMetadataJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        d.distributionGridMetadata = if (s == "null" || s.isEmpty()) null
+                                    else com.TTT.Util.deserialize<com.TTT.Pipeline.DistributionGridNodeMetadata>(s) ?: return -5
+        return 0
+    }
+
     //============================================= P2PDescriptor handle (Cycle 43) ================================
     //
     // Cycle 43 ships a P2PDescriptor handle with per-field accessors for

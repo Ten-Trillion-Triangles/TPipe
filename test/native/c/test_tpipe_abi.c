@@ -3752,6 +3752,138 @@ static void test_p2p_descriptor_per_field_cycle43_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PDescriptor complex JSON fields (Cycle 44) ===============*/
+
+static void test_p2p_descriptor_complex_json_cycle44_lifecycle(void) {
+    printf("\n[p2p descriptor complex json cycle 44]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t d = TPipe_P2PDescriptor_create(g_thread);
+    EXPECT_NONZERO(d);
+
+    /* supportedContentTypes: default is [text]. Set to [text, image]. */
+    {
+        char buf[128]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getSupportedContentTypesJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "text") != NULL) {
+            g_pass++; printf("  PASS  %-50s default contains 'text'\n", "TPipe_P2PDescriptor_getSupportedContentTypesJson");
+        } else { g_fail++; printf("  FAIL  supportedContentTypes default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PDescriptor_setSupportedContentTypesJson(g_thread, d, "[\"text\",\"image\"]"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getSupportedContentTypesJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "image") != NULL && strstr(buf, "text") != NULL) {
+            g_pass++; printf("  PASS  %-50s set [text,image]\n", "TPipe_P2PDescriptor_setSupportedContentTypesJson");
+        } else { g_fail++; printf("  FAIL  supportedContentTypes round-trip = %s\n", buf); }
+    }
+    /* null clears (resets to [text] per the bridge). */
+    EXPECT_RC(TPipe_P2PDescriptor_setSupportedContentTypesJson(g_thread, d, "null"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getSupportedContentTypesJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "text") != NULL && strstr(buf, "image") == NULL) {
+            g_pass++; printf("  PASS  %-50s null clears (text only)\n", "TPipe_P2PDescriptor_setSupportedContentTypesJson");
+        } else { g_fail++; printf("  FAIL  null clear = %s\n", buf); }
+    }
+
+    /* agentSkills: default is null. */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getAgentSkillsJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PDescriptor_getAgentSkillsJson");
+        } else { g_fail++; printf("  FAIL  agentSkills default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PDescriptor_setAgentSkillsJson(g_thread, d,
+        "[{\"skillName\":\"search\",\"skillDescription\":\"Web search\"},{\"skillName\":\"code\",\"skillDescription\":\"Code gen\"}]"),
+        TPIPE_OK);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getAgentSkillsJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "search") != NULL && strstr(buf, "code") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PDescriptor_setAgentSkillsJson");
+        } else { g_fail++; printf("  FAIL  agentSkills round-trip = %s\n", buf); }
+    }
+
+    /* pcpDescriptor: serializes the entire PcpContext. */
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getPcpDescriptorJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "{") != NULL) {
+            g_pass++; printf("  PASS  %-50s default PcpContext\n", "TPipe_P2PDescriptor_getPcpDescriptorJson");
+        } else { g_fail++; printf("  FAIL  pcpDescriptor = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PDescriptor_setPcpDescriptorJson(g_thread, d, "{\"cinit\":true}"), TPIPE_OK);
+
+    /* allowedModels: default null. */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getAllowedModelsJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PDescriptor_getAllowedModelsJson");
+        } else { g_fail++; printf("  FAIL  allowedModels default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PDescriptor_setAllowedModelsJson(g_thread, d, "{\"coding\":[\"claude\",\"gpt\"],\"chat\":[\"gpt\"]}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getAllowedModelsJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "coding") != NULL && strstr(buf, "claude") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PDescriptor_setAllowedModelsJson");
+        } else { g_fail++; printf("  FAIL  allowedModels round-trip = %s\n", buf); }
+    }
+
+    /* requestTemplate: default null. */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getRequestTemplateJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PDescriptor_getRequestTemplateJson");
+        } else { g_fail++; printf("  FAIL  requestTemplate default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PDescriptor_setRequestTemplateJson(g_thread, d, "{\"prompt\":{\"text\":\"x\"}}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getRequestTemplateJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "prompt") != NULL && strstr(buf, "x") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PDescriptor_setRequestTemplateJson");
+        } else { g_fail++; printf("  FAIL  requestTemplate round-trip = %s\n", buf); }
+    }
+
+    /* distributionGridMetadata: default null. */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getDistributionGridMetadataJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PDescriptor_getDistributionGridMetadataJson");
+        } else { g_fail++; printf("  FAIL  dgMetadata default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PDescriptor_setDistributionGridMetadataJson(g_thread, d,
+        "{\"nodeId\":\"node-1\",\"requiresHandshake\":true}"),
+        TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getDistributionGridMetadataJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "node-1") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PDescriptor_setDistributionGridMetadataJson");
+        } else { g_fail++; printf("  FAIL  dgMetadata round-trip = %s\n", buf); }
+    }
+
+    /* Malformed JSON returns -5 */
+    EXPECT_RC(TPipe_P2PDescriptor_setAgentSkillsJson(g_thread, d, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PDescriptor_setAllowedModelsJson(g_thread, d, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Invalid handle */
+    EXPECT_RC(TPipe_P2PDescriptor_setSupportedContentTypesJson(g_thread, 0xdeadbeefL, "[]"), TPIPE_ERR_INVALID_HANDLE);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getAgentSkillsJson(g_thread, 0xdeadbeefL, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, d), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -4762,6 +4894,7 @@ int main(void) {
     test_truncation_settings_handle_cycle41_lifecycle();
     test_token_budget_and_content_flags_cycle42_lifecycle();
     test_p2p_descriptor_per_field_cycle43_lifecycle();
+    test_p2p_descriptor_complex_json_cycle44_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

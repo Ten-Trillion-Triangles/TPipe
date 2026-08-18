@@ -1315,6 +1315,24 @@ int TPipe_P2PDescriptor_setContextProtocol(graal_isolatethread_t* thread, tpipe_
 int TPipe_P2PDescriptor_getJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_P2PDescriptor_setFromJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 
+/*============================================= P2PDescriptor complex JSON fields (Cycle 44) =================*/
+/*  6 JSON getter/setter pairs for the remaining complex-typed fields on  */
+/*  P2PDescriptor: supportedContentTypes, agentSkills, pcpDescriptor,     */
+/*  allowedModels, requestTemplate, distributionGridMetadata.             */
+
+int TPipe_P2PDescriptor_getSupportedContentTypesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setSupportedContentTypesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PDescriptor_getAgentSkillsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setAgentSkillsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PDescriptor_getPcpDescriptorJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setPcpDescriptorJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PDescriptor_getAllowedModelsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setAllowedModelsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PDescriptor_getRequestTemplateJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setRequestTemplateJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PDescriptor_getDistributionGridMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setDistributionGridMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 
