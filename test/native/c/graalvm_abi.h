@@ -1464,6 +1464,44 @@ int TPipe_ConverseHistory_clear(graal_isolatethread_t* thread, tpipe_handle_t ha
 
 int TPipe_Junction_setSummaryAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t agent_handle);
 
+/*============================================= KillSwitch on 8 containers (Cycle 51) ====================*/
+/*  24 new exports: getKillSwitchJson / setKillSwitchJson / clearKillSwitch   */
+/*  on 8 container types (Pipeline, Manifold, Junction, Connector,           */
+/*  MultiConnector, Splitter, PumpStation, DistributionGrid). Pipe already    */
+/*  had its 3 from cycle 24.                                                   */
+
+int TPipe_Pipeline_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
+int TPipe_Pipeline_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_Manifold_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
+int TPipe_Manifold_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_Junction_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
+int TPipe_Junction_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_Connector_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Connector_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
+int TPipe_Connector_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_MultiConnector_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MultiConnector_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
+int TPipe_MultiConnector_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_Splitter_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Splitter_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
+int TPipe_Splitter_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PumpStation_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
+int TPipe_PumpStation_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_DistributionGrid_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
+int TPipe_DistributionGrid_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

@@ -4554,6 +4554,110 @@ static void test_pump_station_setters_cycle50_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= KillSwitch on 8 containers (Cycle 51) ===================*/
+/*  24 new exports covering get/set/clear on the 8 P2PInterface containers. */
+
+static void check_killswitch_roundtrip(const char* label, tpipe_handle_t handle,
+                                        int (*getter)(graal_isolatethread_t*, tpipe_handle_t, char*, int*),
+                                        int (*setter)(graal_isolatethread_t*, tpipe_handle_t, const char*),
+                                        int (*clear)(graal_isolatethread_t*, tpipe_handle_t)) {
+    /* Get on fresh container -> "null" (killSwitch is null by default) */
+    char buf[256]; int sz = sizeof(buf);
+    EXPECT_RC(getter(g_thread, handle, buf, &sz), TPIPE_OK);
+    if (strcmp(buf, "null") == 0) {
+        g_pass++; printf("  PASS  %-50s default 'null'\n", label);
+    } else { g_fail++; printf("  FAIL  %s default != 'null': %s\n", label, buf); }
+
+    /* Set a real KillSwitch JSON */
+    EXPECT_RC(setter(g_thread, handle, "{\"inputTokenLimit\":4096,\"outputTokenLimit\":2048}"), TPIPE_OK);
+    sz = sizeof(buf);
+    EXPECT_RC(getter(g_thread, handle, buf, &sz), TPIPE_OK);
+    /* Use 1024-byte buffer to fit the pretty-printed JSON. */
+    char bigbuf[4096]; int bigsz = sizeof(bigbuf);
+    EXPECT_RC(getter(g_thread, handle, bigbuf, &bigsz), TPIPE_OK);
+    if (strstr(bigbuf, "\"inputTokenLimit\"") != NULL && strstr(bigbuf, "4096") != NULL) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", label);
+    } else { g_fail++; printf("  FAIL  %s round-trip = %.200s\n", label, bigbuf); }
+
+    /* Clear */
+    EXPECT_RC(clear(g_thread, handle), TPIPE_OK);
+    sz = sizeof(buf);
+    EXPECT_RC(getter(g_thread, handle, buf, &sz), TPIPE_OK);
+    if (strcmp(buf, "null") == 0) {
+        g_pass++; printf("  PASS  %-50s cleared back to 'null'\n", label);
+    } else { g_fail++; printf("  FAIL  %s after clear = %s\n", label, buf); }
+}
+
+static void test_kill_switch_cycle51_lifecycle(void) {
+    printf("\n[kill switch cycle 51]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    {
+        tpipe_handle_t h = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(h);
+        check_killswitch_roundtrip("Pipeline KillSwitch",
+            h, TPipe_Pipeline_getKillSwitchJson, TPipe_Pipeline_setKillSwitchJson, TPipe_Pipeline_clearKillSwitch);
+        EXPECT_RC(TPipe_Pipeline_setKillSwitchJson(g_thread, h, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, h), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t h = TPipe_Manifold_create(g_thread);
+        EXPECT_NONZERO(h);
+        check_killswitch_roundtrip("Manifold KillSwitch",
+            h, TPipe_Manifold_getKillSwitchJson, TPipe_Manifold_setKillSwitchJson, TPipe_Manifold_clearKillSwitch);
+        EXPECT_RC(TPipe_Manifold_release(g_thread, h), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t h = TPipe_Junction_create(g_thread);
+        EXPECT_NONZERO(h);
+        check_killswitch_roundtrip("Junction KillSwitch",
+            h, TPipe_Junction_getKillSwitchJson, TPipe_Junction_setKillSwitchJson, TPipe_Junction_clearKillSwitch);
+        EXPECT_RC(TPipe_Junction_release(g_thread, h), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t h = TPipe_Connector_create(g_thread);
+        EXPECT_NONZERO(h);
+        check_killswitch_roundtrip("Connector KillSwitch",
+            h, TPipe_Connector_getKillSwitchJson, TPipe_Connector_setKillSwitchJson, TPipe_Connector_clearKillSwitch);
+        EXPECT_RC(TPipe_Connector_release(g_thread, h), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t h = TPipe_MultiConnector_create(g_thread);
+        EXPECT_NONZERO(h);
+        check_killswitch_roundtrip("MultiConnector KillSwitch",
+            h, TPipe_MultiConnector_getKillSwitchJson, TPipe_MultiConnector_setKillSwitchJson, TPipe_MultiConnector_clearKillSwitch);
+        EXPECT_RC(TPipe_MultiConnector_release(g_thread, h), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t h = TPipe_Splitter_create(g_thread);
+        EXPECT_NONZERO(h);
+        check_killswitch_roundtrip("Splitter KillSwitch",
+            h, TPipe_Splitter_getKillSwitchJson, TPipe_Splitter_setKillSwitchJson, TPipe_Splitter_clearKillSwitch);
+        EXPECT_RC(TPipe_Splitter_release(g_thread, h), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t h = TPipe_PumpStation_create(g_thread);
+        EXPECT_NONZERO(h);
+        check_killswitch_roundtrip("PumpStation KillSwitch",
+            h, TPipe_PumpStation_getKillSwitchJson, TPipe_PumpStation_setKillSwitchJson, TPipe_PumpStation_clearKillSwitch);
+        EXPECT_RC(TPipe_PumpStation_release(g_thread, h), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t h = TPipe_DistributionGrid_create(g_thread);
+        EXPECT_NONZERO(h);
+        check_killswitch_roundtrip("DistributionGrid KillSwitch",
+            h, TPipe_DistributionGrid_getKillSwitchJson, TPipe_DistributionGrid_setKillSwitchJson, TPipe_DistributionGrid_clearKillSwitch);
+        EXPECT_RC(TPipe_DistributionGrid_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Invalid handles */
+    EXPECT_RC(TPipe_Pipeline_setKillSwitchJson(g_thread, 0xdeadbeefL, "{}"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipeline_getKillSwitchJson(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_Pipeline_clearKillSwitch(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -5571,6 +5675,7 @@ int main(void) {
     test_junction_manifold_setters_cycle48_lifecycle();
     test_context_bank_extras_cycle49_lifecycle();
     test_pump_station_setters_cycle50_lifecycle();
+    test_kill_switch_cycle51_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

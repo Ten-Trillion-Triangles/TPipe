@@ -7815,6 +7815,133 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= KillSwitch on 8 containers (Cycle 51) ===================
+    //
+    // 24 new exports: getKillSwitchJson / setKillSwitchJson / clearKillSwitch
+    // on the 8 container types that override `var killSwitch: KillSwitch?`
+    // (Pipeline, Manifold, Junction, Connector, MultiConnector, Splitter,
+    // PumpStation, DistributionGrid). Pipe already had its 3 from cycle 24.
+    //
+    // All 8 containers implement P2PInterface, so the killSwitch field is
+    // accessed through that interface. KillSwitch is @Serializable with
+    // @Transient onTripped callback (see KillSwitch KDoc), so the JSON
+    // wire format ignores the callback.
+
+    private fun p2pFromHandle(handle: TpipeHandle, kind: HandleKind): com.TTT.P2P.P2PInterface? {
+        val entry = TpipeNative.resolveHandle(handle, kind) ?: return null
+        return entry.target as? com.TTT.P2P.P2PInterface
+    }
+
+    private fun killSwitchGetJsonForKind(handle: TpipeHandle, kind: HandleKind, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val p2p = p2pFromHandle(handle, kind) ?: return -2
+        val ks = p2p.killSwitch ?: return copyStringOut("null", buffer, bufferSize)
+        val json = try { com.TTT.Util.serialize(ks) } catch (t: Throwable) { return -1 }
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    private fun killSwitchSetJsonForKind(handle: TpipeHandle, kind: HandleKind, json: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val p2p = p2pFromHandle(handle, kind) ?: return -2
+        val text = json.toString(Charsets.UTF_8)
+        val ks = com.TTT.Util.deserialize<com.TTT.P2P.KillSwitch>(text) ?: return -5
+        return try { p2p.killSwitch = ks; 0 } catch (t: Throwable) { -1 }
+    }
+
+    private fun killSwitchClearForKind(handle: TpipeHandle, kind: HandleKind): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val p2p = p2pFromHandle(handle, kind) ?: return -2
+        return try { p2p.killSwitch = null; 0 } catch (t: Throwable) { -1 }
+    }
+
+    // Pipeline
+    @JvmName("pipelineGetKillSwitchJson")
+    fun pipelineGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        killSwitchGetJsonForKind(handle, HandleKind.PIPELINE, buffer, bufferSize)
+    @JvmName("pipelineSetKillSwitchJson")
+    fun pipelineSetKillSwitchJson(handle: TpipeHandle, json: ByteArray): Int =
+        killSwitchSetJsonForKind(handle, HandleKind.PIPELINE, json)
+    @JvmName("pipelineClearKillSwitch")
+    fun pipelineClearKillSwitch(handle: TpipeHandle): Int =
+        killSwitchClearForKind(handle, HandleKind.PIPELINE)
+
+    // Manifold
+    @JvmName("manifoldGetKillSwitchJson")
+    fun manifoldGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        killSwitchGetJsonForKind(handle, HandleKind.MANIFOLD, buffer, bufferSize)
+    @JvmName("manifoldSetKillSwitchJson")
+    fun manifoldSetKillSwitchJson(handle: TpipeHandle, json: ByteArray): Int =
+        killSwitchSetJsonForKind(handle, HandleKind.MANIFOLD, json)
+    @JvmName("manifoldClearKillSwitch")
+    fun manifoldClearKillSwitch(handle: TpipeHandle): Int =
+        killSwitchClearForKind(handle, HandleKind.MANIFOLD)
+
+    // Junction
+    @JvmName("junctionGetKillSwitchJson")
+    fun junctionGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        killSwitchGetJsonForKind(handle, HandleKind.JUNCTION, buffer, bufferSize)
+    @JvmName("junctionSetKillSwitchJson")
+    fun junctionSetKillSwitchJson(handle: TpipeHandle, json: ByteArray): Int =
+        killSwitchSetJsonForKind(handle, HandleKind.JUNCTION, json)
+    @JvmName("junctionClearKillSwitch")
+    fun junctionClearKillSwitch(handle: TpipeHandle): Int =
+        killSwitchClearForKind(handle, HandleKind.JUNCTION)
+
+    // Connector
+    @JvmName("connectorGetKillSwitchJson")
+    fun connectorGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        killSwitchGetJsonForKind(handle, HandleKind.CONNECTOR, buffer, bufferSize)
+    @JvmName("connectorSetKillSwitchJson")
+    fun connectorSetKillSwitchJson(handle: TpipeHandle, json: ByteArray): Int =
+        killSwitchSetJsonForKind(handle, HandleKind.CONNECTOR, json)
+    @JvmName("connectorClearKillSwitch")
+    fun connectorClearKillSwitch(handle: TpipeHandle): Int =
+        killSwitchClearForKind(handle, HandleKind.CONNECTOR)
+
+    // MultiConnector
+    @JvmName("multiConnectorGetKillSwitchJson")
+    fun multiConnectorGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        killSwitchGetJsonForKind(handle, HandleKind.MULTI_CONNECTOR, buffer, bufferSize)
+    @JvmName("multiConnectorSetKillSwitchJson")
+    fun multiConnectorSetKillSwitchJson(handle: TpipeHandle, json: ByteArray): Int =
+        killSwitchSetJsonForKind(handle, HandleKind.MULTI_CONNECTOR, json)
+    @JvmName("multiConnectorClearKillSwitch")
+    fun multiConnectorClearKillSwitch(handle: TpipeHandle): Int =
+        killSwitchClearForKind(handle, HandleKind.MULTI_CONNECTOR)
+
+    // Splitter
+    @JvmName("splitterGetKillSwitchJson")
+    fun splitterGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        killSwitchGetJsonForKind(handle, HandleKind.SPLITTER, buffer, bufferSize)
+    @JvmName("splitterSetKillSwitchJson")
+    fun splitterSetKillSwitchJson(handle: TpipeHandle, json: ByteArray): Int =
+        killSwitchSetJsonForKind(handle, HandleKind.SPLITTER, json)
+    @JvmName("splitterClearKillSwitch")
+    fun splitterClearKillSwitch(handle: TpipeHandle): Int =
+        killSwitchClearForKind(handle, HandleKind.SPLITTER)
+
+    // PumpStation
+    @JvmName("pumpStationGetKillSwitchJson")
+    fun pumpStationGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        killSwitchGetJsonForKind(handle, HandleKind.PUMP_STATION, buffer, bufferSize)
+    @JvmName("pumpStationSetKillSwitchJson")
+    fun pumpStationSetKillSwitchJson(handle: TpipeHandle, json: ByteArray): Int =
+        killSwitchSetJsonForKind(handle, HandleKind.PUMP_STATION, json)
+    @JvmName("pumpStationClearKillSwitch")
+    fun pumpStationClearKillSwitch(handle: TpipeHandle): Int =
+        killSwitchClearForKind(handle, HandleKind.PUMP_STATION)
+
+    // DistributionGrid
+    @JvmName("distributionGridGetKillSwitchJson")
+    fun distributionGridGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        killSwitchGetJsonForKind(handle, HandleKind.DISTRIBUTION_GRID, buffer, bufferSize)
+    @JvmName("distributionGridSetKillSwitchJson")
+    fun distributionGridSetKillSwitchJson(handle: TpipeHandle, json: ByteArray): Int =
+        killSwitchSetJsonForKind(handle, HandleKind.DISTRIBUTION_GRID, json)
+    @JvmName("distributionGridClearKillSwitch")
+    fun distributionGridClearKillSwitch(handle: TpipeHandle): Int =
+        killSwitchClearForKind(handle, HandleKind.DISTRIBUTION_GRID)
+
     //============================================= ContextBank cache + extras (Cycle 49) ==================
     //
     // 9 new exports that close the remaining ContextBank surface area.
