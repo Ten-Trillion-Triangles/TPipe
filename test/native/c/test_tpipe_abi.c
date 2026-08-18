@@ -4965,6 +4965,152 @@ static void test_pipe_callback_cycle55_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PIPE_COMPLETION + PIPELINE_COMPLETION bridge (Cycle 60) ===*/
+/*  4 new exports. The PIPE_COMPLETION kind fires with                     */
+/*    (uint64_t token, tpipe_handle_t pipe, tpipe_handle_t content)         */
+/*  — the C side receives a content handle wrapping the result. The C       */
+/*  side can then read the result via TPipe_Content_getText etc. before     */
+/*  the bridge releases the content handle. This is distinct from the       */
+/*  STREAMING_TEXT kind (cycle 55) which fires the result as raw bytes.     */
+
+static volatile int g_completion_fired = 0;
+static volatile long g_completion_token_seen = 0;
+static volatile long g_completion_source_seen = 0;
+static volatile long g_completion_content_seen = 0;
+
+/* C callback matching the PIPE_COMPLETION / PIPELINE_COMPLETION signature:
+ *   void fn(uint64_t token, tpipe_handle_t source, tpipe_handle_t content)
+ * The C side records the source + content handles so the test can verify
+ * them. The C side is also expected to read the content via
+ * TPipe_Content_getText inside the callback. */
+static void on_completion(uint64_t token, tpipe_handle_t source, tpipe_handle_t content) {
+    g_completion_fired = 1;
+    g_completion_token_seen = (long) token;
+    g_completion_source_seen = (long) source;
+    g_completion_content_seen = (long) content;
+}
+
+static void test_pipe_completion_cycle60_lifecycle(void) {
+    printf("\n[pipe PIPE_COMPLETION bridge cycle 60]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Register a PIPE_COMPLETION callback (kind 3) */
+    g_completion_fired = 0;
+    g_completion_token_seen = 0;
+    g_completion_source_seen = 0;
+    g_completion_content_seen = 0;
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_PIPE_COMPLETION,
+        (void (*)(void)) on_completion, /* user_data */ (void*) 0xC0DE60L);
+    if (token != 0) {
+        g_pass++; printf("  PASS  %-50s token=%llu\n", "TPipe_RegisterLambda(PIPE_COMPLETION)", (unsigned long long) token);
+    } else { g_fail++; printf("  FAIL  TPipe_RegisterLambda returned 0\n"); return; }
+
+    /* Set the callback token on a pipe and execute */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setUserPrompt(g_thread, pipe, "hello from cycle 60"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPipeCompletionCallbackToken(g_thread, pipe, token), TPIPE_OK);
+
+    EXPECT_RC(TPipe_Pipe_executeWithPipeCompletionCallback(g_thread, pipe), TPIPE_OK);
+
+    /* Verify the callback fired with the right token + source handle */
+    if (g_completion_fired) {
+        g_pass++; printf("  PASS  %-50s fired\n", "PIPE_COMPLETION callback");
+    } else { g_fail++; printf("  FAIL  PIPE_COMPLETION callback did not fire\n"); }
+    if (g_completion_token_seen == (long) token) {
+        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_completion_token_seen);
+    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_completion_token_seen, (long long) token); }
+    if (g_completion_source_seen == (long) pipe) {
+        g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback saw correct pipe handle", (long long) g_completion_source_seen);
+    } else { g_fail++; printf("  FAIL  source handle=%lld expected=%lld\n", (long long) g_completion_source_seen, (long long) pipe); }
+    if (g_completion_content_seen != 0L) {
+        g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback received non-zero content handle", (long long) g_completion_content_seen);
+    } else { g_fail++; printf("  FAIL  content handle was 0\n"); }
+
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+
+    /* Negative test: invalid handle */
+    EXPECT_RC(TPipe_Pipe_setPipeCompletionCallbackToken(g_thread, 0xdeadbeefL, token), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_executeWithPipeCompletionCallback(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Negative test: clear token (set to 0) */
+    tpipe_handle_t p2 = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p2);
+    EXPECT_RC(TPipe_Pipe_setPipeCompletionCallbackToken(g_thread, p2, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p2), TPIPE_OK);
+
+    /* No-op when no token is set: execute should still succeed */
+    tpipe_handle_t p3 = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p3);
+    g_completion_fired = 0;
+    EXPECT_RC(TPipe_Pipe_setUserPrompt(g_thread, p3, "no callback pipe"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_executeWithPipeCompletionCallback(g_thread, p3), TPIPE_OK);
+    if (g_completion_fired == 0) {
+        g_pass++; printf("  PASS  %-50s not fired (no token)\n", "no-token no-op");
+    } else { g_fail++; printf("  FAIL  callback fired even though no token was set\n"); }
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p3), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_pipeline_completion_cycle60_lifecycle(void) {
+    printf("\n[pipeline PIPELINE_COMPLETION bridge cycle 60]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Register a PIPELINE_COMPLETION callback (kind 4) */
+    g_completion_fired = 0;
+    g_completion_token_seen = 0;
+    g_completion_source_seen = 0;
+    g_completion_content_seen = 0;
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_PIPELINE_COMPLETION,
+        (void (*)(void)) on_completion, /* user_data */ (void*) 0xC0DE61L);
+    if (token != 0) {
+        g_pass++; printf("  PASS  %-50s token=%llu\n", "TPipe_RegisterLambda(PIPELINE_COMPLETION)", (unsigned long long) token);
+    } else { g_fail++; printf("  FAIL  TPipe_RegisterLambda returned 0\n"); return; }
+
+    /* Set the callback token on a pipeline and execute.
+     * Use an empty pipeline (no pipes) so the AOT reachability metadata
+     * doesn't need to cover the DummyPipe -> MultimodalContent reflection
+     * path. The callback still fires with the empty result. */
+    tpipe_handle_t pipeline = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(pipeline);
+    EXPECT_RC(TPipe_Pipeline_setPipelineCompletionCallbackToken(g_thread, pipeline, token), TPIPE_OK);
+
+    EXPECT_RC(TPipe_Pipeline_executeWithPipelineCompletionCallback(g_thread, pipeline), TPIPE_OK);
+
+    /* Verify the callback fired with the right token + source handle */
+    if (g_completion_fired) {
+        g_pass++; printf("  PASS  %-50s fired\n", "PIPELINE_COMPLETION callback");
+    } else { g_fail++; printf("  FAIL  PIPELINE_COMPLETION callback did not fire\n"); }
+    if (g_completion_token_seen == (long) token) {
+        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_completion_token_seen);
+    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_completion_token_seen, (long long) token); }
+    if (g_completion_source_seen == (long) pipeline) {
+        g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback saw correct pipeline handle", (long long) g_completion_source_seen);
+    } else { g_fail++; printf("  FAIL  source handle=%lld expected=%lld\n", (long long) g_completion_source_seen, (long long) pipeline); }
+    if (g_completion_content_seen != 0L) {
+        g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback received non-zero content handle", (long long) g_completion_content_seen);
+    } else { g_fail++; printf("  FAIL  content handle was 0\n"); }
+
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, pipeline), TPIPE_OK);
+
+    /* Negative test: invalid handle */
+    EXPECT_RC(TPipe_Pipeline_setPipelineCompletionCallbackToken(g_thread, 0xdeadbeefL, token), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipeline_executeWithPipelineCompletionCallback(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Negative test: clear token (set to 0) */
+    tpipe_handle_t p2 = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(p2);
+    EXPECT_RC(TPipe_Pipeline_setPipelineCompletionCallbackToken(g_thread, p2, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, p2), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PumpStation getters (Cycle 54) ===========================*/
 /*  21 new exports. The round-trip pattern: set in cycle 50, get in cycle 54. */
 
@@ -6235,6 +6381,8 @@ int main(void) {
     test_pump_station_getters_cycle54_lifecycle();
     test_pipe_callback_cycle55_lifecycle();
     test_pipeline_callback_cycle57_lifecycle();
+    test_pipe_completion_cycle60_lifecycle();
+    test_pipeline_completion_cycle60_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

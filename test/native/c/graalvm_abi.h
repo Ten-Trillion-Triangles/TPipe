@@ -487,11 +487,31 @@ int TPipe_ReleaseLambda(graal_isolatethread_t* thread, tpipe_callback_token_t to
 int TPipe_Pipe_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Pipe PIPE_COMPLETION bridge (Cycle 60) ==============*/
+/*  2 new exports. The PIPE_COMPLETION callback fires with the pipe  */
+/*  handle + a content handle wrapping the result:                   */
+/*    void fn(uint64_t token, tpipe_handle_t pipe, tpipe_handle_t content) */
+/*  The C side reads the result via TPipe_Content_getText. The      */
+/*  content handle is released by the bridge when the callback       */
+/*  returns — copy any data out first.                                */
+
+int TPipe_Pipe_setPipeCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_executeWithPipeCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Pipeline suspend-callback bridge (Cycle 57) ========*/
 /*  2 new exports. Mirrors the cycle 55 Pipe set but for Pipeline.      */
 
 int TPipe_Pipeline_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipeline_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/*============================================= Pipeline PIPELINE_COMPLETION bridge (Cycle 60) =====*/
+/*  2 new exports. The PIPELINE_COMPLETION callback fires with the   */
+/*  pipeline handle + a content handle wrapping the result:          */
+/*    void fn(uint64_t token, tpipe_handle_t pipeline, tpipe_handle_t content) */
+/*  Mirrors cycle 60's PIPE_COMPLETION but for Pipeline.              */
+
+int TPipe_Pipeline_setPipelineCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipeline_executeWithPipelineCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
 /*============================================= Per-container callbacks (Cycle 59) ==============*/
 /*  14 new exports: 2 per container (setCompletionCallbackToken +        */

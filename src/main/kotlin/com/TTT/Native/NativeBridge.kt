@@ -208,6 +208,75 @@ object NativeBridge {
         }
     }
 
+    //============================================= Pipe PIPE_COMPLETION bridge (Cycle 60) ==========
+    //
+    // 2 new exports. The PIPE_COMPLETION callback kind fires with
+    // (uint64_t token, tpipe_handle_t pipe, tpipe_handle_t content) —
+    // the C side receives the pipe handle plus a content handle
+    // wrapping the result. The C side can then call content accessors
+    // (TPipe_Content_getText, etc.) on the content handle to read the
+    // result. This is distinct from the STREAMING_TEXT kind (cycle 55)
+    // which fires the result as a raw byte chunk.
+    //
+    // The bridge creates a fresh content handle from the pipe result
+    // string, fires the callback with the original pipe handle + the
+    // new content handle, and releases the content handle when the
+    // callback returns. (The C side is expected to copy any data it
+    // needs out of the content handle before the bridge releases it.)
+
+    /**
+     * Register a PIPE_COMPLETION callback token that will be fired when
+     * the pipe completes. Pass 0 to clear. The token must have been
+     * registered with [CallbackRegistry.CallbackKind.PIPE_COMPLETION]
+     * (kind = 3) via [TPipe_RegisterLambda].
+     */
+    @JvmName("pipeSetPipeCompletionCallbackToken")
+    fun pipeSetPipeCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        PipeCallbackTokens.setPipeCompletion(pipe, token)
+        return 0
+    }
+
+    /**
+     * Execute the pipe (suspend → C sync via runBlocking) and fire the
+     * PIPE_COMPLETION callback with the pipe handle + a fresh content
+     * handle wrapping the result. The C side receives a content handle
+     * it can read from (TPipe_Content_getText, etc.); the content
+     * handle is released after the callback returns.
+     *
+     * Returns 0 on success, -2 if the handle is invalid, -200 if the
+     * pipe throws, -1 (UNKNOWN) on callback failure.
+     */
+    @JvmName("pipeExecuteWithPipeCompletionCallback")
+    fun pipeExecuteWithPipeCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        val token = PipeCallbackTokens.getPipeCompletion(pipe)
+        if (token == 0L) return 0  // No token registered, treat as no-op
+        return try {
+            val prompt = pipe.userPromptForBridge()
+            val result = runBlocking { pipe.execute(prompt) }
+            PipeResultStash.put(pipe, result)
+            // Wrap the result in a fresh content handle and fire the callback
+            val content = com.TTT.Pipe.MultimodalContent(text = result)
+            val contentHandle = HandleRegistry.allocate(HandleKind.CONTENT, content)
+            try {
+                val fired = NativeCallbackDispatcher.fireCompletion(token, handle.raw, contentHandle.raw)
+                if (!fired) -1 else 0
+            } finally {
+                HandleRegistry.release(contentHandle)
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -200
+        }
+    }
+
     //============================================= Pipeline =====================================================================
 
     @JvmName("createPipeline")
@@ -318,6 +387,64 @@ object NativeBridge {
                 NativeCallbackDispatcher.fireStreamingText(token, result)
             }
             0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -201
+        }
+    }
+
+    //============================================= Pipeline PIPELINE_COMPLETION bridge (Cycle 60) ==========
+    //
+    // 2 new exports. The PIPELINE_COMPLETION callback kind fires with
+    // (uint64_t token, tpipe_handle_t pipeline, tpipe_handle_t content) —
+    // mirroring the cycle 60 PIPE_COMPLETION kind but for Pipeline.
+    // The C side receives the pipeline handle plus a content handle
+    // wrapping the result.
+
+    /**
+     * Register a PIPELINE_COMPLETION callback token that will be fired
+     * when the pipeline completes. Pass 0 to clear. The token must
+     * have been registered with
+     * [CallbackRegistry.CallbackKind.PIPELINE_COMPLETION] (kind = 4) via
+     * [TPipe_RegisterLambda].
+     */
+    @JvmName("pipelineSetPipelineCompletionCallbackToken")
+    fun pipelineSetPipelineCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as? Pipeline ?: return -2
+        PipelineCallbackTokens.setPipelineCompletion(pipeline, token)
+        return 0
+    }
+
+    /**
+     * Execute the pipeline (suspend → C sync via runBlocking) and fire
+     * the PIPELINE_COMPLETION callback with the pipeline handle + a
+     * fresh content handle wrapping the result. The C side receives a
+     * content handle it can read from; the content handle is released
+     * after the callback returns.
+     */
+    @JvmName("pipelineExecuteWithPipelineCompletionCallback")
+    fun pipelineExecuteWithPipelineCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as? Pipeline ?: return -2
+        val token = PipelineCallbackTokens.getPipelineCompletion(pipeline)
+        if (token == 0L) return 0  // No token registered, treat as no-op
+        return try {
+            val result = runBlocking { pipeline.execute("") }
+            PipelineResultStash.put(pipeline, result)
+            // Wrap the result in a fresh content handle and fire the callback
+            val content = com.TTT.Pipe.MultimodalContent(text = result)
+            val contentHandle = HandleRegistry.allocate(HandleKind.CONTENT, content)
+            try {
+                val fired = NativeCallbackDispatcher.fireCompletion(token, handle.raw, contentHandle.raw)
+                if (!fired) -1 else 0
+            } finally {
+                HandleRegistry.release(contentHandle)
+            }
         } catch (t: Throwable) {
             TpipeNative.setLastError(t)
             -201
@@ -8711,12 +8838,21 @@ private object PipelineResultStash {
  */
 private object PipeCallbackTokens {
     private val completionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val pipeCompletionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     fun setCompletion(pipe: Pipe, token: Long) {
         if (token == 0L) completionToken.remove(pipe)
         else completionToken[pipe] = token
     }
     fun getCompletion(pipe: Pipe): Long = completionToken[pipe] ?: 0L
-    fun clear(pipe: Pipe) { completionToken.remove(pipe) }
+    fun setPipeCompletion(pipe: Pipe, token: Long) {
+        if (token == 0L) pipeCompletionToken.remove(pipe)
+        else pipeCompletionToken[pipe] = token
+    }
+    fun getPipeCompletion(pipe: Pipe): Long = pipeCompletionToken[pipe] ?: 0L
+    fun clear(pipe: Pipe) {
+        completionToken.remove(pipe)
+        pipeCompletionToken.remove(pipe)
+    }
 }
 
 /**
@@ -8727,12 +8863,21 @@ private object PipeCallbackTokens {
  */
 private object PipelineCallbackTokens {
     private val completionToken = java.util.concurrent.ConcurrentHashMap<Pipeline, Long>()
+    private val pipelineCompletionToken = java.util.concurrent.ConcurrentHashMap<Pipeline, Long>()
     fun setCompletion(pipeline: Pipeline, token: Long) {
         if (token == 0L) completionToken.remove(pipeline)
         else completionToken[pipeline] = token
     }
     fun getCompletion(pipeline: Pipeline): Long = completionToken[pipeline] ?: 0L
-    fun clear(pipeline: Pipeline) { completionToken.remove(pipeline) }
+    fun setPipelineCompletion(pipeline: Pipeline, token: Long) {
+        if (token == 0L) pipelineCompletionToken.remove(pipeline)
+        else pipelineCompletionToken[pipeline] = token
+    }
+    fun getPipelineCompletion(pipeline: Pipeline): Long = pipelineCompletionToken[pipeline] ?: 0L
+    fun clear(pipeline: Pipeline) {
+        completionToken.remove(pipeline)
+        pipelineCompletionToken.remove(pipeline)
+    }
 }
 
 /**
