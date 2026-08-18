@@ -1882,6 +1882,162 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= Connector / Splitter / MultiConnector read-only (Cycle 31) ====
+
+    @JvmName("connectorGetId")
+    fun connectorGetId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as com.TTT.Pipeline.Connector
+        val f = com.TTT.Pipeline.Connector::class.java.getDeclaredField("pipelineId")
+        f.isAccessible = true
+        return copyStringOut(f.get(c) as? String ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("connectorGetBranchCount")
+    fun connectorGetBranchCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as com.TTT.Pipeline.Connector
+        val f = com.TTT.Pipeline.Connector::class.java.getDeclaredField("branches")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(c) as? Map<Any, Any?> ?: emptyMap()
+        return map.size
+    }
+
+    @JvmName("connectorGetBranchKeysJson")
+    fun connectorGetBranchKeysJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as com.TTT.Pipeline.Connector
+        val f = com.TTT.Pipeline.Connector::class.java.getDeclaredField("branches")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(c) as? Map<Any, Any?> ?: emptyMap()
+        val json = map.keys.joinToString(",") { "\"${it.toString().replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return copyStringOut("[$json]", buffer, bufferSize)
+    }
+
+    @JvmName("connectorGetLastConnection")
+    fun connectorGetLastConnection(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as com.TTT.Pipeline.Connector
+        val f = com.TTT.Pipeline.Connector::class.java.getDeclaredField("lastConnection")
+        f.isAccessible = true
+        val v = f.get(c) ?: return -2
+        return copyStringOut("\"${v.toString().replace("\\", "\\\\").replace("\"", "\\\"")}\"", buffer, bufferSize)
+    }
+
+    @JvmName("connectorGetTracingEnabled")
+    fun connectorGetTracingEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as com.TTT.Pipeline.Connector
+        val f = com.TTT.Pipeline.Connector::class.java.getDeclaredField("tracingEnabled")
+        f.isAccessible = true
+        return if (f.getBoolean(c)) 1 else 0
+    }
+
+    @JvmName("splitterGetId")
+    fun splitterGetId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("splitterId")
+        f.isAccessible = true
+        return copyStringOut(f.get(s) as? String ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("splitterGetContentCount")
+    fun splitterGetContentCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        // Splitter.results is a MultimodalCollection; its `contents` map holds
+        // the per-pipeline result MultimodalContent. Use the public Kotlin
+        // property getter (s.results.contents) rather than reflective field
+        // access, which native-image AOT strips for data-class backing fields.
+        @Suppress("UNCHECKED_CAST")
+        val map = (s.results.contents as? Map<String, Any?>) ?: emptyMap()
+        return map.size
+    }
+
+    @JvmName("splitterGetTracingEnabled")
+    fun splitterGetTracingEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("tracingEnabled")
+        f.isAccessible = true
+        return if (f.getBoolean(s)) 1 else 0
+    }
+
+    @JvmName("splitterGetChildPipelinesJson")
+    fun splitterGetChildPipelinesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val children = s.getAllChildPipelines()
+        val handleList = children.mapNotNull { p ->
+            val h = HandleRegistry.allocate(HandleKind.PIPELINE, p)
+            if (h.isNull) null else h.raw.toString()
+        }
+        return copyStringOut("[${handleList.joinToString(",")}]", buffer, bufferSize)
+    }
+
+    @JvmName("splitterGetChildTraceIdsJson")
+    fun splitterGetChildTraceIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val map = s.getChildTraceIds()
+        val pairs = map.entries.joinToString(",") { (k, v) ->
+            "\"${k.replace("\\", "\\\\").replace("\"", "\\\"")}\":\"${v.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        }
+        return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
+    @JvmName("multiConnectorGetId")
+    fun multiConnectorGetId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.MultiConnector
+        val f = com.TTT.Pipeline.MultiConnector::class.java.getDeclaredField("multiConnectorId")
+        f.isAccessible = true
+        return copyStringOut(f.get(m) as? String ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("multiConnectorGetConnectorCount")
+    fun multiConnectorGetConnectorCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.MultiConnector
+        val f = com.TTT.Pipeline.MultiConnector::class.java.getDeclaredField("connectors")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val list = f.get(m) as? List<Any?> ?: emptyList()
+        return list.size
+    }
+
+    @JvmName("multiConnectorGetConnectorsJson")
+    fun multiConnectorGetConnectorsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.MultiConnector
+        val f = com.TTT.Pipeline.MultiConnector::class.java.getDeclaredField("connectors")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val list = f.get(m) as? List<Any?> ?: emptyList()
+        val handleList = list.mapNotNull { c ->
+            if (c == null) return@mapNotNull null
+            val h = HandleRegistry.allocate(HandleKind.CONNECTOR, c as Any)
+            if (h.isNull) null else h.raw.toString()
+        }
+        return copyStringOut("[${handleList.joinToString(",")}]", buffer, bufferSize)
+    }
+
     //============================================= DistributionGrid (Cycle 12) =====================================
 
     @JvmName("createDistributionGrid")

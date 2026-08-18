@@ -312,6 +312,22 @@ int TPipe_Connector_add(graal_isolatethread_t* thread, tpipe_handle_t connector_
 tpipe_handle_t TPipe_Connector_get(graal_isolatethread_t* thread, tpipe_handle_t connector_handle, const char* key);
 int TPipe_Connector_setDefaultPath(graal_isolatethread_t* thread, tpipe_handle_t connector_handle, const char* key);
 
+/*============================================= Connector / Splitter / MultiConnector read-only (Cycle 31) ===*/
+
+int TPipe_Connector_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Connector_getBranchCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Connector_getBranchKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Connector_getLastConnection(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Connector_getTracingEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Splitter_getContentCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_getTracingEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_getChildPipelinesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Splitter_getChildTraceIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MultiConnector_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MultiConnector_getConnectorCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MultiConnector_getConnectorsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /* Splitter: fan-out executor. Add content under a key + add child pipelines, then flush() to clear results. */
 tpipe_handle_t TPipe_Splitter_create(graal_isolatethread_t* thread);
 int TPipe_Splitter_release(graal_isolatethread_t* thread, tpipe_handle_t handle);

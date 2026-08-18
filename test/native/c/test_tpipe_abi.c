@@ -3327,6 +3327,98 @@ static void test_junction_dg_bindings_cycle30_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Connector/Splitter/MultiConnector read-only (Cycle 31) =======*/
+
+static void test_connector_splitter_multi_cycle31_lifecycle(void) {
+    printf("\n[connector + splitter + multi cycle 31]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- Connector --- */
+    tpipe_handle_t cn = TPipe_Connector_create(g_thread);
+    EXPECT_NONZERO(cn);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Connector_getId(g_thread, cn, buf, &sz), TPIPE_OK);
+        if (strlen(buf) >= 32 && strchr(buf, '-') != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_Connector_getId (UUID shape)", buf);
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Connector_getId", buf); }
+    }
+    if (TPipe_Connector_getBranchCount(g_thread, cn) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (no branches)\n", "TPipe_Connector_getBranchCount");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Connector_getBranchCount"); }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Connector_getBranchKeysJson(g_thread, cn, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_Connector_getBranchKeysJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Connector_getBranchKeysJson", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Connector_getLastConnection(g_thread, cn, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+    if (TPipe_Connector_getTracingEnabled(g_thread, cn) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_Connector_getTracingEnabled");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Connector_getTracingEnabled"); }
+    EXPECT_RC(TPipe_Connector_release(g_thread, cn), TPIPE_OK);
+
+    /* --- Splitter --- */
+    tpipe_handle_t sp = TPipe_Splitter_create(g_thread);
+    EXPECT_NONZERO(sp);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Splitter_getId(g_thread, sp, buf, &sz), TPIPE_OK);
+        if (strlen(buf) >= 32 && strchr(buf, '-') != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_Splitter_getId (UUID shape)", buf);
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Splitter_getId", buf); }
+    }
+    if (TPipe_Splitter_getContentCount(g_thread, sp) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (no content)\n", "TPipe_Splitter_getContentCount");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Splitter_getContentCount"); }
+    if (TPipe_Splitter_getTracingEnabled(g_thread, sp) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_Splitter_getTracingEnabled");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Splitter_getTracingEnabled"); }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Splitter_getChildPipelinesJson(g_thread, sp, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_Splitter_getChildPipelinesJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Splitter_getChildPipelinesJson", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Splitter_getChildTraceIdsJson(g_thread, sp, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') {
+            g_pass++; printf("  PASS  %-50s starts with '{'\n", "TPipe_Splitter_getChildTraceIdsJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Splitter_getChildTraceIdsJson", buf); }
+    }
+    EXPECT_RC(TPipe_Splitter_release(g_thread, sp), TPIPE_OK);
+
+    /* --- MultiConnector --- */
+    tpipe_handle_t mc = TPipe_MultiConnector_create(g_thread);
+    EXPECT_NONZERO(mc);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_MultiConnector_getId(g_thread, mc, buf, &sz), TPIPE_OK);
+        if (strlen(buf) >= 32 && strchr(buf, '-') != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_MultiConnector_getId (UUID shape)", buf);
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_MultiConnector_getId", buf); }
+    }
+    if (TPipe_MultiConnector_getConnectorCount(g_thread, mc) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (no connectors)\n", "TPipe_MultiConnector_getConnectorCount");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_MultiConnector_getConnectorCount"); }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_MultiConnector_getConnectorsJson(g_thread, mc, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_MultiConnector_getConnectorsJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_MultiConnector_getConnectorsJson", buf); }
+    }
+    EXPECT_RC(TPipe_MultiConnector_release(g_thread, mc), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Pipe runtime state (Cycle 28) ==============================*/
 
 static void test_pipe_runtime_state_cycle28_lifecycle(void) {
@@ -3564,6 +3656,7 @@ int main(void) {
     test_pipe_runtime_state_cycle28_lifecycle();
     test_manifold_bindings_cycle29_lifecycle();
     test_junction_dg_bindings_cycle30_lifecycle();
+    test_connector_splitter_multi_cycle31_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

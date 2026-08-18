@@ -997,6 +997,126 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Connector / Splitter / MultiConnector read-only (Cycle 31) ====
+
+    @CEntryPoint(name = "TPipe_Connector_getId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_getId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.connectorGetId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Connector_getBranchCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_getBranchCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.connectorGetBranchCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Connector_getBranchKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_getBranchKeysJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.connectorGetBranchKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Connector_getLastConnection", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_getLastConnection(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.connectorGetLastConnection(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Connector_getTracingEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_getTracingEnabled(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.connectorGetTracingEnabled(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_getId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.splitterGetId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_getContentCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getContentCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.splitterGetContentCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_getTracingEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getTracingEnabled(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.splitterGetTracingEnabled(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_getChildPipelinesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getChildPipelinesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.splitterGetChildPipelinesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_getChildTraceIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getChildTraceIdsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.splitterGetChildTraceIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_MultiConnector_getId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MultiConnector_getId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.multiConnectorGetId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_MultiConnector_getConnectorCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MultiConnector_getConnectorCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.multiConnectorGetConnectorCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_MultiConnector_getConnectorsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MultiConnector_getConnectorsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.multiConnectorGetConnectorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid (Cycle 12) =========================================
 
     @CEntryPoint(name = "TPipe_DistributionGrid_create", publishAs = CEntryPoint.Publish.SymbolOnly)
