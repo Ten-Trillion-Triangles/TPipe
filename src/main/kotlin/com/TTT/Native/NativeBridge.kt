@@ -1424,6 +1424,63 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= DistributionGrid (Cycle 12) =====================================
+
+    @JvmName("createDistributionGrid")
+    fun createDistributionGrid(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val g = com.TTT.Pipeline.DistributionGrid()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID, g)
+    }
+
+    @JvmName("releaseDistributionGrid")
+    fun releaseDistributionGrid(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("distributionGridSetDiscoveryMode")
+    fun distributionGridSetDiscoveryMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val modes = com.TTT.Pipeline.DistributionGridPeerDiscoveryMode.entries
+        val mode = modes.getOrNull(ordinal) ?: return -5
+        g.setDiscoveryMode(mode)
+        return 0
+    }
+
+    @JvmName("distributionGridGetDiscoveryMode")
+    fun distributionGridGetDiscoveryMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val field = g.javaClass.getDeclaredField("discoveryMode")
+        field.isAccessible = true
+        val mode = field.get(g) as com.TTT.Pipeline.DistributionGridPeerDiscoveryMode
+        return mode.ordinal
+    }
+
+    @JvmName("distributionGridRemovePeer")
+    fun distributionGridRemovePeer(handle: TpipeHandle, peerKey: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        // removePeer requires the peer to be registered (throws if not).
+        // We catch the IllegalArgumentException and return INVALID_ARGUMENT
+        // for the not-found case so the C side can distinguish from
+        // real errors.
+        return try {
+            g.removePeer(peerKey)
+            0
+        } catch (e: IllegalArgumentException) {
+            -5
+        }
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default

@@ -177,6 +177,15 @@ int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_ha
 int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= DistributionGrid (Cycle 12) =============================*/
+
+tpipe_handle_t TPipe_DistributionGrid_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGrid_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+/* PeerDiscoveryMode ordinals: 0=STATIC, 1=MDNS, 2=BOOTSTRAP, 3=HYBRID */
+int TPipe_DistributionGrid_setDiscoveryMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_DistributionGrid_getDiscoveryMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_removePeer(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* peer_key);
+
 /*============================================= Flow control (Cycle 11) =============================*/
 
 /* Connector: a key-routed dispatch table. The C side stores Pipeline handles under string keys. */

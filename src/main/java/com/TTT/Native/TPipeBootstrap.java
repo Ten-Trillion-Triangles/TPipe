@@ -862,6 +862,63 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= DistributionGrid (Cycle 12) =========================================
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGrid_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createDistributionGrid();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseDistributionGrid(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_setDiscoveryMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_setDiscoveryMode(IsolateThread thread, long handle, int ordinal) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridSetDiscoveryMode(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_getDiscoveryMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_getDiscoveryMode(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridGetDiscoveryMode(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_removePeer", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_removePeer(IsolateThread thread, long handle, CCharPointer peerKey) {
+        try {
+            String k = peerKey.isNull() ? "" : CTypeConversion.toJavaString(peerKey);
+            return NativeBridge.INSTANCE.distributionGridRemovePeer(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Connector / Splitter / MultiConnector (Cycle 11) =================
 
     @CEntryPoint(name = "TPipe_Connector_create", publishAs = CEntryPoint.Publish.SymbolOnly)

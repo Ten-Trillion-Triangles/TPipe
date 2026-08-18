@@ -674,6 +674,40 @@ static void test_token_budget_settings_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_distribution_grid_lifecycle(void) {
+    printf("\n[distribution grid]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t grid = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(grid);
+
+    /* Discovery mode round-trip across all 3 enum ordinals (EXPLICIT_ONLY=0,
+     * REGISTRY_ONLY=1, HYBRID=2). The C test must stay in sync with the
+     * enum in DistributionGridModels.kt. */
+    for (int i = 0; i < 3; i++) {
+        EXPECT_RC(TPipe_DistributionGrid_setDiscoveryMode(g_thread, grid, i), TPIPE_OK);
+        int got = TPipe_DistributionGrid_getDiscoveryMode(g_thread, grid);
+        if (got == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_DistributionGrid_get/setDiscoveryMode", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_DistributionGrid_get/setDiscoveryMode", got, i);
+        }
+    }
+    /* Invalid ordinal */
+    EXPECT_RC(TPipe_DistributionGrid_setDiscoveryMode(g_thread, grid, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Remove a non-existent peer — the Kotlin implementation throws
+     * IllegalArgumentException; we return INVALID_ARGUMENT (-5). */
+    EXPECT_RC(TPipe_DistributionGrid_removePeer(g_thread, grid, "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, grid), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_flow_control_lifecycle(void) {
     printf("\n[flow control: connector + splitter + multi-connector]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -1322,6 +1356,7 @@ int main(void) {
     test_context_json_lifecycle();
     test_manifold_lifecycle();
     test_token_budget_settings_lifecycle();
+    test_distribution_grid_lifecycle();
     test_flow_control_lifecycle();
     test_p2p_core_types_lifecycle();
     test_junction_lifecycle();
