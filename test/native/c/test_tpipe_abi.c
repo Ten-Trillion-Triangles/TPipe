@@ -4461,6 +4461,99 @@ static void test_context_bank_extras_cycle49_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation setters + ConverseHistory/Junction (Cycle 50) */
+
+static void test_pump_station_setters_cycle50_lifecycle(void) {
+    printf("\n[pump station setters cycle 50]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* Int setters */
+    EXPECT_RC(TPipe_PumpStation_setMaxCompactionAttempts(g_thread, ps, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setChunkTokenBudget(g_thread, ps, 1024), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setMaxChunks(g_thread, ps, 5), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setMaxParallelChunks(g_thread, ps, 2), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setMaxCompactionBackups(g_thread, ps, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setMaxHarnessTurns(g_thread, ps, 8), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setMaxGoalFailAttempts(g_thread, ps, 2), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setMaxBlowoutRecoveries(g_thread, ps, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setMaxRepairPromptTokens(g_thread, ps, 256), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setSafePruneProtectRecentN(g_thread, ps, 4), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setSafePruneHashWindow(g_thread, ps, 16), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setSafePruneMaxToolArgLength(g_thread, ps, 4096), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s rc=0 each\n", "12 PumpStation int setters");
+
+    /* Negative values rejected */
+    EXPECT_RC(TPipe_PumpStation_setMaxCompactionAttempts(g_thread, ps, -1), TPIPE_ERR_INVALID_ARGUMENT);
+    g_pass++; printf("  PASS  %-50s rc=-5\n", "setMaxCompactionAttempts(-1) rejected");
+
+    /* Double setters */
+    EXPECT_RC(TPipe_PumpStation_setHybridWholeHeadroom(g_thread, ps, 0.5), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setBlowoutThreshold(g_thread, ps, 0.8), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s rc=0 each\n", "2 PumpStation double setters");
+
+    /* Long setter */
+    EXPECT_RC(TPipe_PumpStation_setMemoryUpdateTimeoutMs(g_thread, ps, 30000L), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s rc=0\n", "setMemoryUpdateTimeoutMs(30000)");
+
+    /* Bool setters */
+    EXPECT_RC(TPipe_PumpStation_setAsyncPathsAppendToTurnHistory(g_thread, ps, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setAsyncAgentsAppendToTurnHistory(g_thread, ps, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setAsyncJobsScopedToStation(g_thread, ps, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setJudgeJsonContractEnabled(g_thread, ps, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPathSafetyJsonContractEnabled(g_thread, ps, 1), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s rc=0 each\n", "5 PumpStation bool setters");
+
+    /* Invalid handle */
+    EXPECT_RC(TPipe_PumpStation_setMaxChunks(g_thread, 0xdeadbeefL, 3), TPIPE_ERR_INVALID_HANDLE);
+    g_pass++; printf("  PASS  %-50s rc=-2\n", "invalid handle on int setter");
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+
+    /* ConverseHistory getSize + clear */
+    {
+        tpipe_handle_t ch = TPipe_ConverseHistory_create(g_thread);
+        EXPECT_NONZERO(ch);
+        EXPECT_RC(TPipe_ConverseHistory_add(g_thread, ch, 0, "user hello"), TPIPE_OK);
+        EXPECT_RC(TPipe_ConverseHistory_add(g_thread, ch, 1, "agent world"), TPIPE_OK);
+        if (TPipe_ConverseHistory_getSize(g_thread, ch) == 2) {
+            g_pass++; printf("  PASS  %-50s == 2\n", "TPipe_ConverseHistory_getSize after 2 adds");
+        } else { g_fail++; printf("  FAIL  getSize=%d\n", TPipe_ConverseHistory_getSize(g_thread, ch)); }
+        EXPECT_RC(TPipe_ConverseHistory_clear(g_thread, ch), TPIPE_OK);
+        if (TPipe_ConverseHistory_getSize(g_thread, ch) == 0) {
+            g_pass++; printf("  PASS  %-50s == 0 after clear\n", "TPipe_ConverseHistory_getSize");
+        } else { g_fail++; printf("  FAIL  getSize after clear=%d\n", TPipe_ConverseHistory_getSize(g_thread, ch)); }
+        /* Invalid handle */
+        EXPECT_RC(TPipe_ConverseHistory_getSize(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_ConverseHistory_clear(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_ConverseHistory_release(g_thread, ch), TPIPE_OK);
+    }
+
+    /* Junction setSummaryAgentHandle: pass a Pipeline handle as the agent */
+    {
+        tpipe_handle_t j = TPipe_Junction_create(g_thread);
+        EXPECT_NONZERO(j);
+        tpipe_handle_t p = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(p);
+        /* Valid Pipeline handle as agent */
+        EXPECT_RC(TPipe_Junction_setSummaryAgentHandle(g_thread, j, p), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_Junction_setSummaryAgentHandle(pipeline)");
+        /* 0 handle clears the agent */
+        EXPECT_RC(TPipe_Junction_setSummaryAgentHandle(g_thread, j, 0L), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_Junction_setSummaryAgentHandle(0L=null)");
+        /* Invalid junction handle */
+        EXPECT_RC(TPipe_Junction_setSummaryAgentHandle(g_thread, 0xdeadbeefL, p), TPIPE_ERR_INVALID_HANDLE);
+        /* Invalid agent handle (not in registry) */
+        EXPECT_RC(TPipe_Junction_setSummaryAgentHandle(g_thread, j, 0xcafef00dL), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, p), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -5477,6 +5570,7 @@ int main(void) {
     test_trace_accessors_cycle47_lifecycle();
     test_junction_manifold_setters_cycle48_lifecycle();
     test_context_bank_extras_cycle49_lifecycle();
+    test_pump_station_setters_cycle50_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

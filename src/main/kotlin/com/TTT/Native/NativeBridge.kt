@@ -7601,6 +7601,220 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= PumpStation setters + ConverseHistory/Junction (Cycle 50)
+    //
+    // 25 new exports: 22 PumpStation simple setters, 2 ConverseHistory
+    // basics (getSize, clear), and 1 Junction setSummaryAgent handle-based
+    // setter. The 22 PumpStation setters cover the remaining primitive-typed
+    // setters (Int, Long, Double, Boolean) on PumpStation that earlier
+    // cycles didn't ship. setSafePruneStrategyDryRun* and
+    // setExecutionFunction take richer types (enum + bool, suspend function)
+    // and are deferred.
+    //
+    // The 2 ConverseHistory methods are simple accessors on the
+    // existing `history: MutableList<ConverseData>` field. ConverseHistory
+    // is already wrapped in a handle (TPipe_ConverseHistory_create) and
+    // has getHistoryJson on the bridge plan for a follow-up cycle.
+    //
+    // Junction.setSummaryAgent takes a P2PInterface handle (0 = null).
+    // The handle kind is resolved across PIPE / PIPELINE / JUNCTION /
+    // MANIFOLD / DISTRIBUTION_GRID / SPLITTER / CONNECTOR / MULTI_CONNECTOR
+    // and the resolved target is cast to P2PInterface. All 8 handle kinds
+    // are already in the C ABI; this just adds the cross-handle setter
+    // that wires one of them into a Junction's memory policy.
+
+    private fun pumpStationFromHandle(handle: TpipeHandle): com.TTT.Pipeline.PumpStation? {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return null
+        return entry.target as? com.TTT.Pipeline.PumpStation
+    }
+
+    @JvmName("pumpStationSetMaxCompactionAttempts")
+    fun pumpStationSetMaxCompactionAttempts(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setMaxCompactionAttempts(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetChunkTokenBudget")
+    fun pumpStationSetChunkTokenBudget(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setChunkTokenBudget(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetMaxChunks")
+    fun pumpStationSetMaxChunks(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setMaxChunks(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetMaxParallelChunks")
+    fun pumpStationSetMaxParallelChunks(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setMaxParallelChunks(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetMaxCompactionBackups")
+    fun pumpStationSetMaxCompactionBackups(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setMaxCompactionBackups(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetHybridWholeHeadroom")
+    fun pumpStationSetHybridWholeHeadroom(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value.isNaN()) return -5
+        return try { ps.setHybridWholeHeadroom(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetMaxHarnessTurns")
+    fun pumpStationSetMaxHarnessTurns(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setMaxHarnessTurns(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetMaxGoalFailAttempts")
+    fun pumpStationSetMaxGoalFailAttempts(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setMaxGoalFailAttempts(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetBlowoutThreshold")
+    fun pumpStationSetBlowoutThreshold(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value.isNaN()) return -5
+        return try { ps.setBlowoutThreshold(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetMemoryUpdateTimeoutMs")
+    fun pumpStationSetMemoryUpdateTimeoutMs(handle: TpipeHandle, value: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setMemoryUpdateTimeoutMs(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetMaxBlowoutRecoveries")
+    fun pumpStationSetMaxBlowoutRecoveries(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setMaxBlowoutRecoveries(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetMaxRepairPromptTokens")
+    fun pumpStationSetMaxRepairPromptTokens(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setMaxRepairPromptTokens(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetSafePruneProtectRecentN")
+    fun pumpStationSetSafePruneProtectRecentN(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setSafePruneProtectRecentN(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetSafePruneHashWindow")
+    fun pumpStationSetSafePruneHashWindow(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setSafePruneHashWindow(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetSafePruneMaxToolArgLength")
+    fun pumpStationSetSafePruneMaxToolArgLength(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (value < 0) return -5
+        return try { ps.setSafePruneMaxToolArgLength(value); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetAsyncPathsAppendToTurnHistory")
+    fun pumpStationSetAsyncPathsAppendToTurnHistory(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.setAsyncPathsAppendToTurnHistory(value != 0); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetAsyncAgentsAppendToTurnHistory")
+    fun pumpStationSetAsyncAgentsAppendToTurnHistory(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.setAsyncAgentsAppendToTurnHistory(value != 0); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetAsyncJobsScopedToStation")
+    fun pumpStationSetAsyncJobsScopedToStation(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.setAsyncJobsScopedToStation(value != 0); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetJudgeJsonContractEnabled")
+    fun pumpStationSetJudgeJsonContractEnabled(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.setJudgeJsonContractEnabled(value != 0); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetPathSafetyJsonContractEnabled")
+    fun pumpStationSetPathSafetyJsonContractEnabled(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.setPathSafetyJsonContractEnabled(value != 0); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("converseHistoryGetSize")
+    fun converseHistoryGetSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONVERSE_HISTORY) ?: return -2
+        val ch = entry.target as? com.TTT.Context.ConverseHistory ?: return -2
+        return ch.history.size
+    }
+
+    @JvmName("converseHistoryClear")
+    fun converseHistoryClear(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONVERSE_HISTORY) ?: return -2
+        val ch = entry.target as? com.TTT.Context.ConverseHistory ?: return -2
+        return try { ch.history.clear(); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionSetSummaryAgentHandle")
+    fun junctionSetSummaryAgentHandle(handle: TpipeHandle, agentHandle: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        val agent: com.TTT.P2P.P2PInterface? = if (agentHandle == 0L) null else {
+            val rawHandle = TpipeHandle.fromRaw(agentHandle)
+            val agentEntry = HandleRegistry.lookup(rawHandle) ?: return -2
+            agentEntry.target as? com.TTT.P2P.P2PInterface ?: return -5
+        }
+        return try {
+            j.setSummaryAgent(agent)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
     //============================================= ContextBank cache + extras (Cycle 49) ==================
     //
     // 9 new exports that close the remaining ContextBank surface area.

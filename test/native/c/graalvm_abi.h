@@ -1432,6 +1432,38 @@ int TPipe_ContextBank_getBankedContextWindowJson(graal_isolatethread_t* thread, 
 int TPipe_ContextBank_getContextFromBankJson(graal_isolatethread_t* thread, const char* key, int copy, int skip_remote, char* buffer, int* buffer_size);
 int TPipe_ContextBank_swapBank(graal_isolatethread_t* thread, const char* key, int copy);
 
+/*============================================= PumpStation setters + ConverseHistory/Junction (Cycle 50) */
+/*  25 new exports: 22 PumpStation simple setters (Int / Long / Double /     */
+/*  Boolean), 2 ConverseHistory basics (getSize, clear), and 1 Junction    */
+/*  setSummaryAgentHandle. The setters that take richer types (enum + bool, */
+/*  suspend function, JSON object) are deferred.                            */
+
+int TPipe_PumpStation_setMaxCompactionAttempts(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setChunkTokenBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setMaxChunks(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setMaxParallelChunks(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setMaxCompactionBackups(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setHybridWholeHeadroom(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+int TPipe_PumpStation_setMaxHarnessTurns(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setMaxGoalFailAttempts(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setBlowoutThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+int TPipe_PumpStation_setMemoryUpdateTimeoutMs(graal_isolatethread_t* thread, tpipe_handle_t handle, long value);
+int TPipe_PumpStation_setMaxBlowoutRecoveries(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setMaxRepairPromptTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setSafePruneProtectRecentN(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setSafePruneHashWindow(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setSafePruneMaxToolArgLength(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setAsyncPathsAppendToTurnHistory(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setAsyncAgentsAppendToTurnHistory(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setAsyncJobsScopedToStation(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setJudgeJsonContractEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_setPathSafetyJsonContractEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+int TPipe_ConverseHistory_getSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ConverseHistory_clear(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_Junction_setSummaryAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t agent_handle);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 
