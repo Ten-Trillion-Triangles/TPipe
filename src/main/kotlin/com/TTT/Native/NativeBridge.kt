@@ -6038,6 +6038,66 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= DistributionGrid setters (Cycle 46) ===================
+    //
+    // Cycle 46 ships the 5 setters that the audit at cycle 39 identified
+    // as missing for DistributionGrid: setMaxHops, setRpcTimeout,
+    // setMaxSessionDuration, setRoutingPolicyJson, setMemoryPolicyJson.
+    // The getters were already in the C ABI (cycle 30). All 5 setter
+    // methods exist as public methods on DistributionGrid.
+
+    @JvmName("distributionGridSetMaxHops")
+    fun distributionGridSetMaxHops(handle: TpipeHandle, max: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        if (max < 0) return -5
+        dg.setMaxHops(max)
+        return 0
+    }
+
+    @JvmName("distributionGridSetRpcTimeout")
+    fun distributionGridSetRpcTimeout(handle: TpipeHandle, millis: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        if (millis < 0) return -5
+        dg.setRpcTimeout(millis)
+        return 0
+    }
+
+    @JvmName("distributionGridSetMaxSessionDuration")
+    fun distributionGridSetMaxSessionDuration(handle: TpipeHandle, seconds: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        if (seconds < 0) return -5
+        dg.setMaxSessionDuration(seconds)
+        return 0
+    }
+
+    @JvmName("distributionGridSetRoutingPolicyJson")
+    fun distributionGridSetRoutingPolicyJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        val text = json.toString(Charsets.UTF_8)
+        val policy = com.TTT.Util.deserialize<com.TTT.Pipeline.DistributionGridRoutingPolicy>(text) ?: return -5
+        dg.setRoutingPolicy(policy)
+        return 0
+    }
+
+    @JvmName("distributionGridSetMemoryPolicyJson")
+    fun distributionGridSetMemoryPolicyJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        val text = json.toString(Charsets.UTF_8)
+        val policy = com.TTT.Util.deserialize<com.TTT.Pipeline.DistributionGridMemoryPolicy>(text) ?: return -5
+        dg.setMemoryPolicy(policy)
+        return 0
+    }
+
     //============================================= P2PRequest + P2PResponse missing fields (Cycle 45) ==
     //
     // Cycle 45 ships the JSON accessors for the fields the audit at cycle 39

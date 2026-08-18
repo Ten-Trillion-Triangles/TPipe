@@ -1356,6 +1356,16 @@ int TPipe_P2PRequest_setOutputSchemaJson(graal_isolatethread_t* thread, tpipe_ha
 int TPipe_P2PResponse_getRejectionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_P2PResponse_setRejectionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 
+/*============================================= DistributionGrid setters (Cycle 46) ======================*/
+/*  5 setters for fields whose getters were already in the C ABI (cycle 30).  */
+/*  setRoutingPolicy/setMemoryPolicy take a JSON-encoded policy object.        */
+
+int TPipe_DistributionGrid_setMaxHops(graal_isolatethread_t* thread, tpipe_handle_t handle, int max);
+int TPipe_DistributionGrid_setRpcTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle, long millis);
+int TPipe_DistributionGrid_setMaxSessionDuration(graal_isolatethread_t* thread, tpipe_handle_t handle, int seconds);
+int TPipe_DistributionGrid_setRoutingPolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* routing_policy_json);
+int TPipe_DistributionGrid_setMemoryPolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* memory_policy_json);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

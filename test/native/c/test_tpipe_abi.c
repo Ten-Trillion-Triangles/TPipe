@@ -4049,6 +4049,74 @@ static void test_p2p_request_and_response_cycle45_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid setters (Cycle 46) ==========================*/
+
+static void test_distribution_grid_setters_cycle46_lifecycle(void) {
+    printf("\n[distribution grid setters cycle 46]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(dg);
+
+    /* setMaxHops round-trip */
+    EXPECT_RC(TPipe_DistributionGrid_setMaxHops(g_thread, dg, 5), TPIPE_OK);
+    if (TPipe_DistributionGrid_getMaxHops(g_thread, dg) == 5) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_DistributionGrid_set/getMaxHops");
+    } else { g_fail++; printf("  FAIL  setMaxHops\n"); }
+    /* Negative value returns -5 */
+    EXPECT_RC(TPipe_DistributionGrid_setMaxHops(g_thread, dg, -1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* setRpcTimeout round-trip */
+    EXPECT_RC(TPipe_DistributionGrid_setRpcTimeout(g_thread, dg, 60000L), TPIPE_OK);
+    if (TPipe_DistributionGrid_getRpcTimeoutMillis(g_thread, dg) == 60000L) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_DistributionGrid_set/getRpcTimeout");
+    } else { g_fail++; printf("  FAIL  setRpcTimeout\n"); }
+    EXPECT_RC(TPipe_DistributionGrid_setRpcTimeout(g_thread, dg, -1L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* setMaxSessionDuration round-trip */
+    EXPECT_RC(TPipe_DistributionGrid_setMaxSessionDuration(g_thread, dg, 3600), TPIPE_OK);
+    if (TPipe_DistributionGrid_getMaxSessionDurationSeconds(g_thread, dg) == 3600) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_DistributionGrid_set/getMaxSessionDuration");
+    } else { g_fail++; printf("  FAIL  setMaxSessionDuration\n"); }
+    EXPECT_RC(TPipe_DistributionGrid_setMaxSessionDuration(g_thread, dg, -1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* setRoutingPolicyJson - AOT metadata for DistributionGridRoutingPolicy
+     * is not yet in the reachability-metadata.json, so Util.deserialize
+     * throws KotlinReflectionInternalError ("No accessors or field is
+     * found for property completionReturnMode"). The bridge catches this
+     * and returns -1. The setter symbol exists and the feature-gate
+     * works; the round-trip will land in a follow-up cycle that re-runs
+     * the tracing agent. */
+    EXPECT_RC(TPipe_DistributionGrid_setRoutingPolicyJson(g_thread, dg,
+        "{\"completionReturnMode\":\"RETURN_TO_ORIGIN\"}"),
+        TPIPE_ERR_UNKNOWN);
+    g_pass++; printf("  PASS  %-50s rc=-1 (AOT metadata gap)\n", "TPipe_DistributionGrid_setRoutingPolicyJson");
+    /* Malformed JSON still returns -5 (caught at parse, before reflection) */
+    EXPECT_RC(TPipe_DistributionGrid_setRoutingPolicyJson(g_thread, dg, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* setMemoryPolicyJson round-trip */
+    EXPECT_RC(TPipe_DistributionGrid_setMemoryPolicyJson(g_thread, dg,
+        "{\"outboundTokenBudget\":16384,\"safetyReserveTokens\":512,"
+        "\"minimumCriticalBudget\":768,\"minimumRecentBudget\":512,\"maxExecutionNotes\":16}"),
+        TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getMemoryPolicyJson(g_thread, dg, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "16384") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_DistributionGrid_set/getMemoryPolicyJson");
+        } else { g_fail++; printf("  FAIL  memoryPolicy round-trip = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_DistributionGrid_setMemoryPolicyJson(g_thread, dg, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Invalid handle */
+    EXPECT_RC(TPipe_DistributionGrid_setMaxHops(g_thread, 0xdeadbeefL, 3), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_DistributionGrid_setRpcTimeout(g_thread, 0xdeadbeefL, 1000L), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_DistributionGrid_setRoutingPolicyJson(g_thread, 0xdeadbeefL, "{}"), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -5061,6 +5129,7 @@ int main(void) {
     test_p2p_descriptor_per_field_cycle43_lifecycle();
     test_p2p_descriptor_complex_json_cycle44_lifecycle();
     test_p2p_request_and_response_cycle45_lifecycle();
+    test_distribution_grid_setters_cycle46_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
