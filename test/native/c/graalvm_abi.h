@@ -889,6 +889,20 @@ int TPipe_ContextBank_evictFromMemory(graal_isolatethread_t* thread, const char*
 int TPipe_ContextBank_evictAllFromMemory(graal_isolatethread_t* thread);
 int TPipe_ContextBank_clearCache(graal_isolatethread_t* thread);
 
+/*============================================= ContextBank CRUD (Cycle 34) =====================================*/
+
+int TPipe_ContextBank_emplaceJson(graal_isolatethread_t* thread, const char* key, const char* context_json, int persist_to_disk, int skip_remote);
+int TPipe_ContextBank_deleteKey(graal_isolatethread_t* thread, const char* key, int skip_remote);
+int TPipe_ContextBank_getContextJson(graal_isolatethread_t* thread, const char* key, char* buffer, int* buffer_size);
+int TPipe_ContextBank_contextWindowExists(graal_isolatethread_t* thread, const char* key);
+int TPipe_ContextBank_getPageKeysJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_ContextBank_getTodoListKeysJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_ContextBank_setStorageMode(graal_isolatethread_t* thread, const char* key, int ordinal);
+int TPipe_ContextBank_getStorageMode(graal_isolatethread_t* thread, const char* key);
+int TPipe_ContextBank_clearBankedContext(graal_isolatethread_t* thread);
+int TPipe_ContextBank_updateBankedContext(graal_isolatethread_t* thread, const char* context_json);
+int TPipe_ContextBank_getBankedContextJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

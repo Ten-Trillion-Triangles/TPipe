@@ -5412,6 +5412,158 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= ContextBank CRUD (Cycle 34) =====================================
+
+    @CEntryPoint(name = "TPipe_ContextBank_emplaceJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_emplaceJson(IsolateThread thread, CCharPointer key, CCharPointer contextJson, int persistToDisk, int skipRemote) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            String j = contextJson.isNull() ? "" : CTypeConversion.toJavaString(contextJson);
+            return NativeBridge.INSTANCE.contextBankEmplaceJson(
+                k.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                j.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                persistToDisk, skipRemote);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_deleteKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_deleteKey(IsolateThread thread, CCharPointer key, int skipRemote) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.contextBankDeleteKey(
+                k.getBytes(java.nio.charset.StandardCharsets.UTF_8), skipRemote);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_getContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_getContextJson(IsolateThread thread, CCharPointer key, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] kBytes = k.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.contextBankGetContextJson(kBytes, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_contextWindowExists", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_contextWindowExists(IsolateThread thread, CCharPointer key) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.contextBankContextWindowExists(
+                k.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_getPageKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_getPageKeysJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.contextBankGetPageKeysJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_getTodoListKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_getTodoListKeysJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.contextBankGetTodoListKeysJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_setStorageMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_setStorageMode(IsolateThread thread, CCharPointer key, int ordinal) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.contextBankSetStorageMode(
+                k.getBytes(java.nio.charset.StandardCharsets.UTF_8), ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_getStorageMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_getStorageMode(IsolateThread thread, CCharPointer key) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.contextBankGetStorageMode(
+                k.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_clearBankedContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_clearBankedContext(IsolateThread thread) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.contextBankClearBankedContext(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_updateBankedContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_updateBankedContext(IsolateThread thread, CCharPointer contextJson) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String j = contextJson.isNull() ? "" : CTypeConversion.toJavaString(contextJson);
+            return NativeBridge.INSTANCE.contextBankUpdateBankedContext(
+                j.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_getBankedContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_getBankedContextJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.contextBankGetBankedContextJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Helpers =====================================================================
 
     /**

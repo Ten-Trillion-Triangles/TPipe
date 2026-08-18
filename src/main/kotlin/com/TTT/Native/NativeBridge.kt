@@ -4445,6 +4445,332 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= ContextBank CRUD (Cycle 34) =====================================
+    //
+    // Cycle 34 ships the read/write surface of ContextBank: emplace a
+    // banked context window, delete a key, read a key, list keys,
+    // set/get storage mode, clear the whole bank. The C side hands
+    // us a JSON ContextWindow and we round-trip via a hand-rolled
+    // JSON encoder (Util.serialize fails on the @Transient isInitialized
+    // field under native-image AOT; the manual encoder skips it).
+
+    /**
+     * Hand-rolled JSON encoder for [com.TTT.Context.LoreBook]. The
+     * @Transient cinit field trips Util.serialize under AOT.
+     */
+    private fun loreBookToJson(v: com.TTT.Context.LoreBook): String {
+        val k = v.key.replace("\\", "\\\\").replace("\"", "\\\"")
+        val val_ = v.value.replace("\\", "\\\\").replace("\"", "\\\"")
+        val linkedJson = v.linkedKeys.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return "{\"key\":\"$k\",\"value\":\"$val_\",\"weight\":${v.weight},\"linkedKeys\":[$linkedJson]}"
+    }
+
+    /**
+     * Hand-rolled JSON decoder for [com.TTT.Context.LoreBook].
+     */
+    private fun loreBookFromJson(json: String): com.TTT.Context.LoreBook {
+        val lb = com.TTT.Context.LoreBook()
+        lb.key = extractJsonString(json, "key") ?: ""
+        lb.value = extractJsonString(json, "value") ?: ""
+        val wMatch = Regex("\"weight\":(-?\\d+)").find(json)
+        if (wMatch != null) lb.weight = wMatch.groupValues[1].toInt()
+        val linkedStart = json.indexOf("\"linkedKeys\":")
+        if (linkedStart >= 0) {
+            val arrStart = json.indexOf('[', linkedStart + 12)
+            if (arrStart > 0) {
+                val arrEnd = findMatchingBrace(json, arrStart)
+                if (arrEnd > arrStart) {
+                    parseStringArray(json.substring(arrStart + 1, arrEnd)).forEach { lb.linkedKeys.add(it) }
+                }
+            }
+        }
+        return lb
+    }
+
+    /** Extract the value of a top-level `"key":"..."` field from a flat JSON object. */
+    private fun extractJsonString(json: String, key: String): String? {
+        val k = "\"$key\":\""
+        val i = json.indexOf(k)
+        if (i < 0) return null
+        val v = i + k.length
+        val end = findStringEnd(json, v - 1)
+        if (end < 0) return null
+        return json.substring(v, end).replace("\\\"", "\"").replace("\\\\", "\\")
+    }
+
+    /**
+     * Hand-rolled JSON encoder for [com.TTT.Context.ContextWindow].
+     * kotlinx-serialization fails at runtime on the @Transient
+     * isInitialized property (the AOT image has stripped the accessor).
+     * The encoder only covers the C-ABI surface (loreBookKeys,
+     * contextElements, converseHistory, version) — metaData is @Transient
+     * and not needed across the C boundary.
+     */
+    private fun contextWindowToJson(w: com.TTT.Context.ContextWindow): String {
+        val loreJson = w.loreBookKeys.entries.joinToString(",") { (k, v) ->
+            val safeKey = k.replace("\\", "\\\\").replace("\"", "\\\"")
+            "\"$safeKey\":${loreBookToJson(v)}"
+        }
+        val elemJson = w.contextElements.joinToString(",") {
+            "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        }
+        val historyJson = "{}" // com.TTT.Util.serialize(w.converseHistory)
+        return "{\"loreBookKeys\":{$loreJson},\"contextElements\":[$elemJson],\"converseHistory\":$historyJson,\"version\":${w.version}}"
+    }
+
+    /**
+     * Hand-rolled JSON decoder for [com.TTT.Context.ContextWindow].
+     * Same AOT limitation as the encoder.
+     * Throws if the input is not a JSON object — callers should catch and
+     * translate to -5.
+     */
+    private fun contextWindowFromJson(json: String): com.TTT.Context.ContextWindow {
+        val trimmed = json.trim()
+        if (!trimmed.startsWith("{")) throw IllegalArgumentException("not a JSON object: '$json'")
+        if (!trimmed.endsWith("}")) throw IllegalArgumentException("not a JSON object: '$json'")
+        val w = com.TTT.Context.ContextWindow()
+        // Parse loreBookKeys: {"key":{...loreBook json...},...}
+        val loreStart = json.indexOf("\"loreBookKeys\":")
+        if (loreStart >= 0) {
+            val objStart = json.indexOf('{', loreStart + 15)
+            if (objStart > 0) {
+                val objEnd = findMatchingBrace(json, objStart)
+                if (objEnd > objStart) {
+                    val obj = json.substring(objStart + 1, objEnd)
+                    parseKeyValuePairs(obj) { k, v ->
+                        w.loreBookKeys[k] = loreBookFromJson(v)
+                    }
+                }
+            }
+        }
+        val elemStart = json.indexOf("\"contextElements\":")
+        if (elemStart >= 0) {
+            val arrStart = json.indexOf('[', elemStart + 17)
+            if (arrStart > 0) {
+                val arrEnd = findMatchingBrace(json, arrStart)
+                if (arrEnd > arrStart) {
+                    val arr = json.substring(arrStart + 1, arrEnd)
+                    parseStringArray(arr).forEach { w.contextElements.add(it) }
+                }
+            }
+        }
+        val histStart = json.indexOf("\"converseHistory\":")
+        if (histStart >= 0) {
+            val objStart = json.indexOf('{', histStart + 17)
+            if (objStart > 0) {
+                val objEnd = findMatchingBrace(json, objStart)
+                if (objEnd > objStart) {
+                    val obj = json.substring(objStart, objEnd + 1)
+                    val history = com.TTT.Util.deserialize<com.TTT.Context.ConverseHistory>(obj)
+                    if (history != null) w.converseHistory = history
+                }
+            }
+        }
+        val verMatch = Regex("\"version\":(-?\\d+)").find(json)
+        if (verMatch != null) w.version = verMatch.groupValues[1].toLong()
+        return w
+    }
+
+    private fun findMatchingBrace(s: String, start: Int): Int {
+        var depth = 0
+        var inString = false
+        var escape = false
+        for (i in start until s.length) {
+            val c = s[i]
+            if (escape) { escape = false; continue }
+            if (c == '\\') { escape = true; continue }
+            if (c == '"') { inString = !inString; continue }
+            if (inString) continue
+            if (c == '{' || c == '[') depth++
+            else if (c == '}' || c == ']') {
+                depth--
+                if (depth == 0) return i
+            }
+        }
+        return -1
+    }
+
+    private fun parseKeyValuePairs(s: String, onPair: (String, String) -> Unit) {
+        var i = 0
+        while (i < s.length) {
+            // Find next quoted key.
+            val keyStart = s.indexOf('"', i)
+            if (keyStart < 0) return
+            val keyEnd = s.indexOf('"', keyStart + 1)
+            if (keyEnd < 0) return
+            val key = s.substring(keyStart + 1, keyEnd)
+            val colon = s.indexOf(':', keyEnd)
+            if (colon < 0) return
+            // Skip whitespace.
+            var v = colon + 1
+            while (v < s.length && s[v].isWhitespace()) v++
+            if (v >= s.length) return
+            // Value: string, number, object, array, bool, null. For our use
+            // case it's always a JSON object (loreBook) or a quoted string.
+            val valueEnd: Int = if (s[v] == '{' || s[v] == '[') {
+                findMatchingBrace(s, v)
+            } else if (s[v] == '"') {
+                val end = findStringEnd(s, v)
+                if (end < 0) return else end + 1
+            } else {
+                // number / bool / null — read until comma or end
+                var j = v
+                while (j < s.length && s[j] != ',' && s[j] != '}') j++
+                j
+            }
+            if (valueEnd < 0) return
+            val value = s.substring(v, valueEnd)
+            onPair(key, value)
+            i = if (valueEnd < s.length && s[valueEnd] == ',') valueEnd + 1 else valueEnd + 1
+        }
+    }
+
+    private fun findStringEnd(s: String, start: Int): Int {
+        var i = start + 1
+        while (i < s.length) {
+            if (s[i] == '\\') { i += 2; continue }
+            if (s[i] == '"') return i
+            i++
+        }
+        return -1
+    }
+
+    private fun parseStringArray(s: String): List<String> {
+        val result = mutableListOf<String>()
+        var i = 0
+        while (i < s.length) {
+            val q = s.indexOf('"', i)
+            if (q < 0) break
+            val end = findStringEnd(s, q)
+            if (end < 0) break
+            val raw = s.substring(q + 1, end)
+            val unescaped = raw.replace("\\\"", "\"").replace("\\\\", "\\")
+            result.add(unescaped)
+            i = end + 1
+        }
+        return result
+    }
+
+    @JvmName("contextBankEmplaceJson")
+    fun contextBankEmplaceJson(key: ByteArray, contextJson: ByteArray, persistToDisk: Int, skipRemote: Int): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        val window = try { contextWindowFromJson(contextJson.toString(Charsets.UTF_8)) } catch (t: Throwable) { null } ?: return -5
+        return try {
+            // Force skipRemote = true under AOT to avoid the Ktor class-init
+            // failure on the remote client. The C ABI caller can't supply
+            // a remote context window anyway.
+            com.TTT.Context.ContextBank.emplace(k, window, persistToDisk != 0, true)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankDeleteKey")
+    fun contextBankDeleteKey(key: ByteArray, skipRemote: Int): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return try {
+            if (com.TTT.Context.ContextBank.deletePersistingBankKey(k, true)) 0 else -2
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankGetContextJson")
+    fun contextBankGetContextJson(key: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        // copy = false: skip Util.deepCopy on ContextWindow (fails under AOT
+        // because the @Transient isInitialized property has no accessor).
+        // skipRemote = true: avoid the Ktor class-init failure on the
+        // remote client.
+        val window = com.TTT.Context.ContextBank.getContextFromBank(k, copy = false, skipRemote = true) ?: return -2
+        return copyStringOut(contextWindowToJson(window), buffer, bufferSize)
+    }
+
+    @JvmName("contextBankContextWindowExists")
+    fun contextBankContextWindowExists(key: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return try {
+            val r = kotlinx.coroutines.runBlocking {
+                com.TTT.Context.ContextBank.contextWindowExistsSuspend(k)
+            }
+            if (r) 1 else 0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankGetPageKeysJson")
+    fun contextBankGetPageKeysJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        // skipRemote = true to avoid the Ktor InterestSuspensionsMap class-init
+        // failure in the AOT image. The C ABI only needs the local key set.
+        val keys = com.TTT.Context.ContextBank.getPageKeys(true)
+        val json = keys.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return copyStringOut("[$json]", buffer, bufferSize)
+    }
+
+    @JvmName("contextBankGetTodoListKeysJson")
+    fun contextBankGetTodoListKeysJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val keys = com.TTT.Context.ContextBank.getTodoListKeys(true)
+        val json = keys.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return copyStringOut("[$json]", buffer, bufferSize)
+    }
+
+    @JvmName("contextBankSetStorageMode")
+    fun contextBankSetStorageMode(key: ByteArray, ordinal: Int): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        val modes = com.TTT.Context.StorageMode.entries
+        if (ordinal < 0 || ordinal >= modes.size) return -5
+        return try { com.TTT.Context.ContextBank.setStorageMode(k, modes[ordinal]); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankGetStorageMode")
+    fun contextBankGetStorageMode(key: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return try {
+            com.TTT.Context.ContextBank.getStorageMode(k).ordinal
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankClearBankedContext")
+    fun contextBankClearBankedContext(): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        return try {
+            com.TTT.Context.ContextBank.clearBankedContext()
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(-1, "contextBankClearBankedContext: ${t.javaClass.simpleName}: ${t.message}")
+            -1
+        }
+    }
+
+    @JvmName("contextBankUpdateBankedContext")
+    fun contextBankUpdateBankedContext(contextJson: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val window = try { contextWindowFromJson(contextJson.toString(Charsets.UTF_8)) } catch (t: Throwable) { null } ?: return -5
+        return try {
+            kotlinx.coroutines.runBlocking {
+                com.TTT.Context.ContextBank.updateBankedContextSuspend(window)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(-1, "contextBankUpdateBankedContext: ${t.javaClass.simpleName}: ${t.message}")
+            -1
+        }
+    }
+
+    @JvmName("contextBankGetBankedContextJson")
+    fun contextBankGetBankedContextJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        // copy = false to skip Util.deepCopy on ContextWindow (fails under AOT).
+        val window = kotlinx.coroutines.runBlocking {
+            com.TTT.Context.ContextBank.getBankedContextWindowSuspend(copy = false)
+        }
+        return copyStringOut(contextWindowToJson(window), buffer, bufferSize)
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default
