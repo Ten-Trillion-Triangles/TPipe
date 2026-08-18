@@ -7287,6 +7287,250 @@ object NativeBridge {
         buffer[bytes.size] = 0
         return 0
     }
+
+    //============================================= TraceReport/FailureAnalysis/TraceId (Cycle 47) =========
+    //
+    // Cycle 47 ships the 3 trace-accessor triples on the 7 container types
+    // that the cycle 39 audit identified as missing: Pipeline, Manifold,
+    // Junction, Connector, MultiConnector, Splitter, DistributionGrid.
+    //
+    // Surface:
+    //   - getTraceReport(format: TraceFormat): String       -> 7 symbols
+    //   - getFailureAnalysis(): FailureAnalysis? (nullable) -> 5 symbols
+    //     (Connector and MultiConnector do not expose getFailureAnalysis;
+    //      they only have getTraceReport + getTraceId.)
+    //   - getTraceId(): String                              -> 7 symbols
+    //     (PumpStation already has it from earlier cycles.)
+    //
+    // Total: 19 new function symbols.
+    //
+    // getFailureAnalysis returns nullable; we serialize as the JSON literal
+    // "null" when tracing is off (default for newly-created containers) so
+    // the C side always gets a parseable string. Same convention as the
+    // cycle 39 P2P nullable accessors.
+
+    @JvmName("pipelineGetTraceReport")
+    fun pipelineGetTraceReport(handle: TpipeHandle, formatOrdinal: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as? com.TTT.Pipeline.Pipeline ?: return -2
+        val fmt = ordinalToTraceFormat(formatOrdinal) ?: return -5
+        return try {
+            val report = p.getTraceReport(fmt)
+            copyStringOut(report, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipelineGetFailureAnalysis")
+    fun pipelineGetFailureAnalysis(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as? com.TTT.Pipeline.Pipeline ?: return -2
+        return try {
+            val fa = p.getFailureAnalysis()
+            val json = if (fa == null) "null" else com.TTT.Util.serialize(fa)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipelineGetTraceId")
+    fun pipelineGetTraceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as? com.TTT.Pipeline.Pipeline ?: return -2
+        return try {
+            copyStringOut(p.getTraceId(), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldGetTraceReport")
+    fun manifoldGetTraceReport(handle: TpipeHandle, formatOrdinal: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2
+        val fmt = ordinalToTraceFormat(formatOrdinal) ?: return -5
+        return try {
+            val report = m.getTraceReport(fmt)
+            copyStringOut(report, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldGetFailureAnalysis")
+    fun manifoldGetFailureAnalysis(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2
+        return try {
+            val fa = m.getFailureAnalysis()
+            val json = if (fa == null) "null" else com.TTT.Util.serialize(fa)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldGetTraceId")
+    fun manifoldGetTraceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2
+        return try {
+            copyStringOut(m.getTraceId(), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionGetTraceReport")
+    fun junctionGetTraceReport(handle: TpipeHandle, formatOrdinal: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        val fmt = ordinalToTraceFormat(formatOrdinal) ?: return -5
+        return try {
+            val report = j.getTraceReport(fmt)
+            copyStringOut(report, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionGetFailureAnalysis")
+    fun junctionGetFailureAnalysis(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        return try {
+            val fa = j.getFailureAnalysis()
+            val json = if (fa == null) "null" else com.TTT.Util.serialize(fa)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionGetTraceId")
+    fun junctionGetTraceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        return try {
+            copyStringOut(j.getTraceId(), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("connectorGetTraceReport")
+    fun connectorGetTraceReport(handle: TpipeHandle, formatOrdinal: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as? com.TTT.Pipeline.Connector ?: return -2
+        val fmt = ordinalToTraceFormat(formatOrdinal) ?: return -5
+        return try {
+            val report = c.getTraceReport(fmt)
+            copyStringOut(report, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("connectorGetTraceId")
+    fun connectorGetTraceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as? com.TTT.Pipeline.Connector ?: return -2
+        return try {
+            copyStringOut(c.getTraceId(), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("multiConnectorGetTraceReport")
+    fun multiConnectorGetTraceReport(handle: TpipeHandle, formatOrdinal: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val mc = entry.target as? com.TTT.Pipeline.MultiConnector ?: return -2
+        val fmt = ordinalToTraceFormat(formatOrdinal) ?: return -5
+        return try {
+            val report = mc.getTraceReport(fmt)
+            copyStringOut(report, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("multiConnectorGetTraceId")
+    fun multiConnectorGetTraceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val mc = entry.target as? com.TTT.Pipeline.MultiConnector ?: return -2
+        return try {
+            copyStringOut(mc.getTraceId(), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("splitterGetTraceReport")
+    fun splitterGetTraceReport(handle: TpipeHandle, formatOrdinal: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        val fmt = ordinalToTraceFormat(formatOrdinal) ?: return -5
+        return try {
+            val report = s.getTraceReport(fmt)
+            copyStringOut(report, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("splitterGetFailureAnalysis")
+    fun splitterGetFailureAnalysis(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        return try {
+            val fa = s.getFailureAnalysis()
+            val json = if (fa == null) "null" else com.TTT.Util.serialize(fa)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("splitterGetTraceId")
+    fun splitterGetTraceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        return try {
+            copyStringOut(s.getTraceId(), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridGetTraceReport")
+    fun distributionGridGetTraceReport(handle: TpipeHandle, formatOrdinal: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        val fmt = ordinalToTraceFormat(formatOrdinal) ?: return -5
+        return try {
+            val report = dg.getTraceReport(fmt)
+            copyStringOut(report, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridGetFailureAnalysis")
+    fun distributionGridGetFailureAnalysis(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        return try {
+            val fa = dg.getFailureAnalysis()
+            val json = if (fa == null) "null" else com.TTT.Util.serialize(fa)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridGetTraceId")
+    fun distributionGridGetTraceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        return try {
+            copyStringOut(dg.getTraceId(), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    /** Map the C ordinal (0=JSON, 1=HTML, 2=MARKDOWN, 3=CONSOLE) to a TraceFormat. */
+    private fun ordinalToTraceFormat(ordinal: Int): com.TTT.Debug.TraceFormat? = when (ordinal) {
+        0 -> com.TTT.Debug.TraceFormat.JSON
+        1 -> com.TTT.Debug.TraceFormat.HTML
+        2 -> com.TTT.Debug.TraceFormat.MARKDOWN
+        3 -> com.TTT.Debug.TraceFormat.CONSOLE
+        else -> null
+    }
 }
 
 /**

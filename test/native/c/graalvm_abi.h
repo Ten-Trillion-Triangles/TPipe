@@ -1366,6 +1366,41 @@ int TPipe_DistributionGrid_setMaxSessionDuration(graal_isolatethread_t* thread, 
 int TPipe_DistributionGrid_setRoutingPolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* routing_policy_json);
 int TPipe_DistributionGrid_setMemoryPolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* memory_policy_json);
 
+/*============================================= TraceReport/FailureAnalysis/TraceId (Cycle 47) ============*/
+/*  19 new exports covering 7 container types: Pipeline, Manifold, Junction,    */
+/*  Connector, MultiConnector, Splitter, DistributionGrid.                       */
+/*  - getTraceReport(formatOrdinal):  7 symbols (one per container).            */
+/*    formatOrdinal: 0=JSON, 1=HTML, 2=MARKDOWN, 3=CONSOLE.                     */
+/*  - getFailureAnalysis (nullable):   5 symbols (Pipeline, Manifold, Junction,  */
+/*    Splitter, DistributionGrid). Connector and MultiConnector do not have it. */
+/*  - getTraceId (always non-null):    7 symbols (one per container).           */
+
+int TPipe_Pipeline_getTraceReport(graal_isolatethread_t* thread, tpipe_handle_t handle, int format_ordinal, char* buffer, int* buffer_size);
+int TPipe_Pipeline_getFailureAnalysis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_getTraceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+int TPipe_Manifold_getTraceReport(graal_isolatethread_t* thread, tpipe_handle_t handle, int format_ordinal, char* buffer, int* buffer_size);
+int TPipe_Manifold_getFailureAnalysis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getTraceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+int TPipe_Junction_getTraceReport(graal_isolatethread_t* thread, tpipe_handle_t handle, int format_ordinal, char* buffer, int* buffer_size);
+int TPipe_Junction_getFailureAnalysis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getTraceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+int TPipe_Connector_getTraceReport(graal_isolatethread_t* thread, tpipe_handle_t handle, int format_ordinal, char* buffer, int* buffer_size);
+int TPipe_Connector_getTraceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+int TPipe_MultiConnector_getTraceReport(graal_isolatethread_t* thread, tpipe_handle_t handle, int format_ordinal, char* buffer, int* buffer_size);
+int TPipe_MultiConnector_getTraceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+int TPipe_Splitter_getTraceReport(graal_isolatethread_t* thread, tpipe_handle_t handle, int format_ordinal, char* buffer, int* buffer_size);
+int TPipe_Splitter_getFailureAnalysis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Splitter_getTraceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+int TPipe_DistributionGrid_getTraceReport(graal_isolatethread_t* thread, tpipe_handle_t handle, int format_ordinal, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getFailureAnalysis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getTraceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

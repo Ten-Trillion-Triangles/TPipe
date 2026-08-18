@@ -4117,6 +4117,164 @@ static void test_distribution_grid_setters_cycle46_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TraceReport/FailureAnalysis/TraceId (Cycle 47) =============*/
+/*  19 new exports. We create each container, get a trace report in every       */
+/*  format, check that the trace id is a non-empty string, and check that       */
+/*  getFailureAnalysis returns the JSON literal "null" when tracing is off      */
+/*  (the default for newly-created containers). We also exercise the size-     */
+/*  query protocol for getTraceReport.                                          */
+
+static void check_trace_id(const char* label, tpipe_handle_t handle,
+                           int (*getter)(graal_isolatethread_t*, tpipe_handle_t, char*, int*)) {
+    /* size query */
+    int sz = 0;
+    EXPECT_RC(getter(g_thread, handle, NULL, &sz), TPIPE_OK);
+    if (sz > 1) {
+        g_pass++; printf("  PASS  %-50s size query -> %d\n", label, sz);
+    } else { g_fail++; printf("  FAIL  %s size query -> %d (expected > 1)\n", label, sz); }
+    /* full read */
+    char buf[256]; int cap = sizeof(buf); sz = cap;
+    EXPECT_RC(getter(g_thread, handle, buf, &sz), TPIPE_OK);
+    if (sz > 0 && buf[0] != '\0') {
+        g_pass++; printf("  PASS  %-50s value=\"%.40s%s\"\n", label, buf, sz > 40 ? "..." : "");
+    } else { g_fail++; printf("  FAIL  %s empty value\n", label); }
+}
+
+static void check_trace_report(const char* label, tpipe_handle_t handle,
+                               int (*getter)(graal_isolatethread_t*, tpipe_handle_t, int, char*, int*),
+                               int format_ordinal, const char* expected_substr) {
+    /* size query */
+    int sz = 0;
+    EXPECT_RC(getter(g_thread, handle, format_ordinal, NULL, &sz), TPIPE_OK);
+    if (sz > 1) {
+        g_pass++; printf("  PASS  %-50s fmt=%d size -> %d\n", label, format_ordinal, sz);
+    } else { g_fail++; printf("  FAIL  %s fmt=%d size -> %d\n", label, format_ordinal, sz); }
+    /* full read */
+    char buf[8192]; int cap = sizeof(buf); sz = cap;
+    EXPECT_RC(getter(g_thread, handle, format_ordinal, buf, &sz), TPIPE_OK);
+    if (sz > 0 && buf[0] != '\0' && (expected_substr == NULL || strstr(buf, expected_substr) != NULL)) {
+        g_pass++; printf("  PASS  %-50s fmt=%d value=\"%.40s%s\"\n", label, format_ordinal, buf, sz > 40 ? "..." : "");
+    } else { g_fail++; printf("  FAIL  %s fmt=%d value=\"%s\"\n", label, format_ordinal, buf); }
+}
+
+static void check_failure_analysis_off(const char* label, tpipe_handle_t handle,
+                                        int (*getter)(graal_isolatethread_t*, tpipe_handle_t, char*, int*)) {
+    int sz = 0;
+    EXPECT_RC(getter(g_thread, handle, NULL, &sz), TPIPE_OK);
+    if (sz == 5) {  /* "null" + NUL */
+        char buf[8]; int cap = sizeof(buf); sz = cap;
+        EXPECT_RC(getter(g_thread, handle, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s == \"null\" (tracing off)\n", label);
+            return;
+        }
+    }
+    g_fail++; printf("  FAIL  %s expected \"null\", got sz=%d\n", label, sz);
+}
+
+static void test_trace_accessors_cycle47_lifecycle(void) {
+    printf("\n[trace accessors cycle 47]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- Pipeline --- */
+    {
+        tpipe_handle_t p = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(p);
+        check_trace_report("TPipe_Pipeline_getTraceReport", p, TPipe_Pipeline_getTraceReport, TPIPE_TRACE_FORMAT_JSON, NULL);
+        check_trace_report("TPipe_Pipeline_getTraceReport", p, TPipe_Pipeline_getTraceReport, TPIPE_TRACE_FORMAT_HTML, NULL);
+        check_trace_report("TPipe_Pipeline_getTraceReport", p, TPipe_Pipeline_getTraceReport, TPIPE_TRACE_FORMAT_MARKDOWN, NULL);
+        check_trace_report("TPipe_Pipeline_getTraceReport", p, TPipe_Pipeline_getTraceReport, TPIPE_TRACE_FORMAT_CONSOLE, NULL);
+        check_trace_id("TPipe_Pipeline_getTraceId", p, TPipe_Pipeline_getTraceId);
+        check_failure_analysis_off("TPipe_Pipeline_getFailureAnalysis", p, TPipe_Pipeline_getFailureAnalysis);
+        /* invalid format ordinal */
+        int dummy_sz = 0;
+        EXPECT_RC(TPipe_Pipeline_getTraceReport(g_thread, p, 99, NULL, &dummy_sz), TPIPE_ERR_INVALID_ARGUMENT);
+        /* invalid handle */
+        EXPECT_RC(TPipe_Pipeline_getTraceReport(g_thread, 0xdeadbeefL, 0, NULL, &dummy_sz), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Pipeline_getTraceId(g_thread, 0xdeadbeefL, NULL, &dummy_sz), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Pipeline_getFailureAnalysis(g_thread, 0xdeadbeefL, NULL, &dummy_sz), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, p), TPIPE_OK);
+    }
+
+    /* --- Manifold --- */
+    {
+        tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+        EXPECT_NONZERO(m);
+        check_trace_report("TPipe_Manifold_getTraceReport", m, TPipe_Manifold_getTraceReport, TPIPE_TRACE_FORMAT_JSON, NULL);
+        check_trace_id("TPipe_Manifold_getTraceId", m, TPipe_Manifold_getTraceId);
+        check_failure_analysis_off("TPipe_Manifold_getFailureAnalysis", m, TPipe_Manifold_getFailureAnalysis);
+        int dummy_sz = 0;
+        EXPECT_RC(TPipe_Manifold_getTraceReport(g_thread, m, 99, NULL, &dummy_sz), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_Manifold_getTraceReport(g_thread, 0xdeadbeefL, 0, NULL, &dummy_sz), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    }
+
+    /* --- Junction --- */
+    {
+        tpipe_handle_t j = TPipe_Junction_create(g_thread);
+        EXPECT_NONZERO(j);
+        check_trace_report("TPipe_Junction_getTraceReport", j, TPipe_Junction_getTraceReport, TPIPE_TRACE_FORMAT_JSON, NULL);
+        check_trace_id("TPipe_Junction_getTraceId", j, TPipe_Junction_getTraceId);
+        check_failure_analysis_off("TPipe_Junction_getFailureAnalysis", j, TPipe_Junction_getFailureAnalysis);
+        int dummy_sz = 0;
+        EXPECT_RC(TPipe_Junction_getTraceReport(g_thread, j, 99, NULL, &dummy_sz), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_Junction_getTraceReport(g_thread, 0xdeadbeefL, 0, NULL, &dummy_sz), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    }
+
+    /* --- Connector --- */
+    {
+        tpipe_handle_t c = TPipe_Connector_create(g_thread);
+        EXPECT_NONZERO(c);
+        check_trace_report("TPipe_Connector_getTraceReport", c, TPipe_Connector_getTraceReport, TPIPE_TRACE_FORMAT_JSON, NULL);
+        check_trace_id("TPipe_Connector_getTraceId", c, TPipe_Connector_getTraceId);
+        int dummy_sz = 0;
+        EXPECT_RC(TPipe_Connector_getTraceReport(g_thread, c, 99, NULL, &dummy_sz), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_Connector_getTraceReport(g_thread, 0xdeadbeefL, 0, NULL, &dummy_sz), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Connector_release(g_thread, c), TPIPE_OK);
+    }
+
+    /* --- MultiConnector --- */
+    {
+        tpipe_handle_t mc = TPipe_MultiConnector_create(g_thread);
+        EXPECT_NONZERO(mc);
+        check_trace_report("TPipe_MultiConnector_getTraceReport", mc, TPipe_MultiConnector_getTraceReport, TPIPE_TRACE_FORMAT_JSON, NULL);
+        check_trace_id("TPipe_MultiConnector_getTraceId", mc, TPipe_MultiConnector_getTraceId);
+        int dummy_sz = 0;
+        EXPECT_RC(TPipe_MultiConnector_getTraceReport(g_thread, mc, 99, NULL, &dummy_sz), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_MultiConnector_getTraceReport(g_thread, 0xdeadbeefL, 0, NULL, &dummy_sz), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_MultiConnector_release(g_thread, mc), TPIPE_OK);
+    }
+
+    /* --- Splitter --- */
+    {
+        tpipe_handle_t s = TPipe_Splitter_create(g_thread);
+        EXPECT_NONZERO(s);
+        check_trace_report("TPipe_Splitter_getTraceReport", s, TPipe_Splitter_getTraceReport, TPIPE_TRACE_FORMAT_JSON, NULL);
+        check_trace_id("TPipe_Splitter_getTraceId", s, TPipe_Splitter_getTraceId);
+        check_failure_analysis_off("TPipe_Splitter_getFailureAnalysis", s, TPipe_Splitter_getFailureAnalysis);
+        int dummy_sz = 0;
+        EXPECT_RC(TPipe_Splitter_getTraceReport(g_thread, s, 99, NULL, &dummy_sz), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_Splitter_getTraceReport(g_thread, 0xdeadbeefL, 0, NULL, &dummy_sz), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Splitter_release(g_thread, s), TPIPE_OK);
+    }
+
+    /* --- DistributionGrid --- */
+    {
+        tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
+        EXPECT_NONZERO(dg);
+        check_trace_report("TPipe_DistributionGrid_getTraceReport", dg, TPipe_DistributionGrid_getTraceReport, TPIPE_TRACE_FORMAT_JSON, NULL);
+        check_trace_id("TPipe_DistributionGrid_getTraceId", dg, TPipe_DistributionGrid_getTraceId);
+        check_failure_analysis_off("TPipe_DistributionGrid_getFailureAnalysis", dg, TPipe_DistributionGrid_getFailureAnalysis);
+        int dummy_sz = 0;
+        EXPECT_RC(TPipe_DistributionGrid_getTraceReport(g_thread, dg, 99, NULL, &dummy_sz), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_getTraceReport(g_thread, 0xdeadbeefL, 0, NULL, &dummy_sz), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -5130,6 +5288,7 @@ int main(void) {
     test_p2p_descriptor_complex_json_cycle44_lifecycle();
     test_p2p_request_and_response_cycle45_lifecycle();
     test_distribution_grid_setters_cycle46_lifecycle();
+    test_trace_accessors_cycle47_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
