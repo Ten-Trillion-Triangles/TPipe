@@ -1573,6 +1573,108 @@ object NativeBridge {
         return copyStringOut(f.get(m) as? String ?: "", buffer, bufferSize)
     }
 
+    //============================================= Manifold bindings mutate (Cycle 33) =============================
+    //
+    // Cycle 33 ships the Manifold mutator methods that the C side needs to
+    // compose a Manifold: addWorker / addWorkerPipeline / setManagerPipeline /
+    // setSummaryPipeline / addP2pAgentNames / setP2pAgentNames. The C side
+    // provides a handle to a Pipeline or other P2PInterface; the bridge
+    // resolves the handle and calls the matching method.
+
+    /**
+     * Add any P2PInterface (Pipeline, Junction, Manifold, PumpStation, …) as
+     * a worker on the Manifold. The component handle may be of any registered
+     * handle kind whose target is a P2PInterface. descriptorJson and
+     * requirementsJson are optional (pass NULL to use defaults).
+     */
+    @JvmName("manifoldAddWorkerHandle")
+    fun manifoldAddWorkerHandle(handle: TpipeHandle, componentHandle: Long, agentName: ByteArray, descriptorJson: ByteArray?, requirementsJson: ByteArray?): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        if (componentHandle == 0L) return -5
+        val componentEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(componentHandle)) ?: return -2
+        val component = componentEntry.target as? com.TTT.P2P.P2PInterface ?: return -5
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val name = agentName.toString(Charsets.UTF_8)
+        val desc = if (descriptorJson != null) {
+            com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(descriptorJson.toString(Charsets.UTF_8)) ?: return -5
+        } else null
+        val req = if (requirementsJson != null) {
+            com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(requirementsJson.toString(Charsets.UTF_8)) ?: return -5
+        } else null
+        return try {
+            m.addWorker(component, desc, req, name)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    /**
+     * Add a Pipeline as a worker. Convenience for the common case where
+     * the worker is a Pipeline (the C side has a Pipeline handle).
+     */
+    @JvmName("manifoldAddWorkerPipelineHandle")
+    fun manifoldAddWorkerPipelineHandle(handle: TpipeHandle, pipelineHandle: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        if (pipelineHandle == 0L) return -5
+        val pipeEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(pipelineHandle)) ?: return -2
+        val pipe = pipeEntry.target as? com.TTT.Pipeline.Pipeline ?: return -5
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try { m.addWorkerPipeline(pipe); 0 } catch (t: Throwable) { -1 }
+    }
+
+    /**
+     * Set the Manifold's manager Pipeline. Pass a Pipeline handle.
+     */
+    @JvmName("manifoldSetManagerPipelineHandle")
+    fun manifoldSetManagerPipelineHandle(handle: TpipeHandle, pipelineHandle: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        if (pipelineHandle == 0L) return -5
+        val pipeEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(pipelineHandle)) ?: return -2
+        val pipe = pipeEntry.target as? com.TTT.Pipeline.Pipeline ?: return -5
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try { m.setManagerPipeline(pipe); 0 } catch (t: Throwable) { -1 }
+    }
+
+    /**
+     * Set the Manifold's summary Pipeline. Pass a Pipeline handle.
+     */
+    @JvmName("manifoldSetSummaryPipelineHandle")
+    fun manifoldSetSummaryPipelineHandle(handle: TpipeHandle, pipelineHandle: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        if (pipelineHandle == 0L) return -5
+        val pipeEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(pipelineHandle)) ?: return -2
+        val pipe = pipeEntry.target as? com.TTT.Pipeline.Pipeline ?: return -5
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try { m.setSummaryPipeline(pipe); 0 } catch (t: Throwable) { -1 }
+    }
+
+    /**
+     * Add a single pipe name to the Manifold's agent-name list.
+     */
+    @JvmName("manifoldAddP2pAgentName")
+    fun manifoldAddP2pAgentName(handle: TpipeHandle, name: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try { m.addP2pAgentNames(name.toString(Charsets.UTF_8)); 0 } catch (t: Throwable) { -1 }
+    }
+
+    /**
+     * Replace the Manifold's agent-name list with the supplied JSON array.
+     * (e.g. `["a","b","c"]`).
+     */
+    @JvmName("manifoldSetP2pAgentNamesJson")
+    fun manifoldSetP2pAgentNamesJson(handle: TpipeHandle, namesJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val arr = com.TTT.Util.deserialize<List<String>>(namesJson.toString(Charsets.UTF_8)) ?: return -5
+        return try { m.setP2pAgentNames(arr); 0 } catch (t: Throwable) { -1 }
+    }
+
     //============================================= P2P core types (Cycle 10) ======================================
 
     // --- P2PDescriptor ---

@@ -3202,6 +3202,72 @@ static void test_manifold_bindings_cycle29_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Manifold bindings mutate (Cycle 33) ===========================*/
+
+static void test_manifold_bindings_mutate_cycle33_lifecycle(void) {
+    printf("\n[manifold bindings mutate cycle 33]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+    tpipe_handle_t worker_pl = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(worker_pl);
+    tpipe_handle_t manager_pl = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(manager_pl);
+    tpipe_handle_t summary_pl = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(summary_pl);
+
+    /* addWorkerPipelineHandle. */
+    EXPECT_RC(TPipe_Manifold_addWorkerPipelineHandle(g_thread, m, worker_pl), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getWorkerNames(g_thread, m, buf, &sz), TPIPE_OK);
+        /* No agentName supplied — the bridge falls back to a generated name. */
+    }
+
+    /* addWorkerHandle (generic P2PInterface path). */
+    EXPECT_RC(TPipe_Manifold_addWorkerHandle(g_thread, m, worker_pl, "custom-agent", NULL, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_addWorkerHandle(g_thread, m, worker_pl, "", NULL, NULL), TPIPE_OK);
+
+    /* addP2pAgentName. */
+    EXPECT_RC(TPipe_Manifold_addP2pAgentName(g_thread, m, "alpha"), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_addP2pAgentName(g_thread, m, "beta"), TPIPE_OK);
+
+    /* setP2pAgentNamesJson (replaces the list). */
+    EXPECT_RC(TPipe_Manifold_setP2pAgentNamesJson(g_thread, m, "[\"x\",\"y\",\"z\"]"), TPIPE_OK);
+
+    /* setManagerPipelineHandle + setSummaryPipelineHandle.
+     * setManagerPipeline throws if the supplied pipeline has no pipe that
+     * can make AgentRequest calls (TPipe's "no pipe can call agents" check).
+     * An empty TPipe_Pipeline_create() has no pipes, so we expect -1 here.
+     * Real users of this C ABI would pre-populate the manager pipeline with
+     * a pipe that has jsonOutput set to the AgentRequest schema. */
+    EXPECT_RC(TPipe_Manifold_setManagerPipelineHandle(g_thread, m, manager_pl), -1);
+    EXPECT_RC(TPipe_Manifold_setSummaryPipelineHandle(g_thread, m, summary_pl), TPIPE_OK);
+
+    /* Verify the manager pipeline is still the default (the set failed). */
+    {
+        tpipe_handle_t mp = TPipe_Manifold_getManagerPipelineHandle(g_thread, m);
+        EXPECT_NONZERO(mp);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, mp), TPIPE_OK);
+    }
+
+    /* Error paths. */
+    EXPECT_RC(TPipe_Manifold_addWorkerHandle(g_thread, m, 0L, "x", NULL, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Manifold_addWorkerHandle(g_thread, m, worker_pl, "x", "{not-json", NULL), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Manifold_addWorkerPipelineHandle(g_thread, m, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Manifold_setManagerPipelineHandle(g_thread, m, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Manifold_setSummaryPipelineHandle(g_thread, m, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Manifold_setP2pAgentNamesJson(g_thread, m, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Manifold_setP2pAgentNamesJson(g_thread, m, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, worker_pl), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, manager_pl), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, summary_pl), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Junction + DistributionGrid bindings (Cycle 30) ============*/
 
 static void test_junction_dg_bindings_cycle30_lifecycle(void) {
@@ -3711,6 +3777,7 @@ int main(void) {
     test_manifold_bindings_cycle29_lifecycle();
     test_junction_dg_bindings_cycle30_lifecycle();
     test_connector_splitter_multi_cycle31_lifecycle();
+    test_manifold_bindings_mutate_cycle33_lifecycle();
     test_pipeline_runtime_state_cycle32_lifecycle();
 
     printf("\n========================================\n");

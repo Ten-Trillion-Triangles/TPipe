@@ -1424,6 +1424,89 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Manifold bindings mutate (Cycle 33) =============================
+
+    @CEntryPoint(name = "TPipe_Manifold_addWorkerHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_addWorkerHandle(IsolateThread thread, long handle, long componentHandle, CCharPointer agentName, CCharPointer descriptorJson, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String n = agentName.isNull() ? "" : CTypeConversion.toJavaString(agentName);
+            byte[] nBytes = n.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] dBytes = descriptorJson.isNull() ? null : CTypeConversion.toJavaString(descriptorJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] rBytes = requirementsJson.isNull() ? null : CTypeConversion.toJavaString(requirementsJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.manifoldAddWorkerHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), componentHandle, nBytes, dBytes, rBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_addWorkerPipelineHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_addWorkerPipelineHandle(IsolateThread thread, long handle, long pipelineHandle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            return NativeBridge.INSTANCE.manifoldAddWorkerPipelineHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), pipelineHandle);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setManagerPipelineHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setManagerPipelineHandle(IsolateThread thread, long handle, long pipelineHandle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            return NativeBridge.INSTANCE.manifoldSetManagerPipelineHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), pipelineHandle);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setSummaryPipelineHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setSummaryPipelineHandle(IsolateThread thread, long handle, long pipelineHandle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            return NativeBridge.INSTANCE.manifoldSetSummaryPipelineHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), pipelineHandle);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_addP2pAgentName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_addP2pAgentName(IsolateThread thread, long handle, CCharPointer name) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            byte[] nBytes = n.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.manifoldAddP2pAgentName(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), nBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setP2pAgentNamesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setP2pAgentNamesJson(IsolateThread thread, long handle, CCharPointer namesJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            if (namesJson.isNull()) return ErrorCode.INVALID_ARGUMENT;
+            String j = CTypeConversion.toJavaString(namesJson);
+            byte[] jBytes = j.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.manifoldSetP2pAgentNamesJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), jBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= P2P core types (Cycle 10) =======================================
 
     @CEntryPoint(name = "TPipe_P2PDescriptor_create", publishAs = CEntryPoint.Publish.SymbolOnly)

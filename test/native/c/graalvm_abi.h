@@ -784,6 +784,15 @@ tpipe_handle_t TPipe_Manifold_getParentP2PInterfaceHandle(graal_isolatethread_t*
 int TPipe_Manifold_getLoopIterationCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Manifold_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Manifold bindings mutate (Cycle 33) ===========================*/
+
+int TPipe_Manifold_addWorkerHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* agent_name, const char* descriptor_json, const char* requirements_json);
+int TPipe_Manifold_addWorkerPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t pipeline_handle);
+int TPipe_Manifold_setManagerPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t pipeline_handle);
+int TPipe_Manifold_setSummaryPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t pipeline_handle);
+int TPipe_Manifold_addP2pAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+int TPipe_Manifold_setP2pAgentNamesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* names_json);
+
 int TPipe_Junction_getP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_setP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* description_json);
 int TPipe_Junction_getP2pTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
