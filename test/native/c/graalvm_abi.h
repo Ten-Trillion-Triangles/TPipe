@@ -569,6 +569,22 @@ int TPipe_Pipe_setEnableStallDetector(graal_isolatethread_t* thread, tpipe_handl
 int TPipe_Pipe_getStallDetectorConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Pipe_setStallDetectorConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* config_json);
 
+/*============================================= Pipe getters (Cycle 21) =======================================*/
+/*  Model name, provider enum ordinal, prompt middle/footer, context-window   */
+/*  size, and the context-overflow-protection flag. The full Pipe surface     */
+/*  (186 methods) is too large to ship in one cycle; cycle 21 ships the     */
+/*  most-used configuration accessors.                                          */
+
+int TPipe_Pipe_getModelName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setModelName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getProvider(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_hasContextOverflowProtectionConfigured(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getMiddlePrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setMiddlePrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getFooterPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setFooterPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

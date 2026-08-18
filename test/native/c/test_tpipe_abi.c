@@ -2710,6 +2710,92 @@ static void test_context_bank_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe getters (Cycle 21) =====================================*/
+
+static void test_pipe_getters_cycle21_lifecycle(void) {
+    printf("\n[pipe getters cycle 21]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    /* Model name round-trip. */
+    EXPECT_RC(TPipe_Pipe_setModelName(g_thread, pipe, "gpt-4o-mini"), TPIPE_OK);
+    {
+        char buf[128];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getModelName(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "gpt-4o-mini") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_Pipe_set/getModelName", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_set/getModelName", buf);
+        }
+    }
+
+    /* Provider enum ordinal: default is ProviderName.Aws = 0. */
+    if (TPipe_Pipe_getProvider(g_thread, pipe) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (Aws default)\n", "TPipe_Pipe_getProvider");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getProvider (default)");
+    }
+
+    /* hasContextOverflowProtectionConfigured: default false on a fresh pipe. */
+    if (TPipe_Pipe_hasContextOverflowProtectionConfigured(g_thread, pipe) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (default)\n", "TPipe_Pipe_hasContextOverflowProtectionConfigured");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_hasContextOverflowProtectionConfigured (default)");
+    }
+
+    /* Middle prompt round-trip. */
+    EXPECT_RC(TPipe_Pipe_setMiddlePrompt(g_thread, pipe, "[middle instructions]"), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getMiddlePrompt(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[middle instructions]") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getMiddlePrompt");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_set/getMiddlePrompt", buf);
+        }
+    }
+
+    /* Footer prompt round-trip. */
+    EXPECT_RC(TPipe_Pipe_setFooterPrompt(g_thread, pipe, "[footer instructions]"), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getFooterPrompt(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[footer instructions]") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getFooterPrompt");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_set/getFooterPrompt", buf);
+        }
+    }
+
+    /* Context window size: default is whatever Pipe initializes. We just check it's >= 0. */
+    int ctxSize = TPipe_Pipe_getContextWindowSize(g_thread, pipe);
+    if (ctxSize > 0) {
+        g_pass++;
+        printf("  PASS  %-50s = %d\n", "TPipe_Pipe_getContextWindowSize", ctxSize);
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected > 0)\n", "TPipe_Pipe_getContextWindowSize", ctxSize);
+    }
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -2755,6 +2841,7 @@ int main(void) {
      * re-enabled once the underlying class init issue is resolved. */
     /* test_context_lock_lifecycle(); */
     test_context_bank_lifecycle();
+    test_pipe_getters_cycle21_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

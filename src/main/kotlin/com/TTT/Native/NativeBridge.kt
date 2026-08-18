@@ -2886,6 +2886,104 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= Pipe getters (Cycle 21) =======================================
+    //
+    // Cycle 21 ships the remaining per-Pipe configuration accessors that
+    // the C side commonly needs: model name, provider enum, prompt middle/footer,
+    // context-overflow protection flag. The full Pipe surface (186 methods)
+    // is too large to ship in one cycle; the C ABI exposes the most-used
+    // subset.
+
+    @JvmName("pipeGetModelName")
+    fun pipeGetModelName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return copyStringOut(pipe.getModelName(), buffer, bufferSize)
+    }
+
+    @JvmName("pipeSetModelName")
+    fun pipeSetModelName(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        pipe.setModel(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    @JvmName("pipeGetProvider")
+    fun pipeGetProvider(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return pipe.getProviderEnum().ordinal
+    }
+
+    @JvmName("pipeHasContextOverflowProtectionConfigured")
+    fun pipeHasContextOverflowProtectionConfigured(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return if (pipe.hasContextOverflowProtectionConfigured()) 1 else 0
+    }
+
+    @JvmName("pipeGetMiddlePrompt")
+    fun pipeGetMiddlePrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        // `middlePromptInstructions` is protected on Pipe (the base class).
+        // The C ABI gets a DummyPipe subclass instance, so getDeclaredField
+        // returns null on DummyPipe. Walk the class hierarchy.
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("middlePromptInstructions")
+        f.isAccessible = true
+        val v = (f.get(pipe) as? String) ?: ""
+        return copyStringOut(v, buffer, bufferSize)
+    }
+
+    @JvmName("pipeSetMiddlePrompt")
+    fun pipeSetMiddlePrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        pipe.setMiddlePrompt(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    @JvmName("pipeGetFooterPrompt")
+    fun pipeGetFooterPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        // `footerPrompt` is protected on Pipe (the base class). Walk
+        // the hierarchy explicitly.
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("footerPrompt")
+        f.isAccessible = true
+        val v = (f.get(pipe) as? String) ?: ""
+        return copyStringOut(v, buffer, bufferSize)
+    }
+
+    @JvmName("pipeSetFooterPrompt")
+    fun pipeSetFooterPrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        pipe.setFooterPrompt(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    @JvmName("pipeGetContextWindowSize")
+    fun pipeGetContextWindowSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        // `contextWindowSize` is protected on Pipe (the base class).
+        // Reflect on the base class to find the inherited field.
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("contextWindowSize")
+        f.isAccessible = true
+        return f.getInt(pipe)
+    }
+
     //============================================= ContextLock (Cycle 20) ========================================
     //
     // com.TTT.Context.ContextLock is a Kotlin singleton that manages
