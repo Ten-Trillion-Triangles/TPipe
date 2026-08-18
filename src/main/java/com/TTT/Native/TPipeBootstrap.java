@@ -6484,6 +6484,138 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= PumpStation getters (Cycle 54) ===================
+    //
+    // 21 new exports: per-field getters for the same fields that cycle 50
+    // shipped setters for, plus a few extras.
+
+    @CEntryPoint(name = "TPipe_PumpStation_getMaxCompactionAttempts", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getMaxCompactionAttempts(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMaxCompactionAttempts(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getChunkTokenBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getChunkTokenBudget(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetChunkTokenBudget(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getMaxChunks", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getMaxChunks(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMaxChunks(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getMaxParallelChunks", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getMaxParallelChunks(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMaxParallelChunks(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getMaxCompactionBackups", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getMaxCompactionBackups(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMaxCompactionBackups(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getHybridWholeHeadroom", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_PumpStation_getHybridWholeHeadroom(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetHybridWholeHeadroom(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getMaxHarnessTurns", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getMaxHarnessTurns(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMaxHarnessTurns(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getMaxGoalFailAttempts", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getMaxGoalFailAttempts(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMaxGoalFailAttempts(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getBlowoutThreshold", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_PumpStation_getBlowoutThreshold(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetBlowoutThreshold(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getMemoryUpdateTimeoutMs", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getMemoryUpdateTimeoutMs(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMemoryUpdateTimeoutMs(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getMaxBlowoutRecoveries", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getMaxBlowoutRecoveries(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMaxBlowoutRecoveries(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getMaxRepairPromptTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getMaxRepairPromptTokens(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMaxRepairPromptTokens(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getMaxRawTurnHistorySize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getMaxRawTurnHistorySize(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetMaxRawTurnHistorySize(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getSafePruneProtectRecentN", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getSafePruneProtectRecentN(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetSafePruneProtectRecentN(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getSafePruneHashWindow", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getSafePruneHashWindow(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetSafePruneHashWindow(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getSafePruneMaxToolArgLength", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getSafePruneMaxToolArgLength(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetSafePruneMaxToolArgLength(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getJudgeJsonContractEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getJudgeJsonContractEnabled(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetJudgeJsonContractEnabled(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getPathSafetyJsonContractEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getPathSafetyJsonContractEnabled(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetPathSafetyJsonContractEnabled(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getAsyncPathsAppendToTurnHistory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getAsyncPathsAppendToTurnHistory(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetAsyncPathsAppendToTurnHistory(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getAsyncAgentsAppendToTurnHistory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getAsyncAgentsAppendToTurnHistory(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetAsyncAgentsAppendToTurnHistory(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getAsyncJobsScopedToStation", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getAsyncJobsScopedToStation(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetAsyncJobsScopedToStation(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_ConverseHistory_getSize", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ConverseHistory_getSize(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;

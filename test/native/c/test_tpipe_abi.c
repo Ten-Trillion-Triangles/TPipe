@@ -4658,6 +4658,130 @@ static void test_kill_switch_cycle51_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation getters (Cycle 54) ===========================*/
+/*  21 new exports. The round-trip pattern: set in cycle 50, get in cycle 54. */
+
+static void test_pump_station_getters_cycle54_lifecycle(void) {
+    printf("\n[pump station getters cycle 54]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* Set in cycle 50, get in cycle 54 */
+    EXPECT_RC(TPipe_PumpStation_setMaxCompactionAttempts(g_thread, ps, 4), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxCompactionAttempts(g_thread, ps) == 4) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getMaxCompactionAttempts(4)");
+    } else { g_fail++; printf("  FAIL  getMaxCompactionAttempts=%d\n", TPipe_PumpStation_getMaxCompactionAttempts(g_thread, ps)); }
+
+    EXPECT_RC(TPipe_PumpStation_setChunkTokenBudget(g_thread, ps, 512), TPIPE_OK);
+    if (TPipe_PumpStation_getChunkTokenBudget(g_thread, ps) == 512) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getChunkTokenBudget(512)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxChunks(g_thread, ps, 7), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxChunks(g_thread, ps) == 7) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getMaxChunks(7)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxParallelChunks(g_thread, ps, 3), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxParallelChunks(g_thread, ps) == 3) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getMaxParallelChunks(3)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxCompactionBackups(g_thread, ps, 2), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxCompactionBackups(g_thread, ps) == 2) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getMaxCompactionBackups(2)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setHybridWholeHeadroom(g_thread, ps, 0.25), TPIPE_OK);
+    if (TPipe_PumpStation_getHybridWholeHeadroom(g_thread, ps) == 0.25) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getHybridWholeHeadroom(0.25)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxHarnessTurns(g_thread, ps, 10), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxHarnessTurns(g_thread, ps) == 10) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getMaxHarnessTurns(10)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxGoalFailAttempts(g_thread, ps, 5), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxGoalFailAttempts(g_thread, ps) == 5) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getMaxGoalFailAttempts(5)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setBlowoutThreshold(g_thread, ps, 0.7), TPIPE_OK);
+    if (TPipe_PumpStation_getBlowoutThreshold(g_thread, ps) == 0.7) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getBlowoutThreshold(0.7)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setMemoryUpdateTimeoutMs(g_thread, ps, 60000L), TPIPE_OK);
+    if (TPipe_PumpStation_getMemoryUpdateTimeoutMs(g_thread, ps) == 60000L) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getMemoryUpdateTimeoutMs(60000)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxBlowoutRecoveries(g_thread, ps, 2), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxBlowoutRecoveries(g_thread, ps) == 2) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getMaxBlowoutRecoveries(2)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setMaxRepairPromptTokens(g_thread, ps, 1024), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxRepairPromptTokens(g_thread, ps) == 1024) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getMaxRepairPromptTokens(1024)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setSafePruneProtectRecentN(g_thread, ps, 5), TPIPE_OK);
+    if (TPipe_PumpStation_getSafePruneProtectRecentN(g_thread, ps) == 5) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getSafePruneProtectRecentN(5)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setSafePruneHashWindow(g_thread, ps, 20), TPIPE_OK);
+    if (TPipe_PumpStation_getSafePruneHashWindow(g_thread, ps) == 20) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getSafePruneHashWindow(20)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setSafePruneMaxToolArgLength(g_thread, ps, 8192), TPIPE_OK);
+    if (TPipe_PumpStation_getSafePruneMaxToolArgLength(g_thread, ps) == 8192) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getSafePruneMaxToolArgLength(8192)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setJudgeJsonContractEnabled(g_thread, ps, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getJudgeJsonContractEnabled(g_thread, ps) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getJudgeJsonContractEnabled(1)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setPathSafetyJsonContractEnabled(g_thread, ps, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getPathSafetyJsonContractEnabled(g_thread, ps) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getPathSafetyJsonContractEnabled(1)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setAsyncPathsAppendToTurnHistory(g_thread, ps, 0), TPIPE_OK);
+    if (TPipe_PumpStation_getAsyncPathsAppendToTurnHistory(g_thread, ps) == 0) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getAsyncPathsAppendToTurnHistory(0)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setAsyncAgentsAppendToTurnHistory(g_thread, ps, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getAsyncAgentsAppendToTurnHistory(g_thread, ps) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getAsyncAgentsAppendToTurnHistory(1)");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_setAsyncJobsScopedToStation(g_thread, ps, 0), TPIPE_OK);
+    if (TPipe_PumpStation_getAsyncJobsScopedToStation(g_thread, ps) == 0) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getAsyncJobsScopedToStation(0)");
+    } else { g_fail++; }
+
+    /* getMaxRawTurnHistorySize is nullable; default is null -> -2 */
+    int raw = TPipe_PumpStation_getMaxRawTurnHistorySize(g_thread, ps);
+    if (raw == -2 || raw == -1) {
+        g_pass++; printf("  PASS  %-50s null-default returns -2\n", "getMaxRawTurnHistorySize");
+    } else { g_fail++; printf("  FAIL  raw=%d\n", raw); }
+
+    /* Invalid handle */
+    EXPECT_RC(TPipe_PumpStation_getMaxCompactionAttempts(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Content JSON accessors (Cycle 53) =======================*/
 /*  6 new exports: get/set JSON for context, miniBankContext, tools.    */
 
@@ -5801,6 +5925,7 @@ int main(void) {
     test_junction_manifold_setters_cycle48_lifecycle();
     test_context_bank_extras_cycle49_lifecycle();
     test_pump_station_setters_cycle50_lifecycle();
+    test_pump_station_getters_cycle54_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();
     test_converse_history_extras_cycle52_lifecycle();

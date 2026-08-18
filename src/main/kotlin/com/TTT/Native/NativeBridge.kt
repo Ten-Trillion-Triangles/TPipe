@@ -7839,6 +7839,163 @@ object NativeBridge {
         return try { ps.setPathSafetyJsonContractEnabled(value != 0); 0 } catch (t: Throwable) { -1 }
     }
 
+    //============================================= PumpStation getters (Cycle 54) ========================
+    //
+    // 21 new exports: per-field getters for the same fields that cycle 50
+    // shipped setters for, plus a few extras. The setters were shipped
+    // first because writing values is more common than reading them at
+    // runtime, but the getters complete the read/write pair for the
+    // most-frequently-tweaked PumpStation knobs.
+
+    @JvmName("pumpStationGetMaxCompactionAttempts")
+    fun pumpStationGetMaxCompactionAttempts(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        return pumpStationFromHandle(handle)?.maxCompactionAttempts ?: -2
+    }
+
+    @JvmName("pumpStationGetChunkTokenBudget")
+    fun pumpStationGetChunkTokenBudget(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        return pumpStationFromHandle(handle)?.chunkTokenBudget ?: -2
+    }
+
+    @JvmName("pumpStationGetMaxChunks")
+    fun pumpStationGetMaxChunks(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        return pumpStationFromHandle(handle)?.maxChunks ?: -2
+    }
+
+    @JvmName("pumpStationGetMaxParallelChunks")
+    fun pumpStationGetMaxParallelChunks(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        return pumpStationFromHandle(handle)?.maxParallelChunks ?: -2
+    }
+
+    @JvmName("pumpStationGetMaxCompactionBackups")
+    fun pumpStationGetMaxCompactionBackups(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        return pumpStationFromHandle(handle)?.maxCompactionBackups ?: -2
+    }
+
+    @JvmName("pumpStationGetHybridWholeHeadroom")
+    fun pumpStationGetHybridWholeHeadroom(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return Double.NaN
+        return pumpStationFromHandle(handle)?.hybridWholeHeadroom ?: -2.0
+    }
+
+    @JvmName("pumpStationGetMaxHarnessTurns")
+    fun pumpStationGetMaxHarnessTurns(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.getMaxHarnessTurns() } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetMaxGoalFailAttempts")
+    fun pumpStationGetMaxGoalFailAttempts(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.getMaxGoalFailAttempts() } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetBlowoutThreshold")
+    fun pumpStationGetBlowoutThreshold(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return Double.NaN
+        val ps = pumpStationFromHandle(handle) ?: return -2.0
+        return try { ps.getBlowoutThreshold() } catch (t: Throwable) { -1.0 }
+    }
+
+    @JvmName("pumpStationGetMemoryUpdateTimeoutMs")
+    fun pumpStationGetMemoryUpdateTimeoutMs(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -1L
+        val ps = pumpStationFromHandle(handle) ?: return -2L
+        return try { ps.getMemoryUpdateTimeoutMs() } catch (t: Throwable) { -1L }
+    }
+
+    @JvmName("pumpStationGetMaxBlowoutRecoveries")
+    fun pumpStationGetMaxBlowoutRecoveries(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.getMaxBlowoutRecoveries() } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetMaxRepairPromptTokens")
+    fun pumpStationGetMaxRepairPromptTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.getMaxRepairPromptTokens() } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetMaxRawTurnHistorySize")
+    fun pumpStationGetMaxRawTurnHistorySize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val v = try { ps.getMaxRawTurnHistorySize() } catch (t: Throwable) { return -1 }
+        return v ?: -2  // null -> -2 sentinel
+    }
+
+    @JvmName("pumpStationGetSafePruneProtectRecentN")
+    fun pumpStationGetSafePruneProtectRecentN(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.safePruneProtectRecentNInternal } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetSafePruneHashWindow")
+    fun pumpStationGetSafePruneHashWindow(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.safePruneHashWindowInternal } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetSafePruneMaxToolArgLength")
+    fun pumpStationGetSafePruneMaxToolArgLength(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try { ps.safePruneMaxToolArgLengthInternal } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetJudgeJsonContractEnabled")
+    fun pumpStationGetJudgeJsonContractEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return if (try { ps.getJudgeJsonContractEnabled() } catch (t: Throwable) { return -1 }) 1 else 0
+    }
+
+    @JvmName("pumpStationGetPathSafetyJsonContractEnabled")
+    fun pumpStationGetPathSafetyJsonContractEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return if (try { ps.getPathSafetyJsonContractEnabled() } catch (t: Throwable) { return -1 }) 1 else 0
+    }
+
+    @JvmName("pumpStationGetAsyncPathsAppendToTurnHistory")
+    fun pumpStationGetAsyncPathsAppendToTurnHistory(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        // The async* fields are private; use reflection.
+        val field = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("asyncPathsAppendToTurnHistory")
+        field.isAccessible = true
+        return try { if (field.getBoolean(ps)) 1 else 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetAsyncAgentsAppendToTurnHistory")
+    fun pumpStationGetAsyncAgentsAppendToTurnHistory(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val field = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("asyncAgentsAppendToTurnHistory")
+        field.isAccessible = true
+        return try { if (field.getBoolean(ps)) 1 else 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetAsyncJobsScopedToStation")
+    fun pumpStationGetAsyncJobsScopedToStation(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val field = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("asyncJobsScopedToStation")
+        field.isAccessible = true
+        return try { if (field.getBoolean(ps)) 1 else 0 } catch (t: Throwable) { -1 }
+    }
+
     @JvmName("converseHistoryGetSize")
     fun converseHistoryGetSize(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

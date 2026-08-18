@@ -1465,6 +1465,35 @@ int TPipe_PumpStation_setAsyncJobsScopedToStation(graal_isolatethread_t* thread,
 int TPipe_PumpStation_setJudgeJsonContractEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 int TPipe_PumpStation_setPathSafetyJsonContractEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*============================================= PumpStation getters (Cycle 54) ===========================*/
+/*  21 new exports: per-field getters for the same fields that cycle 50    */
+/*  shipped setters for, plus a few extras. The setters were shipped first */
+/*  because writing values is more common than reading them at runtime,    */
+/*  but the getters complete the read/write pair for the most-frequently-  */
+/*  tweaked PumpStation knobs.                                              */
+
+int TPipe_PumpStation_getMaxCompactionAttempts(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getChunkTokenBudget(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxChunks(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxParallelChunks(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxCompactionBackups(graal_isolatethread_t* thread, tpipe_handle_t handle);
+double TPipe_PumpStation_getHybridWholeHeadroom(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxHarnessTurns(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxGoalFailAttempts(graal_isolatethread_t* thread, tpipe_handle_t handle);
+double TPipe_PumpStation_getBlowoutThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_PumpStation_getMemoryUpdateTimeoutMs(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxBlowoutRecoveries(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxRepairPromptTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxRawTurnHistorySize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getSafePruneProtectRecentN(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getSafePruneHashWindow(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getSafePruneMaxToolArgLength(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getJudgeJsonContractEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getPathSafetyJsonContractEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getAsyncPathsAppendToTurnHistory(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getAsyncAgentsAppendToTurnHistory(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getAsyncJobsScopedToStation(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 int TPipe_ConverseHistory_getSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_ConverseHistory_clear(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_ConverseHistory_getAtJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
