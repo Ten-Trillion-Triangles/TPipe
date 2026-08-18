@@ -176,6 +176,28 @@ int TPipe_Pipeline_getName(graal_isolatethread_t* thread, tpipe_handle_t handle,
 int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_handle, tpipe_handle_t pipe_handle);
 int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getManagerTokenBudget_userPromptSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getManagerTokenBudget_maxTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getManagerTokenBudget_reasoningBudget(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getManagerTokenBudget_contextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/*============================================= TokenBudgetSettings (Cycle 9) =============================*/
+
+tpipe_handle_t TPipe_TokenBudgetSettings_create(graal_isolatethread_t* thread);
+int TPipe_TokenBudgetSettings_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+/* The (value, has_value) signature: has_value=0 clears the field (sets to null), has_value=1 sets it. */
+int TPipe_TokenBudgetSettings_setUserPromptSize(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_TokenBudgetSettings_getUserPromptSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setMaxTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_TokenBudgetSettings_getMaxTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setReasoningBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_TokenBudgetSettings_getReasoningBudget(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_TokenBudgetSettings_getContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setTruncationMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_TokenBudgetSettings_getTruncationMethod(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setMultiPageBudgetStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_TokenBudgetSettings_getMultiPageBudgetStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
 /*============================================= Junction (Cycle 8) =========================================*/
 

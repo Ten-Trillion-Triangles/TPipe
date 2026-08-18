@@ -678,16 +678,10 @@ object NativeBridge {
     }
 
     /**
-     * Cycle 7 stub: TokenBudgetSettings handle type is not yet exposed (cycle 8).
-     * For now this returns TPIPE_ERR_NOT_SUPPORTED so the C side has a clean
-     * error path.
+     * Cycle 7 stub was removed; the real implementation is below in the
+     * TokenBudgetSettings section. The new version takes a TOKEN_BUDGET
+     * handle.
      */
-    @JvmName("manifoldSetManagerTokenBudget")
-    fun manifoldSetManagerTokenBudget(manifoldHandle: TpipeHandle, budgetHandle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(manifoldHandle, HandleKind.MANIFOLD) ?: return -2
-        return -104 // TPIPE_ERR_NOT_SUPPORTED
-    }
 
     @JvmName("manifoldIsManagerBudgetControlEnabled")
     fun manifoldIsManagerBudgetControlEnabled(handle: TpipeHandle): Int {
@@ -846,6 +840,191 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return
         val j = entry.target as com.TTT.Pipeline.Junction
         j.clearTrace()
+    }
+
+    //============================================= TokenBudgetSettings (Cycle 9) ==============================
+
+    @JvmName("createTokenBudgetSettings")
+    fun createTokenBudgetSettings(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val tb = com.TTT.Pipe.TokenBudgetSettings()
+        return HandleRegistry.allocate(HandleKind.TOKEN_BUDGET, tb)
+    }
+
+    @JvmName("releaseTokenBudgetSettings")
+    fun releaseTokenBudgetSettings(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    // For nullable ints, the C side uses (value, hasValue): hasValue=0 means clear
+    @JvmName("tokenBudgetSetUserPromptSize")
+    fun tokenBudgetSetUserPromptSize(handle: TpipeHandle, value: Int, hasValue: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.userPromptSize = if (hasValue) value else null
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetUserPromptSize")
+    fun tokenBudgetGetUserPromptSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return tb.userPromptSize ?: return -5
+    }
+
+    @JvmName("tokenBudgetSetMaxTokens")
+    fun tokenBudgetSetMaxTokens(handle: TpipeHandle, value: Int, hasValue: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.maxTokens = if (hasValue) value else null
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetMaxTokens")
+    fun tokenBudgetGetMaxTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return tb.maxTokens ?: return -5
+    }
+
+    @JvmName("tokenBudgetSetReasoningBudget")
+    fun tokenBudgetSetReasoningBudget(handle: TpipeHandle, value: Int, hasValue: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.reasoningBudget = if (hasValue) value else null
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetReasoningBudget")
+    fun tokenBudgetGetReasoningBudget(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return tb.reasoningBudget ?: return -5
+    }
+
+    @JvmName("tokenBudgetSetContextWindowSize")
+    fun tokenBudgetSetContextWindowSize(handle: TpipeHandle, value: Int, hasValue: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.contextWindowSize = if (hasValue) value else null
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetContextWindowSize")
+    fun tokenBudgetGetContextWindowSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return tb.contextWindowSize ?: return -5
+    }
+
+    @JvmName("tokenBudgetSetTruncationMethod")
+    fun tokenBudgetSetTruncationMethod(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        val methods = ContextWindowSettings.entries
+        val method = methods.getOrNull(ordinal) ?: return -5
+        tb.truncationMethod = method
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetTruncationMethod")
+    fun tokenBudgetGetTruncationMethod(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return tb.truncationMethod.ordinal
+    }
+
+    @JvmName("tokenBudgetSetMultiPageBudgetStrategy")
+    fun tokenBudgetSetMultiPageBudgetStrategy(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        val strategies = com.TTT.Pipe.MultiPageBudgetStrategy.entries
+        val strat = strategies.getOrNull(ordinal) ?: return -5
+        tb.multiPageBudgetStrategy = strat
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetMultiPageBudgetStrategy")
+    fun tokenBudgetGetMultiPageBudgetStrategy(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return tb.multiPageBudgetStrategy.ordinal
+    }
+
+    @JvmName("manifoldSetManagerTokenBudget")
+    fun manifoldSetManagerTokenBudget(manifoldHandle: TpipeHandle, budgetHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(manifoldHandle, HandleKind.MANIFOLD) ?: return -2
+        // Validate the budget handle BEFORE looking it up in the registry. A 0
+        // handle is "null" from the C side, which we treat as INVALID_ARGUMENT
+        // (not INVALID_HANDLE, because 0 is the documented null token).
+        if (budgetHandle.isNull) return -5
+        val budgetEntry = TpipeNative.resolveHandle(budgetHandle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val tb = budgetEntry.target as com.TTT.Pipe.TokenBudgetSettings
+        m.setManagerTokenBudget(tb)
+        return 0
+    }
+
+    /**
+     * Read the manager token budget back as 4 separate int getters. Each returns
+     * the value or -5 if not set. We use reflection on the manifoldTokenBudget
+     * field (private on Manifold).
+     */
+    private fun manifoldGetManagerBudgetField(m: com.TTT.Pipeline.Manifold, fieldName: String): Int {
+        val f = m.javaClass.getDeclaredField("managerTokenBudget")
+        f.isAccessible = true
+        val tb = f.get(m) as? com.TTT.Pipe.TokenBudgetSettings ?: return -5
+        return when (fieldName) {
+            "userPromptSize" -> tb.userPromptSize ?: -5
+            "maxTokens" -> tb.maxTokens ?: -5
+            "reasoningBudget" -> tb.reasoningBudget ?: -5
+            "contextWindowSize" -> tb.contextWindowSize ?: -5
+            else -> -1
+        }
+    }
+
+    @JvmName("manifoldGetManagerTokenBudget_userPromptSize")
+    fun manifoldGetManagerTokenBudget_userPromptSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        return manifoldGetManagerBudgetField(entry.target as com.TTT.Pipeline.Manifold, "userPromptSize")
+    }
+
+    @JvmName("manifoldGetManagerTokenBudget_maxTokens")
+    fun manifoldGetManagerTokenBudget_maxTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        return manifoldGetManagerBudgetField(entry.target as com.TTT.Pipeline.Manifold, "maxTokens")
+    }
+
+    @JvmName("manifoldGetManagerTokenBudget_reasoningBudget")
+    fun manifoldGetManagerTokenBudget_reasoningBudget(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        return manifoldGetManagerBudgetField(entry.target as com.TTT.Pipeline.Manifold, "reasoningBudget")
+    }
+
+    @JvmName("manifoldGetManagerTokenBudget_contextWindowSize")
+    fun manifoldGetManagerTokenBudget_contextWindowSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        return manifoldGetManagerBudgetField(entry.target as com.TTT.Pipeline.Manifold, "contextWindowSize")
     }
 
     //============================================= ContextWindow (Cycle 3) ===================================

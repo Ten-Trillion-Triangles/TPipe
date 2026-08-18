@@ -537,6 +537,143 @@ static void test_context_json_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_token_budget_settings_lifecycle(void) {
+    printf("\n[token budget settings]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t tb = TPipe_TokenBudgetSettings_create(g_thread);
+    EXPECT_NONZERO(tb);
+
+    /* Default state: all four nullable ints are unset → getters return INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_TokenBudgetSettings_getUserPromptSize(g_thread, tb), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_TokenBudgetSettings_getMaxTokens(g_thread, tb), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_TokenBudgetSettings_getReasoningBudget(g_thread, tb), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_TokenBudgetSettings_getContextWindowSize(g_thread, tb), TPIPE_ERR_INVALID_ARGUMENT);
+    g_pass++;
+    printf("  PASS  %-50s unset\n", "TPipe_TokenBudgetSettings: 4 nullable ints default unset");
+
+    /* Set + get round-trip for each nullable int */
+    EXPECT_RC(TPipe_TokenBudgetSettings_setUserPromptSize(g_thread, tb, 12000, 1), TPIPE_OK);
+    if (TPipe_TokenBudgetSettings_getUserPromptSize(g_thread, tb) == 12000) {
+        g_pass++;
+        printf("  PASS  %-50s = 12000\n", "TPipe_TokenBudgetSettings_set/getUserPromptSize");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 12000\n", "TPipe_TokenBudgetSettings_set/getUserPromptSize");
+    }
+
+    EXPECT_RC(TPipe_TokenBudgetSettings_setMaxTokens(g_thread, tb, 20000, 1), TPIPE_OK);
+    if (TPipe_TokenBudgetSettings_getMaxTokens(g_thread, tb) == 20000) {
+        g_pass++;
+        printf("  PASS  %-50s = 20000\n", "TPipe_TokenBudgetSettings_set/getMaxTokens");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 20000\n", "TPipe_TokenBudgetSettings_set/getMaxTokens");
+    }
+
+    EXPECT_RC(TPipe_TokenBudgetSettings_setReasoningBudget(g_thread, tb, 8000, 1), TPIPE_OK);
+    if (TPipe_TokenBudgetSettings_getReasoningBudget(g_thread, tb) == 8000) {
+        g_pass++;
+        printf("  PASS  %-50s = 8000\n", "TPipe_TokenBudgetSettings_set/getReasoningBudget");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 8000\n", "TPipe_TokenBudgetSettings_set/getReasoningBudget");
+    }
+
+    EXPECT_RC(TPipe_TokenBudgetSettings_setContextWindowSize(g_thread, tb, 32000, 1), TPIPE_OK);
+    if (TPipe_TokenBudgetSettings_getContextWindowSize(g_thread, tb) == 32000) {
+        g_pass++;
+        printf("  PASS  %-50s = 32000\n", "TPipe_TokenBudgetSettings_set/getContextWindowSize");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 32000\n", "TPipe_TokenBudgetSettings_set/getContextWindowSize");
+    }
+
+    /* Clear: set hasValue=0 */
+    EXPECT_RC(TPipe_TokenBudgetSettings_setUserPromptSize(g_thread, tb, 0, 0), TPIPE_OK);
+    if (TPipe_TokenBudgetSettings_getUserPromptSize(g_thread, tb) == TPIPE_ERR_INVALID_ARGUMENT) {
+        g_pass++;
+        printf("  PASS  %-50s cleared\n", "TPipe_TokenBudgetSettings_clearUserPromptSize");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s not cleared\n", "TPipe_TokenBudgetSettings_clearUserPromptSize");
+    }
+
+    /* Enum round-trips */
+    for (int i = 0; i < 3; i++) {
+        EXPECT_RC(TPipe_TokenBudgetSettings_setTruncationMethod(g_thread, tb, i), TPIPE_OK);
+        if (TPipe_TokenBudgetSettings_getTruncationMethod(g_thread, tb) == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_TokenBudgetSettings_set/getTruncationMethod", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s != %d\n", "TPipe_TokenBudgetSettings_set/getTruncationMethod", i);
+        }
+    }
+    EXPECT_RC(TPipe_TokenBudgetSettings_setTruncationMethod(g_thread, tb, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    for (int i = 0; i < 5; i++) {
+        EXPECT_RC(TPipe_TokenBudgetSettings_setMultiPageBudgetStrategy(g_thread, tb, i), TPIPE_OK);
+        if (TPipe_TokenBudgetSettings_getMultiPageBudgetStrategy(g_thread, tb) == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_TokenBudgetSettings_set/getMultiPageBudgetStrategy", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s != %d\n", "TPipe_TokenBudgetSettings_set/getMultiPageBudgetStrategy", i);
+        }
+    }
+    EXPECT_RC(TPipe_TokenBudgetSettings_setMultiPageBudgetStrategy(g_thread, tb, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Manifold.setManagerTokenBudget end-to-end: create a Manifold, give it a budget. */
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+    /* Before: budget control disabled. */
+    if (TPipe_Manifold_isManagerBudgetControlEnabled(g_thread, m) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (no budget)\n", "TPipe_Manifold_isManagerBudgetControlEnabled");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0 (expected no budget)\n", "TPipe_Manifold_isManagerBudgetControlEnabled");
+    }
+    /* Set the budget. */
+    EXPECT_RC(TPipe_Manifold_setManagerTokenBudget(g_thread, m, tb), TPIPE_OK);
+    /* After: budget control enabled. */
+    if (TPipe_Manifold_isManagerBudgetControlEnabled(g_thread, m) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1 (budget set)\n", "TPipe_Manifold_isManagerBudgetControlEnabled");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1 (expected budget set)\n", "TPipe_Manifold_isManagerBudgetControlEnabled");
+    }
+    /* Manifold's manager budget now reflects our settings — pull it back. */
+    {
+        int ups = TPipe_Manifold_getManagerTokenBudget_userPromptSize(g_thread, m);
+        int mt = TPipe_Manifold_getManagerTokenBudget_maxTokens(g_thread, m);
+        int rb = TPipe_Manifold_getManagerTokenBudget_reasoningBudget(g_thread, m);
+        int cws = TPipe_Manifold_getManagerTokenBudget_contextWindowSize(g_thread, m);
+        /* userPromptSize was cleared (set to null) so the Manifold's copy is
+         * also null, and the getter returns INVALID_ARGUMENT (-5). The other
+         * three were set, so they should round-trip. */
+        if (ups == TPIPE_ERR_INVALID_ARGUMENT && mt == 20000 && rb == 8000 && cws == 32000) {
+            g_pass++;
+            printf("  PASS  %-50s ups=-5 mt=%d rb=%d cws=%d\n",
+                   "Manifold manager budget reflects settings", mt, rb, cws);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s ups=%d mt=%d rb=%d cws=%d\n",
+                   "Manifold manager budget", ups, mt, rb, cws);
+        }
+    }
+
+    /* Invalid handle: passing 0L to setManagerTokenBudget → INVALID_ARGUMENT. */
+    EXPECT_RC(TPipe_Manifold_setManagerTokenBudget(g_thread, m, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, tb), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_junction_lifecycle(void) {
     printf("\n[junction]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -668,8 +805,6 @@ static void test_manifold_lifecycle(void) {
         }
     }
     EXPECT_RC(TPipe_Manifold_setTruncationMethod(g_thread, m, 99), TPIPE_ERR_INVALID_ARGUMENT);
-
-    EXPECT_RC(TPipe_Manifold_setManagerTokenBudget(g_thread, m, 0L), TPIPE_ERR_NOT_SUPPORTED);
 
     if (TPipe_Manifold_isManagerBudgetControlEnabled(g_thread, m) == 0) {
         g_pass++;
@@ -934,6 +1069,7 @@ int main(void) {
     test_converse_history_lifecycle();
     test_context_json_lifecycle();
     test_manifold_lifecycle();
+    test_token_budget_settings_lifecycle();
     test_junction_lifecycle();
     test_pipe_truncation_settings();
     test_minibank_lifecycle();

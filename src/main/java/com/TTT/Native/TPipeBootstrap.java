@@ -862,6 +862,161 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= TokenBudgetSettings (Cycle 9) ==============================
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_TokenBudgetSettings_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createTokenBudgetSettings();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseTokenBudgetSettings(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_setUserPromptSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_setUserPromptSize(IsolateThread thread, long handle, int value, int hasValue) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetSetUserPromptSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue != 0);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_getUserPromptSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_getUserPromptSize(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetGetUserPromptSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_setMaxTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_setMaxTokens(IsolateThread thread, long handle, int value, int hasValue) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetSetMaxTokens(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue != 0);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_getMaxTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_getMaxTokens(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetGetMaxTokens(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_setReasoningBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_setReasoningBudget(IsolateThread thread, long handle, int value, int hasValue) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetSetReasoningBudget(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue != 0);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_getReasoningBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_getReasoningBudget(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetGetReasoningBudget(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_setContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_setContextWindowSize(IsolateThread thread, long handle, int value, int hasValue) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetSetContextWindowSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue != 0);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_getContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_getContextWindowSize(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetGetContextWindowSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_setTruncationMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_setTruncationMethod(IsolateThread thread, long handle, int ordinal) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetSetTruncationMethod(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_getTruncationMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_getTruncationMethod(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetGetTruncationMethod(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_setMultiPageBudgetStrategy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_setMultiPageBudgetStrategy(IsolateThread thread, long handle, int ordinal) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetSetMultiPageBudgetStrategy(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenBudgetSettings_getMultiPageBudgetStrategy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenBudgetSettings_getMultiPageBudgetStrategy(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.tokenBudgetGetMultiPageBudgetStrategy(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Junction (Cycle 8) ==========================================
 
     @CEntryPoint(name = "TPipe_Junction_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -1173,6 +1328,50 @@ public final class TPipeBootstrap {
             return NativeBridge.INSTANCE.manifoldSetManagerTokenBudget(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(manifoldHandle),
                 com.TTT.Native.TpipeHandleJvm.fromRaw(budgetHandle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getManagerTokenBudget_userPromptSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getManagerTokenBudget_userPromptSize(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldGetManagerTokenBudget_userPromptSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getManagerTokenBudget_maxTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getManagerTokenBudget_maxTokens(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldGetManagerTokenBudget_maxTokens(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getManagerTokenBudget_reasoningBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getManagerTokenBudget_reasoningBudget(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldGetManagerTokenBudget_reasoningBudget(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getManagerTokenBudget_contextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getManagerTokenBudget_contextWindowSize(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldGetManagerTokenBudget_contextWindowSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
         } catch (Throwable t) {
             TpipeNative.INSTANCE.setLastError(t);
             return ErrorCode.UNKNOWN;
