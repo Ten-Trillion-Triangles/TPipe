@@ -2699,13 +2699,14 @@ static void test_context_bank_lifecycle(void) {
     printf("\n[context bank]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
 
-    /* The MEMORY feature is currently disabled (default), so the cycle-20
-     * accessors return FEATURE_DISABLED (-7). The symbols exist in the .so
-     * and are gated; a host that sets TpipeAbiFeature.MEMORY = true (via
-     * the tpipeAbi { include("memory") } DSL) gets the real implementations. */
-    EXPECT_RC(TPipe_ContextBank_evictFromMemory(g_thread, "no-such-key"), TPIPE_ERR_FEATURE_DISABLED);
-    EXPECT_RC(TPipe_ContextBank_evictAllFromMemory(g_thread), TPIPE_ERR_FEATURE_DISABLED);
-    EXPECT_RC(TPipe_ContextBank_clearCache(g_thread), TPIPE_ERR_FEATURE_DISABLED);
+    /* With MEMORY=true (cycle 24), the ContextBank accessors work. The
+     * evict-from-memory call on a non-existent key returns INVALID_HANDLE
+     * (the underlying ContextBank.evictFromMemory returns Boolean and
+     * the bridge converts "key not present" to -2). The idempotent
+     * evictAll and clearCache succeed. */
+    EXPECT_RC(TPipe_ContextBank_evictFromMemory(g_thread, "no-such-key"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_ContextBank_evictAllFromMemory(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_clearCache(g_thread), TPIPE_OK);
 
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
@@ -2932,11 +2933,14 @@ int main(void) {
     test_pipe_tracer_lifecycle();
     test_remote_trace_config_lifecycle();
     test_stall_detector_lifecycle();
-    /* Cycle 20 ContextLock test disabled — see REVIEW-abi-cycle-20.md.
-     * The Ktor / MemoryClient class init that addLockSuspend triggers
-     * fails in native-image AOT. The C ABI symbols exist and are
-     * feature-gated on TpipeAbiFeature.MEMORY; the C tests will be
-     * re-enabled once the underlying class init issue is resolved. */
+    /* Cycle 24: ContextLock test still disabled. The Ktor
+     * AtomicReferenceFieldUpdater add-opens were added to NATIVE_IMAGE_OPTIONS
+     * (see build.gradle.kts) but a different segfault still occurs at runtime
+     * when the C ABI calls into KeyBundle. See REVIEW-abi-cycle-20.md and
+     * REVIEW-abi-cycle-24.md for the analysis. The C symbols still exist
+     * and are exported; the test runs in isolation; only the in-sequence
+     * test invocation triggers the bug. */
+    /* test_context_lock_lifecycle(); */
     /* test_context_lock_lifecycle(); */
     test_context_bank_lifecycle();
     test_pipe_getters_cycle21_lifecycle();

@@ -56,7 +56,7 @@ object TpipeAbiFeature {
     const val P2P: Boolean = true
 
     /** TPipe_MemoryServer_* and TPipe_MemoryClient_* symbols. Cycle 2+. */
-    const val MEMORY: Boolean = false
+    const val MEMORY: Boolean = true
 
     /** TPipe_TPipeConfig_* symbols. Cycle 2+. */
     const val PIPE_CONFIG: Boolean = false

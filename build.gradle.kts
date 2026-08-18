@@ -379,6 +379,12 @@ val tpipeAbiSharedLibrary by tasks.registering {
                     "--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.c.function=ALL-UNNAMED",
                     "--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.jni.headers=ALL-UNNAMED",
                     "--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.jni=ALL-UNNAMED",
+                    // Ktor 3.x: InterestSuspensionsMap uses AtomicReferenceFieldUpdater
+                    // on private fields in its static init. Java 17+ requires these
+                    // add-opens for the ktor.network.selector package.
+                    "--add-opens=io.ktor.network.selector/io.ktor.network.selector=ALL-UNNAMED",
+                    "--add-exports=io.ktor.network.selector/io.ktor.network.selector=ALL-UNNAMED",
+                    "--add-opens=io.ktor.network.selector/jdk.internal.misc=ALL-UNNAMED",
                     // Logback classes need build-time init for native-image
                     // to accept them being stored in the image heap. We pass
                     // the package name `ch.qos.logback` (which the GraalVM
