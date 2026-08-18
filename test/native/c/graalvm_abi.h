@@ -1333,6 +1333,29 @@ int TPipe_P2PDescriptor_setRequestTemplateJson(graal_isolatethread_t* thread, tp
 int TPipe_P2PDescriptor_getDistributionGridMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_P2PDescriptor_setDistributionGridMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 
+/*============================================= P2PRequest + P2PResponse missing fields (Cycle 45) ======*/
+/*  7 JSON getter/setter pairs for the missing fields on P2PRequest    */
+/*  (transport, returnAddress, context, customContextDescriptions,     */
+/*  pcpRequest, inputSchema, outputSchema) and 1 pair for               */
+/*  P2PResponse.rejection.                                                */
+
+int TPipe_P2PRequest_getTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRequest_setTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PRequest_getReturnAddressJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRequest_setReturnAddressJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PRequest_getContextJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRequest_setContextJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PRequest_getCustomContextDescriptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRequest_setCustomContextDescriptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PRequest_getPcpRequestJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRequest_setPcpRequestJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PRequest_getInputSchemaJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRequest_setInputSchemaJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PRequest_getOutputSchemaJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRequest_setOutputSchemaJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PResponse_getRejectionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PResponse_setRejectionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

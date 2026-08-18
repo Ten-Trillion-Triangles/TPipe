@@ -3884,6 +3884,171 @@ static void test_p2p_descriptor_complex_json_cycle44_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PRequest + P2PResponse missing fields (Cycle 45) ==============*/
+
+static void test_p2p_request_and_response_cycle45_lifecycle(void) {
+    printf("\n[p2p request + response cycle 45]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* P2PRequest transport, returnAddress */
+    tpipe_handle_t r = TPipe_P2PRequest_create(g_thread);
+    EXPECT_NONZERO(r);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getTransportJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') {  /* Any non-empty object = valid P2PTransport */
+            g_pass++; printf("  PASS  %-50s default transport\n", "TPipe_P2PRequest_getTransportJson");
+        } else { g_fail++; printf("  FAIL  transport default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PRequest_setTransportJson(g_thread, r, "{\"transportMethod\":\"Http\",\"transportAddress\":\"http://remote/\",\"transportAuthBody\":\"\"}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getTransportJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "remote") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PRequest_setTransportJson");
+        } else { g_fail++; printf("  FAIL  transport round-trip = %s\n", buf); }
+    }
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getReturnAddressJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') {  /* Any non-empty object = valid P2PTransport */
+            g_pass++; printf("  PASS  %-50s default\n", "TPipe_P2PRequest_getReturnAddressJson");
+        } else { g_fail++; printf("  FAIL  returnAddress default = %s\n", buf); }
+    }
+
+    /* P2PRequest context (ContextWindow?), customContextDescriptions (Map?) */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getContextJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PRequest_getContextJson");
+        } else { g_fail++; printf("  FAIL  context default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PRequest_setContextJson(g_thread, r, "{\"loreBookKeys\":{}}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getContextJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "loreBookKeys") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PRequest_setContextJson");
+        } else { g_fail++; printf("  FAIL  context round-trip = %s\n", buf); }
+    }
+    /* null clears */
+    EXPECT_RC(TPipe_P2PRequest_setContextJson(g_thread, r, "null"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getContextJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s null clears\n", "TPipe_P2PRequest_setContextJson");
+        } else { g_fail++; printf("  FAIL  context null = %s\n", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getCustomContextDescriptionsJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PRequest_getCustomContextDescriptionsJson");
+        } else { g_fail++; printf("  FAIL  customContextDescriptions default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PRequest_setCustomContextDescriptionsJson(g_thread, r, "{\"key1\":\"first desc\",\"key2\":\"second desc\"}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getCustomContextDescriptionsJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "key1") != NULL && strstr(buf, "first desc") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PRequest_setCustomContextDescriptionsJson");
+        } else { g_fail++; printf("  FAIL  customContextDescriptions round-trip = %s\n", buf); }
+    }
+
+    /* P2PRequest pcpRequest (PcPRequest?) */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getPcpRequestJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PRequest_getPcpRequestJson");
+        } else { g_fail++; printf("  FAIL  pcpRequest default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PRequest_setPcpRequestJson(g_thread, r, "{\"stdioContextOptions\":{}}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getPcpRequestJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') {  /* Any non-empty object = valid PcPRequest */
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PRequest_setPcpRequestJson");
+        } else { g_fail++; printf("  FAIL  pcpRequest round-trip = %s\n", buf); }
+    }
+
+    /* P2PRequest inputSchema, outputSchema (CustomJsonSchema?) */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getInputSchemaJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PRequest_getInputSchemaJson");
+        } else { g_fail++; printf("  FAIL  inputSchema default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PRequest_setInputSchemaJson(g_thread, r, "{\"schemaContainer\":{}}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getInputSchemaJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') {  /* Any non-empty object = valid CustomJsonSchema */
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PRequest_setInputSchemaJson");
+        } else { g_fail++; printf("  FAIL  inputSchema round-trip = %s\n", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getOutputSchemaJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PRequest_getOutputSchemaJson");
+        } else { g_fail++; printf("  FAIL  outputSchema default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PRequest_setOutputSchemaJson(g_thread, r, "{\"schemaContainer\":{}}"), TPIPE_OK);
+
+    /* Malformed JSON returns -5 */
+    EXPECT_RC(TPipe_P2PRequest_setTransportJson(g_thread, r, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PRequest_setCustomContextDescriptionsJson(g_thread, r, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Invalid handle */
+    EXPECT_RC(TPipe_P2PRequest_setTransportJson(g_thread, 0xdeadbeefL, "{}"), TPIPE_ERR_INVALID_HANDLE);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getTransportJson(g_thread, 0xdeadbeefL, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    EXPECT_RC(TPipe_P2PRequest_release(g_thread, r), TPIPE_OK);
+
+    /* P2PResponse rejection */
+    tpipe_handle_t resp = TPipe_P2PResponse_create(g_thread);
+    EXPECT_NONZERO(resp);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PResponse_getRejectionJson(g_thread, resp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_P2PResponse_getRejectionJson");
+        } else { g_fail++; printf("  FAIL  rejection default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PResponse_setRejectionJson(g_thread, resp, "{\"errorType\":\"auth\",\"reason\":\"bad token\"}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PResponse_getRejectionJson(g_thread, resp, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "auth") != NULL && strstr(buf, "bad token") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PResponse_setRejectionJson");
+        } else { g_fail++; printf("  FAIL  rejection round-trip = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PResponse_setRejectionJson(g_thread, resp, "null"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PResponse_getRejectionJson(g_thread, resp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s null clears\n", "TPipe_P2PResponse_setRejectionJson");
+        } else { g_fail++; printf("  FAIL  rejection null = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PResponse_setRejectionJson(g_thread, resp, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PResponse_setRejectionJson(g_thread, 0xdeadbeefL, "{}"), TPIPE_ERR_INVALID_HANDLE);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PResponse_getRejectionJson(g_thread, 0xdeadbeefL, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+    EXPECT_RC(TPipe_P2PResponse_release(g_thread, resp), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -4895,6 +5060,7 @@ int main(void) {
     test_token_budget_and_content_flags_cycle42_lifecycle();
     test_p2p_descriptor_per_field_cycle43_lifecycle();
     test_p2p_descriptor_complex_json_cycle44_lifecycle();
+    test_p2p_request_and_response_cycle45_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

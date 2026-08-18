@@ -6038,6 +6038,177 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= P2PRequest + P2PResponse missing fields (Cycle 45) ==
+    //
+    // Cycle 45 ships the JSON accessors for the fields the audit at cycle 39
+    // identified as missing on P2PRequest (transport, returnAddress, context,
+    // customContextDescriptions, pcpRequest, inputSchema, outputSchema) and
+    // P2PResponse (rejection). All 7 missing types are @Serializable, so the
+    // bridge uses Util.serialize / Util.deserialize for the JSON hop.
+    //
+    // The 4 already-covered P2PRequest fields (prompt via content handle,
+    // authBody, contextExplanationMessage) and 1 P2PResponse field (output
+    // via content handle) are not touched here. The full P2PRequest surface
+    // is 10 fields; the full P2PResponse surface is 2 fields.
+
+    /** Resolve a P2PRequest handle or return null. */
+    private fun p2pReqFromHandle(handle: TpipeHandle): com.TTT.P2P.P2PRequest? {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return null
+        return entry.target as? com.TTT.P2P.P2PRequest
+    }
+
+    /** Resolve a P2PResponse handle or return null. */
+    private fun p2pRespFromHandle(handle: TpipeHandle): com.TTT.P2P.P2PResponse? {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_RESPONSE) ?: return null
+        return entry.target as? com.TTT.P2P.P2PResponse
+    }
+
+    @JvmName("p2pRequestGetTransportJson")
+    fun p2pRequestGetTransportJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val json = com.TTT.Util.serialize(r.transport)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pRequestSetTransportJson")
+    fun p2pRequestSetTransportJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        r.transport = com.TTT.Util.deserialize<com.TTT.P2P.P2PTransport>(json.toString(Charsets.UTF_8)) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pRequestGetReturnAddressJson")
+    fun p2pRequestGetReturnAddressJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val json = com.TTT.Util.serialize(r.returnAddress)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pRequestSetReturnAddressJson")
+    fun p2pRequestSetReturnAddressJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        r.returnAddress = com.TTT.Util.deserialize<com.TTT.P2P.P2PTransport>(json.toString(Charsets.UTF_8)) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pRequestGetContextJson")
+    fun p2pRequestGetContextJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val ctx = r.context ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(ctx)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pRequestSetContextJson")
+    fun p2pRequestSetContextJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        r.context = if (s == "null" || s.isEmpty()) null
+                    else com.TTT.Util.deserialize<com.TTT.Context.ContextWindow>(s) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pRequestGetCustomContextDescriptionsJson")
+    fun p2pRequestGetCustomContextDescriptionsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val map = r.customContextDescriptions ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(map)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pRequestSetCustomContextDescriptionsJson")
+    fun p2pRequestSetCustomContextDescriptionsJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        r.customContextDescriptions = if (s == "null" || s.isEmpty()) null
+                                    else com.TTT.Util.deserialize<MutableMap<String, String>>(s) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pRequestGetPcpRequestJson")
+    fun p2pRequestGetPcpRequestJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val pcpr = r.pcpRequest ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(pcpr)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pRequestSetPcpRequestJson")
+    fun p2pRequestSetPcpRequestJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        r.pcpRequest = if (s == "null" || s.isEmpty()) null
+                       else com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.PcPRequest>(s) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pRequestGetInputSchemaJson")
+    fun p2pRequestGetInputSchemaJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val sch = r.inputSchema ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(sch)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pRequestSetInputSchemaJson")
+    fun p2pRequestSetInputSchemaJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        r.inputSchema = if (s == "null" || s.isEmpty()) null
+                       else com.TTT.Util.deserialize<com.TTT.P2P.CustomJsonSchema>(s) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pRequestGetOutputSchemaJson")
+    fun p2pRequestGetOutputSchemaJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val sch = r.outputSchema ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(sch)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pRequestSetOutputSchemaJson")
+    fun p2pRequestSetOutputSchemaJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pReqFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        r.outputSchema = if (s == "null" || s.isEmpty()) null
+                       else com.TTT.Util.deserialize<com.TTT.P2P.CustomJsonSchema>(s) ?: return -5
+        return 0
+    }
+
+    @JvmName("p2pResponseGetRejectionJson")
+    fun p2pResponseGetRejectionJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pRespFromHandle(handle) ?: return -2
+        val rej = r.rejection ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(rej)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pResponseSetRejectionJson")
+    fun p2pResponseSetRejectionJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val r = p2pRespFromHandle(handle) ?: return -2
+        val s = json.toString(Charsets.UTF_8)
+        r.rejection = if (s == "null" || s.isEmpty()) null
+                      else com.TTT.Util.deserialize<com.TTT.P2P.P2PRejection>(s) ?: return -5
+        return 0
+    }
+
     //============================================= P2PDescriptor complex JSON fields (Cycle 44) ===========
     //
     // Cycle 44 ships the 6 remaining complex-typed fields on
