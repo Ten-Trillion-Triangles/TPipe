@@ -162,6 +162,23 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Pipeline suspend-callback bridge (Cycle 57) ==========
+    //
+    // 2 new exports. Mirrors cycle 55's Pipe set but for Pipeline.
+
+    @CEntryPoint(name = "TPipe_Pipeline_setCompletionCallbackToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_setCompletionCallbackToken(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineSetCompletionCallbackToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_executeWithCompletionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_executeWithCompletionCallback(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineExecuteWithCompletionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Pipe =====================================================================
 
     @CEntryPoint(name = "TPipe_Pipe_create", publishAs = CEntryPoint.Publish.SymbolOnly)

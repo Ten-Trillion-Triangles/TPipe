@@ -487,6 +487,12 @@ int TPipe_ReleaseLambda(graal_isolatethread_t* thread, tpipe_callback_token_t to
 int TPipe_Pipe_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Pipeline suspend-callback bridge (Cycle 57) ========*/
+/*  2 new exports. Mirrors the cycle 55 Pipe set but for Pipeline.      */
+
+int TPipe_Pipeline_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipeline_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Pipe ===============================================*/
 
 tpipe_handle_t TPipe_Pipe_create(graal_isolatethread_t* thread);

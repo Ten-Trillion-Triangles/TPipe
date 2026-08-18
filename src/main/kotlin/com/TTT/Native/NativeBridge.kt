@@ -276,6 +276,54 @@ object NativeBridge {
         }
     }
 
+    //============================================= Pipeline suspend-callback bridge (Cycle 57) ==========
+    //
+    // 2 new exports: setCompletionCallbackToken and
+    // executeWithCompletionCallback on Pipeline. Mirrors the cycle 55
+    // Pipe set but for Pipeline. The C side registers a
+    // PIPELINE_COMPLETION callback (or STREAMING_TEXT), the JVM side
+    // runs the pipeline (suspend → C sync via runBlocking), and the
+    // bridge fires the callback with the result text.
+
+    /**
+     * Register a PIPELINE_COMPLETION or STREAMING_TEXT callback token
+     * that will be fired when the pipeline completes. Pass 0 to clear.
+     */
+    @JvmName("pipelineSetCompletionCallbackToken")
+    fun pipelineSetCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as? Pipeline ?: return -2
+        PipelineCallbackTokens.setCompletion(pipeline, token)
+        return 0
+    }
+
+    /**
+     * Execute the pipeline (suspend → C sync via runBlocking) and fire
+     * the registered callback with the result text. Returns 0 on
+     * success, -2 if the handle is invalid, -201 if the pipeline throws.
+     */
+    @JvmName("pipelineExecuteWithCompletionCallback")
+    fun pipelineExecuteWithCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as? Pipeline ?: return -2
+        return try {
+            val result = runBlocking { pipeline.execute("") }
+            PipelineResultStash.put(pipeline, result)
+            val token = PipelineCallbackTokens.getCompletion(pipeline)
+            if (token != 0L) {
+                NativeCallbackDispatcher.fireStreamingText(token, result)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -201
+        }
+    }
+
     @JvmName("pipelineGetResultText")
     fun pipelineGetResultText(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
@@ -8472,4 +8520,20 @@ private object PipeCallbackTokens {
     }
     fun getCompletion(pipe: Pipe): Long = completionToken[pipe] ?: 0L
     fun clear(pipe: Pipe) { completionToken.remove(pipe) }
+}
+
+/**
+ * Per-Pipeline callback token slot. Populated by
+ * [pipelineSetCompletionCallbackToken] and read by
+ * [pipelineExecuteWithCompletionCallback]. Mirrors the
+ * per-Pipe [PipeCallbackTokens] but for [Pipeline] instances.
+ */
+private object PipelineCallbackTokens {
+    private val completionToken = java.util.concurrent.ConcurrentHashMap<Pipeline, Long>()
+    fun setCompletion(pipeline: Pipeline, token: Long) {
+        if (token == 0L) completionToken.remove(pipeline)
+        else completionToken[pipeline] = token
+    }
+    fun getCompletion(pipeline: Pipeline): Long = completionToken[pipeline] ?: 0L
+    fun clear(pipeline: Pipeline) { completionToken.remove(pipeline) }
 }
