@@ -350,6 +350,91 @@ object NativeBridge {
         }
     }
 
+    //============================================= Pipe TRANSFORMATION bridge (Cycle 62) ==========
+    //
+    // 2 new exports. The TRANSFORMATION callback kind fires with
+    // (uint64_t token, tpipe_handle_t content) — the C side
+    // reads the content (e.g. via TPipe_Content_getText) and
+    // returns a NEW content handle with the transformed content.
+    // The C side creates the new content via TPipe_Content_create
+    // + TPipe_Content_setText. The bridge reads the returned
+    // content's text, releases the returned content handle, and
+    // uses the new text as the user prompt for pipe execution.
+    //
+    // The C callback signature is:
+    //   tpipe_handle_t fn(uint64_t token, tpipe_handle_t content)
+    //   - content: the source content (input)
+    //   - returns: a NEW content handle the C side created (output)
+    // The C side should NOT release the returned content handle —
+    // the bridge will release it after reading the text.
+
+    /**
+     * Register a TRANSFORMATION callback token that will be fired
+     * before each pipe execution. Pass 0 to clear. The token
+     * must have been registered with
+     * [CallbackRegistry.CallbackKind.TRANSFORMATION] (kind = 7) via
+     * [TPipe_RegisterLambda].
+     */
+    @JvmName("pipeSetTransformationCallbackToken")
+    fun pipeSetTransformationCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        PipeCallbackTokens.setTransformation(pipe, token)
+        return 0
+    }
+
+    /**
+     * Execute the pipe, but first fire the TRANSFORMATION
+     * callback with a content handle wrapping the user prompt.
+     * The C side returns a new content handle with the
+     * transformed prompt; the bridge uses that as the new user
+     * prompt and runs the pipe. If no transformation token is
+     * registered, the bridge runs the pipe with the original
+     * user prompt.
+     */
+    @JvmName("pipeExecuteWithTransformationCallback")
+    fun pipeExecuteWithTransformationCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        val token = PipeCallbackTokens.getTransformation(pipe)
+        return try {
+            var prompt = pipe.userPromptForBridge()
+            if (token != 0L) {
+                val sourceContent = com.TTT.Pipe.MultimodalContent(text = prompt)
+                val sourceHandle = HandleRegistry.allocate(HandleKind.CONTENT, sourceContent)
+                val transformedHandleRaw: Long
+                try {
+                    transformedHandleRaw = NativeCallbackDispatcher.fireTransformation(token, sourceHandle.raw)
+                } finally {
+                    HandleRegistry.release(sourceHandle)
+                }
+                if (transformedHandleRaw == 0L) {
+                    return -1  // UNKNOWN: callback failed or returned null
+                }
+                // Read the text from the transformed content
+                val transformedEntry = HandleRegistry.lookup(TpipeHandle(transformedHandleRaw))
+                if (transformedEntry == null || transformedEntry.kind != HandleKind.CONTENT) {
+                    // C side returned an invalid handle — try to release it anyway
+                    HandleRegistry.release(TpipeHandle(transformedHandleRaw))
+                    return -5  // INVALID_ARGUMENT
+                }
+                val transformedContent = transformedEntry.target as com.TTT.Pipe.MultimodalContent
+                prompt = transformedContent.text
+                HandleRegistry.release(TpipeHandle(transformedHandleRaw))
+            }
+            val result = runBlocking { pipe.execute(prompt) }
+            PipeResultStash.put(pipe, result)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -200
+        }
+    }
+
     //============================================= Pipeline =====================================================================
 
     @JvmName("createPipeline")
@@ -8913,6 +8998,7 @@ private object PipeCallbackTokens {
     private val completionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     private val pipeCompletionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     private val validationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val transformationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     fun setCompletion(pipe: Pipe, token: Long) {
         if (token == 0L) completionToken.remove(pipe)
         else completionToken[pipe] = token
@@ -8928,10 +9014,16 @@ private object PipeCallbackTokens {
         else validationToken[pipe] = token
     }
     fun getValidation(pipe: Pipe): Long = validationToken[pipe] ?: 0L
+    fun setTransformation(pipe: Pipe, token: Long) {
+        if (token == 0L) transformationToken.remove(pipe)
+        else transformationToken[pipe] = token
+    }
+    fun getTransformation(pipe: Pipe): Long = transformationToken[pipe] ?: 0L
     fun clear(pipe: Pipe) {
         completionToken.remove(pipe)
         pipeCompletionToken.remove(pipe)
         validationToken.remove(pipe)
+        transformationToken.remove(pipe)
     }
 }
 

@@ -5514,6 +5514,103 @@ static void test_enum_defines_cycle40_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe TRANSFORMATION bridge (Cycle 62) ===============*/
+/*  2 new exports. The TRANSFORMATION callback fires before pipe */
+/*  execution with a content handle wrapping the user prompt;    */
+/*  the C side returns a new content handle with the transformed  */
+/*  prompt. The C side creates the new content via                */
+/*  TPipe_Content_create + TPipe_Content_setText.                  */
+
+static volatile int g_transformation_fired = 0;
+static volatile long g_transformation_token_seen = 0;
+static volatile long g_transformation_content_seen = 0;
+static volatile const char* g_transformation_result = "TRANSFORMED: hello world";
+
+/* C callback matching the TRANSFORMATION signature:
+ *   tpipe_handle_t fn(uint64_t token, tpipe_handle_t content)
+ * The C side reads the source content's text via TPipe_Content_getText,
+ * creates a new content handle, sets the transformed text, and
+ * returns the new handle. */
+static tpipe_handle_t on_transformation(uint64_t token, tpipe_handle_t content) {
+    g_transformation_fired = 1;
+    g_transformation_token_seen = (long) token;
+    g_transformation_content_seen = (long) content;
+
+    /* Read the source text — we don't actually need it for the test,
+     * but this exercises the C-side reading path. */
+    char buf[256] = {0};
+    int sz = sizeof(buf);
+    (void) TPipe_Content_getText(g_thread, content, buf, &sz);
+
+    /* Create a new content handle and set the transformed text. */
+    tpipe_handle_t new_content = TPipe_Content_create(g_thread);
+    if (new_content != 0) {
+        (void) TPipe_Content_setText(g_thread, new_content, g_transformation_result);
+    }
+    return new_content;
+}
+
+static void test_pipe_transformation_cycle62_lifecycle(void) {
+    printf("\n[pipe TRANSFORMATION bridge cycle 62]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Register a TRANSFORMATION callback (kind 7) */
+    g_transformation_fired = 0;
+    g_transformation_token_seen = 0;
+    g_transformation_content_seen = 0;
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_TRANSFORMATION,
+        (void (*)(void)) on_transformation, /* user_data */ (void*) 0x7E25L);
+    if (token != 0) {
+        g_pass++; printf("  PASS  %-50s token=%llu\n", "TPipe_RegisterLambda(TRANSFORMATION)", (unsigned long long) token);
+    } else { g_fail++; printf("  FAIL  TPipe_RegisterLambda returned 0\n"); return; }
+
+    /* Set the callback token on a pipe and execute */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setUserPrompt(g_thread, pipe, "hello world"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setTransformationCallbackToken(g_thread, pipe, token), TPIPE_OK);
+
+    EXPECT_RC(TPipe_Pipe_executeWithTransformationCallback(g_thread, pipe), TPIPE_OK);
+
+    if (g_transformation_fired) {
+        g_pass++; printf("  PASS  %-50s fired\n", "TRANSFORMATION callback");
+    } else { g_fail++; printf("  FAIL  TRANSFORMATION callback did not fire\n"); }
+    if (g_transformation_token_seen == (long) token) {
+        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_transformation_token_seen);
+    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_transformation_token_seen, (long long) token); }
+    if (g_transformation_content_seen != 0L) {
+        g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback received non-zero content handle", (long long) g_transformation_content_seen);
+    } else { g_fail++; printf("  FAIL  content handle was 0\n"); }
+
+    /* The result text should be from the transformer, not the original prompt */
+    char result_buf[256] = {0};
+    int result_sz = sizeof(result_buf);
+    EXPECT_RC(TPipe_Pipe_getResultText(g_thread, pipe, result_buf, &result_sz), TPIPE_OK);
+    if (strstr(result_buf, "TRANSFORMED:") != NULL) {
+        g_pass++; printf("  PASS  %-50s result=\"%s\"\n", "transformed prompt used", result_buf);
+    } else {
+        g_fail++; printf("  FAIL  result does not contain 'TRANSFORMED:': \"%s\"\n", result_buf);
+    }
+
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+
+    /* Negative test: invalid handle */
+    EXPECT_RC(TPipe_Pipe_setTransformationCallbackToken(g_thread, 0xdeadbeefL, token), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_executeWithTransformationCallback(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Clear token (set to 0) — pipe runs with original prompt */
+    EXPECT_RC(TPipe_Pipe_setTransformationCallbackToken(g_thread, pipe, 0L), TPIPE_OK);
+    g_transformation_fired = 0;
+    EXPECT_RC(TPipe_Pipe_executeWithTransformationCallback(g_thread, pipe), TPIPE_OK);
+    if (g_transformation_fired == 0) {
+        g_pass++; printf("  PASS  %-50s not fired (no token)\n", "no-token no-op");
+    } else { g_fail++; printf("  FAIL  callback fired even though no token was set\n"); }
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PipeTimeoutManager (Cycle 26) ==============================*/
 
 static void test_pipe_timeout_manager_lifecycle(void) {
@@ -6473,6 +6570,7 @@ int main(void) {
     test_pipe_completion_cycle60_lifecycle();
     test_pipeline_completion_cycle60_lifecycle();
     test_pipe_validation_cycle61_lifecycle();
+    test_pipe_transformation_cycle62_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

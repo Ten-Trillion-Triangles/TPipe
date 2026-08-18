@@ -511,6 +511,21 @@ int TPipe_Pipe_executeWithPipeCompletionCallback(graal_isolatethread_t* thread, 
 int TPipe_Pipe_setValidationCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_executeWithValidationCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Pipe TRANSFORMATION bridge (Cycle 62) ==============*/
+/*  2 new exports. The TRANSFORMATION callback fires before pipe */
+/*  execution with a content handle wrapping the user prompt:    */
+/*    tpipe_handle_t fn(uint64_t token, tpipe_handle_t content)   */
+/*  The C side returns a NEW content handle (created via          */
+/*  TPipe_Content_create + TPipe_Content_setText) with the        */
+/*  transformed prompt. The bridge releases the returned handle  */
+/*  after reading the text — the C side must NOT release it.      */
+/*  If the C side returns 0 (null handle), the bridge returns    */
+/*  -1 (UNKNOWN). If no transformation token is registered, the   */
+/*  bridge runs the pipe with the original user prompt.           */
+
+int TPipe_Pipe_setTransformationCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_executeWithTransformationCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Pipeline suspend-callback bridge (Cycle 57) ========*/
 /*  2 new exports. Mirrors the cycle 55 Pipe set but for Pipeline.      */
 

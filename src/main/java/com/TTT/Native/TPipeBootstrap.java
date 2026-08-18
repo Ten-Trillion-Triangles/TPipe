@@ -204,6 +204,27 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Pipe TRANSFORMATION bridge (Cycle 62) ==========
+    //
+    // 2 new exports. The TRANSFORMATION callback fires before
+    // pipe execution with a content handle wrapping the user
+    // prompt; the C side returns a new content handle with the
+    // transformed prompt. The bridge uses the transformed text
+    // as the new user prompt.
+
+    @CEntryPoint(name = "TPipe_Pipe_setTransformationCallbackToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setTransformationCallbackToken(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetTransformationCallbackToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_executeWithTransformationCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_executeWithTransformationCallback(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeExecuteWithTransformationCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Pipeline suspend-callback bridge (Cycle 57) ==========
     //
     // 2 new exports. Mirrors cycle 55's Pipe set but for Pipeline.
