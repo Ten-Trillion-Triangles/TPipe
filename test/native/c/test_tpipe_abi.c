@@ -537,6 +537,110 @@ static void test_context_json_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pipe_truncation_settings(void) {
+    printf("\n[pipe truncation settings]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    /* Round-trip: read default, set, read back */
+    {
+        int before = TPipe_Pipe_getMultiplyWindowSizeBy(g_thread, pipe);
+        EXPECT_RC(TPipe_Pipe_setMultiplyWindowSizeBy(g_thread, pipe, before + 3), TPIPE_OK);
+        int after = TPipe_Pipe_getMultiplyWindowSizeBy(g_thread, pipe);
+        if (after == before + 3) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_Pipe_get/setMultiplyWindowSizeBy", after);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_Pipe_get/setMultiplyWindowSizeBy", after, before + 3);
+        }
+    }
+    {
+        int before = TPipe_Pipe_getNonWordSplitCount(g_thread, pipe);
+        EXPECT_RC(TPipe_Pipe_setNonWordSplitCount(g_thread, pipe, 7), TPIPE_OK);
+        int after = TPipe_Pipe_getNonWordSplitCount(g_thread, pipe);
+        if (after == 7) {
+            g_pass++;
+            printf("  PASS  %-50s = 7\n", "TPipe_Pipe_setNonWordSplitCount");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected 7)\n", "TPipe_Pipe_setNonWordSplitCount", after);
+        }
+        EXPECT_RC(TPipe_Pipe_setNonWordSplitCount(g_thread, pipe, before), TPIPE_OK); // restore
+    }
+    {
+        int before = TPipe_Pipe_isFavorWholeWords(g_thread, pipe);
+        EXPECT_RC(TPipe_Pipe_setFavorWholeWords(g_thread, pipe, before == 0 ? 1 : 0), TPIPE_OK);
+        int after = TPipe_Pipe_isFavorWholeWords(g_thread, pipe);
+        if (after != before) {
+            g_pass++;
+            printf("  PASS  %-50s flipped %d→%d\n", "TPipe_Pipe_setFavorWholeWords", before, after);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s did not flip (%d→%d)\n", "TPipe_Pipe_setFavorWholeWords", before, after);
+        }
+        EXPECT_RC(TPipe_Pipe_setFavorWholeWords(g_thread, pipe, before), TPIPE_OK); // restore
+    }
+    {
+        int before = TPipe_Pipe_isSplitForNonWordChar(g_thread, pipe);
+        EXPECT_RC(TPipe_Pipe_setSplitForNonWordChar(g_thread, pipe, before == 0 ? 1 : 0), TPIPE_OK);
+        int after = TPipe_Pipe_isSplitForNonWordChar(g_thread, pipe);
+        if (after != before) {
+            g_pass++;
+            printf("  PASS  %-50s flipped %d→%d\n", "TPipe_Pipe_setSplitForNonWordChar", before, after);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s did not flip (%d→%d)\n", "TPipe_Pipe_setSplitForNonWordChar", before, after);
+        }
+        EXPECT_RC(TPipe_Pipe_setSplitForNonWordChar(g_thread, pipe, before), TPIPE_OK);
+    }
+    {
+        int before = TPipe_Pipe_isCountSubWordsInFirstWord(g_thread, pipe);
+        EXPECT_RC(TPipe_Pipe_setCountSubWordsInFirstWord(g_thread, pipe, before == 0 ? 1 : 0), TPIPE_OK);
+        int after = TPipe_Pipe_isCountSubWordsInFirstWord(g_thread, pipe);
+        if (after != before) {
+            g_pass++;
+            printf("  PASS  %-50s flipped %d→%d\n", "TPipe_Pipe_setCountSubWordsInFirstWord", before, after);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s did not flip (%d→%d)\n", "TPipe_Pipe_setCountSubWordsInFirstWord", before, after);
+        }
+        EXPECT_RC(TPipe_Pipe_setCountSubWordsInFirstWord(g_thread, pipe, before), TPIPE_OK);
+    }
+    {
+        int before = TPipe_Pipe_isCountOnlyFirstWordFound(g_thread, pipe);
+        EXPECT_RC(TPipe_Pipe_setCountOnlyFirstWordFound(g_thread, pipe, before == 0 ? 1 : 0), TPIPE_OK);
+        int after = TPipe_Pipe_isCountOnlyFirstWordFound(g_thread, pipe);
+        if (after != before) {
+            g_pass++;
+            printf("  PASS  %-50s flipped %d→%d\n", "TPipe_Pipe_setCountOnlyFirstWordFound", before, after);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s did not flip (%d→%d)\n", "TPipe_Pipe_setCountOnlyFirstWordFound", before, after);
+        }
+        EXPECT_RC(TPipe_Pipe_setCountOnlyFirstWordFound(g_thread, pipe, before), TPIPE_OK);
+    }
+    /* MultiPageBudgetStrategy round-trip across all 5 ordinals */
+    for (int i = 0; i < 5; i++) {
+        EXPECT_RC(TPipe_Pipe_setMultiPageBudgetStrategy(g_thread, pipe, i), TPIPE_OK);
+        int got = TPipe_Pipe_getMultiPageBudgetStrategy(g_thread, pipe);
+        if (got == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_Pipe_get/setMultiPageBudgetStrategy", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_Pipe_get/setMultiPageBudgetStrategy", got, i);
+        }
+    }
+    /* Invalid ordinal */
+    EXPECT_RC(TPipe_Pipe_setMultiPageBudgetStrategy(g_thread, pipe, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_minibank_lifecycle(void) {
     printf("\n[minibank]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -667,6 +771,7 @@ int main(void) {
     test_context_lifecycle();
     test_converse_history_lifecycle();
     test_context_json_lifecycle();
+    test_pipe_truncation_settings();
     test_minibank_lifecycle();
 
     printf("\n========================================\n");

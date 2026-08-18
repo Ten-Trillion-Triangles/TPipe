@@ -862,6 +862,162 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= TruncationSettings (Cycle 6) ===================================
+
+    @CEntryPoint(name = "TPipe_Pipe_getMultiplyWindowSizeBy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getMultiplyWindowSizeBy(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeGetMultiplyWindowSizeBy(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setMultiplyWindowSizeBy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setMultiplyWindowSizeBy(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetMultiplyWindowSizeBy(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getNonWordSplitCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getNonWordSplitCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeGetNonWordSplitCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setNonWordSplitCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setNonWordSplitCount(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetNonWordSplitCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_isFavorWholeWords", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_isFavorWholeWords(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeIsFavorWholeWords(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setFavorWholeWords", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setFavorWholeWords(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetFavorWholeWords(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_isSplitForNonWordChar", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_isSplitForNonWordChar(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeIsSplitForNonWordChar(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setSplitForNonWordChar", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setSplitForNonWordChar(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetSplitForNonWordChar(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_isCountSubWordsInFirstWord", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_isCountSubWordsInFirstWord(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeIsCountSubWordsInFirstWord(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setCountSubWordsInFirstWord", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setCountSubWordsInFirstWord(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetCountSubWordsInFirstWord(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_isCountOnlyFirstWordFound", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_isCountOnlyFirstWordFound(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeIsCountOnlyFirstWordFound(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setCountOnlyFirstWordFound", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setCountOnlyFirstWordFound(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetCountOnlyFirstWordFound(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getMultiPageBudgetStrategy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getMultiPageBudgetStrategy(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeGetMultiPageBudgetStrategy(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setMultiPageBudgetStrategy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setMultiPageBudgetStrategy(IsolateThread thread, long handle, int ordinal) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetMultiPageBudgetStrategy(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Helpers =====================================================================
 
     /**

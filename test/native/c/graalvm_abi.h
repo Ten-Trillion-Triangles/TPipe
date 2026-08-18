@@ -149,6 +149,24 @@ int TPipe_Pipe_setUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handl
 int TPipe_Pipe_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipe_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Pipe TruncationSettings (Cycle 6) =====================*/
+
+int TPipe_Pipe_getMultiplyWindowSizeBy(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setMultiplyWindowSizeBy(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getNonWordSplitCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setNonWordSplitCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_isFavorWholeWords(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setFavorWholeWords(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_isSplitForNonWordChar(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setSplitForNonWordChar(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_isCountSubWordsInFirstWord(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setCountSubWordsInFirstWord(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_isCountOnlyFirstWordFound(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setCountOnlyFirstWordFound(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+/* Returns/sets the MultiPageBudgetStrategy ordinal. 0=EQUAL_SPLIT, 1=WEIGHTED_SPLIT, 2=PRIORITY_FILL, 3=DYNAMIC_FILL, 4=DYNAMIC_SIZE_FILL */
+int TPipe_Pipe_getMultiPageBudgetStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setMultiPageBudgetStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
 /*============================================= Pipeline ===========================================*/
 
 tpipe_handle_t TPipe_Pipeline_create(graal_isolatethread_t* thread);

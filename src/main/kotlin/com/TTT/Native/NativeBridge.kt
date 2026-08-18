@@ -420,6 +420,140 @@ object NativeBridge {
         return if (ctx.loreBookKeys.remove(key) != null) 0 else -5
     }
 
+    //============================================= TruncationSettings (Cycle 6) ===================================
+
+    /**
+     * Read a `protected var` field of [pipe] by reflection. We don't add
+     * a public getter to Pipe.kt just to expose this; the field set is
+     * deliberately small and stable.
+     */
+    private inline fun <reified T> pipeProtectedGet(pipe: Pipe, name: String): T {
+        val field = Pipe::class.java.getDeclaredField(name)
+        field.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        return field.get(pipe) as T
+    }
+
+    private inline fun pipeProtectedSet(pipe: Pipe, name: String, value: Any?) {
+        val field = Pipe::class.java.getDeclaredField(name)
+        field.isAccessible = true
+        field.set(pipe, value)
+    }
+
+    @JvmName("pipeGetMultiplyWindowSizeBy")
+    fun pipeGetMultiplyWindowSizeBy(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeProtectedGet<Int>(entry.target as Pipe, "multiplyWindowSizeBy")
+    }
+
+    @JvmName("pipeSetMultiplyWindowSizeBy")
+    fun pipeSetMultiplyWindowSizeBy(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        pipeProtectedSet(entry.target as Pipe, "multiplyWindowSizeBy", value)
+        return 0
+    }
+
+    @JvmName("pipeGetNonWordSplitCount")
+    fun pipeGetNonWordSplitCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeProtectedGet<Int>(entry.target as Pipe, "nonWordSplitCount")
+    }
+
+    @JvmName("pipeSetNonWordSplitCount")
+    fun pipeSetNonWordSplitCount(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        pipeProtectedSet(entry.target as Pipe, "nonWordSplitCount", value)
+        return 0
+    }
+
+    @JvmName("pipeIsFavorWholeWords")
+    fun pipeIsFavorWholeWords(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return if (pipeProtectedGet<Boolean>(entry.target as Pipe, "favorWholeWords")) 1 else 0
+    }
+
+    @JvmName("pipeSetFavorWholeWords")
+    fun pipeSetFavorWholeWords(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        pipeProtectedSet(entry.target as Pipe, "favorWholeWords", value != 0)
+        return 0
+    }
+
+    @JvmName("pipeIsSplitForNonWordChar")
+    fun pipeIsSplitForNonWordChar(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return if (pipeProtectedGet<Boolean>(entry.target as Pipe, "splitForNonWordChar")) 1 else 0
+    }
+
+    @JvmName("pipeSetSplitForNonWordChar")
+    fun pipeSetSplitForNonWordChar(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        pipeProtectedSet(entry.target as Pipe, "splitForNonWordChar", value != 0)
+        return 0
+    }
+
+    @JvmName("pipeIsCountSubWordsInFirstWord")
+    fun pipeIsCountSubWordsInFirstWord(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return if (pipeProtectedGet<Boolean>(entry.target as Pipe, "countSubWordsInFirstWord")) 1 else 0
+    }
+
+    @JvmName("pipeSetCountSubWordsInFirstWord")
+    fun pipeSetCountSubWordsInFirstWord(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        pipeProtectedSet(entry.target as Pipe, "countSubWordsInFirstWord", value != 0)
+        return 0
+    }
+
+    @JvmName("pipeIsCountOnlyFirstWordFound")
+    fun pipeIsCountOnlyFirstWordFound(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return if (pipeProtectedGet<Boolean>(entry.target as Pipe, "countOnlyFirstWordFound")) 1 else 0
+    }
+
+    @JvmName("pipeSetCountOnlyFirstWordFound")
+    fun pipeSetCountOnlyFirstWordFound(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        pipeProtectedSet(entry.target as Pipe, "countOnlyFirstWordFound", value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetMultiPageBudgetStrategy")
+    fun pipeGetMultiPageBudgetStrategy(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        // getTruncationSettings() returns a snapshot that copies multiPageBudgetStrategy
+        // from the pipe's tokenBudgetSettings (or returns null if unset).
+        val snap = pipe.getTruncationSettings()
+        return snap.multiPageBudgetStrategy?.ordinal ?: -5
+    }
+
+    @JvmName("pipeSetMultiPageBudgetStrategy")
+    fun pipeSetMultiPageBudgetStrategy(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        val entries = com.TTT.Pipe.MultiPageBudgetStrategy.entries
+        val strat = entries.getOrNull(ordinal) ?: return -5
+        // setMultiPageBudgetStrategy() is the public setter — it allocates a
+        // TokenBudgetSettings if absent and assigns the new value.
+        pipe.setMultiPageBudgetStrategy(strat)
+        return 0
+    }
+
     //============================================= ContextWindow (Cycle 3) ===================================
 
     @JvmName("createContextWindow")
