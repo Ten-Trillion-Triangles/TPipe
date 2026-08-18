@@ -5759,6 +5759,121 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= P2P recursive methods (Cycle 37) ===================================
+    //
+    // Cycle 37 ships the P2PInterface recursive mutators that don't need the
+    // suspend-callback bridge. Two contracts land here:
+    //
+    //   1. enablePipeTimeoutRecursive — drills through every leaf pipe in a
+    //      container and calls Pipe.enablePipeTimeout(applyRecursively, duration,
+    //      autoRetry, retryLimit) on each. Implemented on Pipe, Pipeline, Manifold,
+    //      Junction, DistributionGrid, Connector, MultiConnector, Splitter,
+    //      PumpStation. 9 symbols.
+    //
+    //   2. setConverseRoleRecursive(role) — only Pipeline overrides this; the
+    //      base P2PInterface default is no-op. 1 symbol.
+    //
+    // The recursive callback variants (setStreamingCallbackRecursive,
+    // enableStallDetectorRecursive w/ StallCallback, abortRecursive) are blocked
+    // on the suspend-callback bridge and ship in a later cycle.
+    //
+    // All access is via the public P2PInterface methods on each container type —
+    // no reflection required (the interface methods are public, not protected).
+
+    private fun <T : com.TTT.P2P.P2PInterface> callEnablePipeTimeoutRecursive(
+        target: T,
+        applyRecursively: Int,
+        duration: Long,
+        autoRetry: Int,
+        retryLimit: Int
+    ): Int {
+        return try {
+            target.enablePipeTimeoutRecursive(
+                applyRecursively = (applyRecursively != 0),
+                duration = duration,
+                autoRetry = (autoRetry != 0),
+                retryLimit = retryLimit
+            )
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeEnablePipeTimeoutRecursive")
+    fun pipeEnablePipeTimeoutRecursive(handle: TpipeHandle, applyRecursively: Int, duration: Long, autoRetry: Int, retryLimit: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return callEnablePipeTimeoutRecursive(entry.target as com.TTT.Pipe.Pipe, applyRecursively, duration, autoRetry, retryLimit)
+    }
+
+    @JvmName("pipelineEnablePipeTimeoutRecursive")
+    fun pipelineEnablePipeTimeoutRecursive(handle: TpipeHandle, applyRecursively: Int, duration: Long, autoRetry: Int, retryLimit: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        return callEnablePipeTimeoutRecursive(entry.target as com.TTT.Pipeline.Pipeline, applyRecursively, duration, autoRetry, retryLimit)
+    }
+
+    @JvmName("manifoldEnablePipeTimeoutRecursive")
+    fun manifoldEnablePipeTimeoutRecursive(handle: TpipeHandle, applyRecursively: Int, duration: Long, autoRetry: Int, retryLimit: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        return callEnablePipeTimeoutRecursive(entry.target as com.TTT.Pipeline.Manifold, applyRecursively, duration, autoRetry, retryLimit)
+    }
+
+    @JvmName("junctionEnablePipeTimeoutRecursive")
+    fun junctionEnablePipeTimeoutRecursive(handle: TpipeHandle, applyRecursively: Int, duration: Long, autoRetry: Int, retryLimit: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return callEnablePipeTimeoutRecursive(entry.target as com.TTT.Pipeline.Junction, applyRecursively, duration, autoRetry, retryLimit)
+    }
+
+    @JvmName("distributionGridEnablePipeTimeoutRecursive")
+    fun distributionGridEnablePipeTimeoutRecursive(handle: TpipeHandle, applyRecursively: Int, duration: Long, autoRetry: Int, retryLimit: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        return callEnablePipeTimeoutRecursive(entry.target as com.TTT.Pipeline.DistributionGrid, applyRecursively, duration, autoRetry, retryLimit)
+    }
+
+    @JvmName("connectorEnablePipeTimeoutRecursive")
+    fun connectorEnablePipeTimeoutRecursive(handle: TpipeHandle, applyRecursively: Int, duration: Long, autoRetry: Int, retryLimit: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        return callEnablePipeTimeoutRecursive(entry.target as com.TTT.Pipeline.Connector, applyRecursively, duration, autoRetry, retryLimit)
+    }
+
+    @JvmName("multiConnectorEnablePipeTimeoutRecursive")
+    fun multiConnectorEnablePipeTimeoutRecursive(handle: TpipeHandle, applyRecursively: Int, duration: Long, autoRetry: Int, retryLimit: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        return callEnablePipeTimeoutRecursive(entry.target as com.TTT.Pipeline.MultiConnector, applyRecursively, duration, autoRetry, retryLimit)
+    }
+
+    @JvmName("splitterEnablePipeTimeoutRecursive")
+    fun splitterEnablePipeTimeoutRecursive(handle: TpipeHandle, applyRecursively: Int, duration: Long, autoRetry: Int, retryLimit: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        return callEnablePipeTimeoutRecursive(entry.target as com.TTT.Pipeline.Splitter, applyRecursively, duration, autoRetry, retryLimit)
+    }
+
+    @JvmName("pumpStationEnablePipeTimeoutRecursive")
+    fun pumpStationEnablePipeTimeoutRecursive(handle: TpipeHandle, applyRecursively: Int, duration: Long, autoRetry: Int, retryLimit: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        return callEnablePipeTimeoutRecursive(entry.target as com.TTT.Pipeline.PumpStation, applyRecursively, duration, autoRetry, retryLimit)
+    }
+
+    @JvmName("pipelineSetConverseRoleRecursive")
+    fun pipelineSetConverseRoleRecursive(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val roles = com.TTT.Context.ConverseRole.entries
+        if (ordinal < 0 || ordinal >= roles.size) return -5
+        val pipeline = entry.target as com.TTT.Pipeline.Pipeline
+        return try { pipeline.setConverseRoleRecursive(roles[ordinal]); 0 } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= Internal helpers =====================================================================
 
     /**

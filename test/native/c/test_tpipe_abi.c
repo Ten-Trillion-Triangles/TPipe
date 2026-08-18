@@ -3125,6 +3125,86 @@ static void test_pipe_prompt_settings_cycle36_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2P recursive methods (Cycle 37) ============================*/
+
+static void test_p2p_recursive_methods_cycle37_lifecycle(void) {
+    printf("\n[p2p recursive methods cycle 37]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* enablePipeTimeoutRecursive on Pipe — direct leaf, sets the boolean + duration
+     * fields. After the call, getEnablePipeTimeout returns 1. */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setEnablePipeTimeout(g_thread, pipe, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_enablePipeTimeoutRecursive(g_thread, pipe, 1, 60000, 0, 3), TPIPE_OK);
+    if (TPipe_Pipe_getEnablePipeTimeout(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s after recursive enable\n", "TPipe_Pipe_enablePipeTimeoutRecursive");
+    } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_Pipe_getEnablePipeTimeout (after recursive)"); }
+
+    /* enablePipeTimeoutRecursive on Pipeline — drills through 2 child pipes. */
+    tpipe_handle_t child1 = TPipe_Pipe_create(g_thread);
+    tpipe_handle_t child2 = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(child1);
+    EXPECT_NONZERO(child2);
+    tpipe_handle_t pl = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(pl);
+    EXPECT_RC(TPipe_Pipeline_add(g_thread, pl, child1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_add(g_thread, pl, child2), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setEnablePipeTimeout(g_thread, child1, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setEnablePipeTimeout(g_thread, child2, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_enablePipeTimeoutRecursive(g_thread, pl, 1, 90000, 0, 5), TPIPE_OK);
+    if (TPipe_Pipe_getEnablePipeTimeout(g_thread, child1) == 1 && TPipe_Pipe_getEnablePipeTimeout(g_thread, child2) == 1) {
+        g_pass++; printf("  PASS  %-50s on pipeline children\n", "TPipe_Pipeline_enablePipeTimeoutRecursive");
+    } else { g_fail++; printf("  FAIL  %-50s children enable flags not set\n", "TPipe_Pipeline_enablePipeTimeoutRecursive"); }
+
+    /* setConverseRoleRecursive on Pipeline — should drill to every leaf. */
+    /* Use ConverseRole.supervisor ordinal. ConverseRole.entries: agent=0, supervisor=1. */
+    EXPECT_RC(TPipe_Pipeline_setConverseRoleRecursive(g_thread, pl, 1), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_Pipeline_setConverseRoleRecursive (ordinal=1)");
+
+    /* Out-of-range ordinal returns -5. */
+    EXPECT_RC(TPipe_Pipeline_setConverseRoleRecursive(g_thread, pl, 999), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Negative ordinal returns -5. */
+    EXPECT_RC(TPipe_Pipeline_setConverseRoleRecursive(g_thread, pl, -1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* enablePipeTimeoutRecursive on Manifold, Junction, DG, Connector,
+     * MultiConnector, Splitter, PumpStation — all should return 0 even on empty
+     * containers (the recursive drill finds no leaves but the call succeeds). */
+    tpipe_handle_t mf = TPipe_Manifold_create(g_thread);
+    tpipe_handle_t jn = TPipe_Junction_create(g_thread);
+    tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
+    tpipe_handle_t cn = TPipe_Connector_create(g_thread);
+    tpipe_handle_t mc = TPipe_MultiConnector_create(g_thread);
+    tpipe_handle_t sp = TPipe_Splitter_create(g_thread);
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(mf); EXPECT_NONZERO(jn); EXPECT_NONZERO(dg);
+    EXPECT_NONZERO(cn); EXPECT_NONZERO(mc); EXPECT_NONZERO(sp); EXPECT_NONZERO(ps);
+    EXPECT_RC(TPipe_Manifold_enablePipeTimeoutRecursive(g_thread, mf, 1, 60000, 0, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_Junction_enablePipeTimeoutRecursive(g_thread, jn, 1, 60000, 0, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_enablePipeTimeoutRecursive(g_thread, dg, 1, 60000, 0, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_Connector_enablePipeTimeoutRecursive(g_thread, cn, 1, 60000, 0, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_MultiConnector_enablePipeTimeoutRecursive(g_thread, mc, 1, 60000, 0, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_enablePipeTimeoutRecursive(g_thread, sp, 1, 60000, 0, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_enablePipeTimeoutRecursive(g_thread, ps, 1, 60000, 0, 3), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s rc=0 (empty containers)\n", "enablePipeTimeoutRecursive on 7 container types");
+
+    /* Invalid handle on any of these returns -2. */
+    EXPECT_RC(TPipe_Pipe_enablePipeTimeoutRecursive(g_thread, 0xdeadbeefL, 1, 60000, 0, 3), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_release(g_thread, sp), TPIPE_OK);
+    EXPECT_RC(TPipe_MultiConnector_release(g_thread, mc), TPIPE_OK);
+    EXPECT_RC(TPipe_Connector_release(g_thread, cn), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_Junction_release(g_thread, jn), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_release(g_thread, mf), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, pl), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, child1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, child2), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PipeTimeoutManager (Cycle 26) ==============================*/
 
 static void test_pipe_timeout_manager_lifecycle(void) {
@@ -4065,6 +4145,7 @@ int main(void) {
     test_junction_dg_bindings_cycle30_lifecycle();
     test_connector_splitter_multi_cycle31_lifecycle();
     test_pipe_prompt_settings_cycle36_lifecycle();
+    test_p2p_recursive_methods_cycle37_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
     test_manifold_bindings_mutate_cycle33_lifecycle();

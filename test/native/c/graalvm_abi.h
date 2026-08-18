@@ -911,6 +911,22 @@ int TPipe_Pipe_setTruncationMethodOrdinal(graal_isolatethread_t* thread, tpipe_h
 int TPipe_Pipe_getPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Pipe_setPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* weights_json);
 
+/*============================================= P2P recursive methods (Cycle 37) ============================*/
+/*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
+ *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline
+ *  drills the converse role through every leaf pipe in that pipeline. */
+
+int TPipe_Pipe_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
+int TPipe_Pipeline_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
+int TPipe_Manifold_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
+int TPipe_Junction_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
+int TPipe_DistributionGrid_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
+int TPipe_Connector_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
+int TPipe_MultiConnector_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
+int TPipe_Splitter_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
+int TPipe_PumpStation_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
+int TPipe_Pipeline_setConverseRoleRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

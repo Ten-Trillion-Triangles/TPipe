@@ -5947,4 +5947,71 @@ public final class TPipeBootstrap {
             copyBytesToCBuffer(outBuf, sizeHolder[0], buffer);
         }
     }
+
+    //============================================= P2P recursive methods (Cycle 37) ===================================
+    //
+    // 9 enablePipeTimeoutRecursive entries (one per container type that overrides
+    // P2PInterface.enablePipeTimeoutRecursive) plus 1 setConverseRoleRecursive
+    // on Pipeline. Total: 10 new exports.
+
+    @CEntryPoint(name = "TPipe_Pipe_enablePipeTimeoutRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_enablePipeTimeoutRecursive(IsolateThread thread, long handle, int applyRecursively, long duration, int autoRetry, int retryLimit) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeEnablePipeTimeoutRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), applyRecursively, duration, autoRetry, retryLimit); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_enablePipeTimeoutRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_enablePipeTimeoutRecursive(IsolateThread thread, long handle, int applyRecursively, long duration, int autoRetry, int retryLimit) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineEnablePipeTimeoutRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), applyRecursively, duration, autoRetry, retryLimit); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_enablePipeTimeoutRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_enablePipeTimeoutRecursive(IsolateThread thread, long handle, int applyRecursively, long duration, int autoRetry, int retryLimit) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldEnablePipeTimeoutRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), applyRecursively, duration, autoRetry, retryLimit); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_enablePipeTimeoutRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_enablePipeTimeoutRecursive(IsolateThread thread, long handle, int applyRecursively, long duration, int autoRetry, int retryLimit) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionEnablePipeTimeoutRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), applyRecursively, duration, autoRetry, retryLimit); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGrid_enablePipeTimeoutRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_enablePipeTimeoutRecursive(IsolateThread thread, long handle, int applyRecursively, long duration, int autoRetry, int retryLimit) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridEnablePipeTimeoutRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), applyRecursively, duration, autoRetry, retryLimit); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Connector_enablePipeTimeoutRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_enablePipeTimeoutRecursive(IsolateThread thread, long handle, int applyRecursively, long duration, int autoRetry, int retryLimit) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.connectorEnablePipeTimeoutRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), applyRecursively, duration, autoRetry, retryLimit); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MultiConnector_enablePipeTimeoutRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MultiConnector_enablePipeTimeoutRecursive(IsolateThread thread, long handle, int applyRecursively, long duration, int autoRetry, int retryLimit) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.multiConnectorEnablePipeTimeoutRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), applyRecursively, duration, autoRetry, retryLimit); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Splitter_enablePipeTimeoutRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_enablePipeTimeoutRecursive(IsolateThread thread, long handle, int applyRecursively, long duration, int autoRetry, int retryLimit) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterEnablePipeTimeoutRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), applyRecursively, duration, autoRetry, retryLimit); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_enablePipeTimeoutRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_enablePipeTimeoutRecursive(IsolateThread thread, long handle, int applyRecursively, long duration, int autoRetry, int retryLimit) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationEnablePipeTimeoutRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), applyRecursively, duration, autoRetry, retryLimit); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_setConverseRoleRecursive", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_setConverseRoleRecursive(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineSetConverseRoleRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }
