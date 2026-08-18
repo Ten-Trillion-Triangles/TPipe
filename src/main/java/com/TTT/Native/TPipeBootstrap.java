@@ -183,6 +183,27 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Pipe VALIDATION bridge (Cycle 61) ==========
+    //
+    // 2 new exports. The VALIDATION callback fires before pipe
+    // execution with a content handle wrapping the user prompt.
+    // The C side returns 1 (valid) or 0 (invalid); 0 means
+    // -204 (VALIDATION_REJECTED) is returned without running the
+    // pipe.
+
+    @CEntryPoint(name = "TPipe_Pipe_setValidationCallbackToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setValidationCallbackToken(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetValidationCallbackToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_executeWithValidationCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_executeWithValidationCallback(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeExecuteWithValidationCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Pipeline suspend-callback bridge (Cycle 57) ==========
     //
     // 2 new exports. Mirrors cycle 55's Pipe set but for Pipeline.

@@ -277,6 +277,79 @@ object NativeBridge {
         }
     }
 
+    //============================================= Pipe VALIDATION bridge (Cycle 61) ==========
+    //
+    // 2 new exports. The VALIDATION callback kind fires with
+    // (uint64_t token, tpipe_handle_t content) — the C side reads
+    // the content handle (e.g. via TPipe_Content_getText) and
+    // returns 1 (valid) or 0 (invalid). The bridge fires the
+    // validator BEFORE pipe execution with a content handle
+    // wrapping the user prompt. If the validator returns 0, the
+    // bridge returns -204 (VALIDATION_REJECTED) without running
+    // the pipe. The C side can also mutate the content via
+    // TRANSFORMATION (cycle 62).
+
+    /**
+     * Register a VALIDATION callback token that will be fired
+     * before each pipe execution. Pass 0 to clear. The token
+     * must have been registered with
+     * [CallbackRegistry.CallbackKind.VALIDATION] (kind = 6) via
+     * [TPipe_RegisterLambda].
+     */
+    @JvmName("pipeSetValidationCallbackToken")
+    fun pipeSetValidationCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        PipeCallbackTokens.setValidation(pipe, token)
+        return 0
+    }
+
+    /**
+     * Execute the pipe, but first fire the VALIDATION callback
+     * with a content handle wrapping the user prompt. If the
+     * validator returns 0, the bridge returns -204
+     * (VALIDATION_REJECTED) without running the pipe. If no
+     * validation token is registered, the bridge runs the pipe
+     * unconditionally.
+     */
+    @JvmName("pipeExecuteWithValidationCallback")
+    fun pipeExecuteWithValidationCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        val token = PipeCallbackTokens.getValidation(pipe)
+        return try {
+            val prompt = pipe.userPromptForBridge()
+            if (token != 0L) {
+                val content = com.TTT.Pipe.MultimodalContent(text = prompt)
+                val contentHandle = HandleRegistry.allocate(HandleKind.CONTENT, content)
+                val validatorResult: Int
+                try {
+                    validatorResult = NativeCallbackDispatcher.fireValidation(token, contentHandle.raw)
+                } finally {
+                    HandleRegistry.release(contentHandle)
+                }
+                if (validatorResult == 0) {
+                    return -204  // VALIDATION_REJECTED
+                }
+                // validatorResult == -1: callback failed (kind mismatch / exception)
+                // validatorResult == 1: valid
+                if (validatorResult != 1) {
+                    return -1  // UNKNOWN
+                }
+            }
+            val result = runBlocking { pipe.execute(prompt) }
+            PipeResultStash.put(pipe, result)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -200
+        }
+    }
+
     //============================================= Pipeline =====================================================================
 
     @JvmName("createPipeline")
@@ -8839,6 +8912,7 @@ private object PipelineResultStash {
 private object PipeCallbackTokens {
     private val completionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     private val pipeCompletionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val validationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     fun setCompletion(pipe: Pipe, token: Long) {
         if (token == 0L) completionToken.remove(pipe)
         else completionToken[pipe] = token
@@ -8849,9 +8923,15 @@ private object PipeCallbackTokens {
         else pipeCompletionToken[pipe] = token
     }
     fun getPipeCompletion(pipe: Pipe): Long = pipeCompletionToken[pipe] ?: 0L
+    fun setValidation(pipe: Pipe, token: Long) {
+        if (token == 0L) validationToken.remove(pipe)
+        else validationToken[pipe] = token
+    }
+    fun getValidation(pipe: Pipe): Long = validationToken[pipe] ?: 0L
     fun clear(pipe: Pipe) {
         completionToken.remove(pipe)
         pipeCompletionToken.remove(pipe)
+        validationToken.remove(pipe)
     }
 }
 

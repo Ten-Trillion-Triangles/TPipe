@@ -5111,6 +5111,95 @@ static void test_pipeline_completion_cycle60_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe VALIDATION bridge (Cycle 61) =====================*/
+/*  2 new exports. The VALIDATION callback fires before pipe        */
+/*  execution with a content handle wrapping the user prompt.       */
+/*  The C side returns 1 (valid) or 0 (invalid). 0 → -204 returned.  */
+
+static volatile int g_validation_fired = 0;
+static volatile long g_validation_token_seen = 0;
+static volatile long g_validation_content_seen = 0;
+static volatile int g_validation_decision = 1;  /* default: valid */
+
+/* C callback matching the VALIDATION signature:
+ *   int32_t fn(uint64_t token, tpipe_handle_t content)
+ * The C side records the token + content handle so the test can
+ * verify them, and returns 1 (valid) or 0 (invalid) per the
+ * `g_validation_decision` global. */
+static int32_t on_validation(uint64_t token, tpipe_handle_t content) {
+    g_validation_fired = 1;
+    g_validation_token_seen = (long) token;
+    g_validation_content_seen = (long) content;
+    return g_validation_decision;
+}
+
+static void test_pipe_validation_cycle61_lifecycle(void) {
+    printf("\n[pipe VALIDATION bridge cycle 61]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Register a VALIDATION callback (kind 6) — defaults to valid */
+    g_validation_fired = 0;
+    g_validation_token_seen = 0;
+    g_validation_content_seen = 0;
+    g_validation_decision = 1;
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_VALIDATION,
+        (void (*)(void)) on_validation, /* user_data */ (void*) 0xCA11L);
+    if (token != 0) {
+        g_pass++; printf("  PASS  %-50s token=%llu\n", "TPipe_RegisterLambda(VALIDATION)", (unsigned long long) token);
+    } else { g_fail++; printf("  FAIL  TPipe_RegisterLambda returned 0\n"); return; }
+
+    /* Set the callback token on a pipe and execute — should succeed */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setUserPrompt(g_thread, pipe, "valid prompt"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setValidationCallbackToken(g_thread, pipe, token), TPIPE_OK);
+
+    EXPECT_RC(TPipe_Pipe_executeWithValidationCallback(g_thread, pipe), TPIPE_OK);
+
+    if (g_validation_fired) {
+        g_pass++; printf("  PASS  %-50s fired\n", "VALIDATION callback");
+    } else { g_fail++; printf("  FAIL  VALIDATION callback did not fire\n"); }
+    if (g_validation_token_seen == (long) token) {
+        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_validation_token_seen);
+    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_validation_token_seen, (long long) token); }
+    if (g_validation_content_seen != 0L) {
+        g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback received non-zero content handle", (long long) g_validation_content_seen);
+    } else { g_fail++; printf("  FAIL  content handle was 0\n"); }
+
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+
+    /* Now switch to invalid (return 0) — should return -204 */
+    tpipe_callback_token_t token2 = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_VALIDATION,
+        (void (*)(void)) on_validation, /* user_data */ (void*) 0xCA12L);
+    EXPECT_NONZERO(token2);
+    EXPECT_RC(TPipe_Pipe_setValidationCallbackToken(g_thread, pipe, token2), TPIPE_OK);
+    g_validation_decision = 0;  /* reject */
+    g_validation_fired = 0;
+    EXPECT_RC(TPipe_Pipe_executeWithValidationCallback(g_thread, pipe), TPIPE_ERR_VALIDATION_REJECTED);
+    if (g_validation_fired) {
+        g_pass++; printf("  PASS  %-50s fired then rejected\n", "VALIDATION callback");
+    } else { g_fail++; printf("  FAIL  VALIDATION callback did not fire on reject path\n"); }
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token2), 1);
+
+    /* Negative test: invalid handle */
+    EXPECT_RC(TPipe_Pipe_setValidationCallbackToken(g_thread, 0xdeadbeefL, token2), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_executeWithValidationCallback(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Clear token (set to 0) — no validator, pipe runs unconditionally */
+    g_validation_decision = 0;  /* would reject if fired */
+    EXPECT_RC(TPipe_Pipe_setValidationCallbackToken(g_thread, pipe, 0L), TPIPE_OK);
+    g_validation_fired = 0;
+    EXPECT_RC(TPipe_Pipe_executeWithValidationCallback(g_thread, pipe), TPIPE_OK);
+    if (g_validation_fired == 0) {
+        g_pass++; printf("  PASS  %-50s not fired (no token)\n", "no-token no-op");
+    } else { g_fail++; printf("  FAIL  callback fired even though no token was set\n"); }
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PumpStation getters (Cycle 54) ===========================*/
 /*  21 new exports. The round-trip pattern: set in cycle 50, get in cycle 54. */
 
@@ -6383,6 +6472,7 @@ int main(void) {
     test_pipeline_callback_cycle57_lifecycle();
     test_pipe_completion_cycle60_lifecycle();
     test_pipeline_completion_cycle60_lifecycle();
+    test_pipe_validation_cycle61_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

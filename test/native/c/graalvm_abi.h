@@ -62,6 +62,7 @@ extern "C" {
 #define TPIPE_ERR_PIPELINE_EXECUTION_FAILED -201
 #define TPIPE_ERR_CONTEXT_OVERFLOW         -202
 #define TPIPE_ERR_KILL_SWITCH_TRIPPED      -203
+#define TPIPE_ERR_VALIDATION_REJECTED      -204
 #define TPIPE_ERR_PCP_SECURITY_VIOLATION   -300
 #define TPIPE_ERR_PCP_EXECUTION_FAILED     -301
 #define TPIPE_ERR_P2P_CONNECTION_FAILED    -400
@@ -497,6 +498,18 @@ int TPipe_Pipe_executeWithCompletionCallback(graal_isolatethread_t* thread, tpip
 
 int TPipe_Pipe_setPipeCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_executeWithPipeCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/*============================================= Pipe VALIDATION bridge (Cycle 61) ==================*/
+/*  2 new exports. The VALIDATION callback fires before pipe       */
+/*  execution with a content handle wrapping the user prompt:      */
+/*    int32_t fn(uint64_t token, tpipe_handle_t content)            */
+/*  The C side returns 1 (valid) or 0 (invalid). 0 means           */
+/*  TPIPE_ERR_VALIDATION_REJECTED (-204) is returned without        */
+/*  running the pipe. If no validation token is registered, the    */
+/*  bridge runs the pipe unconditionally.                            */
+
+int TPipe_Pipe_setValidationCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_executeWithValidationCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
 /*============================================= Pipeline suspend-callback bridge (Cycle 57) ========*/
 /*  2 new exports. Mirrors the cycle 55 Pipe set but for Pipeline.      */

@@ -25,6 +25,7 @@ public final class ErrorCode {
     public static final int PIPELINE_EXECUTION_FAILED = -201;
     public static final int CONTEXT_OVERFLOW = -202;
     public static final int KILL_SWITCH_TRIPPED = -203;
+    public static final int VALIDATION_REJECTED = -204;
     public static final int PCP_SECURITY_VIOLATION = -300;
     public static final int PCP_EXECUTION_FAILED = -301;
     public static final int P2P_CONNECTION_FAILED = -400;
