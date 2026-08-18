@@ -1401,6 +1401,20 @@ int TPipe_DistributionGrid_getTraceReport(graal_isolatethread_t* thread, tpipe_h
 int TPipe_DistributionGrid_getFailureAnalysis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGrid_getTraceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Junction/Manifold workflow+summary setters (Cycle 48) ===*/
+/*  5 new exports. The basic setters (setStrategy, setRounds, setVotingThreshold,  */
+/*  setMaxNestedDepth, setModeratorIntervention on Junction; setMaxLoopIterations,    */
+/*  setContextWindowSize, setTruncationMethod on Manifold) were already in the C ABI  */
+/*  from cycles 29-30. setSummaryAgent on Junction takes a P2PInterface handle and    */
+/*  lands in a follow-up cycle.                                                       */
+
+int TPipe_Junction_setMemoryPolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* memory_policy_json);
+int TPipe_Junction_setWorkflowRecipe(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
+int TPipe_Manifold_setSummaryMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Manifold_setSummaryMiniBankKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
+int TPipe_Manifold_setInjectSummaryIntoMiniBank(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

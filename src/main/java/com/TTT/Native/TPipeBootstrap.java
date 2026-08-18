@@ -6251,6 +6251,49 @@ public final class TPipeBootstrap {
     }
 
 
+    //============================================= Junction/Manifold workflow+summary setters (Cycle 48) =
+
+    @CEntryPoint(name = "TPipe_Junction_setMemoryPolicyJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setMemoryPolicyJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.junctionSetMemoryPolicyJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), sBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowRecipe", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowRecipe(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetWorkflowRecipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setSummaryMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setSummaryMode(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetSummaryMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setSummaryMiniBankKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setSummaryMiniBankKey(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.manifoldSetSummaryMiniBankKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setInjectSummaryIntoMiniBank", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setInjectSummaryIntoMiniBank(IsolateThread thread, long handle, int enabled) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetInjectSummaryIntoMiniBank(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), enabled != 0); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+
     //============================================= P2PRequest + P2PResponse missing fields (Cycle 45) ==
     //
     // 14 new exports: 7 JSON getter/setter pairs for the missing fields

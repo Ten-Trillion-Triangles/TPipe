@@ -4275,6 +4275,93 @@ static void test_trace_accessors_cycle47_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction/Manifold workflow+summary setters (Cycle 48) ===*/
+/*  5 new exports. The basic Junction/Manifold setters were already in the C ABI       */
+/*  (cycles 29-30). This cycle closes the remaining 5 setters.                         */
+
+static void test_junction_manifold_setters_cycle48_lifecycle(void) {
+    printf("\n[junction/manifold workflow+summary setters cycle 48]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- Junction setMemoryPolicyJson --- */
+    {
+        tpipe_handle_t j = TPipe_Junction_create(g_thread);
+        EXPECT_NONZERO(j);
+        /* Valid policy JSON */
+        EXPECT_RC(TPipe_Junction_setMemoryPolicyJson(g_thread, j,
+            "{\"outboundTokenBudget\":4096,\"safetyReserveTokens\":128,"
+            "\"minimumCriticalBudget\":256,\"minimumRecentBudget\":128,"
+            "\"recentDiscussionEntries\":3,\"recentOpinionCount\":3,"
+            "\"recentPhaseResultCount\":4,\"enableSummarization\":true,"
+            "\"summaryBudget\":512,\"maxSummaryCharacters\":2048}"),
+            TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_Junction_setMemoryPolicyJson");
+        /* Malformed JSON */
+        EXPECT_RC(TPipe_Junction_setMemoryPolicyJson(g_thread, j, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+        /* Empty JSON parses to defaults, accept that */
+        EXPECT_RC(TPipe_Junction_setMemoryPolicyJson(g_thread, j, "{}"), TPIPE_OK);
+        /* Invalid handle */
+        EXPECT_RC(TPipe_Junction_setMemoryPolicyJson(g_thread, 0xdeadbeefL, "{}"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    }
+
+    /* --- Junction setWorkflowRecipe --- */
+    {
+        tpipe_handle_t j = TPipe_Junction_create(g_thread);
+        EXPECT_NONZERO(j);
+        /* Valid ordinals: 0=DISCUSSION_ONLY ... 6=PLAN_VOTE_ADJUST_OUTPUT_EXIT */
+        for (int ord = 0; ord <= 6; ord++) {
+            EXPECT_RC(TPipe_Junction_setWorkflowRecipe(g_thread, j, ord), TPIPE_OK);
+        }
+        g_pass++; printf("  PASS  %-50s 0..6 all OK\n", "TPipe_Junction_setWorkflowRecipe");
+        /* Out-of-range ordinal */
+        EXPECT_RC(TPipe_Junction_setWorkflowRecipe(g_thread, j, 99), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_Junction_setWorkflowRecipe(g_thread, j, -1), TPIPE_ERR_INVALID_ARGUMENT);
+        /* Invalid handle */
+        EXPECT_RC(TPipe_Junction_setWorkflowRecipe(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    }
+
+    /* --- Manifold setSummaryMode --- */
+    {
+        tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+        EXPECT_NONZERO(m);
+        EXPECT_RC(TPipe_Manifold_setSummaryMode(g_thread, m, TPIPE_SUMMARY_MODE_APPEND), TPIPE_OK);
+        EXPECT_RC(TPipe_Manifold_setSummaryMode(g_thread, m, TPIPE_SUMMARY_MODE_REGENERATE), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s APPEND + REGENERATE\n", "TPipe_Manifold_setSummaryMode");
+        EXPECT_RC(TPipe_Manifold_setSummaryMode(g_thread, m, 99), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_Manifold_setSummaryMode(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    }
+
+    /* --- Manifold setSummaryMiniBankKey --- */
+    {
+        tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+        EXPECT_NONZERO(m);
+        EXPECT_RC(TPipe_Manifold_setSummaryMiniBankKey(g_thread, m, "manifold.running"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s ok\n", "TPipe_Manifold_setSummaryMiniBankKey");
+        /* Blank key rejected */
+        EXPECT_RC(TPipe_Manifold_setSummaryMiniBankKey(g_thread, m, ""), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_Manifold_setSummaryMiniBankKey(g_thread, m, "   "), TPIPE_ERR_INVALID_ARGUMENT);
+        /* Invalid handle */
+        EXPECT_RC(TPipe_Manifold_setSummaryMiniBankKey(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    }
+
+    /* --- Manifold setInjectSummaryIntoMiniBank --- */
+    {
+        tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+        EXPECT_NONZERO(m);
+        EXPECT_RC(TPipe_Manifold_setInjectSummaryIntoMiniBank(g_thread, m, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_Manifold_setInjectSummaryIntoMiniBank(g_thread, m, 0), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s 1 + 0\n", "TPipe_Manifold_setInjectSummaryIntoMiniBank");
+        EXPECT_RC(TPipe_Manifold_setInjectSummaryIntoMiniBank(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -5289,6 +5376,7 @@ int main(void) {
     test_p2p_request_and_response_cycle45_lifecycle();
     test_distribution_grid_setters_cycle46_lifecycle();
     test_trace_accessors_cycle47_lifecycle();
+    test_junction_manifold_setters_cycle48_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

@@ -7523,6 +7523,84 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= Junction/Manifold workflow+summary setters (Cycle 48)
+    //
+    // 5 new exports: 2 on Junction (setMemoryPolicyJson, setWorkflowRecipe)
+    // and 3 on Manifold (setSummaryMode, setSummaryMiniBankKey,
+    // setInjectSummaryIntoMiniBank). The basic setters
+    // (setStrategy, setRounds, setVotingThreshold, setMaxNestedDepth,
+    // setModeratorIntervention on Junction and setMaxLoopIterations,
+    // setContextWindowSize, setTruncationMethod on Manifold) were
+    // already in the C ABI from cycles 29-30. setSummaryAgent takes
+    // a P2PInterface handle and lands in a follow-up cycle.
+    //
+    // The 2 JunctionWorkflowRecipe and SummaryMode ordinals were
+    // already in the C ABI from cycle 40. JunctionMemoryPolicy is
+    // @Serializable with @Transient summarizer/summaryAgent fields,
+    // so the JSON hop ignores them.
+
+    @JvmName("junctionSetMemoryPolicyJson")
+    fun junctionSetMemoryPolicyJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        val text = json.toString(Charsets.UTF_8)
+        val policy = com.TTT.Util.deserialize<com.TTT.Pipeline.JunctionMemoryPolicy>(text) ?: return -5
+        return try {
+            j.setMemoryPolicy(policy)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionSetWorkflowRecipe")
+    fun junctionSetWorkflowRecipe(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        val recipes = com.TTT.Pipeline.JunctionWorkflowRecipe.entries
+        val recipe = recipes.getOrNull(ordinal) ?: return -5
+        return try {
+            j.setWorkflowRecipe(recipe)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldSetSummaryMode")
+    fun manifoldSetSummaryMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2
+        val modes = com.TTT.Enums.SummaryMode.entries
+        val mode = modes.getOrNull(ordinal) ?: return -5
+        return try {
+            m.setSummaryMode(mode)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldSetSummaryMiniBankKey")
+    fun manifoldSetSummaryMiniBankKey(handle: TpipeHandle, key: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2
+        if (key.isBlank()) return -5
+        return try {
+            m.setSummaryMiniBankKey(key)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("manifoldSetInjectSummaryIntoMiniBank")
+    fun manifoldSetInjectSummaryIntoMiniBank(handle: TpipeHandle, enabled: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2
+        return try {
+            m.setInjectSummaryIntoMiniBank(enabled)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
     /** Map the C ordinal (0=JSON, 1=HTML, 2=MARKDOWN, 3=CONSOLE) to a TraceFormat. */
     private fun ordinalToTraceFormat(ordinal: Int): com.TTT.Debug.TraceFormat? = when (ordinal) {
         0 -> com.TTT.Debug.TraceFormat.JSON
