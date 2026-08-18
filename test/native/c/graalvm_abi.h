@@ -177,6 +177,29 @@ int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_ha
 int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Flow control (Cycle 11) =============================*/
+
+/* Connector: a key-routed dispatch table. The C side stores Pipeline handles under string keys. */
+tpipe_handle_t TPipe_Connector_create(graal_isolatethread_t* thread);
+int TPipe_Connector_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Connector_add(graal_isolatethread_t* thread, tpipe_handle_t connector_handle, const char* key, tpipe_handle_t pipeline_handle);
+tpipe_handle_t TPipe_Connector_get(graal_isolatethread_t* thread, tpipe_handle_t connector_handle, const char* key);
+int TPipe_Connector_setDefaultPath(graal_isolatethread_t* thread, tpipe_handle_t connector_handle, const char* key);
+
+/* Splitter: fan-out executor. Add content under a key + add child pipelines, then flush() to clear results. */
+tpipe_handle_t TPipe_Splitter_create(graal_isolatethread_t* thread);
+int TPipe_Splitter_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_addContent(graal_isolatethread_t* thread, tpipe_handle_t splitter_handle, const char* key, tpipe_handle_t content_handle);
+int TPipe_Splitter_addPipeline(graal_isolatethread_t* thread, tpipe_handle_t splitter_handle, const char* key, tpipe_handle_t pipeline_handle);
+int TPipe_Splitter_flush(graal_isolatethread_t* thread, tpipe_handle_t splitter_handle);
+
+/* MultiConnector: orchestrator of multiple Connectors with a configurable execution mode. */
+/* ExecutionMode: 0=SEQUENTIAL, 1=PARALLEL, 2=FALLBACK */
+tpipe_handle_t TPipe_MultiConnector_create(graal_isolatethread_t* thread);
+int TPipe_MultiConnector_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MultiConnector_add(graal_isolatethread_t* thread, tpipe_handle_t multi_handle, tpipe_handle_t connector_handle);
+int TPipe_MultiConnector_setMode(graal_isolatethread_t* thread, tpipe_handle_t multi_handle, int ordinal);
+
 /*============================================= P2P core types (Cycle 10) =============================*/
 
 tpipe_handle_t TPipe_P2PDescriptor_create(graal_isolatethread_t* thread);

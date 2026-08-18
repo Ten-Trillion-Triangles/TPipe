@@ -862,6 +862,168 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Connector / Splitter / MultiConnector (Cycle 11) =================
+
+    @CEntryPoint(name = "TPipe_Connector_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Connector_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createConnector();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Connector_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseConnector(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Connector_add", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_add(IsolateThread thread, long connectorHandle, CCharPointer key, long pipelineHandle) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.connectorAdd(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(connectorHandle), k,
+                com.TTT.Native.TpipeHandleJvm.fromRaw(pipelineHandle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Connector_get", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Connector_get(IsolateThread thread, long connectorHandle, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.connectorGet(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(connectorHandle), k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Connector_setDefaultPath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_setDefaultPath(IsolateThread thread, long connectorHandle, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.connectorSetDefaultPath(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(connectorHandle), k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Splitter_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createSplitter();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseSplitter(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_addContent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_addContent(IsolateThread thread, long splitterHandle, CCharPointer key, long contentHandle) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.splitterAddContent(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(splitterHandle), k,
+                com.TTT.Native.TpipeHandleJvm.fromRaw(contentHandle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_addPipeline", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_addPipeline(IsolateThread thread, long splitterHandle, CCharPointer key, long pipelineHandle) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.splitterAddPipeline(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(splitterHandle), k,
+                com.TTT.Native.TpipeHandleJvm.fromRaw(pipelineHandle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_flush", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_flush(IsolateThread thread, long splitterHandle) {
+        try {
+            return NativeBridge.INSTANCE.splitterFlush(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(splitterHandle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MultiConnector_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MultiConnector_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createMultiConnector();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MultiConnector_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MultiConnector_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseMultiConnector(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MultiConnector_add", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MultiConnector_add(IsolateThread thread, long multiHandle, long connectorHandle) {
+        try {
+            return NativeBridge.INSTANCE.multiConnectorAdd(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(multiHandle),
+                com.TTT.Native.TpipeHandleJvm.fromRaw(connectorHandle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MultiConnector_setMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MultiConnector_setMode(IsolateThread thread, long multiHandle, int ordinal) {
+        try {
+            return NativeBridge.INSTANCE.multiConnectorSetMode(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(multiHandle), ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= P2P core types (Cycle 10) =======================================
 
     @CEntryPoint(name = "TPipe_P2PDescriptor_create", publishAs = CEntryPoint.Publish.SymbolOnly)

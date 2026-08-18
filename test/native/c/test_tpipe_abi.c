@@ -674,6 +674,82 @@ static void test_token_budget_settings_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_flow_control_lifecycle(void) {
+    printf("\n[flow control: connector + splitter + multi-connector]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- Connector: add 2 branches under string keys, get them back, set default path --- */
+    tpipe_handle_t connector = TPipe_Connector_create(g_thread);
+    EXPECT_NONZERO(connector);
+    tpipe_handle_t branch1 = TPipe_Pipeline_create(g_thread);
+    tpipe_handle_t branch2 = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(branch1);
+    EXPECT_NONZERO(branch2);
+    EXPECT_RC(TPipe_Connector_add(g_thread, connector, "alpha", branch1), TPIPE_OK);
+    EXPECT_RC(TPipe_Connector_add(g_thread, connector, "beta", branch2), TPIPE_OK);
+    {
+        tpipe_handle_t got1 = TPipe_Connector_get(g_thread, connector, "alpha");
+        tpipe_handle_t got2 = TPipe_Connector_get(g_thread, connector, "beta");
+        if (got1 != 0 && got2 != 0 && got1 != got2) {
+            g_pass++;
+            printf("  PASS  %-50s 2 branches\n", "TPipe_Connector_add/get");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s got1=%llu got2=%llu\n", "TPipe_Connector_add/get",
+                   (unsigned long long)got1, (unsigned long long)got2);
+        }
+        if (got1 != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, got1), TPIPE_OK);
+        if (got2 != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, got2), TPIPE_OK);
+    }
+    /* Unknown key returns 0 */
+    if (TPipe_Connector_get(g_thread, connector, "nonexistent") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (unknown key)\n", "TPipe_Connector_get");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0 (expected unknown key)\n", "TPipe_Connector_get");
+    }
+    EXPECT_RC(TPipe_Connector_setDefaultPath(g_thread, connector, "alpha"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, branch1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, branch2), TPIPE_OK);
+    EXPECT_RC(TPipe_Connector_release(g_thread, connector), TPIPE_OK);
+    EXPECT_RC(TPipe_Connector_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- Splitter: add content, add pipeline, flush --- */
+    tpipe_handle_t splitter = TPipe_Splitter_create(g_thread);
+    EXPECT_NONZERO(splitter);
+    tpipe_handle_t scontent = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(scontent);
+    EXPECT_RC(TPipe_Content_setText(g_thread, scontent, "split me"), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_addContent(g_thread, splitter, "default", scontent), TPIPE_OK);
+    tpipe_handle_t sbranch = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(sbranch);
+    EXPECT_RC(TPipe_Splitter_addPipeline(g_thread, splitter, "default", sbranch), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_flush(g_thread, splitter), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s addContent+addPipeline+flush\n", "TPipe_Splitter");
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, sbranch), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, scontent), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_release(g_thread, splitter), TPIPE_OK);
+
+    /* --- MultiConnector: add a connector, set the execution mode --- */
+    tpipe_handle_t mconn = TPipe_MultiConnector_create(g_thread);
+    EXPECT_NONZERO(mconn);
+    tpipe_handle_t inner_conn = TPipe_Connector_create(g_thread);
+    EXPECT_NONZERO(inner_conn);
+    EXPECT_RC(TPipe_MultiConnector_add(g_thread, mconn, inner_conn), TPIPE_OK);
+    for (int i = 0; i < 3; i++) {
+        EXPECT_RC(TPipe_MultiConnector_setMode(g_thread, mconn, i), TPIPE_OK);
+        g_pass++;
+        printf("  PASS  %-50s = %d\n", "TPipe_MultiConnector_setMode", i);
+    }
+    EXPECT_RC(TPipe_MultiConnector_setMode(g_thread, mconn, 99), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Connector_release(g_thread, inner_conn), TPIPE_OK);
+    EXPECT_RC(TPipe_MultiConnector_release(g_thread, mconn), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_p2p_core_types_lifecycle(void) {
     printf("\n[p2p core types]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -1246,6 +1322,7 @@ int main(void) {
     test_context_json_lifecycle();
     test_manifold_lifecycle();
     test_token_budget_settings_lifecycle();
+    test_flow_control_lifecycle();
     test_p2p_core_types_lifecycle();
     test_junction_lifecycle();
     test_pipe_truncation_settings();

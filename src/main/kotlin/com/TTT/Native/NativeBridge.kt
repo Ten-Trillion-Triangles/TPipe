@@ -1255,6 +1255,175 @@ object NativeBridge {
         return HandleRegistry.allocate(HandleKind.CONTENT, manualContentCopy(out))
     }
 
+    //============================================= Connector / Splitter / MultiConnector (Cycle 11) =================
+
+    // --- Connector ---
+
+    @JvmName("createConnector")
+    fun createConnector(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val c = com.TTT.Pipeline.Connector()
+        return HandleRegistry.allocate(HandleKind.CONNECTOR, c)
+    }
+
+    @JvmName("releaseConnector")
+    fun releaseConnector(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    /**
+     * Add a branch pipeline to the connector under a string key. The C side
+     * retains ownership of pipelineHandle; the connector holds a reference.
+     */
+    @JvmName("connectorAdd")
+    fun connectorAdd(handle: TpipeHandle, key: String, pipelineHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val pipeEntry = TpipeNative.resolveHandle(pipelineHandle, HandleKind.PIPELINE) ?: return -2
+        val c = entry.target as com.TTT.Pipeline.Connector
+        val p = pipeEntry.target as Pipeline
+        c.add(key, p)
+        return 0
+    }
+
+    /**
+     * Look up a branch by string key. Returns a NEW pipeline handle for the
+     * branch. Returns 0 if the key isn't in the connector. The C side must
+     * release the returned handle.
+     */
+    @JvmName("connectorGet")
+    fun connectorGet(handle: TpipeHandle, key: String): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR)
+            ?: return TpipeHandle.NULL
+        val c = entry.target as com.TTT.Pipeline.Connector
+        val p = c.get(key) ?: return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.PIPELINE, p)
+    }
+
+    @JvmName("connectorSetDefaultPath")
+    fun connectorSetDefaultPath(handle: TpipeHandle, key: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as com.TTT.Pipeline.Connector
+        c.setDefaultPath(key)
+        return 0
+    }
+
+    // --- Splitter ---
+
+    @JvmName("createSplitter")
+    fun createSplitter(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val s = com.TTT.Pipeline.Splitter()
+        return HandleRegistry.allocate(HandleKind.SPLITTER, s)
+    }
+
+    @JvmName("releaseSplitter")
+    fun releaseSplitter(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    /**
+     * Stage content for the splitter. The Splitter uses the content as
+     * the input to all child pipelines when flush() is called. The C side
+     * retains ownership of contentHandle.
+     */
+    @JvmName("splitterAddContent")
+    fun splitterAddContent(handle: TpipeHandle, key: String, contentHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val contentEntry = TpipeNative.resolveHandle(contentHandle, HandleKind.CONTENT) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val c = contentEntry.target as com.TTT.Pipe.MultimodalContent
+        s.addContent(key, c)
+        return 0
+    }
+
+    /**
+     * Clear the splitter's staged content. In TPipe, the actual execution
+     * happens via `executePipelines()` (suspend) — exposed in cycle 12
+     * once we have a unified async-result handle.
+     */
+    @JvmName("splitterFlush")
+    fun splitterFlush(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        s.results.flush()
+        return 0
+    }
+
+    /**
+     * Add a child pipeline to the splitter. The pipeline handle is held by
+     * the splitter; the C side retains ownership of the handle.
+     */
+    @JvmName("splitterAddPipeline")
+    fun splitterAddPipeline(handle: TpipeHandle, key: String, pipelineHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val pipeEntry = TpipeNative.resolveHandle(pipelineHandle, HandleKind.PIPELINE) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val p = pipeEntry.target as Pipeline
+        s.addPipeline(key, p)
+        return 0
+    }
+
+    // --- MultiConnector ---
+
+    @JvmName("createMultiConnector")
+    fun createMultiConnector(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val m = com.TTT.Pipeline.MultiConnector()
+        return HandleRegistry.allocate(HandleKind.MULTI_CONNECTOR, m)
+    }
+
+    @JvmName("releaseMultiConnector")
+    fun releaseMultiConnector(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    /**
+     * Add a connector branch to the MultiConnector. The C side retains
+     * ownership of the connector handle; the MultiConnector holds a reference.
+     */
+    @JvmName("multiConnectorAdd")
+    fun multiConnectorAdd(handle: TpipeHandle, connectorHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val connEntry = TpipeNative.resolveHandle(connectorHandle, HandleKind.CONNECTOR) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.MultiConnector
+        val c = connEntry.target as com.TTT.Pipeline.Connector
+        m.add(c)
+        return 0
+    }
+
+    /**
+     * Set the execution mode. Ordinals: 0=SEQUENTIAL, 1=PARALLEL, 2=FALLBACK.
+     */
+    @JvmName("multiConnectorSetMode")
+    fun multiConnectorSetMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.MultiConnector
+        val modes = com.TTT.Pipeline.MultiConnector.ExecutionMode.entries
+        val mode = modes.getOrNull(ordinal) ?: return -5
+        m.setMode(mode)
+        return 0
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default

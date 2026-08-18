@@ -119,11 +119,14 @@ enum class HandleKind {
     /** A [com.TTT.Pipeline.DistributionGrid] instance. Cycle 2+. */
     DISTRIBUTION_GRID,
 
-    /** A [com.TTT.Pipeline.Splitter] instance. Cycle 2+. */
+    /** A [com.TTT.Pipeline.Splitter] instance. */
     SPLITTER,
 
-    /** A [com.TTT.Pipeline.Connector] instance. Cycle 2+. */
+    /** A [com.TTT.Pipeline.Connector] instance. */
     CONNECTOR,
+
+    /** A [com.TTT.Pipeline.MultiConnector] instance. */
+    MULTI_CONNECTOR,
 
     /** A [com.TTT.P2P.AgentDescriptor] instance. Cycle 2+. */
     AGENT_DESCRIPTOR,
