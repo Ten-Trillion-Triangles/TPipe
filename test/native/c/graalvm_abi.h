@@ -569,6 +569,27 @@ int TPipe_Pipe_setEnableStallDetector(graal_isolatethread_t* thread, tpipe_handl
 int TPipe_Pipe_getStallDetectorConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Pipe_setStallDetectorConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* config_json);
 
+/*============================================= ContextLock (Cycle 20) =====================================*/
+/*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
+
+int TPipe_ContextLock_addLock(graal_isolatethread_t* thread, const char* key, const char* page_keys, int is_page_key);
+int TPipe_ContextLock_removeLock(graal_isolatethread_t* thread, const char* key);
+int TPipe_ContextLock_isKeyLocked(graal_isolatethread_t* thread, const char* key);
+int TPipe_ContextLock_isPageLocked(graal_isolatethread_t* thread, const char* page_key);
+int TPipe_ContextLock_getLockKeyCount(graal_isolatethread_t* thread);
+int TPipe_ContextLock_getLockKeyAt(graal_isolatethread_t* thread, int index, char* buffer, int* buffer_size);
+int TPipe_ContextLock_clearAllLocks(graal_isolatethread_t* thread);
+int TPipe_ContextLock_enableRemoteLocking(graal_isolatethread_t* thread, int enabled);
+int TPipe_ContextLock_isRemoteLockingEnabled(graal_isolatethread_t* thread);
+
+/*============================================= ContextBank (Cycle 20) =====================================*/
+/*  Memory management subset. Full surface (64 methods) lands in a later   */
+/*  cycle. Cycle 20 ships evict + clearCache.                                */
+
+int TPipe_ContextBank_evictFromMemory(graal_isolatethread_t* thread, const char* key);
+int TPipe_ContextBank_evictAllFromMemory(graal_isolatethread_t* thread);
+int TPipe_ContextBank_clearCache(graal_isolatethread_t* thread);
+
 #ifdef __cplusplus
 }
 #endif

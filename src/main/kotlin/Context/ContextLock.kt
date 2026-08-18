@@ -531,4 +531,34 @@ object ContextLock
     {
         TPipeConfig.remoteMemoryEnabled = enabled
     }
+
+    /**
+     * C-ABI-only addLock that bypasses the [com.TTT.PipeContextProtocol.MemoryClient]
+     * path. The standard [addLock] / [addLockSuspend] reference MemoryClient
+     * in their bytecode, and MemoryClient's static class init triggers a
+     * Ktor networking init that throws `NoClassDefFoundError` under
+     * native-image AOT. The C ABI is local-only today, so this method
+     * writes the KeyBundle directly into the private `locks` map without
+     * touching the MemoryClient class.
+     *
+     * Page-key lookups (used by [isKeyLocked] / [isPageLocked] in the C ABI
+     * mirror) read the same `locks` map, so the entries are observable.
+     */
+    fun addLockForCAbi(
+        key: String,
+        pageKeys: String,
+        isPageKey: Boolean
+    )
+    {
+        val normalized = key.lowercase()
+        val pages: List<String> = if(pageKeys.isEmpty()) emptyList()
+        else pageKeys.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        val newKeyBundle = KeyBundle().apply {
+            isGlobal = pageKeys.isEmpty()
+            isLocked = true
+            this.isPageKey = isPageKey
+            this.pages.addAll(pages)
+        }
+        locks[normalized] = newKeyBundle
+    }
 }

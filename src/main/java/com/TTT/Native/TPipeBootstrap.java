@@ -3824,6 +3824,146 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= ContextLock (Cycle 20) ==========================================
+
+    @CEntryPoint(name = "TPipe_ContextLock_addLock", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_addLock(IsolateThread thread, CCharPointer key, CCharPointer pageKeys, int isPageKey) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            String p = pageKeys.isNull() ? "" : CTypeConversion.toJavaString(pageKeys);
+            byte[] kBytes = k.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] pBytes = p.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextLockAddLock(kBytes, pBytes, isPageKey);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextLock_removeLock", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_removeLock(IsolateThread thread, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] bytes = k.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextLockRemoveLock(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextLock_isKeyLocked", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_isKeyLocked(IsolateThread thread, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] bytes = k.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextLockIsKeyLocked(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextLock_isPageLocked", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_isPageLocked(IsolateThread thread, CCharPointer pageKey) {
+        try {
+            String p = pageKey.isNull() ? "" : CTypeConversion.toJavaString(pageKey);
+            byte[] bytes = p.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextLockIsPageLocked(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextLock_getLockKeyCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_getLockKeyCount(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.contextLockGetLockKeyCount();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextLock_getLockKeyAt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_getLockKeyAt(IsolateThread thread, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.contextLockGetLockKeyAt(index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextLock_clearAllLocks", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_clearAllLocks(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.contextLockClearAllLocks();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextLock_enableRemoteLocking", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_enableRemoteLocking(IsolateThread thread, int enabled) {
+        try {
+            return NativeBridge.INSTANCE.contextLockEnableRemoteLocking(enabled);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextLock_isRemoteLockingEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_isRemoteLockingEnabled(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.contextLockIsRemoteLockingEnabled();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= ContextBank (Cycle 20) =========================================
+
+    @CEntryPoint(name = "TPipe_ContextBank_evictFromMemory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_evictFromMemory(IsolateThread thread, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] bytes = k.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextBankEvictFromMemory(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_evictAllFromMemory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_evictAllFromMemory(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.contextBankEvictAllFromMemory();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_ContextBank_clearCache", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextBank_clearCache(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.contextBankClearCache();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Helpers =====================================================================
 
     /**

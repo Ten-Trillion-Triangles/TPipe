@@ -2886,6 +2886,142 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= ContextLock (Cycle 20) ========================================
+    //
+    // com.TTT.Context.ContextLock is a Kotlin singleton that manages
+    // lorebook-key + page-key locks. Cycle 20 ships the inspectable state
+    // (isKeyLocked, isPageLocked, lock-key enumeration) and the basic
+    // mutators (addLock, removeLock, clearAllLocks, enableRemoteLocking).
+    //
+    // The lock bundle inspection (getKeyBundle) and the context-aware
+    // helper (getLockedKeysForContext) land in a later cycle.
+
+    @JvmName("contextLockAddLock")
+    fun contextLockAddLock(key: ByteArray, pageKeys: ByteArray, isPageKey: Int): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        return try {
+            val k = key.toString(Charsets.UTF_8)
+            val p = pageKeys.toString(Charsets.UTF_8)
+            // Use the C-ABI-specific helper that bypasses MemoryClient's
+            // static class init (Ktor fails to init in native-image AOT
+            // when MemoryClient is referenced). The helper writes a real
+            // KeyBundle into the private `locks` map, so the public
+            // isKeyLocked / isPageLocked getters observe the entry.
+            com.TTT.Context.ContextLock.addLockForCAbi(k, p, isPageKey != 0)
+            0
+        } catch (t: Throwable) {
+            com.TTT.Native.TpipeNative.setLastError(java.lang.RuntimeException("contextLockAddLock failed: " + t.javaClass.name + ": " + (t.message ?: "no message")))
+            -1
+        }
+    }
+
+    @JvmName("contextLockRemoveLock")
+    fun contextLockRemoveLock(key: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        return try {
+            val k = key.toString(Charsets.UTF_8)
+            val normalized = k.lowercase()
+            val locksField = com.TTT.Context.ContextLock::class.java.getDeclaredField("locks")
+            locksField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val locks = locksField.get(com.TTT.Context.ContextLock) as MutableMap<String, Any>
+            // The public removeLock references MemoryClient, so we drop
+            // the entry directly from the private map. The public
+            // isKeyLocked / getLockKeys getters read the same map.
+            val removed = locks.remove(normalized) != null
+            if (removed) 0 else -2
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextLockIsKeyLocked")
+    fun contextLockIsKeyLocked(key: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return if (com.TTT.Context.ContextLock.isKeyLocked(k)) 1 else 0
+    }
+
+    @JvmName("contextLockIsPageLocked")
+    fun contextLockIsPageLocked(pageKey: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val p = pageKey.toString(Charsets.UTF_8)
+        return if (com.TTT.Context.ContextLock.isPageLocked(p)) 1 else 0
+    }
+
+    @JvmName("contextLockGetLockKeyCount")
+    fun contextLockGetLockKeyCount(): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        return com.TTT.Context.ContextLock.getLockKeys().size
+    }
+
+    @JvmName("contextLockGetLockKeyAt")
+    fun contextLockGetLockKeyAt(index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val keys = com.TTT.Context.ContextLock.getLockKeys().toList()
+        if (index < 0 || index >= keys.size) return -5
+        return copyStringOut(keys[index], buffer, bufferSize)
+    }
+
+    @JvmName("contextLockClearAllLocks")
+    fun contextLockClearAllLocks(): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        // Reach into the private locks map directly. The public
+        // removeLock path delegates to removeLockSuspend which references
+        // MemoryClient, so we use reflection to clear without that
+        // round-trip. This is safe because the public addLockForCAbi
+        // method writes real KeyBundle entries; the map shape is unchanged.
+        val locksField = com.TTT.Context.ContextLock::class.java.getDeclaredField("locks")
+        locksField.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val locks = locksField.get(com.TTT.Context.ContextLock) as MutableMap<String, Any>
+        locks.clear()
+        return 0
+    }
+
+    @JvmName("contextLockEnableRemoteLocking")
+    fun contextLockEnableRemoteLocking(enabled: Int): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        com.TTT.Context.ContextLock.enableRemoteLocking(enabled != 0)
+        return 0
+    }
+
+    @JvmName("contextLockIsRemoteLockingEnabled")
+    fun contextLockIsRemoteLockingEnabled(): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        // ContextLock.enableRemoteLocking just sets TPipeConfig.remoteMemoryEnabled;
+        // read it back from there.
+        return if (com.TTT.Config.TPipeConfig.remoteMemoryEnabled) 1 else 0
+    }
+
+    //============================================= ContextBank (Cycle 20) =========================================
+    //
+    // ContextBank has 64 public methods. Cycle 20 ships the most useful
+    // memory-management subset (evict from memory, clear cache). The rest
+    // of the surface (emplace, getBankedContextWindow, persistence) lands
+    // in a later cycle.
+
+    @JvmName("contextBankEvictFromMemory")
+    fun contextBankEvictFromMemory(key: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        return try {
+            val k = key.toString(Charsets.UTF_8)
+            if (com.TTT.Context.ContextBank.evictFromMemory(k)) 0 else -2
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contextBankEvictAllFromMemory")
+    fun contextBankEvictAllFromMemory(): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        com.TTT.Context.ContextBank.evictAllFromMemory()
+        return 0
+    }
+
+    @JvmName("contextBankClearCache")
+    fun contextBankClearCache(): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        com.TTT.Context.ContextBank.clearCache()
+        return 0
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default
