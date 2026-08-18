@@ -271,6 +271,30 @@ object P2PRegistry
     }
 
     /**
+     * Remove one imported client-side agent by name. Returns true if the
+     * agent was present and removed. Added in cycle 16 of the GraalVM
+     * Native C ABI to let C hosts drop a single remote agent without
+     * clearing the whole catalog.
+     */
+    fun removeClientAgent(agentName: String): Boolean
+    {
+        val removedDescriptor = clientAgentList.remove(agentName) != null
+        val removedTemplate = requestTemplates.remove(agentName) != null
+        return removedDescriptor || removedTemplate
+    }
+
+    /**
+     * Drop every imported client-side agent and its request template.
+     * Added in cycle 16 of the GraalVM Native C ABI to support the
+     * C-side `TPipe_P2PRegistry_clearClientAgents` entry point.
+     */
+    fun clearClientAgents()
+    {
+        clientAgentList.clear()
+        requestTemplates.clear()
+    }
+
+    /**
      * Register one trusted hosted-registry source.
      *
      * If [P2PTrustedRegistrySource.autoPullOnRegister] is true, one pull runs immediately after registration.

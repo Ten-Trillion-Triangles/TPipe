@@ -2393,6 +2393,205 @@ object NativeBridge {
         return HandleRegistry.allocate(HandleKind.STREAMING_CALLBACK_MANAGER, mgr)
     }
 
+    //============================================= P2PRegistry (Cycle 16) =========================================
+    //
+    // com.TTT.P2P.P2PRegistry is a Kotlin singleton. The C ABI exposes the
+    // inspectable client-agent state and the key mutators. Complex types
+    // (P2PDescriptor lists, P2PRequest/Response, trusted-registry sources)
+    // are exchanged as JSON via com.TTT.Util.serialize / deserialize. The
+    // C side therefore needs only string buffer plumbing and gets full
+    // structured access without us wiring every field through a typed
+    // accessor pair.
+    //
+    // Suspend methods (addTrustedRegistrySource, pullTrustedRegistrySources,
+    // listTrustedImportedAgents, getTrustedRegistrySourceStatuses) are
+    // bridged with runBlocking so the C side stays synchronous.
+    //
+    // The full hosted-registry surface (upsert/search/audit) lands in a
+    // later cycle alongside the rest of the hosted-registry singletons.
+
+    @JvmName("p2pRegistryListClientAgentCount")
+    fun p2pRegistryListClientAgentCount(): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        return readClientAgentNames().size
+    }
+
+    @JvmName("p2pRegistryGetClientAgentNameAt")
+    fun p2pRegistryGetClientAgentNameAt(index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val names = readClientAgentNames()
+        if (index < 0 || index >= names.size) return -5
+        return copyStringOut(names[index], buffer, bufferSize)
+    }
+
+    @JvmName("p2pRegistryGetClientAgentJson")
+    fun p2pRegistryGetClientAgentJson(agentName: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val name = agentName.toString(Charsets.UTF_8)
+        // Reflect directly on the private clientAgentList map instead of
+        // calling listClientAgents(); the latter does a kotlin-reflect
+        // deepCopy that native-image AOT strips from the reflect-config
+        // for P2PDescriptor fields. The direct field read works because
+        // we only need the descriptor, not a deep-cloned copy.
+        val field = com.TTT.P2P.P2PRegistry::class.java.getDeclaredField("clientAgentList")
+        field.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = field.get(com.TTT.P2P.P2PRegistry) as MutableMap<String, com.TTT.P2P.P2PDescriptor>
+        val match = map[name] ?: return -2
+        return try {
+            val json = com.TTT.Util.serialize(match)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    /**
+     * Read the private clientAgentList map's keys (agent names) without
+     * triggering a kotlin-reflect deepCopy. Used by the count + name-at-index
+     * accessors so they work in native-image AOT.
+     */
+    private fun readClientAgentNames(): List<String>
+    {
+        val field = com.TTT.P2P.P2PRegistry::class.java.getDeclaredField("clientAgentList")
+        field.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = field.get(com.TTT.P2P.P2PRegistry) as MutableMap<String, com.TTT.P2P.P2PDescriptor>
+        return map.keys.toList()
+    }
+
+    @JvmName("p2pRegistryLoadAgentsJson")
+    fun p2pRegistryLoadAgentsJson(agentsJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        return try {
+            val text = agentsJson.toString(Charsets.UTF_8)
+            val parsed = com.TTT.Util.deserialize<List<com.TTT.P2P.P2PDescriptor>>(text) ?: return -5
+            com.TTT.P2P.P2PRegistry.loadAgents(parsed)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("p2pRegistryRemoveClientAgent")
+    fun p2pRegistryRemoveClientAgent(agentName: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val name = agentName.toString(Charsets.UTF_8)
+        return try {
+            val r = com.TTT.P2P.P2PRegistry.removeClientAgent(name)
+            if (r) 0 else -2
+        } catch (t: Throwable) { -5 }
+    }
+
+    @JvmName("p2pRegistryClearClientAgents")
+    fun p2pRegistryClearClientAgents(): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        com.TTT.P2P.P2PRegistry.clearClientAgents()
+        return 0
+    }
+
+    @JvmName("p2pRegistryClearGlobalAuthMechanism")
+    fun p2pRegistryClearGlobalAuthMechanism(): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        com.TTT.P2P.P2PRegistry.globalAuthMechanism = null
+        return 0
+    }
+
+    @JvmName("p2pRegistryExecuteP2pRequestJson")
+    fun p2pRegistryExecuteP2pRequestJson(requestJson: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        return try {
+            val text = requestJson.toString(Charsets.UTF_8)
+            val req = com.TTT.Util.deserialize<com.TTT.P2P.P2PRequest>(text) ?: return -5
+            val resp = kotlinx.coroutines.runBlocking { com.TTT.P2P.P2PRegistry.executeP2pRequest(req) }
+            val json = com.TTT.Util.serialize(resp)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("p2pRegistryGetTrustedRegistrySourceCount")
+    fun p2pRegistryGetTrustedRegistrySourceCount(): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        return kotlinx.coroutines.runBlocking { com.TTT.P2P.P2PRegistry.getTrustedRegistrySourceIds().size }
+    }
+
+    @JvmName("p2pRegistryClearTrustedRegistryImportState")
+    fun p2pRegistryClearTrustedRegistryImportState(): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        kotlinx.coroutines.runBlocking { com.TTT.P2P.P2PRegistry.clearTrustedRegistryImportState() }
+        return 0
+    }
+
+    //============================================= P2PStdioHost (Cycle 16) =========================================
+
+    @JvmName("p2pStdioHostRunOnce")
+    fun p2pStdioHostRunOnce(): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        return try {
+            kotlinx.coroutines.runBlocking { com.TTT.P2P.P2PStdioHost.runOnce() }
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("p2pStdioHostRunLoop")
+    fun p2pStdioHostRunLoop(): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        return try {
+            kotlinx.coroutines.runBlocking { com.TTT.P2P.P2PStdioHost.runLoop() }
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    //============================================= P2PHostedRegistry (Cycle 16) ====================================
+    //
+    // P2PHostedRegistry is a per-instance class. The C ABI wraps each
+    // constructed registry in a handle. Cycle 16 covers only the
+    // create/release + listing-inspection surface; the broader CRUD
+    // (upsert/search/audit) and the P2PHostedRegistryClient singleton
+    // land in cycle 20 alongside the rest of the hosted-registry surface.
+
+    @JvmName("createP2PHostedRegistry")
+    fun createP2PHostedRegistry(registryName: ByteArray, transportAddress: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.P2P.not()) return TpipeHandle.NULL
+        return try {
+            val name = registryName.toString(Charsets.UTF_8)
+            val address = transportAddress.toString(Charsets.UTF_8)
+            val transport = com.TTT.P2P.P2PTransport(
+                transportMethod = com.TTT.PipeContextProtocol.Transport.Http,
+                transportAddress = address,
+                transportAuthBody = ""
+            )
+            val registry = com.TTT.P2P.P2PHostedRegistry(name, transport)
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY, registry)
+        } catch (t: Throwable) { TpipeHandle.NULL }
+    }
+
+    @JvmName("releaseP2PHostedRegistry")
+    fun releaseP2PHostedRegistry(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_HOSTED_REGISTRY) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("p2pHostedRegistryGetListingCount")
+    fun p2pHostedRegistryGetListingCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_HOSTED_REGISTRY) ?: return -2
+        val registry = entry.target as com.TTT.P2P.P2PHostedRegistry
+        val listings: List<com.TTT.P2P.P2PHostedRegistryListing> = kotlinx.coroutines.runBlocking { registry.listListings() }
+        return listings.size
+    }
+
+    @JvmName("p2pHostedRegistryListListingsJson")
+    fun p2pHostedRegistryListListingsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_HOSTED_REGISTRY) ?: return -2
+        val registry = entry.target as com.TTT.P2P.P2PHostedRegistry
+        return try {
+            val listings: List<com.TTT.P2P.P2PHostedRegistryListing> = kotlinx.coroutines.runBlocking { registry.listListings() }
+            val json = com.TTT.Util.serialize(listings)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default

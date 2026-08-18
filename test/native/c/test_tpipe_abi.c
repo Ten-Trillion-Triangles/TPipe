@@ -1967,6 +1967,211 @@ static void test_streaming_callback_manager_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PRegistry (Cycle 16) =====================================*/
+
+static void test_p2p_registry_lifecycle(void) {
+    printf("\n[p2p registry]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Initial state: empty client-agent list, empty trusted-source list. */
+    if (TPipe_P2PRegistry_listClientAgentCount(g_thread) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_P2PRegistry_listClientAgentCount (initial)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_P2PRegistry_listClientAgentCount (initial)");
+    }
+    if (TPipe_P2PRegistry_getTrustedRegistrySourceCount(g_thread) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_P2PRegistry_getTrustedRegistrySourceCount (initial)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_P2PRegistry_getTrustedRegistrySourceCount (initial)");
+    }
+
+    /* --- loadAgents: feed two P2PDescriptor JSON objects. --- */
+    const char* two_agents_json =
+        "["
+        "  {\"agentName\":\"alpha\","
+        "   \"agentDescription\":\"First remote agent.\","
+        "   \"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"\",\"transportAuthBody\":\"\"},"
+        "   \"requiresAuth\":false,"
+        "   \"usesConverse\":true,"
+        "   \"allowsAgentDuplication\":false,"
+        "   \"allowsCustomContext\":true,"
+        "   \"allowsCustomAgentJson\":false,"
+        "   \"recordsInteractionContext\":false,"
+        "   \"recordsPromptContent\":false,"
+        "   \"allowsExternalContext\":false,"
+        "   \"contextProtocol\":\"none\","
+        "   \"contextWindowSize\":8192,"
+        "   \"inputPromptSchema\":\"\"},"
+        "  {\"agentName\":\"beta\","
+        "   \"agentDescription\":\"Second remote agent.\","
+        "   \"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"\",\"transportAuthBody\":\"\"},"
+        "   \"requiresAuth\":true,"
+        "   \"usesConverse\":false,"
+        "   \"allowsAgentDuplication\":false,"
+        "   \"allowsCustomContext\":false,"
+        "   \"allowsCustomAgentJson\":false,"
+        "   \"recordsInteractionContext\":false,"
+        "   \"recordsPromptContent\":false,"
+        "   \"allowsExternalContext\":false,"
+        "   \"contextProtocol\":\"none\","
+        "   \"contextWindowSize\":4096,"
+        "   \"inputPromptSchema\":\"\"}"
+        "]";
+    EXPECT_RC(TPipe_P2PRegistry_loadAgentsJson(g_thread, two_agents_json), TPIPE_OK);
+    if (TPipe_P2PRegistry_listClientAgentCount(g_thread) == 2) {
+        g_pass++;
+        printf("  PASS  %-50s = 2\n", "TPipe_P2PRegistry_listClientAgentCount (after load)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 2\n", "TPipe_P2PRegistry_listClientAgentCount (after load)");
+    }
+
+    /* --- getClientAgentNameAt: name at index 0/1, out-of-range. --- */
+    {
+        char name[128];
+        int sz;
+        sz = sizeof(name);
+        EXPECT_RC(TPipe_P2PRegistry_getClientAgentNameAt(g_thread, 0, name, &sz), TPIPE_OK);
+        if (strcmp(name, "alpha") == 0 || strcmp(name, "beta") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_P2PRegistry_getClientAgentNameAt(0)", name);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_getClientAgentNameAt(0)", name);
+        }
+        sz = sizeof(name);
+        EXPECT_RC(TPipe_P2PRegistry_getClientAgentNameAt(g_thread, 1, name, &sz), TPIPE_OK);
+        if (strcmp(name, "alpha") == 0 || strcmp(name, "beta") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_P2PRegistry_getClientAgentNameAt(1)", name);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_getClientAgentNameAt(1)", name);
+        }
+        EXPECT_RC(TPipe_P2PRegistry_getClientAgentNameAt(g_thread, 99, name, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+    }
+
+    /* --- getClientAgentJson: fetch "alpha" by name. --- */
+    {
+        char json[2048];
+        int sz = sizeof(json);
+        EXPECT_RC(TPipe_P2PRegistry_getClientAgentJson(g_thread, "alpha", json, &sz), TPIPE_OK);
+        if (strstr(json, "\"agentName\"") != NULL && strstr(json, "\"alpha\"") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s contains agentName\n", "TPipe_P2PRegistry_getClientAgentJson(alpha)");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_getClientAgentJson(alpha)", json);
+        }
+    }
+    /* Unknown agent returns INVALID_HANDLE */
+    {
+        char json[64];
+        int sz = sizeof(json);
+        EXPECT_RC(TPipe_P2PRegistry_getClientAgentJson(g_thread, "nonexistent", json, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    /* --- removeClientAgent: drop "alpha", confirm count drops to 1. --- */
+    EXPECT_RC(TPipe_P2PRegistry_removeClientAgent(g_thread, "alpha"), TPIPE_OK);
+    if (TPipe_P2PRegistry_listClientAgentCount(g_thread) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_P2PRegistry_listClientAgentCount (after remove)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_P2PRegistry_listClientAgentCount (after remove)");
+    }
+    /* Removing twice returns INVALID_HANDLE (the named agent is no longer in the registry) */
+    EXPECT_RC(TPipe_P2PRegistry_removeClientAgent(g_thread, "alpha"), TPIPE_ERR_INVALID_HANDLE);
+
+    /* --- clearClientAgents: drops all. --- */
+    EXPECT_RC(TPipe_P2PRegistry_clearClientAgents(g_thread), TPIPE_OK);
+    if (TPipe_P2PRegistry_listClientAgentCount(g_thread) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_P2PRegistry_listClientAgentCount (after clear)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_P2PRegistry_listClientAgentCount (after clear)");
+    }
+
+    /* --- clearGlobalAuthMechanism: no-op when no auth is set, but must not error. --- */
+    EXPECT_RC(TPipe_P2PRegistry_clearGlobalAuthMechanism(g_thread), TPIPE_OK);
+
+    /* --- executeP2pRequestJson: feed a request to "beta" (was removed, so we re-add). --- */
+    EXPECT_RC(TPipe_P2PRegistry_loadAgentsJson(g_thread,
+        "[{\"agentName\":\"beta\",\"agentDescription\":\"\","
+        "\"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"\",\"transportAuthBody\":\"\"},"
+        "\"requiresAuth\":false,"
+        "\"usesConverse\":false,\"allowsAgentDuplication\":false,\"allowsCustomContext\":false,"
+        "\"allowsCustomAgentJson\":false,\"recordsInteractionContext\":false,"
+        "\"recordsPromptContent\":false,\"allowsExternalContext\":false,\"contextProtocol\":\"none\","
+        "\"contextWindowSize\":0,\"inputPromptSchema\":\"\"}]"), TPIPE_OK);
+    {
+        const char* req_json =
+            "{\"agentName\":\"beta\",\"prompt\":{\"text\":\"hi\"},"
+            "\"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"\",\"transportAuthBody\":\"\"},"
+            "\"contextExplanationMessage\":\"\",\"authBody\":\"\"}";
+        char resp[512];
+        int sz = sizeof(resp);
+        EXPECT_RC(TPipe_P2PRegistry_executeP2pRequestJson(g_thread, req_json, resp, &sz), TPIPE_OK);
+        if (resp[0] != '\0') {
+            g_pass++;
+            printf("  PASS  %-50s non-empty response\n", "TPipe_P2PRegistry_executeP2pRequestJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s empty response\n", "TPipe_P2PRegistry_executeP2pRequestJson");
+        }
+    }
+
+    /* --- clearTrustedRegistryImportState: no-op (nothing to clear). --- */
+    EXPECT_RC(TPipe_P2PRegistry_clearTrustedRegistryImportState(g_thread), TPIPE_OK);
+
+    EXPECT_RC(TPipe_P2PRegistry_clearClientAgents(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= P2PHostedRegistry (Cycle 16) ==============================*/
+
+static void test_p2p_hosted_registry_lifecycle(void) {
+    printf("\n[p2p hosted registry]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t reg = TPipe_P2PHostedRegistry_create(g_thread, "cycle16-registry", "http://127.0.0.1:9999");
+    EXPECT_NONZERO(reg);
+
+    /* Empty registry: listing count is 0. */
+    if (TPipe_P2PHostedRegistry_getListingCount(g_thread, reg) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_P2PHostedRegistry_getListingCount (initial)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_P2PHostedRegistry_getListingCount (initial)");
+    }
+
+    /* listListingsJson: returns "[]" (an empty JSON array). */
+    {
+        char json[256];
+        int sz = sizeof(json);
+        EXPECT_RC(TPipe_P2PHostedRegistry_listListingsJson(g_thread, reg, json, &sz), TPIPE_OK);
+        if (strcmp(json, "[]") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = []\n", "TPipe_P2PHostedRegistry_listListingsJson (empty)");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_P2PHostedRegistry_listListingsJson (empty)", json);
+        }
+    }
+
+    /* Release: invalid handle returns INVALID_ARGUMENT. */
+    EXPECT_RC(TPipe_P2PHostedRegistry_release(g_thread, reg), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PHostedRegistry_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -1998,6 +2203,8 @@ int main(void) {
     test_pump_station_lifecycle();
     test_tpipe_config_lifecycle();
     test_streaming_callback_manager_lifecycle();
+    test_p2p_registry_lifecycle();
+    test_p2p_hosted_registry_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

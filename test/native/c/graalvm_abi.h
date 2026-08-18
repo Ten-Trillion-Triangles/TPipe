@@ -484,6 +484,37 @@ int TPipe_StreamingCallbackManager_clearCompleteCallbacks(graal_isolatethread_t*
  * handle (which the C side must release). Returns 0 on failure. */
 tpipe_handle_t TPipe_Pipe_obtainStreamingCallbackManager(graal_isolatethread_t* thread, tpipe_handle_t pipe_handle);
 
+/*============================================= P2PRegistry (Cycle 16) =====================================*/
+/*  com.TTT.P2P.P2PRegistry is a Kotlin singleton — no handle is taken.    */
+/*  Complex types (P2PDescriptor, P2PRequest, P2PResponse, trusted-registry*/
+/*  sources) are exchanged as JSON via com.TTT.Util.serialize/deserialize. */
+/*  Suspend methods are bridged with runBlocking so the C side stays sync. */
+
+int TPipe_P2PRegistry_listClientAgentCount(graal_isolatethread_t* thread);
+int TPipe_P2PRegistry_getClientAgentNameAt(graal_isolatethread_t* thread, int index, char* buffer, int* buffer_size);
+int TPipe_P2PRegistry_getClientAgentJson(graal_isolatethread_t* thread, const char* agent_name, char* buffer, int* buffer_size);
+int TPipe_P2PRegistry_loadAgentsJson(graal_isolatethread_t* thread, const char* agents_json);
+int TPipe_P2PRegistry_removeClientAgent(graal_isolatethread_t* thread, const char* agent_name);
+int TPipe_P2PRegistry_clearClientAgents(graal_isolatethread_t* thread);
+int TPipe_P2PRegistry_clearGlobalAuthMechanism(graal_isolatethread_t* thread);
+int TPipe_P2PRegistry_executeP2pRequestJson(graal_isolatethread_t* thread, const char* request_json, char* buffer, int* buffer_size);
+int TPipe_P2PRegistry_getTrustedRegistrySourceCount(graal_isolatethread_t* thread);
+int TPipe_P2PRegistry_clearTrustedRegistryImportState(graal_isolatethread_t* thread);
+
+/*============================================= P2PStdioHost (Cycle 16) =====================================*/
+
+int TPipe_P2PStdioHost_runOnce(graal_isolatethread_t* thread);
+int TPipe_P2PStdioHost_runLoop(graal_isolatethread_t* thread);
+
+/*============================================= P2PHostedRegistry (Cycle 16) ==============================*/
+/*  Cycle 16 ships the per-instance create/release + listing-inspection   */
+/*  surface. The deeper CRUD (upsert/search/audit) lands in cycle 20.    */
+
+tpipe_handle_t TPipe_P2PHostedRegistry_create(graal_isolatethread_t* thread, const char* registry_name, const char* transport_address);
+int TPipe_P2PHostedRegistry_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistry_getListingCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistry_listListingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

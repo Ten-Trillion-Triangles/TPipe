@@ -160,4 +160,14 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.PumpStation] instance. */
     PUMP_STATION,
+
+    /**
+     * A [com.TTT.P2P.P2PHostedRegistry] instance.
+     *
+     * The hosted registry is a per-instance class (not a singleton), so the
+     * C ABI wraps each constructed registry in a handle. Cycle 16 exposes
+     * create/release + listing inspection + upsert/remove; the rest of
+     * the surface (auth policy, audit, search) lands in a later cycle.
+     */
+    P2P_HOSTED_REGISTRY,
 }

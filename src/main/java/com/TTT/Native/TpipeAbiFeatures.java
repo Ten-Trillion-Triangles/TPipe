@@ -25,7 +25,7 @@ public final class TpipeAbiFeatures {
     public static final boolean DISTRIBUTION_GRID = false;
     public static final boolean SPLITTER = false;
     public static final boolean CONNECTOR = false;
-    public static final boolean P2P = false;
+    public static final boolean P2P = true;
     public static final boolean MEMORY = false;
     public static final boolean PIPE_CONFIG = false;
     public static final boolean TRUNCATION = false;

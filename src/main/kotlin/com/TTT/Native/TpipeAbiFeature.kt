@@ -53,7 +53,7 @@ object TpipeAbiFeature {
     const val CONNECTOR: Boolean = false
 
     /** TPipe_P2P_* symbols. Cycle 2+. */
-    const val P2P: Boolean = false
+    const val P2P: Boolean = true
 
     /** TPipe_MemoryServer_* and TPipe_MemoryClient_* symbols. Cycle 2+. */
     const val MEMORY: Boolean = false

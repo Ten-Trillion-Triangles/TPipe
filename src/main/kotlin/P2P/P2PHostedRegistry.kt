@@ -522,6 +522,28 @@ class P2PHostedRegistry(
         return descriptor.transport.copy()
     }
 
+    //=====================================Cycle 16 C ABI accessors============================================
+    //
+    // The hosted-registry class historically only exposed its store via the
+    // P2P RPC entry point. The C ABI in cycle 16 needs direct, suspend-bridged
+    // access to listing inspection so C hosts can construct a registry,
+    // enumerate its listings, and release it without going through the
+    // full RPC path. The deeper CRUD (upsert / search / audit) lands in
+    // cycle 20 alongside the rest of the hosted-registry surface.
+
+    /**
+     * List all listings currently held by the underlying store. Mirrors
+     * [P2PHostedRegistryStore.listListings] but exposed at the class
+     * level so the C ABI can call it without going through the RPC path.
+     */
+    suspend fun listListings(): List<P2PHostedRegistryListing> = store.listListings()
+
+    /**
+     * Read a single listing by id. Returns null if no such listing exists.
+     * Mirrors [P2PHostedRegistryStore.getListing].
+     */
+    suspend fun getListing(listingId: String): P2PHostedRegistryListing? = store.getListing(listingId)
+
     override fun setP2pRequirements(requirements: P2PRequirements)
     {
         this.requirements = requirements.copy()
