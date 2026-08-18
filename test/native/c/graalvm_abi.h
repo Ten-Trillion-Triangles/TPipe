@@ -585,6 +585,20 @@ int TPipe_Pipe_getFooterPrompt(graal_isolatethread_t* thread, tpipe_handle_t han
 int TPipe_Pipe_setFooterPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_Pipe_getContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= P2PInterface on Pipe (Cycle 22) =============================*/
+/*  The three P2PInterface state fields (description, transport, requirements) */
+/*  plus the lastError message accessor. All exchanged as JSON via the same   */
+/*  com.TTT.Util.serialize / deserialize pattern. The fields are private on   */
+/*  Pipe, so the bridge reflects on the base class to find them.               */
+
+int TPipe_Pipe_getP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* description_json);
+int TPipe_Pipe_getP2pTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setP2pTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* transport_json);
+int TPipe_Pipe_getP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* requirements_json);
+int TPipe_Pipe_getLastErrorMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

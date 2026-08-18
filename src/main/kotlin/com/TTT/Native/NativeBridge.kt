@@ -2984,6 +2984,129 @@ object NativeBridge {
         return f.getInt(pipe)
     }
 
+    //============================================= P2PInterface on Pipe (Cycle 22) =============================
+    //
+    // Pipe implements P2PInterface. Cycle 22 ships the JSON-based accessors
+    // for the three P2PInterface state fields (description, transport,
+    // requirements) plus the lastError message accessor. The fields are
+    // private (p2pDescriptor, p2pTransport, p2pRequirements) so we use
+    // reflection. The lastError field is @Transient so we read its
+    // `message` getter on the existing PipeError instance.
+    //
+    // The same P2PInterface methods exist on every container type
+    // (Manifold, Junction, DistributionGrid, etc.) — those containers
+    // are exposed via their own handle kinds (MANIFOLD, JUNCTION,
+    // DISTRIBUTION_GRID) and reach P2PInterface through the same pattern.
+    // Cycle 22 keeps the surface on Pipe; the containers land in a
+    // later cycle that also fixes the Ktor AOT blocker.
+
+    @JvmName("pipeGetP2pDescriptionJson")
+    fun pipeGetP2pDescriptionJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            // p2pDescriptor is private; reflect on the base class to find it.
+            val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val desc = f.get(pipe) as? com.TTT.P2P.P2PDescriptor ?: return -2
+            val json = com.TTT.Util.serialize(desc)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeSetP2pDescriptionJson")
+    fun pipeSetP2pDescriptionJson(handle: TpipeHandle, descriptionJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val text = descriptionJson.toString(Charsets.UTF_8)
+            val desc = com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(text) ?: return -5
+            val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            f.set(pipe, desc)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeGetP2pTransportJson")
+    fun pipeGetP2pTransportJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("p2pTransport")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val t = f.get(pipe) as? com.TTT.P2P.P2PTransport ?: return -2
+            val json = com.TTT.Util.serialize(t)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeSetP2pTransportJson")
+    fun pipeSetP2pTransportJson(handle: TpipeHandle, transportJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val text = transportJson.toString(Charsets.UTF_8)
+            val t = com.TTT.Util.deserialize<com.TTT.P2P.P2PTransport>(text) ?: return -5
+            val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("p2pTransport")
+            f.isAccessible = true
+            f.set(pipe, t)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeGetP2pRequirementsJson")
+    fun pipeGetP2pRequirementsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val r = f.get(pipe) as? com.TTT.P2P.P2PRequirements ?: return -2
+            val json = com.TTT.Util.serialize(r)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeSetP2pRequirementsJson")
+    fun pipeSetP2pRequirementsJson(handle: TpipeHandle, requirementsJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val text = requirementsJson.toString(Charsets.UTF_8)
+            val r = com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(text) ?: return -5
+            val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            f.set(pipe, r)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeGetLastErrorMessage")
+    fun pipeGetLastErrorMessage(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        // `lastError` is @Transient and declared on Pipe (the base class).
+        // getDeclaredField on the subclass returns null for inherited fields;
+        // look on the base class.
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("lastError")
+        f.isAccessible = true
+        val errObj = f.get(pipe) ?: return -2
+        // errObj is a PipeError (com.TTT.Pipe.PipeError). Call its `message` getter.
+        val msg = (errObj as? com.TTT.Pipe.PipeError)?.message ?: "Unknown error"
+        return copyStringOut(msg, buffer, bufferSize)
+    }
+
     //============================================= ContextLock (Cycle 20) ========================================
     //
     // com.TTT.Context.ContextLock is a Kotlin singleton that manages

@@ -2796,6 +2796,104 @@ static void test_pipe_getters_cycle21_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PInterface on Pipe (Cycle 22) =============================*/
+
+static void test_pipe_p2p_interface_lifecycle(void) {
+    printf("\n[pipe p2p interface cycle 22]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    /* P2PInterface: p2pDescriptor JSON round-trip. On a fresh pipe, the
+     * descriptor is null so getP2pDescriptionJson returns INVALID_HANDLE.
+     * We then set a custom one and verify the round-trip. */
+    {
+        char desc_json[1024];
+        int sz = sizeof(desc_json);
+        EXPECT_RC(TPipe_Pipe_getP2pDescriptionJson(g_thread, pipe, desc_json, &sz), TPIPE_ERR_INVALID_HANDLE);
+        g_pass++;
+        printf("  PASS  %-50s = -2 (null default)\n", "TPipe_Pipe_getP2pDescriptionJson");
+    }
+
+    /* Set a custom description and read it back. */
+    {
+        const char* custom_desc_json =
+            "{\"agentName\":\"cycle22-desc\","
+            "\"agentDescription\":\"Cycle 22 P2PInterface description.\","
+            "\"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"\",\"transportAuthBody\":\"\"},"
+            "\"requiresAuth\":false,"
+            "\"usesConverse\":false,"
+            "\"allowsAgentDuplication\":false,"
+            "\"allowsCustomContext\":false,"
+            "\"allowsCustomAgentJson\":false,"
+            "\"recordsInteractionContext\":false,"
+            "\"recordsPromptContent\":false,"
+            "\"allowsExternalContext\":false,"
+            "\"contextProtocol\":\"none\","
+            "\"contextWindowSize\":4096,"
+            "\"inputPromptSchema\":\"\"}";
+        EXPECT_RC(TPipe_Pipe_setP2pDescriptionJson(g_thread, pipe, custom_desc_json), TPIPE_OK);
+        char desc_json[2048];
+        int sz = sizeof(desc_json);
+        EXPECT_RC(TPipe_Pipe_getP2pDescriptionJson(g_thread, pipe, desc_json, &sz), TPIPE_OK);
+        if (strstr(desc_json, "cycle22-desc") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getP2pDescriptionJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_set/getP2pDescriptionJson", desc_json);
+        }
+    }
+
+    /* P2PInterface: p2pTransport JSON round-trip. */
+    {
+        const char* transport_json = "{\"transportMethod\":\"Http\",\"transportAddress\":\"http://cycle22.example\",\"transportAuthBody\":\"\"}";
+        EXPECT_RC(TPipe_Pipe_setP2pTransportJson(g_thread, pipe, transport_json), TPIPE_OK);
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getP2pTransportJson(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "cycle22.example") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getP2pTransportJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_set/getP2pTransportJson", buf);
+        }
+    }
+
+    /* P2PInterface: p2pRequirements JSON round-trip. */
+    {
+        const char* req_json = "{\"allowExternalConnections\":true,\"allowAgentDuplication\":false,\"allowCustomContext\":true,\"allowCustomJson\":false}";
+        EXPECT_RC(TPipe_Pipe_setP2pRequirementsJson(g_thread, pipe, req_json), TPIPE_OK);
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getP2pRequirementsJson(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "allowExternalConnections") != NULL && strstr(buf, "true") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getP2pRequirementsJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_set/getP2pRequirementsJson", buf);
+        }
+    }
+
+    /* lastErrorMessage: on a fresh pipe, lastError is null → INVALID_HANDLE. */
+    {
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getLastErrorMessage(g_thread, pipe, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    /* Malformed JSON returns INVALID_ARGUMENT. */
+    EXPECT_RC(TPipe_Pipe_setP2pDescriptionJson(g_thread, pipe, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_setP2pTransportJson(g_thread, pipe, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_setP2pRequirementsJson(g_thread, pipe, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -2842,6 +2940,7 @@ int main(void) {
     /* test_context_lock_lifecycle(); */
     test_context_bank_lifecycle();
     test_pipe_getters_cycle21_lifecycle();
+    test_pipe_p2p_interface_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);
