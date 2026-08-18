@@ -3653,6 +3653,105 @@ static void test_token_budget_and_content_flags_cycle42_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PDescriptor per-field accessors (Cycle 43) ===============*/
+
+static void test_p2p_descriptor_per_field_cycle43_lifecycle(void) {
+    printf("\n[p2p descriptor per-field cycle 43]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t d = TPipe_P2PDescriptor_create(g_thread);
+    EXPECT_NONZERO(d);
+
+    /* Defaults: the cycle 10 createP2PDescriptor sets 5 booleans to false
+     * (requiresAuth, usesConverse, allowsAgentDuplication,
+     * allowsCustomAgentJson, allowsExternalContext) and 3 to true
+     * (allowsCustomContext, recordsInteractionContext, recordsPromptContent).
+     * This matches the documented defaults in the Kotlin source. */
+    if (TPipe_P2PDescriptor_getRequiresAuth(g_thread, d) == 0 &&
+        TPipe_P2PDescriptor_getUsesConverse(g_thread, d) == 0 &&
+        TPipe_P2PDescriptor_getAllowsAgentDuplication(g_thread, d) == 0 &&
+        TPipe_P2PDescriptor_getAllowsCustomContext(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getAllowsCustomAgentJson(g_thread, d) == 0 &&
+        TPipe_P2PDescriptor_getRecordsInteractionContext(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getRecordsPromptContent(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getAllowsExternalContext(g_thread, d) == 0) {
+        g_pass++; printf("  PASS  %-50s documented defaults match\n", "TPipe_P2PDescriptor 8 bools");
+    } else { g_fail++; printf("  FAIL  P2PDescriptor bool defaults\n"); }
+    if (TPipe_P2PDescriptor_getContextProtocol(g_thread, d) == TPIPE_CONTEXT_PROTOCOL_PCP) {
+        g_pass++; printf("  PASS  %-50s default PCP\n", "TPipe_P2PDescriptor_getContextProtocol");
+    } else { g_fail++; printf("  FAIL  contextProtocol default\n"); }
+
+    /* Round-trip each boolean */
+    EXPECT_RC(TPipe_P2PDescriptor_setRequiresAuth(g_thread, d, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_setUsesConverse(g_thread, d, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_setAllowsAgentDuplication(g_thread, d, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_setAllowsCustomContext(g_thread, d, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_setAllowsCustomAgentJson(g_thread, d, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_setRecordsInteractionContext(g_thread, d, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_setRecordsPromptContent(g_thread, d, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_setAllowsExternalContext(g_thread, d, 1), TPIPE_OK);
+    if (TPipe_P2PDescriptor_getRequiresAuth(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getUsesConverse(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getAllowsAgentDuplication(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getAllowsCustomContext(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getAllowsCustomAgentJson(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getRecordsInteractionContext(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getRecordsPromptContent(g_thread, d) == 1 &&
+        TPipe_P2PDescriptor_getAllowsExternalContext(g_thread, d) == 1) {
+        g_pass++; printf("  PASS  %-50s all round-trip\n", "TPipe_P2PDescriptor 8 bools");
+    } else { g_fail++; printf("  FAIL  P2PDescriptor bool round-trip\n"); }
+
+    /* contextProtocol round-trip */
+    EXPECT_RC(TPipe_P2PDescriptor_setContextProtocol(g_thread, d, TPIPE_CONTEXT_PROTOCOL_MCP), TPIPE_OK);
+    if (TPipe_P2PDescriptor_getContextProtocol(g_thread, d) == TPIPE_CONTEXT_PROTOCOL_MCP) {
+        g_pass++; printf("  PASS  %-50s set MCP\n", "TPipe_P2PDescriptor_set/getContextProtocol");
+    } else { g_fail++; printf("  FAIL  contextProtocol round-trip\n"); }
+    EXPECT_RC(TPipe_P2PDescriptor_setContextProtocol(g_thread, d, 999), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* JSON round-trip */
+    {
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getJson(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "requiresAuth") != NULL && strstr(buf, "true") != NULL &&
+            strstr(buf, "mcp") != NULL) {  /* prettyPrint: lowercases enum names */
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PDescriptor_getJson");
+        } else { g_fail++; printf("  FAIL  P2PDescriptor getJson = %s\n", buf); }
+    }
+    /* Set from a JSON string that overrides agentName */
+    EXPECT_RC(TPipe_P2PDescriptor_setFromJson(g_thread, d,
+        "{\"agentName\":\"cycle43-test\",\"agentDescription\":\"\",\"transport\":{},"
+        "\"requiresAuth\":false,\"usesConverse\":false,\"allowsAgentDuplication\":false,"
+        "\"allowsCustomContext\":false,\"allowsCustomAgentJson\":false,\"recordsInteractionContext\":false,"
+        "\"recordsPromptContent\":false,\"allowsExternalContext\":false,\"contextProtocol\":\"provider\","
+        "\"inputPromptSchema\":\"\",\"contextProtocolSchema\":\"\",\"contextWindowSize\":64000,"
+        "\"supportedContentTypes\":[\"text\"]}"),
+        TPIPE_OK);
+    {
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getAgentName(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "cycle43-test") == 0) {
+            g_pass++; printf("  PASS  %-50s agentName cycle43-test\n", "TPipe_P2PDescriptor_setFromJson");
+        } else { g_fail++; printf("  FAIL  setFromJson agentName = %s\n", buf); }
+    }
+    if (TPipe_P2PDescriptor_getContextProtocol(g_thread, d) == TPIPE_CONTEXT_PROTOCOL_PROVIDER) {
+        g_pass++; printf("  PASS  %-50s contextProtocol provider\n", "TPipe_P2PDescriptor_setFromJson");
+    } else { g_fail++; printf("  FAIL  setFromJson contextProtocol\n"); }
+    if (TPipe_P2PDescriptor_getContextWindowSize(g_thread, d) == 64000) {
+        g_pass++; printf("  PASS  %-50s contextWindowSize 64000\n", "TPipe_P2PDescriptor_setFromJson");
+    } else { g_fail++; printf("  FAIL  setFromJson contextWindowSize\n"); }
+
+    /* Malformed JSON returns -5 */
+    EXPECT_RC(TPipe_P2PDescriptor_setFromJson(g_thread, d, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Invalid handle */
+    EXPECT_RC(TPipe_P2PDescriptor_getRequiresAuth(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PDescriptor_setRequiresAuth(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, d), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, d), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -4662,6 +4761,7 @@ int main(void) {
     test_pipeline_p2p_interface_cycle39_lifecycle();
     test_truncation_settings_handle_cycle41_lifecycle();
     test_token_budget_and_content_flags_cycle42_lifecycle();
+    test_p2p_descriptor_per_field_cycle43_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

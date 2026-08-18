@@ -5948,6 +5948,141 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= P2PDescriptor handle (Cycle 43) ============================
+    //
+    // 22 new exports: handle lifecycle + 9 boolean get/set pairs + 1
+    // contextProtocol enum get/set + 1 JSON get + 1 JSON set.
+
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getRequiresAuth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getRequiresAuth(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetRequiresAuth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setRequiresAuth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setRequiresAuth(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetRequiresAuth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getUsesConverse", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getUsesConverse(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetUsesConverse(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setUsesConverse", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setUsesConverse(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetUsesConverse(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getAllowsAgentDuplication", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getAllowsAgentDuplication(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetAllowsAgentDuplication(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setAllowsAgentDuplication", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setAllowsAgentDuplication(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetAllowsAgentDuplication(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getAllowsCustomContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getAllowsCustomContext(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetAllowsCustomContext(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setAllowsCustomContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setAllowsCustomContext(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetAllowsCustomContext(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getAllowsCustomAgentJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getAllowsCustomAgentJson(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetAllowsCustomAgentJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setAllowsCustomAgentJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setAllowsCustomAgentJson(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetAllowsCustomAgentJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getRecordsInteractionContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getRecordsInteractionContext(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetRecordsInteractionContext(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setRecordsInteractionContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setRecordsInteractionContext(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetRecordsInteractionContext(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getRecordsPromptContent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getRecordsPromptContent(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetRecordsPromptContent(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setRecordsPromptContent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setRecordsPromptContent(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetRecordsPromptContent(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getAllowsExternalContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getAllowsExternalContext(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetAllowsExternalContext(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setAllowsExternalContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setAllowsExternalContext(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetAllowsExternalContext(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getContextProtocol", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getContextProtocol(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetContextProtocol(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setContextProtocol", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setContextProtocol(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetContextProtocol(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.p2pDescriptorGetJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setFromJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setFromJson(IsolateThread thread, long handle, CCharPointer json) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = json.isNull() ? "" : CTypeConversion.toJavaString(json);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.p2pDescriptorSetFromJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), sBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+
     //============================================= TokenBudgetSettings handle extras + MultimodalContent flags (Cycle 42) ====
 
     @CEntryPoint(name = "TPipe_TokenBudgetSettings_getSubtractReasoningFromInput", publishAs = CEntryPoint.Publish.SymbolOnly)

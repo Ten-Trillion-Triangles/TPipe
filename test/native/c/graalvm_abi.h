@@ -1286,6 +1286,35 @@ int TPipe_Content_SetSkipReasoningPipe(graal_isolatethread_t* thread, tpipe_hand
 int TPipe_Content_getModelReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Content_setModelReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*============================================= P2PDescriptor per-field accessors (Cycle 43) ===============*/
+/*  9 boolean get/set pairs (requiresAuth, usesConverse, allowsAgentDuplication,
+ *  allowsCustomContext, allowsCustomAgentJson, recordsInteractionContext,
+ *  recordsPromptContent, allowsExternalContext) + contextProtocol enum
+ *  get/set + JSON get/set. Create/release + the 4 string fields (agentName,
+ *  agentDescription, contextWindowSize, inputPromptSchema) are from cycle 10.
+ *  See REVIEW-abi-cycle-43.md. */
+
+int TPipe_P2PDescriptor_getRequiresAuth(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setRequiresAuth(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PDescriptor_getUsesConverse(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setUsesConverse(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PDescriptor_getAllowsAgentDuplication(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setAllowsAgentDuplication(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PDescriptor_getAllowsCustomContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setAllowsCustomContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PDescriptor_getAllowsCustomAgentJson(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setAllowsCustomAgentJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PDescriptor_getRecordsInteractionContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setRecordsInteractionContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PDescriptor_getRecordsPromptContent(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setRecordsPromptContent(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PDescriptor_getAllowsExternalContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setAllowsExternalContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PDescriptor_getContextProtocol(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setContextProtocol(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_P2PDescriptor_getJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setFromJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

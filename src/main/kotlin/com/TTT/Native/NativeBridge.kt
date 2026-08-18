@@ -6038,6 +6038,205 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= P2PDescriptor handle (Cycle 43) ================================
+    //
+    // Cycle 43 ships a P2PDescriptor handle with per-field accessors for
+    // the 9 boolean fields and the contextProtocol enum. The 4 string/JSON
+    // fields already covered by TPipe_*_getP2pDescriptionJson stay where
+    // they are; the remaining complex fields (supportedContentTypes,
+    // agentSkills, pcpDescriptor, allowedModels, requestTemplate,
+    // distributionGridMetadata) land in cycle 44.
+    //
+    // To apply a P2PDescriptor handle to a container, the user serializes
+    // it via Util.serialize (the C ABI already has the JSON setters on
+    // every container type from cycle 22/25/39). To copy a container's
+    // descriptor into a handle, the user reads the JSON, then calls
+    // TPipe_P2PDescriptor_setFromJson on the handle.
+
+    /** Resolve a P2PDescriptor handle or return null. */
+    private fun p2pDescFromHandle(handle: TpipeHandle): com.TTT.P2P.P2PDescriptor? {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return null
+        return entry.target as? com.TTT.P2P.P2PDescriptor
+    }
+
+    @JvmName("p2pDescriptorGetRequiresAuth")
+    fun p2pDescriptorGetRequiresAuth(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return if (d.requiresAuth) 1 else 0
+    }
+
+    @JvmName("p2pDescriptorSetRequiresAuth")
+    fun p2pDescriptorSetRequiresAuth(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.requiresAuth = (value != 0)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetUsesConverse")
+    fun p2pDescriptorGetUsesConverse(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return if (d.usesConverse) 1 else 0
+    }
+
+    @JvmName("p2pDescriptorSetUsesConverse")
+    fun p2pDescriptorSetUsesConverse(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.usesConverse = (value != 0)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetAllowsAgentDuplication")
+    fun p2pDescriptorGetAllowsAgentDuplication(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return if (d.allowsAgentDuplication) 1 else 0
+    }
+
+    @JvmName("p2pDescriptorSetAllowsAgentDuplication")
+    fun p2pDescriptorSetAllowsAgentDuplication(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.allowsAgentDuplication = (value != 0)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetAllowsCustomContext")
+    fun p2pDescriptorGetAllowsCustomContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return if (d.allowsCustomContext) 1 else 0
+    }
+
+    @JvmName("p2pDescriptorSetAllowsCustomContext")
+    fun p2pDescriptorSetAllowsCustomContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.allowsCustomContext = (value != 0)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetAllowsCustomAgentJson")
+    fun p2pDescriptorGetAllowsCustomAgentJson(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return if (d.allowsCustomAgentJson) 1 else 0
+    }
+
+    @JvmName("p2pDescriptorSetAllowsCustomAgentJson")
+    fun p2pDescriptorSetAllowsCustomAgentJson(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.allowsCustomAgentJson = (value != 0)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetRecordsInteractionContext")
+    fun p2pDescriptorGetRecordsInteractionContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return if (d.recordsInteractionContext) 1 else 0
+    }
+
+    @JvmName("p2pDescriptorSetRecordsInteractionContext")
+    fun p2pDescriptorSetRecordsInteractionContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.recordsInteractionContext = (value != 0)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetRecordsPromptContent")
+    fun p2pDescriptorGetRecordsPromptContent(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return if (d.recordsPromptContent) 1 else 0
+    }
+
+    @JvmName("p2pDescriptorSetRecordsPromptContent")
+    fun p2pDescriptorSetRecordsPromptContent(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.recordsPromptContent = (value != 0)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetAllowsExternalContext")
+    fun p2pDescriptorGetAllowsExternalContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return if (d.allowsExternalContext) 1 else 0
+    }
+
+    @JvmName("p2pDescriptorSetAllowsExternalContext")
+    fun p2pDescriptorSetAllowsExternalContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.allowsExternalContext = (value != 0)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetContextProtocol")
+    fun p2pDescriptorGetContextProtocol(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return d.contextProtocol.ordinal
+    }
+
+    @JvmName("p2pDescriptorSetContextProtocol")
+    fun p2pDescriptorSetContextProtocol(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val arr = com.TTT.P2P.ContextProtocol.entries
+        if (ordinal < 0 || ordinal >= arr.size) return -5
+        d.contextProtocol = arr[ordinal]
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetJson")
+    fun p2pDescriptorGetJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val json = com.TTT.Util.serialize(d)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetFromJson")
+    fun p2pDescriptorSetFromJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val text = json.toString(Charsets.UTF_8)
+        val parsed = com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(text) ?: return -5
+        // Copy every field from parsed into d. Field-by-field copy is
+        // required because d is already registered as a handle target
+        // and re-assigning d would orphan the handle.
+        d.agentName = parsed.agentName
+        d.agentDescription = parsed.agentDescription
+        d.transport = parsed.transport
+        d.requiresAuth = parsed.requiresAuth
+        d.usesConverse = parsed.usesConverse
+        d.allowsAgentDuplication = parsed.allowsAgentDuplication
+        d.allowsCustomContext = parsed.allowsCustomContext
+        d.allowsCustomAgentJson = parsed.allowsCustomAgentJson
+        d.recordsInteractionContext = parsed.recordsInteractionContext
+        d.recordsPromptContent = parsed.recordsPromptContent
+        d.allowsExternalContext = parsed.allowsExternalContext
+        d.contextProtocol = parsed.contextProtocol
+        d.inputPromptSchema = parsed.inputPromptSchema
+        d.contextProtocolSchema = parsed.contextProtocolSchema
+        d.contextWindowSize = parsed.contextWindowSize
+        d.supportedContentTypes = parsed.supportedContentTypes
+        d.agentSkills = parsed.agentSkills
+        d.pcpDescriptor = parsed.pcpDescriptor
+        d.allowedModels = parsed.allowedModels
+        d.requestTemplate = parsed.requestTemplate
+        d.distributionGridMetadata = parsed.distributionGridMetadata
+        return 0
+    }
+
     //============================================= TokenBudgetSettings handle extras (Cycle 42) =================
     //
     // Cycle 42 fills in the boolean fields + pageWeights JSON on the
