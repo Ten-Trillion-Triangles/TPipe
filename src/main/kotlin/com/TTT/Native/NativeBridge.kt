@@ -5,6 +5,7 @@ import com.TTT.Pipe.Pipe
 import com.TTT.Pipe.getFilename
 import com.TTT.Pipe.getMimeType
 import com.TTT.Pipeline.Pipeline
+import com.TTT.Enums.ContextWindowSettings
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -551,6 +552,172 @@ object NativeBridge {
         // setMultiPageBudgetStrategy() is the public setter — it allocates a
         // TokenBudgetSettings if absent and assigns the new value.
         pipe.setMultiPageBudgetStrategy(strat)
+        return 0
+    }
+
+    //============================================= Manifold (Cycle 7) ==========================================
+
+    @JvmName("createManifold")
+    fun createManifold(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val m = com.TTT.Pipeline.Manifold()
+        return HandleRegistry.allocate(HandleKind.MANIFOLD, m)
+    }
+
+    @JvmName("releaseManifold")
+    fun releaseManifold(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("manifoldGetName")
+    fun manifoldGetName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        // Manifold has no `name` field; the closest is the P2PDescriptor's agentName.
+        val desc = m.getP2pDescription()
+        val name = desc?.agentName ?: ""
+        return copyStringOut(name, buffer, bufferSize)
+    }
+
+    @JvmName("manifoldSetName")
+    fun manifoldSetName(handle: TpipeHandle, name: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        // Set the agentName on the P2PDescriptor. If there's no descriptor yet,
+        // create one with sensible defaults for the other required fields.
+        val current = m.getP2pDescription()
+        if (current == null) {
+            m.setP2pDescription(com.TTT.P2P.P2PDescriptor(
+                agentName = name,
+                agentDescription = "",
+                transport = com.TTT.P2P.P2PTransport(),
+                requiresAuth = false,
+                usesConverse = false,
+                allowsAgentDuplication = false,
+                allowsCustomContext = true,
+                allowsCustomAgentJson = false,
+                recordsInteractionContext = true,
+                recordsPromptContent = true,
+                allowsExternalContext = false,
+                contextProtocol = com.TTT.P2P.ContextProtocol.pcp
+            ))
+        } else {
+            current.agentName = name
+        }
+        return 0
+    }
+
+    @JvmName("manifoldSetMaxLoopIterations")
+    fun manifoldSetMaxLoopIterations(handle: TpipeHandle, limit: Int, hasLimit: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        m.setMaxLoopIterations(if (hasLimit) limit else null)
+        return 0
+    }
+
+    @JvmName("manifoldGetMaxLoopIterations")
+    fun manifoldGetMaxLoopIterations(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val limit = m.getMaxLoopIterations() ?: return -5
+        return limit
+    }
+
+    @JvmName("manifoldHasLoopLimit")
+    fun manifoldHasLoopLimit(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return if (m.hasLoopLimit()) 1 else 0
+    }
+
+    @JvmName("manifoldSetContextWindowSize")
+    fun manifoldSetContextWindowSize(handle: TpipeHandle, size: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        m.setContextWindowSize(size)
+        return 0
+    }
+
+    @JvmName("manifoldGetContextWindowSize")
+    fun manifoldGetContextWindowSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        // Manifold stores the override in `managerContextWindowOverride` (nullable Int).
+        val field = m.javaClass.getDeclaredField("managerContextWindowOverride")
+        field.isAccessible = true
+        return (field.get(m) as? Int) ?: -5
+    }
+
+    @JvmName("manifoldSetTruncationMethod")
+    fun manifoldSetTruncationMethod(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val methods = ContextWindowSettings.entries
+        val method = methods.getOrNull(ordinal) ?: return -5
+        m.setTruncationMethod(method)
+        return 0
+    }
+
+    @JvmName("manifoldGetTruncationMethod")
+    fun manifoldGetTruncationMethod(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return m.getTruncationMethod().ordinal
+    }
+
+    /**
+     * Cycle 7 stub: TokenBudgetSettings handle type is not yet exposed (cycle 8).
+     * For now this returns TPIPE_ERR_NOT_SUPPORTED so the C side has a clean
+     * error path.
+     */
+    @JvmName("manifoldSetManagerTokenBudget")
+    fun manifoldSetManagerTokenBudget(manifoldHandle: TpipeHandle, budgetHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(manifoldHandle, HandleKind.MANIFOLD) ?: return -2
+        return -104 // TPIPE_ERR_NOT_SUPPORTED
+    }
+
+    @JvmName("manifoldIsManagerBudgetControlEnabled")
+    fun manifoldIsManagerBudgetControlEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return if (m.isManagerBudgetControlEnabled()) 1 else 0
+    }
+
+    @JvmName("manifoldGetInitialUserPrompt")
+    fun manifoldGetInitialUserPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        // initialUserPrompt has a private setter; the public getter exists at the Kotlin level
+        return copyStringOut(m.initialUserPrompt, buffer, bufferSize)
+    }
+
+    @JvmName("manifoldSetInitialUserPrompt")
+    fun manifoldSetInitialUserPrompt(handle: TpipeHandle, prompt: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        // initialUserPrompt has a private setter; we have to use the public
+        // API. Manifold's DSL has setInitialUserPrompt but no plain setter;
+        // we use reflection for cycle 7 and a proper setter can be added in
+        // cycle 8 if needed.
+        val field = m.javaClass.getDeclaredField("initialUserPrompt")
+        field.isAccessible = true
+        field.set(m, prompt)
         return 0
     }
 

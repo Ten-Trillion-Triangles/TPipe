@@ -537,6 +537,99 @@ static void test_context_json_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_manifold_lifecycle(void) {
+    printf("\n[manifold]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    EXPECT_RC(TPipe_Manifold_setName(g_thread, m, "agent-supervisor"), TPIPE_OK);
+    {
+        char buf[64];
+        int sz = (int)sizeof(buf);
+        int rc = TPipe_Manifold_getName(g_thread, m, buf, &sz);
+        if (rc == TPIPE_OK && strcmp(buf, "agent-supervisor") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = \"%s\"\n", "TPipe_Manifold_get/setName", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d str=\"%s\"\n", "TPipe_Manifold_get/setName", rc, buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_Manifold_setMaxLoopIterations(g_thread, m, 0, 0), TPIPE_OK);
+    if (TPipe_Manifold_hasLoopLimit(g_thread, m) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s cleared\n", "TPipe_Manifold_setMaxLoopIterations(0,0)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s not cleared\n", "TPipe_Manifold_setMaxLoopIterations(0,0)");
+    }
+    EXPECT_RC(TPipe_Manifold_setMaxLoopIterations(g_thread, m, 250, 1), TPIPE_OK);
+    if (TPipe_Manifold_hasLoopLimit(g_thread, m) == 1 && TPipe_Manifold_getMaxLoopIterations(g_thread, m) == 250) {
+        g_pass++;
+        printf("  PASS  %-50s = 250\n", "TPipe_Manifold_setMaxLoopIterations(250)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s hasLimit=%d limit=%d\n", "TPipe_Manifold_setMaxLoopIterations(250)",
+               TPipe_Manifold_hasLoopLimit(g_thread, m), TPipe_Manifold_getMaxLoopIterations(g_thread, m));
+    }
+
+    int default_cws = TPipe_Manifold_getContextWindowSize(g_thread, m);
+    EXPECT_RC(TPipe_Manifold_setContextWindowSize(g_thread, m, 16384), TPIPE_OK);
+    int after_cws = TPipe_Manifold_getContextWindowSize(g_thread, m);
+    if (after_cws == 16384) {
+        g_pass++;
+        printf("  PASS  %-50s %d->16384\n", "TPipe_Manifold_setContextWindowSize", default_cws);
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 16384)\n", "TPipe_Manifold_setContextWindowSize", after_cws);
+    }
+
+    for (int i = 0; i < 3; i++) {
+        EXPECT_RC(TPipe_Manifold_setTruncationMethod(g_thread, m, i), TPIPE_OK);
+        int got = TPipe_Manifold_getTruncationMethod(g_thread, m);
+        if (got == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_Manifold_get/setTruncationMethod", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_Manifold_get/setTruncationMethod", got, i);
+        }
+    }
+    EXPECT_RC(TPipe_Manifold_setTruncationMethod(g_thread, m, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_Manifold_setManagerTokenBudget(g_thread, m, 0L), TPIPE_ERR_NOT_SUPPORTED);
+
+    if (TPipe_Manifold_isManagerBudgetControlEnabled(g_thread, m) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (no budget)\n", "TPipe_Manifold_isManagerBudgetControlEnabled");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0 (expected no budget)\n", "TPipe_Manifold_isManagerBudgetControlEnabled");
+    }
+
+    EXPECT_RC(TPipe_Manifold_setInitialUserPrompt(g_thread, m, "Solve this step by step."), TPIPE_OK);
+    {
+        char buf[64];
+        int sz = (int)sizeof(buf);
+        int rc = TPipe_Manifold_getInitialUserPrompt(g_thread, m, buf, &sz);
+        if (rc == TPIPE_OK && strcmp(buf, "Solve this step by step.") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = \"%s\"\n", "TPipe_Manifold_get/setInitialUserPrompt", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d str=\"%s\"\n", "TPipe_Manifold_get/setInitialUserPrompt", rc, buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_pipe_truncation_settings(void) {
     printf("\n[pipe truncation settings]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -771,6 +864,7 @@ int main(void) {
     test_context_lifecycle();
     test_converse_history_lifecycle();
     test_context_json_lifecycle();
+    test_manifold_lifecycle();
     test_pipe_truncation_settings();
     test_minibank_lifecycle();
 

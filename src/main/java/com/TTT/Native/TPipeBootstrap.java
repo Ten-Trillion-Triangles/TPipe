@@ -862,6 +862,197 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Manifold (Cycle 7) ==========================================
+
+    @CEntryPoint(name = "TPipe_Manifold_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createManifold();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseManifold(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.manifoldGetName(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setName(IsolateThread thread, long handle, CCharPointer name) {
+        try {
+            String s = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.manifoldSetName(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setMaxLoopIterations", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setMaxLoopIterations(IsolateThread thread, long handle, int limit, int hasLimit) {
+        try {
+            return NativeBridge.INSTANCE.manifoldSetMaxLoopIterations(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), limit, hasLimit != 0);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getMaxLoopIterations", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getMaxLoopIterations(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldGetMaxLoopIterations(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_hasLoopLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_hasLoopLimit(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldHasLoopLimit(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setContextWindowSize(IsolateThread thread, long handle, int size) {
+        try {
+            return NativeBridge.INSTANCE.manifoldSetContextWindowSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), size);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getContextWindowSize(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldGetContextWindowSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setTruncationMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setTruncationMethod(IsolateThread thread, long handle, int ordinal) {
+        try {
+            return NativeBridge.INSTANCE.manifoldSetTruncationMethod(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getTruncationMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getTruncationMethod(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldGetTruncationMethod(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setManagerTokenBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setManagerTokenBudget(IsolateThread thread, long manifoldHandle, long budgetHandle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldSetManagerTokenBudget(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(manifoldHandle),
+                com.TTT.Native.TpipeHandleJvm.fromRaw(budgetHandle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_isManagerBudgetControlEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_isManagerBudgetControlEnabled(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.manifoldIsManagerBudgetControlEnabled(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getInitialUserPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getInitialUserPrompt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.manifoldGetInitialUserPrompt(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setInitialUserPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setInitialUserPrompt(IsolateThread thread, long handle, CCharPointer prompt) {
+        try {
+            String s = prompt.isNull() ? "" : CTypeConversion.toJavaString(prompt);
+            return NativeBridge.INSTANCE.manifoldSetInitialUserPrompt(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= TruncationSettings (Cycle 6) ===================================
 
     @CEntryPoint(name = "TPipe_Pipe_getMultiplyWindowSizeBy", publishAs = CEntryPoint.Publish.SymbolOnly)

@@ -177,6 +177,24 @@ int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_ha
 int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Manifold (Cycle 7) =========================================*/
+
+tpipe_handle_t TPipe_Manifold_create(graal_isolatethread_t* thread);
+int TPipe_Manifold_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_setName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+int TPipe_Manifold_setMaxLoopIterations(graal_isolatethread_t* thread, tpipe_handle_t handle, int limit, int has_limit);
+int TPipe_Manifold_getMaxLoopIterations(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_hasLoopLimit(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle, int size);
+int TPipe_Manifold_getContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setTruncationMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Manifold_getTruncationMethod(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setManagerTokenBudget(graal_isolatethread_t* thread, tpipe_handle_t manifold_handle, tpipe_handle_t budget_handle);
+int TPipe_Manifold_isManagerBudgetControlEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getInitialUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_setInitialUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* prompt);
+
 /*============================================= Content (Cycle 3 + 4) =================================*/
 
 /* BinaryContent variant ordinals (return value of TPipe_Content_getBinaryVariant) */
