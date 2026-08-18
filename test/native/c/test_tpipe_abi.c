@@ -3093,6 +3093,14 @@ static void test_pipe_timeout_manager_lifecycle(void) {
             g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getKillSwitchJson");
         } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_set/getKillSwitchJson", buf); }
     }
+    /* getKillSwitchJson on a pipe with kill switch: returns the JSON (cycle 27). */
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_Pipe_getKillSwitchJson(g_thread, pipe, buf, &sz);
+        if (rc == 0 && strstr(buf, "inputTokenLimit") != NULL) {
+            g_pass++; printf("  PASS  %-50s rc=0 contains inputTokenLimit\n", "TPipe_Pipe_getKillSwitchJson (after set)");
+        } else { g_fail++; printf("  FAIL  %-50s rc=%d buf=%s\n", "TPipe_Pipe_getKillSwitchJson (after set)", rc, buf); }
+    }
     EXPECT_RC(TPipe_Pipe_clearKillSwitch(g_thread, pipe), TPIPE_OK);
     {
         char buf[64]; int sz = sizeof(buf);
@@ -3107,6 +3115,12 @@ static void test_pipe_timeout_manager_lifecycle(void) {
 /*============================================= Main ================================================*/
 
 int main(void) {
+    /* Force line-buffered stdout/stderr so the log shows real-time progress
+     * even when redirected to a file. Without this, the default
+     * block-buffered stdout on Linux can hold back 4KB+ of PASS lines and
+     * hide a slow test as a perceived hang. */
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stderr, NULL, _IOLBF, 0);
     printf("TPipe GraalVM Native ABI — cycle 1 smoke test\n");
     printf("ABI version: %s\n", TPIPE_ABI_VERSION);
 
@@ -3138,7 +3152,7 @@ int main(void) {
     test_p2p_registry_lifecycle();
     test_p2p_hosted_registry_lifecycle();
     test_pcp_registry_lifecycle();
-    /* test_pcp_thread_pool_lifecycle();  // DEBUG: bisect — see review */
+    test_pcp_thread_pool_lifecycle();
     test_pipe_tracer_lifecycle();
     test_remote_trace_config_lifecycle();
     test_stall_detector_lifecycle();

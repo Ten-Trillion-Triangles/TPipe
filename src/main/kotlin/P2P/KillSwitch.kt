@@ -1,6 +1,8 @@
 package com.TTT.P2P
 
 import com.TTT.P2P.P2PInterface
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * Emergency kill switch that halts agent execution when token consumption exceeds configured limits.
@@ -17,15 +19,26 @@ import com.TTT.P2P.P2PInterface
  * ))
  * ```
  *
+ * JSON round-trip (added in cycle 27 of the GraalVM Native C ABI work): the [onTripped]
+ * callback is a function type and therefore `@Transient` — it is not part of the JSON
+ * wire format and resets to the default (`throw KillSwitchException(ctx)`) on deserialization.
+ * The C ABI ships the limit fields as JSON and cannot supply a callback; a future cycle
+ * with the suspend-callback bridge will add a parallel `setKillSwitchWithCallback` entry.
+ *
  * @see KillSwitchContext
  * @see KillSwitchException
  */
+@Serializable
 data class KillSwitch(
     /** Maximum tokens allowed for input (prompt + context). null = no limit. */
     val inputTokenLimit: Int? = null,
     /** Maximum tokens allowed for output (response + reasoning). null = no limit. */
     val outputTokenLimit: Int? = null,
-    /** Callback invoked when the kill switch trips. Default throws [KillSwitchException]. */
+    /**
+     * Callback invoked when the kill switch trips. Default throws [KillSwitchException].
+     * Not part of the JSON wire format — see class KDoc.
+     */
+    @Transient
     val onTripped: (KillSwitchContext) -> Nothing = { ctx -> throw KillSwitchException(ctx) }
 )
 
