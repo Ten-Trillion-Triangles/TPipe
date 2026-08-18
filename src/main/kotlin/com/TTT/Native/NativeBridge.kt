@@ -6038,6 +6038,281 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= TokenBudgetSettings handle extras (Cycle 42) =================
+    //
+    // Cycle 42 fills in the boolean fields + pageWeights JSON on the
+    // TokenBudgetSettings handle. Cycle 23 shipped nullable-int fields
+    // (userPromptSize, maxTokens, etc.) and the multiPageBudgetStrategy
+    // ordinal. Cycle 36 added the per-Pipe mirror accessors. Cycle 42
+    // adds the per-handle accessors for the remaining 7 booleans +
+    // the pageWeights JSON map.
+
+    @JvmName("tokenBudgetGetSubtractReasoningFromInput")
+    fun tokenBudgetGetSubtractReasoningFromInput(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return if (tb.subtractReasoningFromInput) 1 else 0
+    }
+
+    @JvmName("tokenBudgetSetSubtractReasoningFromInput")
+    fun tokenBudgetSetSubtractReasoningFromInput(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.subtractReasoningFromInput = (value != 0)
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetAllowUserPromptTruncation")
+    fun tokenBudgetGetAllowUserPromptTruncation(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return if (tb.allowUserPromptTruncation) 1 else 0
+    }
+
+    @JvmName("tokenBudgetSetAllowUserPromptTruncation")
+    fun tokenBudgetSetAllowUserPromptTruncation(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.allowUserPromptTruncation = (value != 0)
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetPreserveJsonInUserPrompt")
+    fun tokenBudgetGetPreserveJsonInUserPrompt(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return if (tb.preserveJsonInUserPrompt) 1 else 0
+    }
+
+    @JvmName("tokenBudgetSetPreserveJsonInUserPrompt")
+    fun tokenBudgetSetPreserveJsonInUserPrompt(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.preserveJsonInUserPrompt = (value != 0)
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetCompressUserPrompt")
+    fun tokenBudgetGetCompressUserPrompt(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return if (tb.compressUserPrompt) 1 else 0
+    }
+
+    @JvmName("tokenBudgetSetCompressUserPrompt")
+    fun tokenBudgetSetCompressUserPrompt(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.compressUserPrompt = (value != 0)
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetTruncateContextWindowAsString")
+    fun tokenBudgetGetTruncateContextWindowAsString(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return if (tb.truncateContextWindowAsString) 1 else 0
+    }
+
+    @JvmName("tokenBudgetSetTruncateContextWindowAsString")
+    fun tokenBudgetSetTruncateContextWindowAsString(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.truncateContextWindowAsString = (value != 0)
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetPreserveTextMatches")
+    fun tokenBudgetGetPreserveTextMatches(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return if (tb.preserveTextMatches) 1 else 0
+    }
+
+    @JvmName("tokenBudgetSetPreserveTextMatches")
+    fun tokenBudgetSetPreserveTextMatches(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.preserveTextMatches = (value != 0)
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetReserveEmptyPageBudget")
+    fun tokenBudgetGetReserveEmptyPageBudget(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        return if (tb.reserveEmptyPageBudget) 1 else 0
+    }
+
+    @JvmName("tokenBudgetSetReserveEmptyPageBudget")
+    fun tokenBudgetSetReserveEmptyPageBudget(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        tb.reserveEmptyPageBudget = (value != 0)
+        return 0
+    }
+
+    @JvmName("tokenBudgetGetPageWeightsJson")
+    fun tokenBudgetGetPageWeightsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        val map = tb.pageWeights ?: return copyStringOut("null", buffer, bufferSize)
+        val pairs = map.entries.joinToString(",") { (k, v) ->
+            "\"" + k.replace("\\", "\\\\").replace("\"", "\\\"") + "\":" + v
+        }
+        return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
+    @JvmName("tokenBudgetSetPageWeightsJson")
+    fun tokenBudgetSetPageWeightsJson(handle: TpipeHandle, weightsJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TOKEN_BUDGET) ?: return -2
+        val tb = entry.target as com.TTT.Pipe.TokenBudgetSettings
+        val s = weightsJson.toString(Charsets.UTF_8)
+        if (s == "null" || s == "{}") {
+            tb.pageWeights = null
+        } else {
+            val map = com.TTT.Util.deserialize<Map<String, Double>>(s) ?: return -5
+            tb.pageWeights = map
+        }
+        return 0
+    }
+
+    //============================================= MultimodalContent flags (Cycle 42) =================================
+    //
+    // Per-field accessors for the boolean and string flag fields on
+    // MultimodalContent. The text and binaryContent fields are already
+    // covered by cycle 2 (TPipe_Content_setText/getText/addBinary/etc).
+    // Cycle 42 adds the runtime flags: terminatePipeline, useSnapshot,
+    // repeatPipe, passPipeline, interuptPipeline, skipReasoningPipe,
+    // and the modelReasoning string.
+
+    /** Resolve a Content handle or return null. */
+    private fun contentFromHandle(handle: TpipeHandle): com.TTT.Pipe.MultimodalContent? {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return null
+        return entry.target as? com.TTT.Pipe.MultimodalContent
+    }
+
+    @JvmName("contentIsTerminatePipeline")
+    fun contentIsTerminatePipeline(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        return if (c.terminatePipeline) 1 else 0
+    }
+
+    @JvmName("contentSetTerminatePipeline")
+    fun contentSetTerminatePipeline(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        c.terminatePipeline = (value != 0)
+        return 0
+    }
+
+    @JvmName("contentIsUseSnapshot")
+    fun contentIsUseSnapshot(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        return if (c.useSnapshot) 1 else 0
+    }
+
+    @JvmName("contentSetUseSnapshot")
+    fun contentSetUseSnapshot(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        c.useSnapshot = (value != 0)
+        return 0
+    }
+
+    @JvmName("contentIsRepeatPipe")
+    fun contentIsRepeatPipe(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        return if (c.repeatPipe) 1 else 0
+    }
+
+    @JvmName("contentSetRepeatPipe")
+    fun contentSetRepeatPipe(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        c.repeatPipe = (value != 0)
+        return 0
+    }
+
+    @JvmName("contentIsPassPipeline")
+    fun contentIsPassPipeline(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        return if (c.passPipeline) 1 else 0
+    }
+
+    @JvmName("contentSetPassPipeline")
+    fun contentSetPassPipeline(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        c.passPipeline = (value != 0)
+        return 0
+    }
+
+    @JvmName("contentIsInteruptPipeline")
+    fun contentIsInteruptPipeline(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        return if (c.interuptPipeline) 1 else 0
+    }
+
+    @JvmName("contentSetInteruptPipeline")
+    fun contentSetInteruptPipeline(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        c.interuptPipeline = (value != 0)
+        return 0
+    }
+
+    @JvmName("contentIsSkipReasoningPipe")
+    fun contentIsSkipReasoningPipe(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        return if (c.skipReasoningPipe) 1 else 0
+    }
+
+    @JvmName("contentSetSkipReasoningPipe")
+    fun contentSetSkipReasoningPipe(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        c.skipReasoningPipe = (value != 0)
+        return 0
+    }
+
+    @JvmName("contentGetModelReasoning")
+    fun contentGetModelReasoning(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        return copyStringOut(c.modelReasoning, buffer, bufferSize)
+    }
+
+    @JvmName("contentSetModelReasoning")
+    fun contentSetModelReasoning(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val c = contentFromHandle(handle) ?: return -2
+        c.modelReasoning = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
     //============================================= TruncationSettings handle (Cycle 41) =========================
     //
     // Cycle 41 ships a TruncationSettings handle and per-field accessors for

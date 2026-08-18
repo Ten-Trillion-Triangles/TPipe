@@ -3540,6 +3540,119 @@ static void test_truncation_settings_handle_cycle41_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TokenBudgetSettings extras + MultimodalContent flags (Cycle 42) =====*/
+
+static void test_token_budget_and_content_flags_cycle42_lifecycle(void) {
+    printf("\n[token budget extras + content flags cycle 42]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* TokenBudgetSettings booleans + pageWeights round-trip */
+    tpipe_handle_t tb = TPipe_TokenBudgetSettings_create(g_thread);
+    EXPECT_NONZERO(tb);
+    /* Defaults */
+    if (TPipe_TokenBudgetSettings_getSubtractReasoningFromInput(g_thread, tb) == 0) {
+        g_pass++; printf("  PASS  %-50s default 0\n", "TPipe_TokenBudgetSettings_getSubtractReasoningFromInput");
+    } else { g_fail++; printf("  FAIL  %-50s default\n", "TPipe_TokenBudgetSettings_getSubtractReasoningFromInput"); }
+    if (TPipe_TokenBudgetSettings_getPreserveJsonInUserPrompt(g_thread, tb) == 1) {
+        g_pass++; printf("  PASS  %-50s default 1\n", "TPipe_TokenBudgetSettings_getPreserveJsonInUserPrompt");
+    } else { g_fail++; printf("  FAIL  %-50s default\n", "TPipe_TokenBudgetSettings_getPreserveJsonInUserPrompt"); }
+    if (TPipe_TokenBudgetSettings_getReserveEmptyPageBudget(g_thread, tb) == 1) {
+        g_pass++; printf("  PASS  %-50s default 1\n", "TPipe_TokenBudgetSettings_getReserveEmptyPageBudget");
+    } else { g_fail++; printf("  FAIL  %-50s default\n", "TPipe_TokenBudgetSettings_getReserveEmptyPageBudget"); }
+    /* Round-trip */
+    EXPECT_RC(TPipe_TokenBudgetSettings_setSubtractReasoningFromInput(g_thread, tb, 1), TPIPE_OK);
+    if (TPipe_TokenBudgetSettings_getSubtractReasoningFromInput(g_thread, tb) == 1) {
+        g_pass++; printf("  PASS  %-50s set 1 round-trip\n", "TPipe_TokenBudgetSettings_set/getSubtractReasoningFromInput");
+    } else { g_fail++; printf("  FAIL  setSubtractReasoningFromInput\n"); }
+    EXPECT_RC(TPipe_TokenBudgetSettings_setAllowUserPromptTruncation(g_thread, tb, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_TokenBudgetSettings_setCompressUserPrompt(g_thread, tb, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_TokenBudgetSettings_setTruncateContextWindowAsString(g_thread, tb, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_TokenBudgetSettings_setPreserveTextMatches(g_thread, tb, 1), TPIPE_OK);
+    if (TPipe_TokenBudgetSettings_getCompressUserPrompt(g_thread, tb) == 1 &&
+        TPipe_TokenBudgetSettings_getTruncateContextWindowAsString(g_thread, tb) == 1 &&
+        TPipe_TokenBudgetSettings_getPreserveTextMatches(g_thread, tb) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TokenBudgetSettings_set/get 3 bools");
+    } else { g_fail++; printf("  FAIL  multi-bool round-trip\n"); }
+    /* pageWeights JSON */
+    EXPECT_RC(TPipe_TokenBudgetSettings_setPageWeightsJson(g_thread, tb, "{\"a\":0.5,\"b\":1.5}"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TokenBudgetSettings_getPageWeightsJson(g_thread, tb, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "a") != NULL && strstr(buf, "0.5") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TokenBudgetSettings_set/getPageWeightsJson");
+        } else { g_fail++; printf("  FAIL  pageWeights = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_TokenBudgetSettings_setPageWeightsJson(g_thread, tb, "null"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TokenBudgetSettings_getPageWeightsJson(g_thread, tb, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s null = 'null'\n", "TPipe_TokenBudgetSettings_setPageWeightsJson");
+        } else { g_fail++; printf("  FAIL  pageWeights clear = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_TokenBudgetSettings_setPageWeightsJson(g_thread, tb, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Invalid handle on get/set */
+    EXPECT_RC(TPipe_TokenBudgetSettings_setSubtractReasoningFromInput(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_TokenBudgetSettings_getSubtractReasoningFromInput(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, tb), TPIPE_OK);
+
+    /* MultimodalContent flags */
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(content);
+    EXPECT_RC(TPipe_Content_setText(g_thread, content, "hello"), TPIPE_OK);
+    /* Defaults: all booleans are false */
+    if (TPipe_Content_IsTerminatePipeline(g_thread, content) == 0 &&
+        TPipe_Content_IsUseSnapshot(g_thread, content) == 0 &&
+        TPipe_Content_IsRepeatPipe(g_thread, content) == 0 &&
+        TPipe_Content_IsPassPipeline(g_thread, content) == 0 &&
+        TPipe_Content_IsInteruptPipeline(g_thread, content) == 0 &&
+        TPipe_Content_IsSkipReasoningPipe(g_thread, content) == 0) {
+        g_pass++; printf("  PASS  %-50s all default 0\n", "TPipe_Content_Is* flags");
+    } else { g_fail++; printf("  FAIL  Content flag defaults\n"); }
+    /* Round-trip each flag */
+    EXPECT_RC(TPipe_Content_SetTerminatePipeline(g_thread, content, 1), TPIPE_OK);
+    if (TPipe_Content_IsTerminatePipeline(g_thread, content) == 1) {
+        g_pass++; printf("  PASS  %-50s set 1\n", "TPipe_Content_Set/IsTerminatePipeline");
+    } else { g_fail++; printf("  FAIL  terminatePipeline\n"); }
+    EXPECT_RC(TPipe_Content_SetUseSnapshot(g_thread, content, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_SetRepeatPipe(g_thread, content, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_SetPassPipeline(g_thread, content, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_SetInteruptPipeline(g_thread, content, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_SetSkipReasoningPipe(g_thread, content, 1), TPIPE_OK);
+    if (TPipe_Content_IsUseSnapshot(g_thread, content) == 1 &&
+        TPipe_Content_IsRepeatPipe(g_thread, content) == 1 &&
+        TPipe_Content_IsPassPipeline(g_thread, content) == 1 &&
+        TPipe_Content_IsInteruptPipeline(g_thread, content) == 1 &&
+        TPipe_Content_IsSkipReasoningPipe(g_thread, content) == 1) {
+        g_pass++; printf("  PASS  %-50s all round-trip\n", "TPipe_Content_Set/Is 5 bools");
+    } else { g_fail++; printf("  FAIL  multi-flag round-trip\n"); }
+    /* modelReasoning round-trip */
+    EXPECT_RC(TPipe_Content_setModelReasoning(g_thread, content, "thinking step 1"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Content_getModelReasoning(g_thread, content, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "thinking step 1") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Content_get/setModelReasoning");
+        } else { g_fail++; printf("  FAIL  modelReasoning = %s\n", buf); }
+    }
+    /* Default empty */
+    tpipe_handle_t content2 = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(content2);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Content_getModelReasoning(g_thread, content2, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default ''\n", "TPipe_Content_getModelReasoning");
+        } else { g_fail++; printf("  FAIL  modelReasoning default = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_Content_release(g_thread, content2), TPIPE_OK);
+    /* Invalid handle */
+    EXPECT_RC(TPipe_Content_SetTerminatePipeline(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Content_IsTerminatePipeline(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -4548,6 +4661,7 @@ int main(void) {
     test_context_lock_extras_cycle38_lifecycle();
     test_pipeline_p2p_interface_cycle39_lifecycle();
     test_truncation_settings_handle_cycle41_lifecycle();
+    test_token_budget_and_content_flags_cycle42_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

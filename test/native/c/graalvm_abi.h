@@ -1247,6 +1247,45 @@ int TPipe_TruncationSettings_setBinaryMimeOverrideJson(graal_isolatethread_t* th
 
 int TPipe_Pipe_setTruncationSettings(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t ts_handle);
 
+/*============================================= TokenBudgetSettings handle extras (Cycle 42) ===============*/
+/*  7 boolean fields + pageWeights JSON on the TokenBudgetSettings handle.  */
+/*  See REVIEW-abi-cycle-42.md. */
+
+int TPipe_TokenBudgetSettings_getSubtractReasoningFromInput(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setSubtractReasoningFromInput(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TokenBudgetSettings_getAllowUserPromptTruncation(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setAllowUserPromptTruncation(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TokenBudgetSettings_getPreserveJsonInUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setPreserveJsonInUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TokenBudgetSettings_getCompressUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setCompressUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TokenBudgetSettings_getTruncateContextWindowAsString(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setTruncateContextWindowAsString(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TokenBudgetSettings_getPreserveTextMatches(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setPreserveTextMatches(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TokenBudgetSettings_getReserveEmptyPageBudget(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TokenBudgetSettings_setReserveEmptyPageBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TokenBudgetSettings_getPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenBudgetSettings_setPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* weights_json);
+
+/*============================================= MultimodalContent flag accessors (Cycle 42) =================*/
+/*  Boolean runtime flags + modelReasoning string on a Content handle.     */
+
+int TPipe_Content_IsTerminatePipeline(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Content_SetTerminatePipeline(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Content_IsUseSnapshot(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Content_SetUseSnapshot(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Content_IsRepeatPipe(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Content_SetRepeatPipe(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Content_IsPassPipeline(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Content_SetPassPipeline(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Content_IsInteruptPipeline(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Content_SetInteruptPipeline(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Content_IsSkipReasoningPipe(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Content_SetSkipReasoningPipe(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Content_getModelReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Content_setModelReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 
