@@ -493,6 +493,26 @@ int TPipe_Pipe_executeWithCompletionCallback(graal_isolatethread_t* thread, tpip
 int TPipe_Pipeline_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipeline_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Per-container callbacks (Cycle 59) ==============*/
+/*  14 new exports: 2 per container (setCompletionCallbackToken +        */
+/*  runWithCompletionCallback / executeWithCompletionCallback) for 7   */
+/*  P2PInterface containers.                                              */
+
+int TPipe_Manifold_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Manifold_runWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Junction_runWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Connector_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Connector_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MultiConnector_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_MultiConnector_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Splitter_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_DistributionGrid_runWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_PumpStation_runWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Pipe ===============================================*/
 
 tpipe_handle_t TPipe_Pipe_create(graal_isolatethread_t* thread);

@@ -324,6 +324,203 @@ object NativeBridge {
         }
     }
 
+    //============================================= Per-container callbacks (Cycle 59) ============
+    //
+    // 14 new exports: 2 per container (setCompletionCallbackToken +
+    // runWithCompletionCallback) for 7 P2PInterface containers
+    // (Manifold, Junction, Connector, MultiConnector, Splitter,
+    // DistributionGrid, PumpStation). Each follows the same pattern
+    // as the cycle 55/57 Pipe/Pipeline set, but uses a generic
+    // [ContainerCallbackTokens] slot keyed by the container instance.
+    //
+    // The runWithCompletionCallback uses `runBlocking { container.run() }`
+    // for the harness containers (Manifold, Junction, etc.) and
+    // `runBlocking { container.execute(...) }` for the others. Each
+    // fires a STREAMING_TEXT callback with whatever string the container
+    // returns, or 0/null if the container returns a more complex
+    // MultimodalContent result.
+
+    // -- Manifold --
+    @JvmName("manifoldSetCompletionCallbackToken")
+    fun manifoldSetCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2
+        ContainerCallbackTokens.setCompletion(m, token)
+        return 0
+    }
+    @JvmName("manifoldRunWithCompletionCallback")
+    fun manifoldRunWithCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2
+        return try {
+            val result = runBlocking { m.execute(com.TTT.Pipe.MultimodalContent()) }
+            val token = ContainerCallbackTokens.getCompletion(m)
+            if (token != 0L) {
+                NativeCallbackDispatcher.fireStreamingText(token, result.text)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -202 }
+    }
+
+    // -- Junction --
+    @JvmName("junctionSetCompletionCallbackToken")
+    fun junctionSetCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        ContainerCallbackTokens.setCompletion(j, token)
+        return 0
+    }
+    @JvmName("junctionRunWithCompletionCallback")
+    fun junctionRunWithCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        return try {
+            val result = runBlocking { j.execute(com.TTT.Pipe.MultimodalContent()) }
+            val token = ContainerCallbackTokens.getCompletion(j)
+            if (token != 0L) {
+                NativeCallbackDispatcher.fireStreamingText(token, result.text)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -202 }
+    }
+
+    // -- Connector --
+    @JvmName("connectorSetCompletionCallbackToken")
+    fun connectorSetCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as? com.TTT.Pipeline.Connector ?: return -2
+        ContainerCallbackTokens.setCompletion(c, token)
+        return 0
+    }
+    @JvmName("connectorExecuteWithCompletionCallback")
+    fun connectorExecuteWithCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as? com.TTT.Pipeline.Connector ?: return -2
+        return try {
+            val result = runBlocking { c.execute("", com.TTT.Pipe.MultimodalContent()) }
+            val token = ContainerCallbackTokens.getCompletion(c)
+            if (token != 0L) {
+                NativeCallbackDispatcher.fireStreamingText(token, result.text)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -202 }
+    }
+
+    // -- MultiConnector --
+    @JvmName("multiConnectorSetCompletionCallbackToken")
+    fun multiConnectorSetCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val mc = entry.target as? com.TTT.Pipeline.MultiConnector ?: return -2
+        ContainerCallbackTokens.setCompletion(mc, token)
+        return 0
+    }
+    @JvmName("multiConnectorExecuteWithCompletionCallback")
+    fun multiConnectorExecuteWithCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val mc = entry.target as? com.TTT.Pipeline.MultiConnector ?: return -2
+        return try {
+            val results = runBlocking { mc.execute(emptyList(), com.TTT.Pipe.MultimodalContent()) }
+            val token = ContainerCallbackTokens.getCompletion(mc)
+            if (token != 0L) {
+                val text = results.joinToString("") { it.text }
+                NativeCallbackDispatcher.fireStreamingText(token, text)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -202 }
+    }
+
+    // -- Splitter --
+    @JvmName("splitterSetCompletionCallbackToken")
+    fun splitterSetCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        ContainerCallbackTokens.setCompletion(s, token)
+        return 0
+    }
+    @JvmName("splitterExecuteWithCompletionCallback")
+    fun splitterExecuteWithCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        return try {
+            val result = runBlocking { s.executeLocal(com.TTT.Pipe.MultimodalContent()) }
+            val token = ContainerCallbackTokens.getCompletion(s)
+            if (token != 0L) {
+                NativeCallbackDispatcher.fireStreamingText(token, result.text)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -202 }
+    }
+
+    // -- DistributionGrid --
+    @JvmName("distributionGridSetCompletionCallbackToken")
+    fun distributionGridSetCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        ContainerCallbackTokens.setCompletion(dg, token)
+        return 0
+    }
+    @JvmName("distributionGridRunWithCompletionCallback")
+    fun distributionGridRunWithCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        return try {
+            val result = runBlocking { dg.execute(com.TTT.Pipe.MultimodalContent()) }
+            val token = ContainerCallbackTokens.getCompletion(dg)
+            if (token != 0L) {
+                NativeCallbackDispatcher.fireStreamingText(token, result.text)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -202 }
+    }
+
+    // -- PumpStation --
+    @JvmName("pumpStationSetCompletionCallbackToken")
+    fun pumpStationSetCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        ContainerCallbackTokens.setCompletion(ps, token)
+        return 0
+    }
+    @JvmName("pumpStationRunWithCompletionCallback")
+    fun pumpStationRunWithCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            val result = runBlocking { ps.executeLocal(com.TTT.Pipe.MultimodalContent()) }
+            val token = ContainerCallbackTokens.getCompletion(ps)
+            if (token != 0L) {
+                NativeCallbackDispatcher.fireStreamingText(token, result.text)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -202 }
+    }
+
     @JvmName("pipelineGetResultText")
     fun pipelineGetResultText(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
@@ -8536,4 +8733,22 @@ private object PipelineCallbackTokens {
     }
     fun getCompletion(pipeline: Pipeline): Long = completionToken[pipeline] ?: 0L
     fun clear(pipeline: Pipeline) { completionToken.remove(pipeline) }
+}
+
+/**
+ * Generic per-container callback token slot for the 7 P2PInterface
+ * containers (Manifold, Junction, Connector, MultiConnector, Splitter,
+ * DistributionGrid, PumpStation). The slot stores a single
+ * completion-callback token per container instance; the container
+ * resolves the actual container at run time via a per-kind
+ * (HandleKind -> Any) helper.
+ */
+private object ContainerCallbackTokens {
+    private val completionToken = java.util.concurrent.ConcurrentHashMap<Any, Long>()
+    fun setCompletion(target: Any, token: Long) {
+        if (token == 0L) completionToken.remove(target)
+        else completionToken[target] = token
+    }
+    fun getCompletion(target: Any): Long = completionToken[target] ?: 0L
+    fun clear(target: Any) { completionToken.remove(target) }
 }
