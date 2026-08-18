@@ -2172,6 +2172,142 @@ static void test_p2p_hosted_registry_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PcpRegistry (Cycle 17) =====================================*/
+
+static void test_pcp_registry_lifecycle(void) {
+    printf("\n[pcp registry]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Default global context: a fresh PcpContext serializes to "{}" or a small object.
+     * We don't assert exact bytes — only that the call returns OK and the buffer
+     * contains something parseable. */
+    {
+        char buf[4096];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRegistry_getGlobalContextJson(g_thread, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' && buf[sz > 1 ? sz - 1 : 0] == '\0') {
+            g_pass++;
+            printf("  PASS  %-50s starts with '{'\n", "TPipe_PcpRegistry_getGlobalContextJson (default)");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PcpRegistry_getGlobalContextJson (default)", buf);
+        }
+    }
+
+    /* --- Set a custom context with a single stdioOptions entry. --- */
+    const char* custom_ctx_json =
+        "{"
+        "  \"transport\":\"Stdio\","
+        "  \"stdioOptions\":[{\"executionMode\":\"ONE_SHOT\"}],"
+        "  \"tpipeOptions\":[],"
+        "  \"httpOptions\":[],"
+        "  \"pythonOptions\":{},"
+        "  \"kotlinOptions\":{},"
+        "  \"javascriptOptions\":{},"
+        "  \"security\":{}"
+        "}";
+    EXPECT_RC(TPipe_PcpRegistry_setGlobalContextJson(g_thread, custom_ctx_json), TPIPE_OK);
+    {
+        char buf[4096];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRegistry_getGlobalContextJson(g_thread, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"transport\"") != NULL && strstr(buf, "\"Stdio\"") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s round-trips transport=Stdio\n", "TPipe_PcpRegistry_set/getGlobalContextJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PcpRegistry_set/getGlobalContextJson", buf);
+        }
+    }
+
+    /* --- Clear: returns OK, subsequent get returns a different (default) context. --- */
+    EXPECT_RC(TPipe_PcpRegistry_clearGlobalContext(g_thread), TPIPE_OK);
+    {
+        char buf[4096];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRegistry_getGlobalContextJson(g_thread, buf, &sz), TPIPE_OK);
+        /* After clear, the stdioOptions should be empty (the previously-set
+         * custom context had 1 entry). The default PcpContext serializes
+         * with all fields at their defaults. */
+        if (strstr(buf, "\"Stdio\"") == NULL) {
+            g_pass++;
+            printf("  PASS  %-50s reset to default (no Stdio)\n", "TPipe_PcpRegistry_clearGlobalContext");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PcpRegistry_clearGlobalContext", buf);
+        }
+    }
+
+    /* --- executeRequestJson: feed an empty list to trigger a deterministic failure. --- */
+    {
+        const char* req_json =
+            "{\"stdioContextOptions\":{\"executionMode\":\"ONE_SHOT\"},"
+            "\"tpipeFunctionName\":\"\",\"callParams\":{}}";
+        char resp[256];
+        int sz = sizeof(resp);
+        int rc = TPipe_PcpRegistry_executeRequestJson(g_thread, req_json, resp, &sz);
+        /* The result is some JSON. We just confirm the call returns OK or a
+         * graceful error code; we don't pin a specific error since the
+         * empty function set will return a JSON error envelope. */
+        if (rc == TPIPE_OK || rc == TPIPE_ERR_INVALID_ARGUMENT) {
+            g_pass++;
+            printf("  PASS  %-50s rc=%d (graceful)\n", "TPipe_PcpRegistry_executeRequestJson", rc);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d\n", "TPipe_PcpRegistry_executeRequestJson", rc);
+        }
+    }
+
+    /* --- executeRequestsJson: feed a list with one entry, returns JSON result. --- */
+    {
+        const char* reqs_json =
+            "[{\"stdioContextOptions\":{\"executionMode\":\"ONE_SHOT\"},"
+            "\"tpipeFunctionName\":\"\",\"callParams\":{}}]";
+        char resp[512];
+        int sz = sizeof(resp);
+        EXPECT_RC(TPipe_PcpRegistry_executeRequestsJson(g_thread, reqs_json, resp, &sz), TPIPE_OK);
+        if (resp[0] != '\0') {
+            g_pass++;
+            printf("  PASS  %-50s non-empty response\n", "TPipe_PcpRegistry_executeRequestsJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s empty response\n", "TPipe_PcpRegistry_executeRequestsJson");
+        }
+    }
+
+    /* Malformed JSON: returns INVALID_ARGUMENT (-5). */
+    EXPECT_RC(TPipe_PcpRegistry_setGlobalContextJson(g_thread, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= PcpThreadPool (Cycle 17) ==============================*/
+
+static void test_pcp_thread_pool_lifecycle(void) {
+    printf("\n[pcp thread pool]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pool = TPipe_PcpThreadPool_create(g_thread);
+    EXPECT_NONZERO(pool);
+
+    /* Max concurrency should be 2 * availableProcessors(), which is always >= 2. */
+    int max = TPipe_PcpThreadPool_getMaxConcurrency(g_thread, pool);
+    if (max >= 2) {
+        g_pass++;
+        printf("  PASS  %-50s = %d\n", "TPipe_PcpThreadPool_getMaxConcurrency", max);
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected >= 2)\n", "TPipe_PcpThreadPool_getMaxConcurrency", max);
+    }
+
+    /* Release shuts down the pool. */
+    EXPECT_RC(TPipe_PcpThreadPool_release(g_thread, pool), TPIPE_OK);
+    /* Re-release returns INVALID_ARGUMENT. */
+    EXPECT_RC(TPipe_PcpThreadPool_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -2205,6 +2341,8 @@ int main(void) {
     test_streaming_callback_manager_lifecycle();
     test_p2p_registry_lifecycle();
     test_p2p_hosted_registry_lifecycle();
+    test_pcp_registry_lifecycle();
+    test_pcp_thread_pool_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

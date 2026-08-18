@@ -74,6 +74,11 @@ object TpipeAbiFeature {
     const val DISTRIBUTION_GRID_ENVELOPE: Boolean = false
 
     /**
+     * TPipe_Pcp* symbols (PcpRegistry, PcpThreadPool, executors). Cycle 17+.
+     */
+    const val PCP: Boolean = true
+
+    /**
      * Returns the list of feature groups currently enabled, as a stable lowercase identifier.
      * Used to populate the `featureGroups` field of the capability manifest.
      */

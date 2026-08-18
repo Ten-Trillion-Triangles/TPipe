@@ -170,4 +170,14 @@ enum class HandleKind {
      * the surface (auth policy, audit, search) lands in a later cycle.
      */
     P2P_HOSTED_REGISTRY,
+
+    /**
+     * A [com.TTT.PipeContextProtocol.PcpThreadPool] instance.
+     *
+     * Bounded thread pool for PCP code-execution sandboxes. Cycle 17
+     * exposes create/release + max-concurrency read; the submit / shutdown
+     * surface lands in a later cycle that also wires the suspend
+     * callback bridge.
+     */
+    PCP_THREAD_POOL,
 }

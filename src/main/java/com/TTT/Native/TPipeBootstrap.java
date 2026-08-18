@@ -3466,6 +3466,110 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= PcpRegistry (Cycle 17) ==========================================
+
+    @CEntryPoint(name = "TPipe_PcpRegistry_getGlobalContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpRegistry_getGlobalContextJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpRegistryGetGlobalContextJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpRegistry_setGlobalContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpRegistry_setGlobalContextJson(IsolateThread thread, CCharPointer contextJson) {
+        try {
+            String s = contextJson.isNull() ? "" : CTypeConversion.toJavaString(contextJson);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pcpRegistrySetGlobalContextJson(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpRegistry_clearGlobalContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpRegistry_clearGlobalContext(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.pcpRegistryClearGlobalContext();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpRegistry_executeRequestJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpRegistry_executeRequestJson(IsolateThread thread, CCharPointer requestJson, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String s = requestJson.isNull() ? "" : CTypeConversion.toJavaString(requestJson);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpRegistryExecuteRequestJson(bytes, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpRegistry_executeRequestsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpRegistry_executeRequestsJson(IsolateThread thread, CCharPointer requestsJson, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String s = requestsJson.isNull() ? "" : CTypeConversion.toJavaString(requestsJson);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpRegistryExecuteRequestsJson(bytes, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= PcpThreadPool (Cycle 17) =====================================
+
+    @CEntryPoint(name = "TPipe_PcpThreadPool_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PcpThreadPool_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createPcpThreadPool();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpThreadPool_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpThreadPool_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releasePcpThreadPool(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpThreadPool_getMaxConcurrency", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpThreadPool_getMaxConcurrency(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pcpThreadPoolGetMaxConcurrency(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Helpers =====================================================================
 
     /**

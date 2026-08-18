@@ -515,6 +515,24 @@ int TPipe_P2PHostedRegistry_release(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_P2PHostedRegistry_getListingCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PHostedRegistry_listListingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= PcpRegistry (Cycle 17) =======================================*/
+/*  com.TTT.PipeContextProtocol.PcpRegistry singleton — JSON-based access  */
+/*  for the global PcpContext and request/result payloads. Suspend methods */
+/*  are bridged with runBlocking. Cycle 17 ships registry + thread pool;  */
+/*  the executors (Kotlin, Python, JavaScript, Stdio) land later.         */
+
+int TPipe_PcpRegistry_getGlobalContextJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_PcpRegistry_setGlobalContextJson(graal_isolatethread_t* thread, const char* context_json);
+int TPipe_PcpRegistry_clearGlobalContext(graal_isolatethread_t* thread);
+int TPipe_PcpRegistry_executeRequestJson(graal_isolatethread_t* thread, const char* request_json, char* buffer, int* buffer_size);
+int TPipe_PcpRegistry_executeRequestsJson(graal_isolatethread_t* thread, const char* requests_json, char* buffer, int* buffer_size);
+
+/*============================================= PcpThreadPool (Cycle 17) ==============================*/
+
+tpipe_handle_t TPipe_PcpThreadPool_create(graal_isolatethread_t* thread);
+int TPipe_PcpThreadPool_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpThreadPool_getMaxConcurrency(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif

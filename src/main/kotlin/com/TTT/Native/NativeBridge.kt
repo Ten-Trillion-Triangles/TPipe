@@ -2592,6 +2592,98 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= PcpRegistry (Cycle 17) ========================================
+    //
+    // com.TTT.PipeContextProtocol.PcpRegistry is a Kotlin singleton that
+    // owns the global [PcpContext] used for standalone PCP requests. The
+    // C ABI exchanges the context and request/result payloads as JSON
+    // via com.TTT.Util.serialize / deserialize (the same pattern P2P
+    // uses). Suspend methods are bridged with runBlocking.
+    //
+    // Cycle 17 ships the registry surface only. The executors
+    // (Kotlin, Python, JavaScript, Stdio), security managers, and the
+    // function handler land in subsequent cycles.
+
+    @JvmName("pcpRegistryGetGlobalContextJson")
+    fun pcpRegistryGetGlobalContextJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val ctx = com.TTT.PipeContextProtocol.PcpRegistry.globalContext
+            val json = com.TTT.Util.serialize(ctx)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pcpRegistrySetGlobalContextJson")
+    fun pcpRegistrySetGlobalContextJson(contextJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val text = contextJson.toString(Charsets.UTF_8)
+            val ctx = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.PcpContext>(text) ?: return -5
+            kotlinx.coroutines.runBlocking { com.TTT.PipeContextProtocol.PcpRegistry.updateGlobalContext(ctx) }
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pcpRegistryClearGlobalContext")
+    fun pcpRegistryClearGlobalContext(): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        kotlinx.coroutines.runBlocking { com.TTT.PipeContextProtocol.PcpRegistry.updateGlobalContext(com.TTT.PipeContextProtocol.PcpContext()) }
+        return 0
+    }
+
+    @JvmName("pcpRegistryExecuteRequestJson")
+    fun pcpRegistryExecuteRequestJson(requestJson: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val text = requestJson.toString(Charsets.UTF_8)
+            val req = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.PcPRequest>(text) ?: return -5
+            val result = kotlinx.coroutines.runBlocking { com.TTT.PipeContextProtocol.PcpRegistry.executeRequest(req) }
+            val json = com.TTT.Util.serialize(result)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pcpRegistryExecuteRequestsJson")
+    fun pcpRegistryExecuteRequestsJson(requestsJson: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val text = requestsJson.toString(Charsets.UTF_8)
+            val list = com.TTT.Util.deserialize<List<com.TTT.PipeContextProtocol.PcPRequest>>(text) ?: return -5
+            val result = kotlinx.coroutines.runBlocking { com.TTT.PipeContextProtocol.PcpRegistry.executeRequests(list) }
+            val json = com.TTT.Util.serialize(result)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    //============================================= PcpThreadPool (Cycle 17) =====================================
+
+    @JvmName("createPcpThreadPool")
+    fun createPcpThreadPool(): TpipeHandle {
+        if (TpipeAbiFeature.PCP.not()) return TpipeHandle.NULL
+        val pool = com.TTT.PipeContextProtocol.PcpThreadPool.create()
+        return HandleRegistry.allocate(HandleKind.PCP_THREAD_POOL, pool)
+    }
+
+    @JvmName("releasePcpThreadPool")
+    fun releasePcpThreadPool(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PCP_THREAD_POOL) ?: return -2
+        val pool = entry.target as com.TTT.PipeContextProtocol.PcpThreadPool
+        pool.shutdown()
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("pcpThreadPoolGetMaxConcurrency")
+    fun pcpThreadPoolGetMaxConcurrency(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PCP_THREAD_POOL) ?: return -2
+        val pool = entry.target as com.TTT.PipeContextProtocol.PcpThreadPool
+        return pool.maxConcurrency
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default
