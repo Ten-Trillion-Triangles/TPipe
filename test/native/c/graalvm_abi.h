@@ -749,6 +749,45 @@ int TPipe_Pipe_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t h
 int TPipe_Pipe_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
 int TPipe_Pipe_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Pipe runtime state (Cycle 28) =================================*/
+/*  Per-pipe runtime state and prompt settings. All read-only on the C side  */
+/*  unless paired with a `set` companion. 33 symbols total.                   */
+
+int TPipe_Pipe_getInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getTotalInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getTotalOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getChildPipeTokensJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_getContentCopyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_getCachedInput(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_getUsageBreakdown(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_calculateAvailableContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_isReasoningPipe(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getContextWindowHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getMiniBankHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getParentPipe(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getPipeRoleOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setPipeRoleOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+long TPipe_Pipe_getPipeTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setPipeTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle, long value_ms);
+int TPipe_Pipe_getEnablePipeTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setEnablePipeTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_Pipe_getApplyTimeoutRecursively(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setApplyTimeoutRecursively(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_Pipe_setStreamingEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_Pipe_setDisabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int disabled);
+int TPipe_Pipe_isDisabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setConverseRole(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Pipe_getConverseRole(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setPromptMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Pipe_getPromptMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_copySystemPromptToUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_enableSemanticCompression(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_enableSemanticDecompression(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_applySystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_addChildUsage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* pipe_name, int input_tokens, int output_tokens);
+int TPipe_Pipe_recalculateTotals(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

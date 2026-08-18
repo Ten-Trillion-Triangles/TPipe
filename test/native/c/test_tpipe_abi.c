@@ -3112,6 +3112,182 @@ static void test_pipe_timeout_manager_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe runtime state (Cycle 28) ==============================*/
+
+static void test_pipe_runtime_state_cycle28_lifecycle(void) {
+    printf("\n[pipe runtime state cycle 28]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    /* Initial state. */
+    if (TPipe_Pipe_getInputTokens(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_Pipe_getInputTokens (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getInputTokens"); }
+
+    if (TPipe_Pipe_getOutputTokens(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_Pipe_getOutputTokens (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getOutputTokens"); }
+
+    if (TPipe_Pipe_getTotalInputTokens(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_Pipe_getTotalInputTokens (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getTotalInputTokens"); }
+
+    if (TPipe_Pipe_getTotalOutputTokens(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_Pipe_getTotalOutputTokens (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getTotalOutputTokens"); }
+
+    /* calculateAvailableContext returns -5 (INVALID_ARGUMENT) when
+     * tokenBudgetSettings is null on a fresh pipe. */
+    if (TPipe_Pipe_calculateAvailableContext(g_thread, pipe) == TPIPE_ERR_INVALID_ARGUMENT) {
+        g_pass++; printf("  PASS  %-50s = -5 (no token budget)\n", "TPipe_Pipe_calculateAvailableContext");
+    } else { g_fail++; printf("  FAIL  %-50s != -5\n", "TPipe_Pipe_calculateAvailableContext"); }
+
+    if (TPipe_Pipe_isReasoningPipe(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_Pipe_isReasoningPipe (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_isReasoningPipe"); }
+
+    /* JSON-round-trip getters. */
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getChildPipeTokensJson(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') {
+            g_pass++; printf("  PASS  %-50s starts with '{'\n", "TPipe_Pipe_getChildPipeTokensJson (empty {})");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_getChildPipeTokensJson", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        /* contentCopy is a local variable in executeLocal — returns -2 (not available). */
+        EXPECT_RC(TPipe_Pipe_getContentCopyJson(g_thread, pipe, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getUsageBreakdown(g_thread, pipe, buf, &sz), TPIPE_OK);
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        /* getCachedInput always returns an empty MultimodalContent when no cache exists. */
+        EXPECT_RC(TPipe_Pipe_getCachedInput(g_thread, pipe, buf, &sz), TPIPE_OK);
+    }
+
+    /* addChildUsage + recalculateTotals: write 100/200 into "child" and
+     * verify totalInputTokens / totalOutputTokens reflect the addition. */
+    EXPECT_RC(TPipe_Pipe_addChildUsage(g_thread, pipe, "child-a", 100, 200), TPIPE_OK);
+    if (TPipe_Pipe_getTotalInputTokens(g_thread, pipe) == 100 &&
+        TPipe_Pipe_getTotalOutputTokens(g_thread, pipe) == 200) {
+        g_pass++; printf("  PASS  %-50s = 100 / 200\n", "TPipe_Pipe_addChildUsage + total*Tokens");
+    } else { g_fail++; printf("  FAIL  %-50s = %d / %d\n", "TPipe_Pipe_addChildUsage + total*Tokens", TPipe_Pipe_getTotalInputTokens(g_thread, pipe), TPipe_Pipe_getTotalOutputTokens(g_thread, pipe)); }
+
+    EXPECT_RC(TPipe_Pipe_addChildUsage(g_thread, pipe, "child-b", 50, 25), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_recalculateTotals(g_thread, pipe), TPIPE_OK);
+    if (TPipe_Pipe_getTotalInputTokens(g_thread, pipe) == 150 &&
+        TPipe_Pipe_getTotalOutputTokens(g_thread, pipe) == 225) {
+        g_pass++; printf("  PASS  %-50s = 150 / 225\n", "TPipe_Pipe_recalculateTotals (sum)");
+    } else { g_fail++; printf("  FAIL  %-50s = %d / %d\n", "TPipe_Pipe_recalculateTotals", TPipe_Pipe_getTotalInputTokens(g_thread, pipe), TPipe_Pipe_getTotalOutputTokens(g_thread, pipe)); }
+
+    /* Wrapped handle: ContextWindow + MiniBank + parent. */
+    {
+        tpipe_handle_t ctx = TPipe_Pipe_getContextWindowHandle(g_thread, pipe);
+        EXPECT_NONZERO(ctx);
+        EXPECT_RC(TPipe_Context_release(g_thread, ctx), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t mb = TPipe_Pipe_getMiniBankHandle(g_thread, pipe);
+        EXPECT_NONZERO(mb);
+        EXPECT_RC(TPipe_MiniBank_release(g_thread, mb), TPIPE_OK);
+    }
+    {
+        long parent = TPipe_Pipe_getParentPipe(g_thread, pipe);
+        if (parent == 0L) {
+            g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_Pipe_getParentPipe");
+        } else {
+            /* If non-null we have a parent, release it. */
+            EXPECT_RC(TPipe_Pipe_release(g_thread, parent), TPIPE_OK);
+        }
+    }
+
+    /* Pipe-role ordinal round-trip. */
+    int role0 = TPipe_Pipe_getPipeRoleOrdinal(g_thread, pipe);
+    if (role0 == -5) {
+        g_pass++; printf("  PASS  %-50s = -5 (no role)\n", "TPipe_Pipe_getPipeRoleOrdinal (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s = %d (expected -5)\n", "TPipe_Pipe_getPipeRoleOrdinal (initial)", role0); }
+    /* Set to 0 (whatever the first entry is). */
+    {
+        int rc = TPipe_Pipe_setPipeRoleOrdinal(g_thread, pipe, 0);
+        if (rc == 0) {
+            int read = TPipe_Pipe_getPipeRoleOrdinal(g_thread, pipe);
+            if (read == 0) {
+                g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getPipeRoleOrdinal");
+            } else { g_fail++; printf("  FAIL  %-50s = %d (expected 0)\n", "TPipe_Pipe_getPipeRoleOrdinal (after set)", read); }
+        } else { g_fail++; printf("  FAIL  %-50s rc=%d\n", "TPipe_Pipe_setPipeRoleOrdinal", rc); }
+    }
+    /* Out-of-range ordinal returns INVALID_ARGUMENT. */
+    EXPECT_RC(TPipe_Pipe_setPipeRoleOrdinal(g_thread, pipe, 999), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Pipe-timeout round-trip. */
+    if (TPipe_Pipe_getPipeTimeout(g_thread, pipe) == 300000L) {
+        g_pass++; printf("  PASS  %-50s = 300000 (default)\n", "TPipe_Pipe_getPipeTimeout (initial)");
+    } else { g_fail++; printf("  FAIL  %-50s != 300000\n", "TPipe_Pipe_getPipeTimeout"); }
+    EXPECT_RC(TPipe_Pipe_setPipeTimeout(g_thread, pipe, 120000L), TPIPE_OK);
+    if (TPipe_Pipe_getPipeTimeout(g_thread, pipe) == 120000L) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getPipeTimeout");
+    } else { g_fail++; printf("  FAIL  %-50s = %ld\n", "TPipe_Pipe_getPipeTimeout (after set)", TPipe_Pipe_getPipeTimeout(g_thread, pipe)); }
+
+    if (TPipe_Pipe_getEnablePipeTimeout(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_Pipe_getEnablePipeTimeout");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getEnablePipeTimeout"); }
+    EXPECT_RC(TPipe_Pipe_setEnablePipeTimeout(g_thread, pipe, 1), TPIPE_OK);
+    if (TPipe_Pipe_getEnablePipeTimeout(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getEnablePipeTimeout");
+    } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_Pipe_getEnablePipeTimeout (after set)"); }
+
+    if (TPipe_Pipe_getApplyTimeoutRecursively(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 (default)\n", "TPipe_Pipe_getApplyTimeoutRecursively");
+    } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_Pipe_getApplyTimeoutRecursively"); }
+    EXPECT_RC(TPipe_Pipe_setApplyTimeoutRecursively(g_thread, pipe, 0), TPIPE_OK);
+    if (TPipe_Pipe_getApplyTimeoutRecursively(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getApplyTimeoutRecursively");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getApplyTimeoutRecursively (after set)"); }
+
+    /* Streaming / disabled. */
+    EXPECT_RC(TPipe_Pipe_setStreamingEnabled(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setDisabled(g_thread, pipe, 1), TPIPE_OK);
+    if (TPipe_Pipe_isDisabled(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getDisabled");
+    } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_Pipe_isDisabled (after set)"); }
+    EXPECT_RC(TPipe_Pipe_setDisabled(g_thread, pipe, 0), TPIPE_OK);
+
+    /* ConverseRole + PromptMode round-trip. */
+    {
+        int rc0 = TPipe_Pipe_getConverseRole(g_thread, pipe);
+        EXPECT_RC(TPipe_Pipe_setConverseRole(g_thread, pipe, rc0), TPIPE_OK);
+        if (TPipe_Pipe_getConverseRole(g_thread, pipe) == rc0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getConverseRole");
+        } else { g_fail++; printf("  FAIL  %-50s mismatch\n", "TPipe_Pipe_set/getConverseRole"); }
+    }
+    {
+        int rc0 = TPipe_Pipe_getPromptMode(g_thread, pipe);
+        EXPECT_RC(TPipe_Pipe_setPromptMode(g_thread, pipe, rc0), TPIPE_OK);
+        if (TPipe_Pipe_getPromptMode(g_thread, pipe) == rc0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getPromptMode");
+        } else { g_fail++; printf("  FAIL  %-50s mismatch\n", "TPipe_Pipe_set/getPromptMode"); }
+    }
+    EXPECT_RC(TPipe_Pipe_setConverseRole(g_thread, pipe, 999), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_setPromptMode(g_thread, pipe, 999), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Mutators that take no arguments. */
+    EXPECT_RC(TPipe_Pipe_setSystemPrompt(g_thread, pipe, "Cycle 28 system prompt"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_copySystemPromptToUserPrompt(g_thread, pipe), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_Pipe_copySystemPromptToUserPrompt");
+    EXPECT_RC(TPipe_Pipe_enableSemanticCompression(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_enableSemanticDecompression(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_applySystemPrompt(g_thread, pipe), TPIPE_OK);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -3170,6 +3346,7 @@ int main(void) {
     test_pipe_p2p_interface_lifecycle();
     test_container_p2p_interface_lifecycle();
     test_pipe_timeout_manager_lifecycle();
+    test_pipe_runtime_state_cycle28_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

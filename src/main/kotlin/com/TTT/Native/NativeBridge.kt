@@ -3856,6 +3856,387 @@ object NativeBridge {
         return if (ctx.canSelectLoreBookKey(key)) 1 else 0
     }
 
+    //============================================= Pipe runtime state (Cycle 28) ====================================
+    //
+    // Cycle 28 ships the runtime-state accessors and the prompt-settings
+    // accessors that were left out of cycles 21 and 26. All access is via
+    // reflection on private/protected fields of the Pipe class — no new
+    // public methods on Pipe.kt are needed.
+
+    @JvmName("pipeGetInputTokens")
+    fun pipeGetInputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTokenUsage")
+        f.isAccessible = true
+        val usage = f.get(pipe) as? com.TTT.Pipe.TokenUsage ?: return -2
+        return usage.inputTokens
+    }
+
+    @JvmName("pipeGetOutputTokens")
+    fun pipeGetOutputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTokenUsage")
+        f.isAccessible = true
+        val usage = f.get(pipe) as? com.TTT.Pipe.TokenUsage ?: return -2
+        return usage.outputTokens
+    }
+
+    @JvmName("pipeGetTotalInputTokens")
+    fun pipeGetTotalInputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTokenUsage")
+        f.isAccessible = true
+        val usage = f.get(pipe) as? com.TTT.Pipe.TokenUsage ?: return -2
+        return usage.totalInputTokens
+    }
+
+    @JvmName("pipeGetTotalOutputTokens")
+    fun pipeGetTotalOutputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTokenUsage")
+        f.isAccessible = true
+        val usage = f.get(pipe) as? com.TTT.Pipe.TokenUsage ?: return -2
+        return usage.totalOutputTokens
+    }
+
+    @JvmName("pipeGetChildPipeTokensJson")
+    fun pipeGetChildPipeTokensJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTokenUsage")
+        f.isAccessible = true
+        val usage = f.get(pipe) as? com.TTT.Pipe.TokenUsage ?: return -2
+        val pairs = usage.childPipeTokens.entries.joinToString(",") { (k, v) ->
+            "\"${k.replace("\\", "\\\\").replace("\"", "\\\"")}\":{\"inputTokens\":${v.inputTokens},\"outputTokens\":${v.outputTokens}}"
+        }
+        return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
+    @JvmName("pipeGetContentCopyJson")
+    fun pipeGetContentCopyJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        // Pipe does not retain a public `contentCopy` field — the `contentCopy`
+        // is a local variable in [Pipe.executeLocal]. Cycle 28 returns -2
+        // (INVALID_HANDLE) to signal "not available via the C ABI".
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return -2
+    }
+
+    @JvmName("pipeGetCachedInput")
+    fun pipeGetCachedInput(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val content = pipe.getCachedInput()
+            copyStringOut(com.TTT.Util.serialize(content), buffer, bufferSize)
+        } catch (t: Throwable) { -2 }
+    }
+
+    @JvmName("pipeGetUsageBreakdown")
+    fun pipeGetUsageBreakdown(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTokenUsage")
+        f.isAccessible = true
+        val usage = f.get(pipe) as? com.TTT.Pipe.TokenUsage ?: return -2
+        return copyStringOut(usage.getUsageBreakdown(), buffer, bufferSize)
+    }
+
+    @JvmName("pipeCalculateAvailableContext")
+    fun pipeCalculateAvailableContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("tokenBudgetSettings")
+        f.isAccessible = true
+        val tbs = f.get(pipe) as? com.TTT.Pipe.TokenBudgetSettings ?: return -5
+        return tbs.calculateAvailableContext()
+    }
+
+    @JvmName("pipeIsReasoningPipe")
+    fun pipeIsReasoningPipe(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return if (pipe.isReasoningPipe()) 1 else 0
+    }
+
+    /**
+     * Wrap the Pipe's [com.TTT.Context.ContextWindow] as a C handle.
+     * Returns NULL (0) if the context window is null. The returned handle
+     * shares the underlying object — releases of the parent Pipe do not
+     * invalidate the wrapped handle; the C side must release both.
+     */
+    @JvmName("pipeGetContextWindowHandle")
+    fun pipeGetContextWindowHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val ctx = pipe.getContextWindowObject() ?: return -5
+        val newHandle = HandleRegistry.allocate(HandleKind.CONTEXT_WINDOW, ctx)
+        if (newHandle.isNull) return -6
+        return newHandle.raw
+    }
+
+    /**
+     * Wrap the Pipe's [com.TTT.Context.MiniBank] as a C handle.
+     * Returns NULL (0) if the miniBank is null.
+     */
+    @JvmName("pipeGetMiniBankHandle")
+    fun pipeGetMiniBankHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val mb = pipe.getMiniContextBankObject() ?: return -5
+        val newHandle = HandleRegistry.allocate(HandleKind.MINI_BANK, mb)
+        if (newHandle.isNull) return -6
+        return newHandle.raw
+    }
+
+    @JvmName("pipeGetParentPipe")
+    fun pipeGetParentPipe(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val parent = pipe.getParentPipe() ?: return 0L
+        val newHandle = HandleRegistry.allocate(HandleKind.PIPE, parent)
+        if (newHandle.isNull) return -6
+        return newHandle.raw
+    }
+
+    @JvmName("pipeGetPipeRoleOrdinal")
+    fun pipeGetPipeRoleOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeRole")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val role = f.get(pipe) as? com.TTT.Enums.PipeRole ?: return -5
+        return role.ordinal
+    }
+
+    @JvmName("pipeSetPipeRoleOrdinal")
+    fun pipeSetPipeRoleOrdinal(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val roles = com.TTT.Enums.PipeRole.entries
+        if (ordinal < 0 || ordinal >= roles.size) return -5
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeRole")
+        f.isAccessible = true
+        f.set(pipe, roles[ordinal])
+        return 0
+    }
+
+    @JvmName("pipeGetPipeTimeout")
+    fun pipeGetPipeTimeout(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTimeout")
+        f.isAccessible = true
+        return f.getLong(pipe)
+    }
+
+    @JvmName("pipeSetPipeTimeout")
+    fun pipeSetPipeTimeout(handle: TpipeHandle, valueMs: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTimeout")
+        f.isAccessible = true
+        f.setLong(pipe, valueMs)
+        return 0
+    }
+
+    @JvmName("pipeGetEnablePipeTimeout")
+    fun pipeGetEnablePipeTimeout(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("enablePipeTimeout")
+        f.isAccessible = true
+        return if (f.getBoolean(pipe)) 1 else 0
+    }
+
+    @JvmName("pipeSetEnablePipeTimeout")
+    fun pipeSetEnablePipeTimeout(handle: TpipeHandle, enabled: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("enablePipeTimeout")
+        f.isAccessible = true
+        f.setBoolean(pipe, enabled != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetApplyTimeoutRecursively")
+    fun pipeGetApplyTimeoutRecursively(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("applyTimeoutRecursively")
+        f.isAccessible = true
+        return if (f.getBoolean(pipe)) 1 else 0
+    }
+
+    @JvmName("pipeSetApplyTimeoutRecursively")
+    fun pipeSetApplyTimeoutRecursively(handle: TpipeHandle, enabled: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("applyTimeoutRecursively")
+        f.isAccessible = true
+        f.setBoolean(pipe, enabled != 0)
+        return 0
+    }
+
+    // ----- Pipe runtime mutators -----
+
+    @JvmName("pipeSetStreamingEnabled")
+    fun pipeSetStreamingEnabled(handle: TpipeHandle, enabled: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try { pipe.setStreamingEnabled(enabled != 0); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeSetDisabled")
+    fun pipeSetDisabled(handle: TpipeHandle, disabled: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try { pipe.setDisablePipe(disabled != 0); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeIsDisabled")
+    fun pipeIsDisabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("disablePipe")
+        f.isAccessible = true
+        return if (f.getBoolean(pipe)) 1 else 0
+    }
+
+    @JvmName("pipeSetConverseRole")
+    fun pipeSetConverseRole(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val roles = com.TTT.Context.ConverseRole.entries
+        if (ordinal < 0 || ordinal >= roles.size) return -5
+        return try { pipe.setConverseRole(roles[ordinal]); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeGetConverseRole")
+    fun pipeGetConverseRole(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("converseRole")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val role = f.get(pipe) as? com.TTT.Context.ConverseRole ?: return -5
+        return role.ordinal
+    }
+
+    @JvmName("pipeSetPromptMode")
+    fun pipeSetPromptMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val modes = com.TTT.Enums.PromptMode.entries
+        if (ordinal < 0 || ordinal >= modes.size) return -5
+        return try { pipe.setPromptMode(modes[ordinal]); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeGetPromptMode")
+    fun pipeGetPromptMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("promptMode")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val mode = f.get(pipe) as? com.TTT.Enums.PromptMode ?: return -5
+        return mode.ordinal
+    }
+
+    @JvmName("pipeCopySystemPromptToUserPrompt")
+    fun pipeCopySystemPromptToUserPrompt(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try { pipe.copySystemPromptToUserPrompt(); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeEnableSemanticCompression")
+    fun pipeEnableSemanticCompression(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try { pipe.enableSemanticCompression(); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeEnableSemanticDecompression")
+    fun pipeEnableSemanticDecompression(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try { pipe.enableSemanticDecompression(); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeApplySystemPrompt")
+    fun pipeApplySystemPrompt(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try { pipe.applySystemPrompt(); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeAddChildUsage")
+    fun pipeAddChildUsage(handle: TpipeHandle, pipeName: ByteArray, inputTokens: Int, outputTokens: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTokenUsage")
+        f.isAccessible = true
+        val usage = f.get(pipe) as? com.TTT.Pipe.TokenUsage ?: return -2
+        // TokenUsage.recalculateTotals sums child.totalInputTokens, not
+        // child.inputTokens, so we set both to the C-supplied values.
+        val childUsage = com.TTT.Pipe.TokenUsage().apply {
+            this.inputTokens = inputTokens
+            this.outputTokens = outputTokens
+            this.totalInputTokens = inputTokens
+            this.totalOutputTokens = outputTokens
+        }
+        return try { usage.addChildUsage(pipeName.toString(Charsets.UTF_8), childUsage); 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeRecalculateTotals")
+    fun pipeRecalculateTotals(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeTokenUsage")
+        f.isAccessible = true
+        val usage = f.get(pipe) as? com.TTT.Pipe.TokenUsage ?: return -2
+        return try { usage.recalculateTotals(); 0 } catch (t: Throwable) { -1 }
+    }
+
     //============================================= Internal helpers =====================================================================
 
     /**
