@@ -793,6 +793,22 @@ int TPipe_Manifold_setSummaryPipelineHandle(graal_isolatethread_t* thread, tpipe
 int TPipe_Manifold_addP2pAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
 int TPipe_Manifold_setP2pAgentNamesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* names_json);
 
+/*============================================= Junction bindings mutate (Cycle 35) ===========================*/
+
+int TPipe_Junction_setModeratorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* descriptor_json, const char* requirements_json);
+int TPipe_Junction_addParticipantHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* role_name, tpipe_handle_t component_handle, double weight, const char* descriptor_json, const char* requirements_json);
+int TPipe_Junction_setPlannerHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* descriptor_json, const char* requirements_json);
+int TPipe_Junction_setActorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* descriptor_json, const char* requirements_json);
+int TPipe_Junction_setVerifierHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* descriptor_json, const char* requirements_json);
+int TPipe_Junction_setAdjusterHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* descriptor_json, const char* requirements_json);
+int TPipe_Junction_setOutputHandlerHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* descriptor_json, const char* requirements_json);
+
+/*============================================= DistributionGrid bindings mutate (Cycle 35) =================*/
+
+int TPipe_DistributionGrid_addPeerHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* descriptor_json, const char* requirements_json);
+int TPipe_DistributionGrid_addPeerDescriptorJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* descriptor_json);
+int TPipe_DistributionGrid_removePeer(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* peer_key);
+
 int TPipe_Junction_getP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_setP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* description_json);
 int TPipe_Junction_getP2pTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);

@@ -1675,6 +1675,153 @@ object NativeBridge {
         return try { m.setP2pAgentNames(arr); 0 } catch (t: Throwable) { -1 }
     }
 
+    //============================================= Junction bindings mutate (Cycle 35) ============================
+    //
+    // Cycle 35 ships the Junction mutator methods that the C side needs to
+    // compose a Junction: setModerator / addParticipant / setPlanner /
+    // setActor / setVerifier / setAdjuster / setOutput. Each takes a
+    // P2PInterface handle and optional descriptor/requirements JSON.
+
+    private fun resolveJunctionComponent(handle: Long): com.TTT.P2P.P2PInterface? {
+        if (handle == 0L) return null
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return null
+        return entry.target as? com.TTT.P2P.P2PInterface
+    }
+
+    private fun junctionSetRole(
+        junctionHandle: TpipeHandle,
+        roleName: ByteArray?,
+        componentHandle: Long,
+        descriptorJson: ByteArray?,
+        requirementsJson: ByteArray?,
+        setter: (com.TTT.P2P.P2PInterface, com.TTT.P2P.P2PDescriptor?, com.TTT.P2P.P2PRequirements?) -> Unit
+    ): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(junctionHandle, HandleKind.JUNCTION) ?: return -2
+        val component = resolveJunctionComponent(componentHandle) ?: return -5
+        val name = roleName?.toString(Charsets.UTF_8)
+        val desc = if (descriptorJson != null) {
+            com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(descriptorJson.toString(Charsets.UTF_8)) ?: return -5
+        } else null
+        val req = if (requirementsJson != null) {
+            com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(requirementsJson.toString(Charsets.UTF_8)) ?: return -5
+        } else null
+        return try {
+            setter(component, desc, req)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(-1, "junctionSetRole: ${t.javaClass.simpleName}: ${t.message}")
+            -1
+        }
+    }
+
+    @JvmName("junctionSetModeratorHandle")
+    fun junctionSetModeratorHandle(handle: TpipeHandle, componentHandle: Long, descriptorJson: ByteArray?, requirementsJson: ByteArray?): Int {
+        return junctionSetRole(handle, null, componentHandle, descriptorJson, requirementsJson) { c, d, r ->
+            val j = (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return@junctionSetRole).target as com.TTT.Pipeline.Junction
+            j.setModerator(c, d, r)
+        }
+    }
+
+    @JvmName("junctionAddParticipantHandle")
+    fun junctionAddParticipantHandle(handle: TpipeHandle, roleName: ByteArray, componentHandle: Long, weight: Double, descriptorJson: ByteArray?, requirementsJson: ByteArray?): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val component = resolveJunctionComponent(componentHandle) ?: return -5
+        val name = roleName.toString(Charsets.UTF_8)
+        val desc = if (descriptorJson != null) {
+            com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(descriptorJson.toString(Charsets.UTF_8)) ?: return -5
+        } else null
+        val req = if (requirementsJson != null) {
+            com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(requirementsJson.toString(Charsets.UTF_8)) ?: return -5
+        } else null
+        return try {
+            (entry.target as com.TTT.Pipeline.Junction).addParticipant(name, component, weight, desc, req)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("junctionSetPlannerHandle")
+    fun junctionSetPlannerHandle(handle: TpipeHandle, componentHandle: Long, descriptorJson: ByteArray?, requirementsJson: ByteArray?): Int {
+        return junctionSetRole(handle, null, componentHandle, descriptorJson, requirementsJson) { c, d, r ->
+            val j = (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return@junctionSetRole).target as com.TTT.Pipeline.Junction
+            j.setPlanner(c, d, r)
+        }
+    }
+
+    @JvmName("junctionSetActorHandle")
+    fun junctionSetActorHandle(handle: TpipeHandle, componentHandle: Long, descriptorJson: ByteArray?, requirementsJson: ByteArray?): Int {
+        return junctionSetRole(handle, null, componentHandle, descriptorJson, requirementsJson) { c, d, r ->
+            val j = (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return@junctionSetRole).target as com.TTT.Pipeline.Junction
+            j.setActor(c, d, r)
+        }
+    }
+
+    @JvmName("junctionSetVerifierHandle")
+    fun junctionSetVerifierHandle(handle: TpipeHandle, componentHandle: Long, descriptorJson: ByteArray?, requirementsJson: ByteArray?): Int {
+        return junctionSetRole(handle, null, componentHandle, descriptorJson, requirementsJson) { c, d, r ->
+            val j = (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return@junctionSetRole).target as com.TTT.Pipeline.Junction
+            j.setVerifier(c, d, r)
+        }
+    }
+
+    @JvmName("junctionSetAdjusterHandle")
+    fun junctionSetAdjusterHandle(handle: TpipeHandle, componentHandle: Long, descriptorJson: ByteArray?, requirementsJson: ByteArray?): Int {
+        return junctionSetRole(handle, null, componentHandle, descriptorJson, requirementsJson) { c, d, r ->
+            val j = (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return@junctionSetRole).target as com.TTT.Pipeline.Junction
+            j.setAdjuster(c, d, r)
+        }
+    }
+
+    @JvmName("junctionSetOutputHandlerHandle")
+    fun junctionSetOutputHandlerHandle(handle: TpipeHandle, componentHandle: Long, descriptorJson: ByteArray?, requirementsJson: ByteArray?): Int {
+        return junctionSetRole(handle, null, componentHandle, descriptorJson, requirementsJson) { c, d, r ->
+            val j = (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return@junctionSetRole).target as com.TTT.Pipeline.Junction
+            j.setOutputHandler(c, d, r)
+        }
+    }
+
+    //============================================= DistributionGrid bindings mutate (Cycle 35) ==================
+
+    @JvmName("distributionGridAddPeerHandle")
+    fun distributionGridAddPeerHandle(handle: TpipeHandle, componentHandle: Long, descriptorJson: ByteArray?, requirementsJson: ByteArray?): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val component = resolveJunctionComponent(componentHandle) ?: return -5
+        val desc = if (descriptorJson != null) {
+            com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(descriptorJson.toString(Charsets.UTF_8)) ?: return -5
+        } else null
+        val req = if (requirementsJson != null) {
+            com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(requirementsJson.toString(Charsets.UTF_8)) ?: return -5
+        } else null
+        return try {
+            (entry.target as com.TTT.Pipeline.DistributionGrid).addPeer(component, desc, req)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridAddPeerDescriptorJson")
+    fun distributionGridAddPeerDescriptorJson(handle: TpipeHandle, descriptorJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val desc = com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(descriptorJson.toString(Charsets.UTF_8)) ?: return -5
+        return try {
+            (entry.target as com.TTT.Pipeline.DistributionGrid).addPeerDescriptor(desc)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("distributionGridRemovePeer")
+    fun distributionGridRemovePeer(handle: TpipeHandle, peerKey: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val key = peerKey.toString(Charsets.UTF_8)
+        return try {
+            (entry.target as com.TTT.Pipeline.DistributionGrid).removePeer(key)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
     //============================================= P2P core types (Cycle 10) ======================================
 
     // --- P2PDescriptor ---

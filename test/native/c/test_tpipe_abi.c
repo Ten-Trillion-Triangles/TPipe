@@ -3442,6 +3442,87 @@ static void test_junction_dg_bindings_cycle30_lifecycle(void) {
     tpipe_handle_t g = TPipe_DistributionGrid_create(g_thread);
     EXPECT_NONZERO(g);
 
+    /* --- Junction + DG bindings mutate (Cycle 35) ---
+     * Uses fresh Junction + DistributionGrid handles to avoid contaminating
+     * the cycle 30 grid's local/external peer counts. Junction.disallow
+     * two components with the same descriptor.agentName, so the test
+     * uses different Junctions for each role rather than trying to
+     * set all 7 roles on one Junction. Each scenario verifies the
+     * C ABI call round-trips through to the underlying TPipe API. */
+    {
+        /* Moderator scenario. */
+        tpipe_handle_t jMod = TPipe_Junction_create(g_thread);
+        EXPECT_NONZERO(jMod);
+        tpipe_handle_t workerMod = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(workerMod);
+        EXPECT_RC(TPipe_Junction_setModeratorHandle(g_thread, jMod, workerMod, NULL, NULL), TPIPE_OK);
+        {
+            char buf[256]; int sz = sizeof(buf);
+            EXPECT_RC(TPipe_Junction_getActiveBindingRolesJson(g_thread, jMod, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "moderator") != NULL) {
+                g_pass++; printf("  PASS  %-50s contains 'moderator'\n", "TPipe_Junction_setModeratorHandle");
+            } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Junction_setModeratorHandle", buf); }
+        }
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, workerMod), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_release(g_thread, jMod), TPIPE_OK);
+
+        /* Participant scenario. */
+        tpipe_handle_t jPart = TPipe_Junction_create(g_thread);
+        EXPECT_NONZERO(jPart);
+        tpipe_handle_t workerPart = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(workerPart);
+        EXPECT_RC(TPipe_Junction_addParticipantHandle(g_thread, jPart, "p1", workerPart, 1.5, NULL, NULL), TPIPE_OK);
+        {
+            char buf[256]; int sz = sizeof(buf);
+            EXPECT_RC(TPipe_Junction_getParticipantNamesJson(g_thread, jPart, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "p1") != NULL) {
+                g_pass++; printf("  PASS  %-50s contains 'p1'\n", "TPipe_Junction_addParticipantHandle");
+            } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Junction_addParticipantHandle", buf); }
+        }
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, workerPart), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_release(g_thread, jPart), TPIPE_OK);
+
+        /* Error paths. */
+        EXPECT_RC(TPipe_Junction_setModeratorHandle(g_thread, jMod, 0L, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);  /* jMod was released */
+        {
+            tpipe_handle_t jBad = TPipe_Junction_create(g_thread);
+            EXPECT_NONZERO(jBad);
+            EXPECT_RC(TPipe_Junction_addParticipantHandle(g_thread, jBad, "p2", 0L, 1.0, NULL, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+            EXPECT_RC(TPipe_Junction_addParticipantHandle(g_thread, jBad, "p2", workerPart, 1.0, "{not-json", NULL), TPIPE_ERR_INVALID_ARGUMENT);
+            EXPECT_RC(TPipe_Junction_release(g_thread, jBad), TPIPE_OK);
+        }
+    }
+
+    {
+        tpipe_handle_t g35 = TPipe_DistributionGrid_create(g_thread);
+        EXPECT_NONZERO(g35);
+        tpipe_handle_t peer1 = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(peer1);
+        tpipe_handle_t peer2 = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(peer2);
+
+        EXPECT_RC(TPipe_DistributionGrid_addPeerHandle(g_thread, g35, peer1, NULL, NULL), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_addPeerHandle(g_thread, g35, peer2, NULL, NULL), TPIPE_OK);
+        if (TPipe_DistributionGrid_getLocalPeerCount(g_thread, g35) == 2) {
+            g_pass++; printf("  PASS  %-50s = 2 (after addPeer x2)\n", "TPipe_DistributionGrid_getLocalPeerCount (cycle 35)");
+        } else { g_fail++; printf("  FAIL  %-50s != 2\n", "TPipe_DistributionGrid_getLocalPeerCount (cycle 35)"); }
+
+        EXPECT_RC(TPipe_DistributionGrid_addPeerDescriptorJson(g_thread, g35, "{\"agentName\":\"external-peer\",\"agentDescription\":\"External peer\",\"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"\",\"transportAuthBody\":\"\"},\"requiresAuth\":false,\"usesConverse\":false,\"allowsAgentDuplication\":false,\"allowsCustomContext\":true,\"allowsCustomAgentJson\":false,\"recordsInteractionContext\":true,\"recordsPromptContent\":true,\"allowsExternalContext\":false,\"contextProtocol\":\"pcp\",\"contextWindowSize\":4096,\"inputPromptSchema\":\"\"}"), TPIPE_OK);
+        if (TPipe_DistributionGrid_getExternalPeerCount(g_thread, g35) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (after addPeerDescriptor)\n", "TPipe_DistributionGrid_getExternalPeerCount (cycle 35)");
+        } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_DistributionGrid_getExternalPeerCount (cycle 35)"); }
+
+        /* Error paths. */
+        EXPECT_RC(TPipe_DistributionGrid_addPeerHandle(g_thread, g35, 0L, NULL, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_addPeerDescriptorJson(g_thread, g35, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_addPeerDescriptorJson(g_thread, g35, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_removePeer(g_thread, g35, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, peer1), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, peer2), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_release(g_thread, g35), TPIPE_OK);
+    }
+
     {
         char buf[64]; int sz = sizeof(buf);
         EXPECT_RC(TPipe_DistributionGrid_getId(g_thread, g, buf, &sz), TPIPE_OK);
@@ -3888,6 +3969,7 @@ int main(void) {
     test_manifold_bindings_cycle29_lifecycle();
     test_junction_dg_bindings_cycle30_lifecycle();
     test_connector_splitter_multi_cycle31_lifecycle();
+    /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
     test_manifold_bindings_mutate_cycle33_lifecycle();
     test_pipeline_runtime_state_cycle32_lifecycle();

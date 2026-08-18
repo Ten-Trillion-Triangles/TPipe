@@ -1507,6 +1507,139 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Junction bindings mutate (Cycle 35) ============================
+
+    @CEntryPoint(name = "TPipe_Junction_setModeratorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setModeratorHandle(IsolateThread thread, long handle, long componentHandle, CCharPointer descriptorJson, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] dBytes = descriptorJson.isNull() ? null : CTypeConversion.toJavaString(descriptorJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] rBytes = requirementsJson.isNull() ? null : CTypeConversion.toJavaString(requirementsJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.junctionSetModeratorHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), componentHandle, dBytes, rBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_addParticipantHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_addParticipantHandle(IsolateThread thread, long handle, CCharPointer roleName, long componentHandle, double weight, CCharPointer descriptorJson, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String n = roleName.isNull() ? "" : CTypeConversion.toJavaString(roleName);
+            byte[] nBytes = n.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] dBytes = descriptorJson.isNull() ? null : CTypeConversion.toJavaString(descriptorJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] rBytes = requirementsJson.isNull() ? null : CTypeConversion.toJavaString(requirementsJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.junctionAddParticipantHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), nBytes, componentHandle, weight, dBytes, rBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setPlannerHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setPlannerHandle(IsolateThread thread, long handle, long componentHandle, CCharPointer descriptorJson, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] dBytes = descriptorJson.isNull() ? null : CTypeConversion.toJavaString(descriptorJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] rBytes = requirementsJson.isNull() ? null : CTypeConversion.toJavaString(requirementsJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.junctionSetPlannerHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), componentHandle, dBytes, rBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setActorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setActorHandle(IsolateThread thread, long handle, long componentHandle, CCharPointer descriptorJson, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] dBytes = descriptorJson.isNull() ? null : CTypeConversion.toJavaString(descriptorJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] rBytes = requirementsJson.isNull() ? null : CTypeConversion.toJavaString(requirementsJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.junctionSetActorHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), componentHandle, dBytes, rBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setVerifierHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setVerifierHandle(IsolateThread thread, long handle, long componentHandle, CCharPointer descriptorJson, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] dBytes = descriptorJson.isNull() ? null : CTypeConversion.toJavaString(descriptorJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] rBytes = requirementsJson.isNull() ? null : CTypeConversion.toJavaString(requirementsJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.junctionSetVerifierHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), componentHandle, dBytes, rBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setAdjusterHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setAdjusterHandle(IsolateThread thread, long handle, long componentHandle, CCharPointer descriptorJson, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] dBytes = descriptorJson.isNull() ? null : CTypeConversion.toJavaString(descriptorJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] rBytes = requirementsJson.isNull() ? null : CTypeConversion.toJavaString(requirementsJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.junctionSetAdjusterHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), componentHandle, dBytes, rBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setOutputHandlerHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setOutputHandlerHandle(IsolateThread thread, long handle, long componentHandle, CCharPointer descriptorJson, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] dBytes = descriptorJson.isNull() ? null : CTypeConversion.toJavaString(descriptorJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] rBytes = requirementsJson.isNull() ? null : CTypeConversion.toJavaString(requirementsJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.junctionSetOutputHandlerHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), componentHandle, dBytes, rBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= DistributionGrid bindings mutate (Cycle 35) ==================
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_addPeerHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_addPeerHandle(IsolateThread thread, long handle, long componentHandle, CCharPointer descriptorJson, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] dBytes = descriptorJson.isNull() ? null : CTypeConversion.toJavaString(descriptorJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] rBytes = requirementsJson.isNull() ? null : CTypeConversion.toJavaString(requirementsJson).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.distributionGridAddPeerHandle(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), componentHandle, dBytes, rBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_addPeerDescriptorJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_addPeerDescriptorJson(IsolateThread thread, long handle, CCharPointer descriptorJson) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            if (descriptorJson.isNull()) return ErrorCode.INVALID_ARGUMENT;
+            String j = CTypeConversion.toJavaString(descriptorJson);
+            byte[] jBytes = j.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.distributionGridAddPeerDescriptorJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), jBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= P2P core types (Cycle 10) =======================================
 
     @CEntryPoint(name = "TPipe_P2PDescriptor_create", publishAs = CEntryPoint.Publish.SymbolOnly)
