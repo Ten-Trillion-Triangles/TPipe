@@ -359,6 +359,62 @@ object NativeBridge {
         return copyStringOut(content.text, buffer, bufferSize)
     }
 
+    @JvmName("contentGetContextJson")
+    fun contentGetContextJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        return copyStringOut(contextWindowToJson(content.context), buffer, bufferSize)
+    }
+
+    @JvmName("contentSetContextJson")
+    fun contentSetContextJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val text = json.toString(Charsets.UTF_8)
+        val w = try { contextWindowFromJson(text) } catch (t: Throwable) { null } ?: return -5
+        return try { content.context = w; 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contentGetMiniBankContextJson")
+    fun contentGetMiniBankContextJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val json = try { com.TTT.Util.serialize(content.miniBankContext) } catch (t: Throwable) { return -1 }
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("contentSetMiniBankContextJson")
+    fun contentSetMiniBankContextJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val text = json.toString(Charsets.UTF_8)
+        val mb = com.TTT.Util.deserialize<com.TTT.Context.MiniBank>(text) ?: return -5
+        return try { content.miniBankContext = mb; 0 } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("contentGetToolsJson")
+    fun contentGetToolsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val json = try { com.TTT.Util.serialize(content.tools) } catch (t: Throwable) { return -1 }
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("contentSetToolsJson")
+    fun contentSetToolsJson(handle: TpipeHandle, json: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTENT) ?: return -2
+        val content = entry.target as com.TTT.Pipe.MultimodalContent
+        val text = json.toString(Charsets.UTF_8)
+        val tools = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.PcPRequest>(text) ?: return -5
+        return try { content.tools = tools; 0 } catch (t: Throwable) { -1 }
+    }
+
     @JvmName("contentAddBinary")
     fun contentAddBinary(handle: TpipeHandle, bytes: ByteArray, mimeType: String, filename: String?): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

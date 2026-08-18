@@ -4658,6 +4658,69 @@ static void test_kill_switch_cycle51_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Content JSON accessors (Cycle 53) =======================*/
+/*  6 new exports: get/set JSON for context, miniBankContext, tools.    */
+
+static void test_content_json_cycle53_lifecycle(void) {
+    printf("\n[content json cycle 53]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t c = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(c);
+
+    /* Default ContextWindow is a fresh empty one */
+    {
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Content_getContextJson(g_thread, c, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "loreBookKeys") != NULL) {
+            g_pass++; printf("  PASS  %-50s default has loreBookKeys\n", "TPipe_Content_getContextJson");
+        } else { g_fail++; printf("  FAIL  context=%s\n", buf); }
+    }
+    /* Set a new context with a context element */
+    {
+        const char* cw_json = "{\"loreBookKeys\":{},\"contextElements\":[\"hello\"],\"converseHistory\":{},\"version\":1}";
+        EXPECT_RC(TPipe_Content_setContextJson(g_thread, c, cw_json), TPIPE_OK);
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Content_getContextJson(g_thread, c, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "hello") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Content_set/getContextJson");
+        } else { g_fail++; printf("  FAIL  context=%s\n", buf); }
+    }
+    /* Malformed JSON */
+    EXPECT_RC(TPipe_Content_setContextJson(g_thread, c, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Invalid handle */
+    EXPECT_RC(TPipe_Content_setContextJson(g_thread, 0xdeadbeefL, "{}"), TPIPE_ERR_INVALID_HANDLE);
+
+    /* MiniBank round-trip */
+    {
+        const char* mb_json = "{\"contextMap\":{}}";
+        EXPECT_RC(TPipe_Content_setMiniBankContextJson(g_thread, c, mb_json), TPIPE_OK);
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Content_getMiniBankContextJson(g_thread, c, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' && sz > 1) {
+            g_pass++; printf("  PASS  %-50s non-empty JSON object\n", "TPipe_Content_set/getMiniBankContextJson");
+        } else { g_fail++; printf("  FAIL  miniBank=%s\n", buf); }
+    }
+    /* Malformed */
+    EXPECT_RC(TPipe_Content_setMiniBankContextJson(g_thread, c, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* PcPRequest round-trip */
+    {
+        const char* pcp_json = "{\"stdioContextOptions\":{},\"tPipeContextOptions\":{},\"httpContextOptions\":{},\"pythonContextOptions\":{},\"kotlinContextOptions\":{},\"javascriptContextOptions\":{},\"argumentsOrFunctionParams\":[],\"callParams\":{}}";
+        EXPECT_RC(TPipe_Content_setToolsJson(g_thread, c, pcp_json), TPIPE_OK);
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Content_getToolsJson(g_thread, c, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' && sz > 1) {
+            g_pass++; printf("  PASS  %-50s non-empty JSON object\n", "TPipe_Content_set/getToolsJson");
+        } else { g_fail++; printf("  FAIL  tools=%s\n", buf); }
+    }
+    /* Malformed */
+    EXPECT_RC(TPipe_Content_setToolsJson(g_thread, c, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_Content_release(g_thread, c), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= ConverseHistory extras (Cycle 52) ======================*/
 /*  3 new exports: getAtJson, removeAt, getHistoryJson. */
 
@@ -5739,6 +5802,7 @@ int main(void) {
     test_context_bank_extras_cycle49_lifecycle();
     test_pump_station_setters_cycle50_lifecycle();
     test_kill_switch_cycle51_lifecycle();
+    test_content_json_cycle53_lifecycle();
     test_converse_history_extras_cycle52_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
