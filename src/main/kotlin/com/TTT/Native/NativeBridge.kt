@@ -1481,6 +1481,114 @@ object NativeBridge {
         }
     }
 
+    //============================================= MemoryIntrospectionConfig (Cycle 13) ==============================
+
+    @JvmName("createMemoryIntrospectionConfig")
+    fun createMemoryIntrospectionConfig(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val c = com.TTT.Context.MemoryIntrospectionConfig()
+        return HandleRegistry.allocate(HandleKind.MEMORY_INTROSPECTION_CONFIG, c)
+    }
+
+    @JvmName("releaseMemoryIntrospectionConfig")
+    fun releaseMemoryIntrospectionConfig(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    /**
+     * Add or remove a page key from the allowedPageKeys set. The "*" wildcard
+     * allows all pages. If the C side wants to fully replace the set, it
+     * should call this with hasAllowed=0 to clear, then add individual keys.
+     */
+    @JvmName("memoryIntrospectionConfigAddPageKey")
+    fun memoryIntrospectionConfigAddPageKey(handle: TpipeHandle, key: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        c.allowedPageKeys.add(key)
+        return 0
+    }
+
+    @JvmName("memoryIntrospectionConfigRemovePageKey")
+    fun memoryIntrospectionConfigRemovePageKey(handle: TpipeHandle, key: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        return if (c.allowedPageKeys.remove(key)) 0 else -5
+    }
+
+    @JvmName("memoryIntrospectionConfigClearPageKeys")
+    fun memoryIntrospectionConfigClearPageKeys(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        c.allowedPageKeys.clear()
+        return 0
+    }
+
+    @JvmName("memoryIntrospectionConfigGetPageKeyCount")
+    fun memoryIntrospectionConfigGetPageKeyCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        return c.allowedPageKeys.size
+    }
+
+    @JvmName("memoryIntrospectionConfigGetAllowPageCreation")
+    fun memoryIntrospectionConfigGetAllowPageCreation(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        return if (c.allowPageCreation) 1 else 0
+    }
+
+    @JvmName("memoryIntrospectionConfigSetAllowPageCreation")
+    fun memoryIntrospectionConfigSetAllowPageCreation(handle: TpipeHandle, allowed: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        c.allowPageCreation = allowed
+        return 0
+    }
+
+    @JvmName("memoryIntrospectionConfigGetAllowRead")
+    fun memoryIntrospectionConfigGetAllowRead(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        return if (c.allowRead) 1 else 0
+    }
+
+    @JvmName("memoryIntrospectionConfigSetAllowRead")
+    fun memoryIntrospectionConfigSetAllowRead(handle: TpipeHandle, allowed: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        c.allowRead = allowed
+        return 0
+    }
+
+    @JvmName("memoryIntrospectionConfigGetAllowWrite")
+    fun memoryIntrospectionConfigGetAllowWrite(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        return if (c.allowWrite) 1 else 0
+    }
+
+    @JvmName("memoryIntrospectionConfigSetAllowWrite")
+    fun memoryIntrospectionConfigSetAllowWrite(handle: TpipeHandle, allowed: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        val c = entry.target as com.TTT.Context.MemoryIntrospectionConfig
+        c.allowWrite = allowed
+        return 0
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default

@@ -154,4 +154,7 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PResponse] instance. */
     P2P_RESPONSE,
+
+    /** A [com.TTT.Context.MemoryIntrospectionConfig] instance. */
+    MEMORY_INTROSPECTION_CONFIG,
 }

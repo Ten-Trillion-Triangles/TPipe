@@ -862,6 +862,141 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= MemoryIntrospectionConfig (Cycle 13) =============================
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MemoryIntrospectionConfig_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createMemoryIntrospectionConfig();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseMemoryIntrospectionConfig(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_addPageKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_addPageKey(IsolateThread thread, long handle, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigAddPageKey(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_removePageKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_removePageKey(IsolateThread thread, long handle, CCharPointer key) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigRemovePageKey(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_clearPageKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_clearPageKeys(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigClearPageKeys(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_getPageKeyCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_getPageKeyCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigGetPageKeyCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_getAllowPageCreation", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_getAllowPageCreation(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigGetAllowPageCreation(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_setAllowPageCreation", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_setAllowPageCreation(IsolateThread thread, long handle, int allowed) {
+        try {
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigSetAllowPageCreation(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), allowed != 0);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_getAllowRead", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_getAllowRead(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigGetAllowRead(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_setAllowRead", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_setAllowRead(IsolateThread thread, long handle, int allowed) {
+        try {
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigSetAllowRead(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), allowed != 0);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_getAllowWrite", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_getAllowWrite(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigGetAllowWrite(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_MemoryIntrospectionConfig_setAllowWrite", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemoryIntrospectionConfig_setAllowWrite(IsolateThread thread, long handle, int allowed) {
+        try {
+            return NativeBridge.INSTANCE.memoryIntrospectionConfigSetAllowWrite(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), allowed != 0);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= DistributionGrid (Cycle 12) =========================================
 
     @CEntryPoint(name = "TPipe_DistributionGrid_create", publishAs = CEntryPoint.Publish.SymbolOnly)

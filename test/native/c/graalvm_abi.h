@@ -177,6 +177,21 @@ int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_ha
 int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= MemoryIntrospectionConfig (Cycle 13) ==========*/
+
+tpipe_handle_t TPipe_MemoryIntrospectionConfig_create(graal_isolatethread_t* thread);
+int TPipe_MemoryIntrospectionConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryIntrospectionConfig_addPageKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
+int TPipe_MemoryIntrospectionConfig_removePageKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
+int TPipe_MemoryIntrospectionConfig_clearPageKeys(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryIntrospectionConfig_getPageKeyCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryIntrospectionConfig_getAllowPageCreation(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryIntrospectionConfig_setAllowPageCreation(graal_isolatethread_t* thread, tpipe_handle_t handle, int allowed);
+int TPipe_MemoryIntrospectionConfig_getAllowRead(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryIntrospectionConfig_setAllowRead(graal_isolatethread_t* thread, tpipe_handle_t handle, int allowed);
+int TPipe_MemoryIntrospectionConfig_getAllowWrite(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryIntrospectionConfig_setAllowWrite(graal_isolatethread_t* thread, tpipe_handle_t handle, int allowed);
+
 /*============================================= DistributionGrid (Cycle 12) =============================*/
 
 tpipe_handle_t TPipe_DistributionGrid_create(graal_isolatethread_t* thread);

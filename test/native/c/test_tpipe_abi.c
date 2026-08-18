@@ -674,6 +674,104 @@ static void test_token_budget_settings_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_memory_introspection_lifecycle(void) {
+    printf("\n[memory introspection config]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t cfg = TPipe_MemoryIntrospectionConfig_create(g_thread);
+    EXPECT_NONZERO(cfg);
+
+    /* Default state: no allowed page keys, allowRead=true, others=false */
+    if (TPipe_MemoryIntrospectionConfig_getPageKeyCount(g_thread, cfg) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (default)\n", "TPipe_MemoryIntrospectionConfig_getPageKeyCount");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 0)\n", "TPipe_MemoryIntrospectionConfig_getPageKeyCount",
+               TPipe_MemoryIntrospectionConfig_getPageKeyCount(g_thread, cfg));
+    }
+    if (TPipe_MemoryIntrospectionConfig_getAllowRead(g_thread, cfg) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1 (default true)\n", "TPipe_MemoryIntrospectionConfig_getAllowRead");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 1)\n", "TPipe_MemoryIntrospectionConfig_getAllowRead",
+               TPipe_MemoryIntrospectionConfig_getAllowRead(g_thread, cfg));
+    }
+    if (TPipe_MemoryIntrospectionConfig_getAllowPageCreation(g_thread, cfg) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (default false)\n", "TPipe_MemoryIntrospectionConfig_getAllowPageCreation");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0 (expected false)\n", "TPipe_MemoryIntrospectionConfig_getAllowPageCreation");
+    }
+    if (TPipe_MemoryIntrospectionConfig_getAllowWrite(g_thread, cfg) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (default false)\n", "TPipe_MemoryIntrospectionConfig_getAllowWrite");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0 (expected false)\n", "TPipe_MemoryIntrospectionConfig_getAllowWrite");
+    }
+
+    /* Add 3 page keys (including the "*" wildcard) */
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_addPageKey(g_thread, cfg, "page-1"), TPIPE_OK);
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_addPageKey(g_thread, cfg, "page-2"), TPIPE_OK);
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_addPageKey(g_thread, cfg, "*"), TPIPE_OK);
+    if (TPipe_MemoryIntrospectionConfig_getPageKeyCount(g_thread, cfg) == 3) {
+        g_pass++;
+        printf("  PASS  %-50s = 3 (after 3 adds)\n", "TPipe_MemoryIntrospectionConfig_getPageKeyCount");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 3)\n", "TPipe_MemoryIntrospectionConfig_getPageKeyCount",
+               TPipe_MemoryIntrospectionConfig_getPageKeyCount(g_thread, cfg));
+    }
+
+    /* Remove a key — returns -5 if not present, 0 if removed */
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_removePageKey(g_thread, cfg, "page-1"), TPIPE_OK);
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_removePageKey(g_thread, cfg, "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
+    if (TPipe_MemoryIntrospectionConfig_getPageKeyCount(g_thread, cfg) == 2) {
+        g_pass++;
+        printf("  PASS  %-50s = 2 (after remove)\n", "TPipe_MemoryIntrospectionConfig_getPageKeyCount");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 2)\n", "TPipe_MemoryIntrospectionConfig_getPageKeyCount",
+               TPipe_MemoryIntrospectionConfig_getPageKeyCount(g_thread, cfg));
+    }
+
+    /* Toggle the boolean flags */
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_setAllowRead(g_thread, cfg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_setAllowWrite(g_thread, cfg, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_setAllowPageCreation(g_thread, cfg, 1), TPIPE_OK);
+    if (TPipe_MemoryIntrospectionConfig_getAllowRead(g_thread, cfg) == 0 &&
+        TPipe_MemoryIntrospectionConfig_getAllowWrite(g_thread, cfg) == 1 &&
+        TPipe_MemoryIntrospectionConfig_getAllowPageCreation(g_thread, cfg) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s all toggled\n", "TPipe_MemoryIntrospectionConfig_setAllow*");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s read=%d write=%d create=%d\n", "TPipe_MemoryIntrospectionConfig_setAllow*",
+               TPipe_MemoryIntrospectionConfig_getAllowRead(g_thread, cfg),
+               TPipe_MemoryIntrospectionConfig_getAllowWrite(g_thread, cfg),
+               TPipe_MemoryIntrospectionConfig_getAllowPageCreation(g_thread, cfg));
+    }
+
+    /* Clear all keys */
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_clearPageKeys(g_thread, cfg), TPIPE_OK);
+    if (TPipe_MemoryIntrospectionConfig_getPageKeyCount(g_thread, cfg) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (after clear)\n", "TPipe_MemoryIntrospectionConfig_getPageKeyCount");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d (expected 0 after clear)\n", "TPipe_MemoryIntrospectionConfig_getPageKeyCount",
+               TPipe_MemoryIntrospectionConfig_getPageKeyCount(g_thread, cfg));
+    }
+
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_distribution_grid_lifecycle(void) {
     printf("\n[distribution grid]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -1356,6 +1454,7 @@ int main(void) {
     test_context_json_lifecycle();
     test_manifold_lifecycle();
     test_token_budget_settings_lifecycle();
+    test_memory_introspection_lifecycle();
     test_distribution_grid_lifecycle();
     test_flow_control_lifecycle();
     test_p2p_core_types_lifecycle();
