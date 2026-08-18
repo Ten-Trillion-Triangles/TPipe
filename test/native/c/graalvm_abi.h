@@ -279,6 +279,17 @@ int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_ha
 int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Pipeline runtime state (Cycle 32) ===========================*/
+
+int TPipe_Pipeline_getInputTokensSpent(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_getOutputTokensSpent(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_getDecisionPipeName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_getLastDecisionPipeName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_Pipeline_getLastFailedPipeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_hasLastError(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_getPipeMetadataCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_getUpdateGlobalContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= MemoryIntrospectionConfig (Cycle 13) ==========*/
 
 tpipe_handle_t TPipe_MemoryIntrospectionConfig_create(graal_isolatethread_t* thread);

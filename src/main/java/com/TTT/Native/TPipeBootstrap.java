@@ -383,6 +383,94 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Pipeline runtime state (Cycle 32) ===========================
+
+    @CEntryPoint(name = "TPipe_Pipeline_getInputTokensSpent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getInputTokensSpent(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetInputTokensSpent(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_getOutputTokensSpent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getOutputTokensSpent(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetOutputTokensSpent(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_getDecisionPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getDecisionPipeName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pipelineGetDecisionPipeName(handle, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_getLastDecisionPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getLastDecisionPipeName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pipelineGetLastDecisionPipeName(handle, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_getLastFailedPipeHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Pipeline_getLastFailedPipeHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetLastFailedPipeHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_hasLastError", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_hasLastError(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineHasLastError(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_getPipeMetadataCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getPipeMetadataCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetPipeMetadataCount(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipeline_getUpdateGlobalContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getUpdateGlobalContext(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetUpdateGlobalContext(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Content (Cycle 3) =========================================
 
     @CEntryPoint(name = "TPipe_Content_create", publishAs = CEntryPoint.Publish.SymbolOnly)

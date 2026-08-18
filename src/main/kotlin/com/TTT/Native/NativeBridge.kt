@@ -231,6 +231,94 @@ object NativeBridge {
         return copyStringOut(text, buffer, bufferSize)
     }
 
+    //============================================= Pipeline runtime state (Cycle 32) ===========================
+
+    @JvmName("pipelineGetInputTokensSpent")
+    fun pipelineGetInputTokensSpent(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("inputTokensSpent")
+        f.isAccessible = true
+        return f.getInt(p)
+    }
+
+    @JvmName("pipelineGetOutputTokensSpent")
+    fun pipelineGetOutputTokensSpent(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("outputTokensSpent")
+        f.isAccessible = true
+        return f.getInt(p)
+    }
+
+    @JvmName("pipelineGetDecisionPipeName")
+    fun pipelineGetDecisionPipeName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("decisionPipeName")
+        f.isAccessible = true
+        val v = f.get(p) as? String
+        return copyStringOut(v ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("pipelineGetLastDecisionPipeName")
+    fun pipelineGetLastDecisionPipeName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("lastDecisionPipeName")
+        f.isAccessible = true
+        val v = f.get(p) as? String
+        return copyStringOut(v ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("pipelineGetLastFailedPipeHandle")
+    fun pipelineGetLastFailedPipeHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("lastFailedPipe")
+        f.isAccessible = true
+        val pipe = f.get(p) as? com.TTT.Pipe.Pipe ?: return 0L
+        val h = HandleRegistry.allocate(HandleKind.PIPE, pipe)
+        return if (h.isNull) -6 else h.raw
+    }
+
+    @JvmName("pipelineHasLastError")
+    fun pipelineHasLastError(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("lastError")
+        f.isAccessible = true
+        return if (f.get(p) != null) 1 else 0
+    }
+
+    @JvmName("pipelineGetPipeMetadataCount")
+    fun pipelineGetPipeMetadataCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("pipeMetaData")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(p) as? Map<Any, Any?> ?: emptyMap()
+        return map.size
+    }
+
+    @JvmName("pipelineGetUpdateGlobalContext")
+    fun pipelineGetUpdateGlobalContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("updateGlobalContext")
+        f.isAccessible = true
+        return if (f.getBoolean(p)) 1 else 0
+    }
+
     //============================================= Content (Cycle 3) =========================================
 
     /**

@@ -3419,6 +3419,60 @@ static void test_connector_splitter_multi_cycle31_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipeline runtime state (Cycle 32) ===========================*/
+
+static void test_pipeline_runtime_state_cycle32_lifecycle(void) {
+    printf("\n[pipeline runtime state cycle 32]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    tpipe_handle_t pl = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(pl);
+    EXPECT_RC(TPipe_Pipeline_add(g_thread, pl, pipe), TPIPE_OK);
+
+    /* Initial state. */
+    if (TPipe_Pipeline_getInputTokensSpent(g_thread, pl) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_Pipeline_getInputTokensSpent");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipeline_getInputTokensSpent"); }
+    if (TPipe_Pipeline_getOutputTokensSpent(g_thread, pl) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_Pipeline_getOutputTokensSpent");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipeline_getOutputTokensSpent"); }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getDecisionPipeName(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s = \"\" (initial)\n", "TPipe_Pipeline_getDecisionPipeName");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipeline_getDecisionPipeName", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getLastDecisionPipeName(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s = \"\" (initial)\n", "TPipe_Pipeline_getLastDecisionPipeName");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipeline_getLastDecisionPipeName", buf); }
+    }
+    {
+        long lf = TPipe_Pipeline_getLastFailedPipeHandle(g_thread, pl);
+        if (lf == 0L) {
+            g_pass++; printf("  PASS  %-50s = 0 (no failure)\n", "TPipe_Pipeline_getLastFailedPipeHandle");
+        } else { g_fail++; printf("  FAIL  %-50s = %ld\n", "TPipe_Pipeline_getLastFailedPipeHandle", lf); }
+    }
+    if (TPipe_Pipeline_hasLastError(g_thread, pl) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (no error)\n", "TPipe_Pipeline_hasLastError");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipeline_hasLastError"); }
+    if (TPipe_Pipeline_getPipeMetadataCount(g_thread, pl) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (no metadata)\n", "TPipe_Pipeline_getPipeMetadataCount");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipeline_getPipeMetadataCount"); }
+    if (TPipe_Pipeline_getUpdateGlobalContext(g_thread, pl) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_Pipeline_getUpdateGlobalContext");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Pipeline_getUpdateGlobalContext"); }
+
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, pl), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Pipe runtime state (Cycle 28) ==============================*/
 
 static void test_pipe_runtime_state_cycle28_lifecycle(void) {
@@ -3657,6 +3711,7 @@ int main(void) {
     test_manifold_bindings_cycle29_lifecycle();
     test_junction_dg_bindings_cycle30_lifecycle();
     test_connector_splitter_multi_cycle31_lifecycle();
+    test_pipeline_runtime_state_cycle32_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);
