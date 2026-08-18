@@ -2127,6 +2127,272 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= TPipeConfig (Cycle 15) ==========================================
+    //
+    // com.TTT.Config.TPipeConfig is a Kotlin singleton (`object`) — there is no
+    // instance handle. The C ABI exposes each member as a static accessor
+    // function that takes a thread but no handle. Reads return -2 (-3 in the
+    // TpipeNative sense) for unset strings or default booleans; the bridge
+    // returns the literal value in either case since the field is never null.
+    //
+    // setters for `remoteMemoryEnabled` / `remoteMemoryUrl` /
+    // `remoteMemoryAuthToken` / `useRemoteMemoryGlobally` /
+    // `enforceMemoryVersioning` are all `var` on the singleton, so reflection
+    // is not needed.
+
+    @JvmName("tpipeConfigSetConfigDir")
+    fun tpipeConfigSetConfigDir(value: ByteArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        try {
+            com.TTT.Config.TPipeConfig.configDir = value.toString(Charsets.UTF_8)
+            return 0
+        } catch (t: Throwable) {
+            return -1
+        }
+    }
+
+    @JvmName("tpipeConfigGetConfigDir")
+    fun tpipeConfigGetConfigDir(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.configDir, buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigSetInstanceID")
+    fun tpipeConfigSetInstanceID(value: ByteArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        try {
+            com.TTT.Config.TPipeConfig.instanceID = value.toString(Charsets.UTF_8)
+            return 0
+        } catch (t: Throwable) {
+            return -1
+        }
+    }
+
+    @JvmName("tpipeConfigGetInstanceID")
+    fun tpipeConfigGetInstanceID(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.instanceID, buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigGetTPipeConfigDir")
+    fun tpipeConfigGetTPipeConfigDir(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.getTPipeConfigDir(), buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigGetMemoryDir")
+    fun tpipeConfigGetMemoryDir(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.getMemoryDir(), buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigGetLorebookDir")
+    fun tpipeConfigGetLorebookDir(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.getLorebookDir(), buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigGetTodoListDir")
+    fun tpipeConfigGetTodoListDir(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.getTodoListDir(), buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigGetDebugDir")
+    fun tpipeConfigGetDebugDir(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.getDebugDir(), buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigGetTraceDir")
+    fun tpipeConfigGetTraceDir(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.getTraceDir(), buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigGetTodoDir")
+    fun tpipeConfigGetTodoDir(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.getTodoDir(), buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigIsRemoteMemoryEnabled")
+    fun tpipeConfigIsRemoteMemoryEnabled(): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return if (com.TTT.Config.TPipeConfig.remoteMemoryEnabled) 1 else 0
+    }
+
+    @JvmName("tpipeConfigSetRemoteMemoryEnabled")
+    fun tpipeConfigSetRemoteMemoryEnabled(value: Int): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        com.TTT.Config.TPipeConfig.remoteMemoryEnabled = (value != 0)
+        return 0
+    }
+
+    @JvmName("tpipeConfigGetRemoteMemoryUrl")
+    fun tpipeConfigGetRemoteMemoryUrl(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.remoteMemoryUrl, buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigSetRemoteMemoryUrl")
+    fun tpipeConfigSetRemoteMemoryUrl(value: ByteArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        com.TTT.Config.TPipeConfig.remoteMemoryUrl = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("tpipeConfigGetRemoteMemoryAuthToken")
+    fun tpipeConfigGetRemoteMemoryAuthToken(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.TPipeConfig.remoteMemoryAuthToken, buffer, bufferSize)
+    }
+
+    @JvmName("tpipeConfigSetRemoteMemoryAuthToken")
+    fun tpipeConfigSetRemoteMemoryAuthToken(value: ByteArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        com.TTT.Config.TPipeConfig.remoteMemoryAuthToken = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("tpipeConfigIsUseRemoteMemoryGlobally")
+    fun tpipeConfigIsUseRemoteMemoryGlobally(): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return if (com.TTT.Config.TPipeConfig.useRemoteMemoryGlobally) 1 else 0
+    }
+
+    @JvmName("tpipeConfigSetUseRemoteMemoryGlobally")
+    fun tpipeConfigSetUseRemoteMemoryGlobally(value: Int): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        com.TTT.Config.TPipeConfig.useRemoteMemoryGlobally = (value != 0)
+        return 0
+    }
+
+    @JvmName("tpipeConfigIsEnforceMemoryVersioning")
+    fun tpipeConfigIsEnforceMemoryVersioning(): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return if (com.TTT.Config.TPipeConfig.enforceMemoryVersioning) 1 else 0
+    }
+
+    @JvmName("tpipeConfigSetEnforceMemoryVersioning")
+    fun tpipeConfigSetEnforceMemoryVersioning(value: Int): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        com.TTT.Config.TPipeConfig.enforceMemoryVersioning = (value != 0)
+        return 0
+    }
+
+    @JvmName("tpipeConfigAddRemoteAuth")
+    fun tpipeConfigAddRemoteAuth(address: ByteArray, token: ByteArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        try {
+            com.TTT.Config.TPipeConfig.addRemoteAuth(
+                address.toString(Charsets.UTF_8),
+                token.toString(Charsets.UTF_8)
+            )
+            return 0
+        } catch (t: Throwable) {
+            return -1
+        }
+    }
+
+    //============================================= StreamingCallbackManager (Cycle 15) =============================
+    //
+    // The C ABI in cycle 15 exposes the manager's inspectable state and the
+    // clear/reset methods. Wiring a C function pointer into the
+    // `suspend (String) -> Unit` slot requires a coroutine-aware JNI shim
+    // that lands in a later cycle (cycle 22 or so, alongside the rest of
+    // the suspend-callback bridge). For now the host can create a manager,
+    // set/get the execution mode, count and clear callbacks, and attach the
+    // manager to a pipe.
+    //
+    // The execution-mode ordinals are 0=SEQUENTIAL, 1=CONCURRENT, matching
+    // the declaration order in [com.TTT.Pipe.StreamingExecutionMode].
+
+    @JvmName("createStreamingCallbackManager")
+    fun createStreamingCallbackManager(): TpipeHandle {
+        if (TpipeAbiFeature.CORE.not()) return TpipeHandle.NULL
+        val mgr = com.TTT.Pipe.StreamingCallbackManager()
+        return HandleRegistry.allocate(HandleKind.STREAMING_CALLBACK_MANAGER, mgr)
+    }
+
+    @JvmName("releaseStreamingCallbackManager")
+    fun releaseStreamingCallbackManager(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.STREAMING_CALLBACK_MANAGER) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("streamingCallbackManagerSetExecutionMode")
+    fun streamingCallbackManagerSetExecutionMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.STREAMING_CALLBACK_MANAGER) ?: return -2
+        val mode = com.TTT.Pipe.StreamingExecutionMode.entries.getOrNull(ordinal) ?: return -5
+        val mgr = entry.target as com.TTT.Pipe.StreamingCallbackManager
+        mgr.executionMode = mode
+        return 0
+    }
+
+    @JvmName("streamingCallbackManagerGetExecutionMode")
+    fun streamingCallbackManagerGetExecutionMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.STREAMING_CALLBACK_MANAGER) ?: return -2
+        val mgr = entry.target as com.TTT.Pipe.StreamingCallbackManager
+        return mgr.executionMode.ordinal
+    }
+
+    @JvmName("streamingCallbackManagerCallbackCount")
+    fun streamingCallbackManagerCallbackCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.STREAMING_CALLBACK_MANAGER) ?: return -2
+        val mgr = entry.target as com.TTT.Pipe.StreamingCallbackManager
+        return mgr.callbackCount()
+    }
+
+    @JvmName("streamingCallbackManagerCompleteCallbackCount")
+    fun streamingCallbackManagerCompleteCallbackCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.STREAMING_CALLBACK_MANAGER) ?: return -2
+        val mgr = entry.target as com.TTT.Pipe.StreamingCallbackManager
+        return mgr.completeCallbackCount()
+    }
+
+    @JvmName("streamingCallbackManagerHasCallbacks")
+    fun streamingCallbackManagerHasCallbacks(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.STREAMING_CALLBACK_MANAGER) ?: return -2
+        val mgr = entry.target as com.TTT.Pipe.StreamingCallbackManager
+        return if (mgr.hasCallbacks()) 1 else 0
+    }
+
+    @JvmName("streamingCallbackManagerClearCallbacks")
+    fun streamingCallbackManagerClearCallbacks(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.STREAMING_CALLBACK_MANAGER) ?: return -2
+        val mgr = entry.target as com.TTT.Pipe.StreamingCallbackManager
+        mgr.clearCallbacks()
+        return 0
+    }
+
+    @JvmName("streamingCallbackManagerClearCompleteCallbacks")
+    fun streamingCallbackManagerClearCompleteCallbacks(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.STREAMING_CALLBACK_MANAGER) ?: return -2
+        val mgr = entry.target as com.TTT.Pipe.StreamingCallbackManager
+        mgr.clearCompleteCallbacks()
+        return 0
+    }
+
+    @JvmName("pipeObtainStreamingCallbackManager")
+    fun pipeObtainStreamingCallbackManager(handle: TpipeHandle): TpipeHandle {
+        if (TpipeAbiFeature.CORE.not()) return TpipeHandle.NULL
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return TpipeHandle.NULL
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val mgr = pipe.obtainStreamingCallbackManager()
+        return HandleRegistry.allocate(HandleKind.STREAMING_CALLBACK_MANAGER, mgr)
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default

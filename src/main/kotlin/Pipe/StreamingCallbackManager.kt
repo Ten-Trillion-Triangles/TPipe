@@ -123,6 +123,17 @@ class StreamingCallbackManager(
     fun completeCallbackCount(): Int = completionCallbacks.size
 
     /**
+     * Removes all registered completion callbacks. Mirrors [clearCallbacks] for
+     * the chunk-callback list. Added in cycle 15 of the GraalVM Native C ABI
+     * to give C hosts a way to reset completion-callback state without
+     * reconstructing the manager.
+     */
+    fun clearCompleteCallbacks()
+    {
+        completionCallbacks.clear()
+    }
+
+    /**
      * Emits a completion event to all registered completion callbacks.
      *
      * Each callback runs in the caller's coroutine. Errors thrown by one

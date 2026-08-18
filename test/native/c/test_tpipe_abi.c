@@ -1738,6 +1738,235 @@ static void test_pump_station_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipeConfig (Cycle 15) =====================================*/
+
+static void test_tpipe_config_lifecycle(void) {
+    printf("\n[tpipe config]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- String round-trip: configDir, instanceID --- */
+    EXPECT_RC(TPipe_TPipeConfig_setConfigDir(g_thread, "/tmp/cycle15-test"), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getConfigDir(g_thread, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "/tmp/cycle15-test") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_TPipeConfig_set/getConfigDir", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_TPipeConfig_set/getConfigDir", buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_TPipeConfig_setInstanceID(g_thread, "Cycle15Instance"), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getInstanceID(g_thread, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Cycle15Instance") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_TPipeConfig_set/getInstanceID", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_TPipeConfig_set/getInstanceID", buf);
+        }
+    }
+
+    /* --- Read-only derived paths: each should be a non-empty string. --- */
+    {
+        char buf[1024];
+        int sz;
+        const char* names[] = {
+            "TPipe_TPipeConfig_getTPipeConfigDir",
+            "TPipe_TPipeConfig_getMemoryDir",
+            "TPipe_TPipeConfig_getLorebookDir",
+            "TPipe_TPipeConfig_getTodoListDir",
+            "TPipe_TPipeConfig_getDebugDir",
+            "TPipe_TPipeConfig_getTraceDir",
+            "TPipe_TPipeConfig_getTodoDir"
+        };
+        int (*getters[])(graal_isolatethread_t*, char*, int*) = {
+            TPipe_TPipeConfig_getTPipeConfigDir,
+            TPipe_TPipeConfig_getMemoryDir,
+            TPipe_TPipeConfig_getLorebookDir,
+            TPipe_TPipeConfig_getTodoListDir,
+            TPipe_TPipeConfig_getDebugDir,
+            TPipe_TPipeConfig_getTraceDir,
+            TPipe_TPipeConfig_getTodoDir
+        };
+        for (int i = 0; i < 7; i++) {
+            sz = sizeof(buf);
+            EXPECT_RC(getters[i](g_thread, buf, &sz), TPIPE_OK);
+            if (buf[0] != '\0') {
+                g_pass++;
+                printf("  PASS  %-50s = %s\n", names[i], buf);
+            } else {
+                g_fail++;
+                printf("  FAIL  %-50s is empty\n", names[i]);
+            }
+        }
+    }
+
+    /* --- Boolean round-trip: remoteMemoryEnabled, useRemoteMemoryGlobally, enforceMemoryVersioning --- */
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryEnabled(g_thread, 1), TPIPE_OK);
+    if (TPipe_TPipeConfig_isRemoteMemoryEnabled(g_thread) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_TPipeConfig_set/isRemoteMemoryEnabled");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_TPipeConfig_set/isRemoteMemoryEnabled");
+    }
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryEnabled(g_thread, 0), TPIPE_OK);
+    if (TPipe_TPipeConfig_isRemoteMemoryEnabled(g_thread) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_TPipeConfig_set/isRemoteMemoryEnabled (back to 0)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_TPipeConfig_set/isRemoteMemoryEnabled (back to 0)");
+    }
+
+    EXPECT_RC(TPipe_TPipeConfig_setUseRemoteMemoryGlobally(g_thread, 1), TPIPE_OK);
+    if (TPipe_TPipeConfig_isUseRemoteMemoryGlobally(g_thread) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_TPipeConfig_set/isUseRemoteMemoryGlobally");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_TPipeConfig_set/isUseRemoteMemoryGlobally");
+    }
+
+    EXPECT_RC(TPipe_TPipeConfig_setEnforceMemoryVersioning(g_thread, 1), TPIPE_OK);
+    if (TPipe_TPipeConfig_isEnforceMemoryVersioning(g_thread) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_TPipeConfig_set/isEnforceMemoryVersioning");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_TPipeConfig_set/isEnforceMemoryVersioning");
+    }
+
+    /* --- String round-trip: remoteMemoryUrl, remoteMemoryAuthToken --- */
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryUrl(g_thread, "http://remote:9090"), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getRemoteMemoryUrl(g_thread, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "http://remote:9090") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_TPipeConfig_set/getRemoteMemoryUrl", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_TPipeConfig_set/getRemoteMemoryUrl", buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryAuthToken(g_thread, "secret-token-15"), TPIPE_OK);
+    {
+        char buf[256];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getRemoteMemoryAuthToken(g_thread, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "secret-token-15") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %s\n", "TPipe_TPipeConfig_set/getRemoteMemoryAuthToken", buf);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_TPipeConfig_set/getRemoteMemoryAuthToken", buf);
+        }
+    }
+
+    /* --- addRemoteAuth: returns OK (the registration is opaque; the C side
+     *    cannot directly verify the AuthRegistry state from outside). --- */
+    EXPECT_RC(TPipe_TPipeConfig_addRemoteAuth(g_thread, "http://svc-a:80", "tok-a"), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s rc=0\n", "TPipe_TPipeConfig_addRemoteAuth");
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= StreamingCallbackManager (Cycle 15) =============================*/
+
+static void test_streaming_callback_manager_lifecycle(void) {
+    printf("\n[streaming callback manager]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t mgr = TPipe_StreamingCallbackManager_create(g_thread);
+    EXPECT_NONZERO(mgr);
+
+    /* Default execution mode is SEQUENTIAL (ordinal 0). */
+    if (TPipe_StreamingCallbackManager_getExecutionMode(g_thread, mgr) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (default SEQUENTIAL)\n", "TPipe_StreamingCallbackManager_getExecutionMode");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_StreamingCallbackManager_getExecutionMode (default)");
+    }
+
+    /* Round-trip across both ordinals. */
+    for (int i = 0; i < 2; i++) {
+        EXPECT_RC(TPipe_StreamingCallbackManager_setExecutionMode(g_thread, mgr, i), TPIPE_OK);
+        int got = TPipe_StreamingCallbackManager_getExecutionMode(g_thread, mgr);
+        if (got == i) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_StreamingCallbackManager_set/getExecutionMode", i);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected %d)\n", "TPipe_StreamingCallbackManager_set/getExecutionMode", got, i);
+        }
+    }
+    /* Invalid ordinal → INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_StreamingCallbackManager_setExecutionMode(g_thread, mgr, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Both callback lists start empty. */
+    if (TPipe_StreamingCallbackManager_callbackCount(g_thread, mgr) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_StreamingCallbackManager_callbackCount (initial)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_StreamingCallbackManager_callbackCount (initial)");
+    }
+    if (TPipe_StreamingCallbackManager_completeCallbackCount(g_thread, mgr) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_StreamingCallbackManager_completeCallbackCount (initial)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_StreamingCallbackManager_completeCallbackCount (initial)");
+    }
+    if (TPipe_StreamingCallbackManager_hasCallbacks(g_thread, mgr) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0\n", "TPipe_StreamingCallbackManager_hasCallbacks (initial)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_StreamingCallbackManager_hasCallbacks (initial)");
+    }
+
+    /* Clear on an empty manager is a no-op (must not error). */
+    EXPECT_RC(TPipe_StreamingCallbackManager_clearCallbacks(g_thread, mgr), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_clearCompleteCallbacks(g_thread, mgr), TPIPE_OK);
+
+    /* --- Attach to a Pipe: obtainStreamingCallbackManager returns a NEW handle,
+     *     separate from the one we just constructed (the manager attached to
+     *     a pipe is its own instance). --- */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    tpipe_handle_t pipe_mgr = TPipe_Pipe_obtainStreamingCallbackManager(g_thread, pipe);
+    EXPECT_NONZERO(pipe_mgr);
+    if (pipe_mgr != mgr) {
+        g_pass++;
+        printf("  PASS  %-50s distinct handle\n", "TPipe_Pipe_obtainStreamingCallbackManager");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s returned same handle as standalone manager\n",
+               "TPipe_Pipe_obtainStreamingCallbackManager");
+    }
+    EXPECT_RC(TPipe_StreamingCallbackManager_release(g_thread, pipe_mgr), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+
+    /* --- Release: invalid-handle release returns INVALID_ARGUMENT. --- */
+    EXPECT_RC(TPipe_StreamingCallbackManager_release(g_thread, mgr), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -1767,6 +1996,8 @@ int main(void) {
     test_pipe_truncation_settings();
     test_minibank_lifecycle();
     test_pump_station_lifecycle();
+    test_tpipe_config_lifecycle();
+    test_streaming_callback_manager_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

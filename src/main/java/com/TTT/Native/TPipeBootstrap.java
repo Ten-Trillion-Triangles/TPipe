@@ -2873,6 +2873,402 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= TPipeConfig (Cycle 15) ===========================================
+    //
+    // TPipeConfig is a Kotlin singleton (`object`), so the C ABI uses
+    // static-method-style entry points that do not take a handle. The
+    // string-setter functions accept a `const char*` (UTF-8) and copy
+    // into a Java byte[]; the string-getter functions follow the standard
+    // (buffer, bufferSize) out-param pattern.
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_setConfigDir", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_setConfigDir(IsolateThread thread, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.tpipeConfigSetConfigDir(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getConfigDir", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getConfigDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetConfigDir(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_setInstanceID", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_setInstanceID(IsolateThread thread, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.tpipeConfigSetInstanceID(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getInstanceID", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getInstanceID(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetInstanceID(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getTPipeConfigDir", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getTPipeConfigDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetTPipeConfigDir(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getMemoryDir", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getMemoryDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetMemoryDir(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getLorebookDir", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getLorebookDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetLorebookDir(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getTodoListDir", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getTodoListDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetTodoListDir(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getDebugDir", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getDebugDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetDebugDir(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getTraceDir", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getTraceDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetTraceDir(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getTodoDir", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getTodoDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetTodoDir(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_isRemoteMemoryEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_isRemoteMemoryEnabled(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.tpipeConfigIsRemoteMemoryEnabled();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_setRemoteMemoryEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_setRemoteMemoryEnabled(IsolateThread thread, int value) {
+        try {
+            return NativeBridge.INSTANCE.tpipeConfigSetRemoteMemoryEnabled(value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getRemoteMemoryUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getRemoteMemoryUrl(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetRemoteMemoryUrl(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_setRemoteMemoryUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_setRemoteMemoryUrl(IsolateThread thread, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.tpipeConfigSetRemoteMemoryUrl(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_getRemoteMemoryAuthToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_getRemoteMemoryAuthToken(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tpipeConfigGetRemoteMemoryAuthToken(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_setRemoteMemoryAuthToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_setRemoteMemoryAuthToken(IsolateThread thread, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.tpipeConfigSetRemoteMemoryAuthToken(bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_isUseRemoteMemoryGlobally", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_isUseRemoteMemoryGlobally(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.tpipeConfigIsUseRemoteMemoryGlobally();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_setUseRemoteMemoryGlobally", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_setUseRemoteMemoryGlobally(IsolateThread thread, int value) {
+        try {
+            return NativeBridge.INSTANCE.tpipeConfigSetUseRemoteMemoryGlobally(value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_isEnforceMemoryVersioning", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_isEnforceMemoryVersioning(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.tpipeConfigIsEnforceMemoryVersioning();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_setEnforceMemoryVersioning", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_setEnforceMemoryVersioning(IsolateThread thread, int value) {
+        try {
+            return NativeBridge.INSTANCE.tpipeConfigSetEnforceMemoryVersioning(value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_TPipeConfig_addRemoteAuth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TPipeConfig_addRemoteAuth(IsolateThread thread, CCharPointer address, CCharPointer token) {
+        try {
+            String a = address.isNull() ? "" : CTypeConversion.toJavaString(address);
+            String t = token.isNull() ? "" : CTypeConversion.toJavaString(token);
+            byte[] aBytes = a.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] tBytes = t.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.tpipeConfigAddRemoteAuth(aBytes, tBytes);
+        } catch (Throwable t2) {
+            TpipeNative.INSTANCE.setLastError(t2);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= StreamingCallbackManager (Cycle 15) =============================
+
+    @CEntryPoint(name = "TPipe_StreamingCallbackManager_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_StreamingCallbackManager_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.CORE) return 0L;
+        try {
+            return NativeBridge.INSTANCE.createStreamingCallbackManager();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_StreamingCallbackManager_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StreamingCallbackManager_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseStreamingCallbackManager(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_StreamingCallbackManager_setExecutionMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StreamingCallbackManager_setExecutionMode(IsolateThread thread, long handle, int ordinal) {
+        try {
+            return NativeBridge.INSTANCE.streamingCallbackManagerSetExecutionMode(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_StreamingCallbackManager_getExecutionMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StreamingCallbackManager_getExecutionMode(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.streamingCallbackManagerGetExecutionMode(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_StreamingCallbackManager_callbackCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StreamingCallbackManager_callbackCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.streamingCallbackManagerCallbackCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_StreamingCallbackManager_completeCallbackCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StreamingCallbackManager_completeCallbackCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.streamingCallbackManagerCompleteCallbackCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_StreamingCallbackManager_hasCallbacks", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StreamingCallbackManager_hasCallbacks(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.streamingCallbackManagerHasCallbacks(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_StreamingCallbackManager_clearCallbacks", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StreamingCallbackManager_clearCallbacks(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.streamingCallbackManagerClearCallbacks(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_StreamingCallbackManager_clearCompleteCallbacks", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_StreamingCallbackManager_clearCompleteCallbacks(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.streamingCallbackManagerClearCompleteCallbacks(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_obtainStreamingCallbackManager", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Pipe_obtainStreamingCallbackManager(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeObtainStreamingCallbackManager(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
     //============================================= Helpers =====================================================================
 
     /**

@@ -436,6 +436,54 @@ int TPipe_PumpStation_setSafePruneEnabled(graal_isolatethread_t* thread, tpipe_h
 int TPipe_PumpStation_getSafePruneSizeThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_setSafePruneSizeThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*============================================= TPipeConfig (Cycle 15) =====================================*/
+/*  com.TTT.Config.TPipeConfig is a Kotlin singleton — no handle is taken.   */
+/*  The setters accept UTF-8 strings; the getters use the standard            */
+/*  (buffer, bufferSize) out-param convention (NULL = size query).            */
+
+int TPipe_TPipeConfig_setConfigDir(graal_isolatethread_t* thread, const char* value);
+int TPipe_TPipeConfig_getConfigDir(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_setInstanceID(graal_isolatethread_t* thread, const char* value);
+int TPipe_TPipeConfig_getInstanceID(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_getTPipeConfigDir(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_getMemoryDir(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_getLorebookDir(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_getTodoListDir(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_getDebugDir(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_getTraceDir(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_getTodoDir(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_isRemoteMemoryEnabled(graal_isolatethread_t* thread);
+int TPipe_TPipeConfig_setRemoteMemoryEnabled(graal_isolatethread_t* thread, int value);
+int TPipe_TPipeConfig_getRemoteMemoryUrl(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_setRemoteMemoryUrl(graal_isolatethread_t* thread, const char* value);
+int TPipe_TPipeConfig_getRemoteMemoryAuthToken(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_TPipeConfig_setRemoteMemoryAuthToken(graal_isolatethread_t* thread, const char* value);
+int TPipe_TPipeConfig_isUseRemoteMemoryGlobally(graal_isolatethread_t* thread);
+int TPipe_TPipeConfig_setUseRemoteMemoryGlobally(graal_isolatethread_t* thread, int value);
+int TPipe_TPipeConfig_isEnforceMemoryVersioning(graal_isolatethread_t* thread);
+int TPipe_TPipeConfig_setEnforceMemoryVersioning(graal_isolatethread_t* thread, int value);
+int TPipe_TPipeConfig_addRemoteAuth(graal_isolatethread_t* thread, const char* address, const char* token);
+
+/*============================================= StreamingCallbackManager (Cycle 15) =============================*/
+/*  StreamingExecutionMode ordinals: 0=SEQUENTIAL, 1=CONCURRENT.               */
+/*  The C ABI in cycle 15 exposes the inspectable state and the clear/reset    */
+/*  methods. Wiring a C function pointer into the suspend callback slot is    */
+/*  deferred to a later cycle.                                                 */
+
+tpipe_handle_t TPipe_StreamingCallbackManager_create(graal_isolatethread_t* thread);
+int TPipe_StreamingCallbackManager_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StreamingCallbackManager_setExecutionMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_StreamingCallbackManager_getExecutionMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StreamingCallbackManager_callbackCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StreamingCallbackManager_completeCallbackCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StreamingCallbackManager_hasCallbacks(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StreamingCallbackManager_clearCallbacks(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StreamingCallbackManager_clearCompleteCallbacks(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/* Obtain the StreamingCallbackManager attached to a Pipe. Returns a new
+ * handle (which the C side must release). Returns 0 on failure. */
+tpipe_handle_t TPipe_Pipe_obtainStreamingCallbackManager(graal_isolatethread_t* thread, tpipe_handle_t pipe_handle);
+
 #ifdef __cplusplus
 }
 #endif
