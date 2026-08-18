@@ -3202,6 +3202,131 @@ static void test_manifold_bindings_cycle29_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction + DistributionGrid bindings (Cycle 30) ============*/
+
+static void test_junction_dg_bindings_cycle30_lifecycle(void) {
+    printf("\n[junction + dg bindings cycle 30]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- Junction --- */
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getId(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strlen(buf) >= 32 && strchr(buf, '-') != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_Junction_getId (UUID shape)", buf);
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Junction_getId", buf); }
+    }
+    {
+        long parent = TPipe_Junction_getParentP2PInterfaceHandle(g_thread, j);
+        if (parent == 0L) {
+            g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_Junction_getParentP2PInterfaceHandle");
+        } else { g_fail++; printf("  FAIL  %-50s = %ld\n", "TPipe_Junction_getParentP2PInterfaceHandle", parent); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getContainerObjectJson(g_thread, j, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+    if (TPipe_Junction_getTracingEnabled(g_thread, j) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_Junction_getTracingEnabled");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Junction_getTracingEnabled"); }
+    if (TPipe_Junction_getMaxNestedDepth(g_thread, j) == 8) {
+        g_pass++; printf("  PASS  %-50s = 8 (default)\n", "TPipe_Junction_getMaxNestedDepth");
+    } else { g_fail++; printf("  FAIL  %-50s != 8\n", "TPipe_Junction_getMaxNestedDepth"); }
+    if (TPipe_Junction_getWorkflowRecipeOrdinal(g_thread, j) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (DISCUSSION_ONLY default)\n", "TPipe_Junction_getWorkflowRecipeOrdinal");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Junction_getWorkflowRecipeOrdinal"); }
+    if (TPipe_Junction_getIsPaused(g_thread, j) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_Junction_getIsPaused");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_Junction_getIsPaused"); }
+    if (TPipe_Junction_getModeratorInterventionEnabled(g_thread, j) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 (default)\n", "TPipe_Junction_getModeratorInterventionEnabled");
+    } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_Junction_getModeratorInterventionEnabled"); }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getActiveBindingRolesJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_Junction_getActiveBindingRolesJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Junction_getActiveBindingRolesJson", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getParticipantNamesJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s starts with '['\n", "TPipe_Junction_getParticipantNamesJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Junction_getParticipantNamesJson", buf); }
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+
+    /* --- DistributionGrid --- */
+    tpipe_handle_t g = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(g);
+
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getId(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strlen(buf) >= 32 && strchr(buf, '-') != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_DistributionGrid_getId (UUID shape)", buf);
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_DistributionGrid_getId", buf); }
+    }
+    {
+        long parent = TPipe_DistributionGrid_getParentP2PInterfaceHandle(g_thread, g);
+        if (parent == 0L) {
+            g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_DistributionGrid_getParentP2PInterfaceHandle");
+        } else { g_fail++; printf("  FAIL  %-50s = %ld\n", "TPipe_DistributionGrid_getParentP2PInterfaceHandle", parent); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getContainerObjectJson(g_thread, g, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+    if (TPipe_DistributionGrid_getMaxHops(g_thread, g) == 16) {
+        g_pass++; printf("  PASS  %-50s = 16 (default)\n", "TPipe_DistributionGrid_getMaxHops");
+    } else { g_fail++; printf("  FAIL  %-50s != 16\n", "TPipe_DistributionGrid_getMaxHops"); }
+    if (TPipe_DistributionGrid_getRpcTimeoutMillis(g_thread, g) == 120000L) {
+        g_pass++; printf("  PASS  %-50s = 120000 (default)\n", "TPipe_DistributionGrid_getRpcTimeoutMillis");
+    } else { g_fail++; printf("  FAIL  %-50s != 120000\n", "TPipe_DistributionGrid_getRpcTimeoutMillis"); }
+    if (TPipe_DistributionGrid_getMaxSessionDurationSeconds(g_thread, g) == 3600) {
+        g_pass++; printf("  PASS  %-50s = 3600 (default)\n", "TPipe_DistributionGrid_getMaxSessionDurationSeconds");
+    } else { g_fail++; printf("  FAIL  %-50s != 3600\n", "TPipe_DistributionGrid_getMaxSessionDurationSeconds"); }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getRoutingPolicyJson(g_thread, g, buf, &sz), TPIPE_OK);
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getMemoryPolicyJson(g_thread, g, buf, &sz), TPIPE_OK);
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getRegistryMetadataJson(g_thread, g, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getTrustVerifierClassName(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "TrustVerifier") != NULL || strstr(buf, "Default") != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_DistributionGrid_getTrustVerifierClassName", buf);
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_DistributionGrid_getTrustVerifierClassName", buf); }
+    }
+    if (TPipe_DistributionGrid_hasRouterBinding(g_thread, g) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (no router)\n", "TPipe_DistributionGrid_hasRouterBinding");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_DistributionGrid_hasRouterBinding"); }
+    if (TPipe_DistributionGrid_hasWorkerBinding(g_thread, g) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (no worker)\n", "TPipe_DistributionGrid_hasWorkerBinding");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_DistributionGrid_hasWorkerBinding"); }
+    if (TPipe_DistributionGrid_getLocalPeerCount(g_thread, g) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_DistributionGrid_getLocalPeerCount");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_DistributionGrid_getLocalPeerCount"); }
+    if (TPipe_DistributionGrid_getExternalPeerCount(g_thread, g) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (initial)\n", "TPipe_DistributionGrid_getExternalPeerCount");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_DistributionGrid_getExternalPeerCount"); }
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, g), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Pipe runtime state (Cycle 28) ==============================*/
 
 static void test_pipe_runtime_state_cycle28_lifecycle(void) {
@@ -3438,6 +3563,7 @@ int main(void) {
     test_pipe_timeout_manager_lifecycle();
     test_pipe_runtime_state_cycle28_lifecycle();
     test_manifold_bindings_cycle29_lifecycle();
+    test_junction_dg_bindings_cycle30_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

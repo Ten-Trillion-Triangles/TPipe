@@ -396,6 +396,36 @@ int TPipe_Junction_enableTracing(graal_isolatethread_t* thread, tpipe_handle_t h
 int TPipe_Junction_disableTracing(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Junction_clearTrace(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Junction read-only bindings (Cycle 30) =====================*/
+
+int TPipe_Junction_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_Junction_getParentP2PInterfaceHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getContainerObjectJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getTracingEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getMaxNestedDepth(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getWorkflowRecipeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getIsPaused(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getModeratorInterventionEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getActiveBindingRolesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getParticipantNamesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+/*============================================= DistributionGrid read-only bindings (Cycle 30) =============*/
+
+int TPipe_DistributionGrid_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_DistributionGrid_getParentP2PInterfaceHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getContainerObjectJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getMaxHops(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_DistributionGrid_getRpcTimeoutMillis(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getMaxSessionDurationSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getRoutingPolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getMemoryPolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getRegistryMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getTrustVerifierClassName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_hasRouterBinding(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_hasWorkerBinding(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getLocalPeerCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getExternalPeerCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Manifold (Cycle 7) =========================================*/
 
 tpipe_handle_t TPipe_Manifold_create(graal_isolatethread_t* thread);

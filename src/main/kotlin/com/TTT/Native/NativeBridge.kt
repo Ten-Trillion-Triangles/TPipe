@@ -842,6 +842,292 @@ object NativeBridge {
         j.clearTrace()
     }
 
+    //============================================= Junction read-only bindings (Cycle 30) =======================
+
+    @JvmName("junctionGetId")
+    fun junctionGetId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("junctionId")
+        f.isAccessible = true
+        return copyStringOut(f.get(j) as? String ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("junctionGetParentP2PInterfaceHandle")
+    fun junctionGetParentP2PInterfaceHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val parent = j.getParentP2PInterface() ?: return 0L
+        val h = HandleRegistry.allocate(HandleKind.UNKNOWN, parent)
+        return if (h.isNull) -6 else h.raw
+    }
+
+    @JvmName("junctionGetContainerObjectJson")
+    fun junctionGetContainerObjectJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val obj = j.getContainerObject() ?: return -2
+        return try {
+            val json = com.TTT.Util.serialize(obj)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            val escaped = obj.toString().replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+            copyStringOut("\"$escaped\"", buffer, bufferSize)
+        }
+    }
+
+    @JvmName("junctionGetTracingEnabled")
+    fun junctionGetTracingEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("tracingEnabled")
+        f.isAccessible = true
+        return if (f.getBoolean(j)) 1 else 0
+    }
+
+    @JvmName("junctionGetMaxNestedDepth")
+    fun junctionGetMaxNestedDepth(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("defaultMaxNestedDepth")
+        f.isAccessible = true
+        return f.getInt(j)
+    }
+
+    /**
+     * Returns the workflow recipe ordinal (see JunctionWorkflowRecipe).
+     */
+    @JvmName("junctionGetWorkflowRecipeOrdinal")
+    fun junctionGetWorkflowRecipeOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("workflowRecipe")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val r = f.get(j) as? com.TTT.Pipeline.JunctionWorkflowRecipe ?: return -5
+        return r.ordinal
+    }
+
+    @JvmName("junctionGetIsPaused")
+    fun junctionGetIsPaused(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("isPaused")
+        f.isAccessible = true
+        return if (f.getBoolean(j)) 1 else 0
+    }
+
+    @JvmName("junctionGetModeratorInterventionEnabled")
+    fun junctionGetModeratorInterventionEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("moderatorInterventionEnabled")
+        f.isAccessible = true
+        return if (f.getBoolean(j)) 1 else 0
+    }
+
+    /**
+     * JSON array of binding roles filled in this Junction:
+     * `["moderator", "participant", "planner", "actor", "verifier", "adjuster", "output"]`
+     * — only roles that are non-null appear.
+     */
+    @JvmName("junctionGetActiveBindingRolesJson")
+    fun junctionGetActiveBindingRolesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val roles = mutableListOf<String>()
+        val k = com.TTT.Pipeline.Junction::class.java
+        k.getDeclaredField("moderatorBinding").let { f -> f.isAccessible = true; if (f.get(j) != null) roles.add("moderator") }
+        k.getDeclaredField("plannerBinding").let { f -> f.isAccessible = true; if (f.get(j) != null) roles.add("planner") }
+        k.getDeclaredField("actorBinding").let { f -> f.isAccessible = true; if (f.get(j) != null) roles.add("actor") }
+        k.getDeclaredField("verifierBinding").let { f -> f.isAccessible = true; if (f.get(j) != null) roles.add("verifier") }
+        k.getDeclaredField("adjusterBinding").let { f -> f.isAccessible = true; if (f.get(j) != null) roles.add("adjuster") }
+        k.getDeclaredField("outputBinding").let { f -> f.isAccessible = true; if (f.get(j) != null) roles.add("output") }
+        // participants: count non-empty list
+        val pf = k.getDeclaredField("participantBindings").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val p = pf.get(j) as? List<*> ?: emptyList<Any?>()
+        if (p.isNotEmpty()) roles.add("participant:${p.size}")
+        val json = roles.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return copyStringOut("[$json]", buffer, bufferSize)
+    }
+
+    /**
+     * JSON array of the participant names registered on this Junction.
+     */
+    @JvmName("junctionGetParticipantNamesJson")
+    fun junctionGetParticipantNamesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("participantBindingsByName")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(j) as? Map<String, Any?> ?: emptyMap()
+        val json = map.keys.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return copyStringOut("[$json]", buffer, bufferSize)
+    }
+
+    //============================================= DistributionGrid read-only bindings (Cycle 30) =================
+
+    @JvmName("distributionGridGetId")
+    fun distributionGridGetId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("gridId")
+        f.isAccessible = true
+        return copyStringOut(f.get(g) as? String ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetParentP2PInterfaceHandle")
+    fun distributionGridGetParentP2PInterfaceHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val parent = g.getParentP2PInterface() ?: return 0L
+        val h = HandleRegistry.allocate(HandleKind.UNKNOWN, parent)
+        return if (h.isNull) -6 else h.raw
+    }
+
+    @JvmName("distributionGridGetContainerObjectJson")
+    fun distributionGridGetContainerObjectJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val obj = g.getContainerObject() ?: return -2
+        return try {
+            val json = com.TTT.Util.serialize(obj)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            val escaped = obj.toString().replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+            copyStringOut("\"$escaped\"", buffer, bufferSize)
+        }
+    }
+
+    @JvmName("distributionGridGetMaxHops")
+    fun distributionGridGetMaxHops(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("maxHops")
+        f.isAccessible = true
+        return f.getInt(g)
+    }
+
+    @JvmName("distributionGridGetRpcTimeoutMillis")
+    fun distributionGridGetRpcTimeoutMillis(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("rpcTimeoutMillis")
+        f.isAccessible = true
+        return f.getLong(g)
+    }
+
+    @JvmName("distributionGridGetMaxSessionDurationSeconds")
+    fun distributionGridGetMaxSessionDurationSeconds(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("maxSessionDurationSeconds")
+        f.isAccessible = true
+        return f.getInt(g)
+    }
+
+    @JvmName("distributionGridGetRoutingPolicyJson")
+    fun distributionGridGetRoutingPolicyJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("routingPolicy")
+        f.isAccessible = true
+        val policy = f.get(g) as? com.TTT.Pipeline.DistributionGridRoutingPolicy ?: return -2
+        return copyStringOut(com.TTT.Util.serialize(policy), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetMemoryPolicyJson")
+    fun distributionGridGetMemoryPolicyJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("memoryPolicy")
+        f.isAccessible = true
+        val policy = f.get(g) as? com.TTT.Pipeline.DistributionGridMemoryPolicy ?: return -2
+        return copyStringOut(com.TTT.Util.serialize(policy), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetRegistryMetadataJson")
+    fun distributionGridGetRegistryMetadataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val meta = g.getRegistryMetadata() ?: return -2
+        return copyStringOut(com.TTT.Util.serialize(meta), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetTrustVerifierClassName")
+    fun distributionGridGetTrustVerifierClassName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val v = g.getTrustVerifier()
+        return copyStringOut(v::class.java.name, buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridHasRouterBinding")
+    fun distributionGridHasRouterBinding(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("routerBinding")
+        f.isAccessible = true
+        return if (f.get(g) != null) 1 else 0
+    }
+
+    @JvmName("distributionGridHasWorkerBinding")
+    fun distributionGridHasWorkerBinding(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("workerBinding")
+        f.isAccessible = true
+        return if (f.get(g) != null) 1 else 0
+    }
+
+    @JvmName("distributionGridGetLocalPeerCount")
+    fun distributionGridGetLocalPeerCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("localPeerBindingsByKey")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(g) as? Map<String, Any?> ?: emptyMap()
+        return map.size
+    }
+
+    @JvmName("distributionGridGetExternalPeerCount")
+    fun distributionGridGetExternalPeerCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("externalPeerDescriptorsByKey")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(g) as? Map<String, com.TTT.P2P.P2PDescriptor> ?: emptyMap()
+        return map.size
+    }
+
     //============================================= TokenBudgetSettings (Cycle 9) ==============================
 
     @JvmName("createTokenBudgetSettings")
