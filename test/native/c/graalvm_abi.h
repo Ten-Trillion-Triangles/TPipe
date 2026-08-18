@@ -79,6 +79,108 @@ extern "C" {
 #define TPIPE_CALLBACK_KIND_TRANSFORMATION   7
 #define TPIPE_CALLBACK_KIND_GENERIC          99
 
+/*============================================= Enum ordinals (Cycle 23) ==============================*/
+/*  Stable ordinals for the enums most-commonly referenced by the C ABI.  */
+/*  These match the declaration order in the corresponding Kotlin source   */
+/*  files. If a new ordinal is added in the middle of an enum, the C ABI   */
+/*  breaks — always append, never insert.                                   */
+
+/* com.TTT.PipeContextProtocol.Transport */
+#define TPIPE_TRANSPORT_AUTO        0
+#define TPIPE_TRANSPORT_STDIO       1
+#define TPIPE_TRANSPORT_TPIPE       2
+#define TPIPE_TRANSPORT_HTTP        3
+#define TPIPE_TRANSPORT_PYTHON      4
+#define TPIPE_TRANSPORT_KOTLIN      5
+#define TPIPE_TRANSPORT_JAVASCRIPT  6
+#define TPIPE_TRANSPORT_UNKNOWN     7
+
+/* com.TTT.Debug.TraceFormat */
+#define TPIPE_TRACE_FORMAT_JSON     0
+#define TPIPE_TRACE_FORMAT_HTML     1
+#define TPIPE_TRACE_FORMAT_MARKDOWN 2
+#define TPIPE_TRACE_FORMAT_CONSOLE  3
+
+/* com.TTT.Debug.TraceDetailLevel */
+#define TPIPE_TRACE_DETAIL_MINIMAL  0
+#define TPIPE_TRACE_DETAIL_NORMAL   1
+#define TPIPE_TRACE_DETAIL_VERBOSE  2
+#define TPIPE_TRACE_DETAIL_DEBUG    3
+
+/* com.TTT.Pipe.StreamingExecutionMode */
+#define TPIPE_STREAMING_MODE_SEQUENTIAL  0
+#define TPIPE_STREAMING_MODE_CONCURRENT  1
+
+/* com.TTT.P2P.P2PConcurrencyMode */
+#define TPIPE_P2P_CONCURRENCY_SHARED    0
+#define TPIPE_P2P_CONCURRENCY_ISOLATED   1
+
+/* com.TTT.Pipeline.PumpStationPausePhase — 11 ordinals */
+#define TPIPE_PAUSE_PHASE_BEFORE_JUDGE              0
+#define TPIPE_PAUSE_PHASE_AFTER_JUDGE               1
+#define TPIPE_PAUSE_PHASE_BEFORE_DISPATCH           2
+#define TPIPE_PAUSE_PHASE_AFTER_DISPATCH            3
+#define TPIPE_PAUSE_PHASE_BEFORE_PATH_SAFETY         4
+#define TPIPE_PAUSE_PHASE_BEFORE_PATH_EXECUTION      5
+#define TPIPE_PAUSE_PHASE_AFTER_PATH_EXECUTION       6
+#define TPIPE_PAUSE_PHASE_BEFORE_MEMORY_UPDATE       7
+#define TPIPE_PAUSE_PHASE_BEFORE_COMPACTION          8
+#define TPIPE_PAUSE_PHASE_BEFORE_GOAL_VALIDATION     9
+#define TPIPE_PAUSE_PHASE_BEFORE_EXIT              10
+
+/* com.TTT.PipeContextProtocol.StdioExecutionMode */
+#define TPIPE_STDIO_MODE_ONE_SHOT      0
+#define TPIPE_STDIO_MODE_INTERACTIVE   1
+#define TPIPE_STDIO_MODE_CONNECT       2
+#define TPIPE_STDIO_MODE_BUFFER_REPLAY 3
+
+/* com.TTT.Enums.ContextWindowSettings */
+#define TPIPE_CTX_WINDOW_DEFAULT     0
+#define TPIPE_CTX_WINDOW_COMPACTION  1
+#define TPIPE_CTX_WINDOW_TRUNCATION  2
+
+/* com.TTT.Pipe.TruncationSettings (within Pipe) — MultiPageBudgetStrategy */
+#define TPIPE_MPBS_EQUAL_SPLIT     0
+#define TPIPE_MPBS_WEIGHTED_SPLIT  1
+#define TPIPE_MPBS_PRIORITY_FILL  2
+#define TPIPE_MPBS_DYNAMIC_FILL   3
+#define TPIPE_MPBS_DYNAMIC_SIZE_FILL 4
+
+/* com.TTT.Pipeline.PumpStationConcurrencyMode */
+#define TPIPE_PS_CONCURRENCY_ASYNC    0
+#define TPIPE_PS_CONCURRENCY_BLOCKING 1
+
+/* com.TTT.Pipeline.PumpStationMemoryManagementMode */
+#define TPIPE_PS_MEM_MGMT_COMPACTION 0
+#define TPIPE_PS_MEM_MGMT_TRUNCATION 1
+#define TPIPE_PS_MEM_MGMT_HYBRID     2
+
+/* com.TTT.Pipeline.PumpStationCompactionStrategy */
+#define TPIPE_PS_COMPACTION_WHOLE   0
+#define TPIPE_PS_COMPACTION_CHUNKED 1
+#define TPIPE_PS_COMPACTION_HYBRID  2
+
+/* com.TTT.Pipeline.PumpStationJudgeRunMode */
+#define TPIPE_PS_JUDGE_ALWAYS          0
+#define TPIPE_PS_JUDGE_FLAG_TRIGGERED   1
+
+/* com.TTT.Pipeline.PathExecutionShape */
+#define TPIPE_PATH_SHAPE_SINGLE_PATH 0
+#define TPIPE_PATH_SHAPE_MULTI_PATH  1
+
+/* com.TTT.P2P.P2PError — error type ordinals (reused by P2PRejection) */
+#define TPIPE_P2P_ERROR_JSON       1
+#define TPIPE_P2P_ERROR_TRANSPORT  2
+#define TPIPE_P2P_ERROR_PROMPT     3
+#define TPIPE_P2P_ERROR_AUTH       4
+#define TPIPE_P2P_ERROR_VALIDATION 5
+#define TPIPE_P2P_ERROR_TIMEOUT    6
+
+/* com.TTT.P2P.P2PHostedListingKind */
+#define TPIPE_HOSTED_LISTING_AGENT         0
+#define TPIPE_HOSTED_LISTING_GRID_NODE      1
+#define TPIPE_HOSTED_LISTING_GRID_REGISTRY  2
+
 /*============================================= Types ==============================================*/
 
 typedef uint64_t tpipe_handle_t;
