@@ -3205,6 +3205,85 @@ static void test_p2p_recursive_methods_cycle37_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= ContextLock extras (Cycle 38) ==============================*/
+
+static void test_context_lock_extras_cycle38_lifecycle(void) {
+    printf("\n[context lock extras cycle 38]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Clean up any pre-existing locks (singleton state). */
+    EXPECT_RC(TPipe_ContextLock_clearAllLocks(g_thread), TPIPE_OK);
+
+    /* getLockKeysJson on empty: returns "[]". */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ContextLock_getLockKeysJson(g_thread, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s = '[]' (initial)\n", "TPipe_ContextLock_getLockKeysJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_ContextLock_getLockKeysJson (initial)", buf); }
+    }
+
+    /* getKeyBundleJson on unknown key: returns "null". */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ContextLock_getKeyBundleJson(g_thread, "nope", buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null' (unknown key)\n", "TPipe_ContextLock_getKeyBundleJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_ContextLock_getKeyBundleJson (unknown)", buf); }
+    }
+
+    /* Add a key + page. */
+    EXPECT_RC(TPipe_ContextLock_addLock(g_thread, "alpha-key", "page1,page2", 0), TPIPE_OK);
+    /* Mark key as a global (isPageKey=0 + empty pages => global, but we passed pages so it's not global). */
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ContextLock_getKeyBundleJson(g_thread, "alpha-key", buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"keys\":[]") != NULL &&
+            strstr(buf, "\"pages\":[\"page1\",\"page2\"]") != NULL &&
+            strstr(buf, "\"isGlobal\":false") != NULL &&
+            strstr(buf, "\"isLocked\":true") != NULL &&
+            strstr(buf, "\"isPageKey\":false") != NULL &&
+            strstr(buf, "\"hasPassthrough\":false") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_ContextLock_getKeyBundleJson (alpha-key)");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_ContextLock_getKeyBundleJson (alpha-key)", buf); }
+    }
+
+    /* unlockKeyBundle flips isLocked to false. */
+    EXPECT_RC(TPipe_ContextLock_unlockKeyBundle(g_thread, "alpha-key"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ContextLock_getKeyBundleJson(g_thread, "alpha-key", buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"isLocked\":false") != NULL) {
+            g_pass++; printf("  PASS  %-50s after unlock\n", "TPipe_ContextLock_getKeyBundleJson isLocked");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_ContextLock_getKeyBundleJson (after unlock)", buf); }
+    }
+
+    /* isKeyLocked also reports 0 after unlock. */
+    if (TPipe_ContextLock_isKeyLocked(g_thread, "alpha-key") == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (after unlock)\n", "TPipe_ContextLock_isKeyLocked");
+    } else { g_fail++; printf("  FAIL  %-50s != 0\n", "TPipe_ContextLock_isKeyLocked (after unlock)"); }
+
+    /* lockKeyBundle flips isLocked back to true. */
+    EXPECT_RC(TPipe_ContextLock_lockKeyBundle(g_thread, "alpha-key"), TPIPE_OK);
+    if (TPipe_ContextLock_isKeyLocked(g_thread, "alpha-key") == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 (after re-lock)\n", "TPipe_ContextLock_isKeyLocked");
+    } else { g_fail++; printf("  FAIL  %-50s != 1\n", "TPipe_ContextLock_isKeyLocked (after re-lock)"); }
+
+    /* Add a second key + verify getLockKeysJson returns both. */
+    EXPECT_RC(TPipe_ContextLock_addLock(g_thread, "beta-key", "", 0), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ContextLock_getLockKeysJson(g_thread, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "alpha-key") != NULL && strstr(buf, "beta-key") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains both keys\n", "TPipe_ContextLock_getLockKeysJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_ContextLock_getLockKeysJson (after 2 adds)", buf); }
+    }
+
+    /* Clean up. */
+    EXPECT_RC(TPipe_ContextLock_clearAllLocks(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PipeTimeoutManager (Cycle 26) ==============================*/
 
 static void test_pipe_timeout_manager_lifecycle(void) {
@@ -4146,6 +4225,7 @@ int main(void) {
     test_connector_splitter_multi_cycle31_lifecycle();
     test_pipe_prompt_settings_cycle36_lifecycle();
     test_p2p_recursive_methods_cycle37_lifecycle();
+    test_context_lock_extras_cycle38_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
     test_manifold_bindings_mutate_cycle33_lifecycle();

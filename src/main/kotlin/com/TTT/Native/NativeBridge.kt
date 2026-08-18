@@ -4562,6 +4562,75 @@ object NativeBridge {
         return if (com.TTT.Config.TPipeConfig.remoteMemoryEnabled) 1 else 0
     }
 
+    //============================================= ContextLock extras (Cycle 38) ===================================
+    //
+    // Cycle 38 ships the per-bundle state surface of ContextLock:
+    //   - getKeyBundleJson(key) — full KeyBundle for a single key as JSON.
+    //   - lockKeyBundle(key)    — flip an existing bundle's isLocked=true.
+    //   - unlockKeyBundle(key)  — flip isLocked=false.
+    //   - getLockKeysJson       — JSON array of all lock keys (replaces
+    //                             the per-index getLockKeyAt walk).
+    //
+    // KeyBundle is a data class with a passthroughFunction field (a Kotlin
+    // lambda) that we cannot JSON-serialize. The C ABI gets all the data
+    // fields plus a hasPassthrough boolean that reports whether the lambda
+    // is set. The lambda itself is opaque to C — same convention used for
+    // any TPipe class with a function field on the public surface.
+
+    @JvmName("contextLockGetKeyBundleJson")
+    fun contextLockGetKeyBundleJson(key: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        val bundle = com.TTT.Context.ContextLock.getKeyBundle(k) ?: return copyStringOut("null", buffer, bufferSize)
+        val keysJson = bundle.keys.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        val pagesJson = bundle.pages.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        val hasPassthrough = if (bundle.passthroughFunction != null) "true" else "false"
+        val sb = StringBuilder()
+        sb.append("{")
+        sb.append("\"keys\":[").append(keysJson).append("],")
+        sb.append("\"pages\":[").append(pagesJson).append("],")
+        sb.append("\"isGlobal\":").append(if (bundle.isGlobal) "true" else "false").append(",")
+        sb.append("\"isLocked\":").append(if (bundle.isLocked) "true" else "false").append(",")
+        sb.append("\"isPageKey\":").append(if (bundle.isPageKey) "true" else "false").append(",")
+        sb.append("\"hasPassthrough\":").append(hasPassthrough)
+        sb.append("}")
+        return copyStringOut(sb.toString(), buffer, bufferSize)
+    }
+
+    @JvmName("contextLockLockKeyBundle")
+    fun contextLockLockKeyBundle(key: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return try {
+            com.TTT.Context.ContextLock.lockKeyBundle(k, skipRemote = true)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("contextLockUnlockKeyBundle")
+    fun contextLockUnlockKeyBundle(key: ByteArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val k = key.toString(Charsets.UTF_8)
+        return try {
+            com.TTT.Context.ContextLock.unlockKeyBundle(k, skipRemote = true)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("contextLockGetLockKeysJson")
+    fun contextLockGetLockKeysJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.MEMORY.not()) return -7
+        val keys = com.TTT.Context.ContextLock.getLockKeys().toList()
+        val arr = keys.joinToString(",") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" }
+        return copyStringOut("[$arr]", buffer, bufferSize)
+    }
+
     //============================================= ContextBank (Cycle 20) =========================================
     //
     // ContextBank has 64 public methods. Cycle 20 ships the most useful

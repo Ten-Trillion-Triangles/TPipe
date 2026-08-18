@@ -927,6 +927,17 @@ int TPipe_Splitter_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpi
 int TPipe_PumpStation_enablePipeTimeoutRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int apply_recursively, long duration_ms, int auto_retry, int retry_limit);
 int TPipe_Pipeline_setConverseRoleRecursive(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
 
+/*============================================= ContextLock extras (Cycle 38) ================================*/
+/*  Per-bundle state surface of ContextLock. getKeyBundleJson returns a JSON
+ *  object describing the bundle (keys, pages, isGlobal, isLocked, isPageKey,
+ *  hasPassthrough). lockKeyBundle / unlockKeyBundle flip the isLocked flag.
+ *  getLockKeysJson returns a JSON array of all registered lock keys. */
+
+int TPipe_ContextLock_getKeyBundleJson(graal_isolatethread_t* thread, const char* key, char* buffer, int* buffer_size);
+int TPipe_ContextLock_lockKeyBundle(graal_isolatethread_t* thread, const char* key);
+int TPipe_ContextLock_unlockKeyBundle(graal_isolatethread_t* thread, const char* key);
+int TPipe_ContextLock_getLockKeysJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

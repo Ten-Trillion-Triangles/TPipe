@@ -6014,4 +6014,51 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.pipelineSetConverseRoleRecursive(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= ContextLock extras (Cycle 38) ===================================
+    //
+    // 4 new exports: per-bundle state surface of ContextLock.
+
+    @CEntryPoint(name = "TPipe_ContextLock_getKeyBundleJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_getKeyBundleJson(IsolateThread thread, CCharPointer key, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] kBytes = k.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.contextLockGetKeyBundleJson(kBytes, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ContextLock_lockKeyBundle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_lockKeyBundle(IsolateThread thread, CCharPointer key) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] kBytes = k.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextLockLockKeyBundle(kBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ContextLock_unlockKeyBundle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_unlockKeyBundle(IsolateThread thread, CCharPointer key) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            byte[] kBytes = k.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.contextLockUnlockKeyBundle(kBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ContextLock_getLockKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextLock_getLockKeysJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.contextLockGetLockKeysJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }
