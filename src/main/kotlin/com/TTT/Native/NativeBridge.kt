@@ -5943,6 +5943,101 @@ object NativeBridge {
         return try { pipeline.setConverseRoleRecursive(roles[ordinal]); 0 } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //============================================= Pipeline P2PInterface (Cycle 39) ===================================
+    //
+    // Cycle 39 ships the P2PInterface read/write surface on Pipeline. Cycles 22
+    // and 25 shipped the same surface for Pipe, Manifold, Junction, and
+    // DistributionGrid; Pipeline was missed because it carries its own
+    // setP2pDescription() / setP2pTransport() / setP2pRequirements() overrides
+    // that operate on the pipeline's own private fields.
+    //
+    // Setting a Pipeline's p2pDescriptor.agentName before adding it to a
+    // Junction / DistributionGrid is what enables multi-role bindings — the
+    // Junction's binding key is p2pDescriptor.agentName, so two pipelines
+    // with different agent names can occupy different roles in the same
+    // Junction. Cycle 35's Junction test was forced to use one Junction per
+    // role because Pipeline didn't have this surface. Cycle 39 unblocks
+    // multi-role same-Junction tests.
+    //
+    // All access is via the public P2PInterface methods on Pipeline (no
+    // reflection needed) — the public setters exist and just need a JSON
+    // hop from the C side.
+
+    @JvmName("pipelineSetP2pDescriptionJson")
+    fun pipelineSetP2pDescriptionJson(handle: TpipeHandle, descriptionJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val text = descriptionJson.toString(Charsets.UTF_8)
+            val desc = com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(text) ?: return -5
+            pipeline.setP2pDescription(desc)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipelineGetP2pDescriptionJson")
+    fun pipelineGetP2pDescriptionJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val desc = pipeline.getP2pDescription() ?: return copyStringOut("null", buffer, bufferSize)
+            val json = com.TTT.Util.serialize(desc)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipelineSetP2pTransportJson")
+    fun pipelineSetP2pTransportJson(handle: TpipeHandle, transportJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val text = transportJson.toString(Charsets.UTF_8)
+            val t = com.TTT.Util.deserialize<com.TTT.P2P.P2PTransport>(text) ?: return -5
+            pipeline.setP2pTransport(t)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipelineGetP2pTransportJson")
+    fun pipelineGetP2pTransportJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val t = pipeline.getP2pTransport() ?: return copyStringOut("null", buffer, bufferSize)
+            val json = com.TTT.Util.serialize(t)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipelineSetP2pRequirementsJson")
+    fun pipelineSetP2pRequirementsJson(handle: TpipeHandle, requirementsJson: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val text = requirementsJson.toString(Charsets.UTF_8)
+            val r = com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(text) ?: return -5
+            pipeline.setP2pRequirements(r)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipelineGetP2pRequirementsJson")
+    fun pipelineGetP2pRequirementsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val pipeline = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val r = pipeline.getP2pRequirements() ?: return copyStringOut("null", buffer, bufferSize)
+            val json = com.TTT.Util.serialize(r)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
     //============================================= Internal helpers =====================================================================
 
     /**

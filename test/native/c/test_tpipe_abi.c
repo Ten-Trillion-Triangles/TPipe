@@ -3284,6 +3284,94 @@ static void test_context_lock_extras_cycle38_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipeline P2PInterface (Cycle 39) ============================*/
+
+static void test_pipeline_p2p_interface_cycle39_lifecycle(void) {
+    printf("\n[pipeline p2p interface cycle 39]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pl = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(pl);
+
+    /* Initial state: no descriptor / transport / requirements. */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getP2pDescriptionJson(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null' (initial)\n", "TPipe_Pipeline_getP2pDescriptionJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipeline_getP2pDescriptionJson (initial)", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getP2pTransportJson(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null' (initial)\n", "TPipe_Pipeline_getP2pTransportJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipeline_getP2pTransportJson (initial)", buf); }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getP2pRequirementsJson(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null' (initial)\n", "TPipe_Pipeline_getP2pRequirementsJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipeline_getP2pRequirementsJson (initial)", buf); }
+    }
+
+    /* Set a description with a unique agentName — this is the multi-role
+     * enabler for Junction bindings. */
+    EXPECT_RC(TPipe_Pipeline_setP2pDescriptionJson(g_thread, pl,
+        "{\"agentName\":\"cycle39-pipe\",\"agentDescription\":\"Test agent for cycle 39\","
+        "\"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"cycle39\",\"transportAuthBody\":\"\"},"
+        "\"requiresAuth\":false,\"usesConverse\":false,\"allowsAgentDuplication\":false,"
+        "\"allowsCustomContext\":false,\"allowsCustomAgentJson\":false,\"recordsInteractionContext\":false,"
+        "\"recordsPromptContent\":false,\"allowsExternalContext\":false,\"contextProtocol\":\"pcp\","
+        "\"inputPromptSchema\":\"\",\"contextProtocolSchema\":\"\",\"contextWindowSize\":32000,"
+        "\"supportedContentTypes\":[\"text\"]}"),
+        TPIPE_OK);
+
+    /* Read back: agentName should be "cycle39-pipe". The bridge's
+     * Util.serialize uses prettyPrint=true so output has spaces after colons,
+     * so we do a leninent substring match. */
+    {
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getP2pDescriptionJson(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "agentName") != NULL && strstr(buf, "cycle39-pipe") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipeline_set/getP2pDescriptionJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipeline_getP2pDescriptionJson (after set)", buf); }
+    }
+
+    /* Set a transport directly. */
+    EXPECT_RC(TPipe_Pipeline_setP2pTransportJson(g_thread, pl,
+        "{\"transportMethod\":\"Http\",\"transportAddress\":\"http://localhost:8080/agent\",\"transportAuthBody\":\"bearer-x\"}"),
+        TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getP2pTransportJson(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "transportMethod") != NULL && strstr(buf, "Http") != NULL && strstr(buf, "http://localhost:8080/agent") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipeline_set/getP2pTransportJson");
+        } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipeline_getP2pTransportJson (after set)", buf); }
+    }
+
+    /* Malformed JSON returns INVALID_ARGUMENT (-5). */
+    EXPECT_RC(TPipe_Pipeline_setP2pDescriptionJson(g_thread, pl, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Pipeline_setP2pTransportJson(g_thread, pl, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Set requirements — just an empty one is fine since the class has defaults. */
+    EXPECT_RC(TPipe_Pipeline_setP2pRequirementsJson(g_thread, pl, "{}"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getP2pRequirementsJson(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") != 0) {  /* not null = something was set */
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipeline_set/getP2pRequirementsJson");
+        } else { g_fail++; printf("  FAIL  %-50s = null (after set {})\n", "TPipe_Pipeline_getP2pRequirementsJson"); }
+    }
+
+    /* Invalid handle returns -2. */
+    EXPECT_RC(TPipe_Pipeline_setP2pDescriptionJson(g_thread, 0xdeadbeefL, "{}"), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, pl), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PipeTimeoutManager (Cycle 26) ==============================*/
 
 static void test_pipe_timeout_manager_lifecycle(void) {
@@ -4226,6 +4314,7 @@ int main(void) {
     test_pipe_prompt_settings_cycle36_lifecycle();
     test_p2p_recursive_methods_cycle37_lifecycle();
     test_context_lock_extras_cycle38_lifecycle();
+    test_pipeline_p2p_interface_cycle39_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
     test_manifold_bindings_mutate_cycle33_lifecycle();

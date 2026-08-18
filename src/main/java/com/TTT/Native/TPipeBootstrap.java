@@ -6061,4 +6061,73 @@ public final class TPipeBootstrap {
             return rc;
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= Pipeline P2PInterface (Cycle 39) ===================================
+    //
+    // 6 new exports: read/write access to Pipeline's p2pDescriptor,
+    // p2pTransport, p2pRequirements. Setting a Pipeline's
+    // p2pDescriptor.agentName before adding it to a Junction or DistributionGrid
+    // is what enables multi-role bindings (Junction's binding key is
+    // p2pDescriptor.agentName, not pipelineName).
+
+    @CEntryPoint(name = "TPipe_Pipeline_setP2pDescriptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_setP2pDescriptionJson(IsolateThread thread, long handle, CCharPointer descriptionJson) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String j = descriptionJson.isNull() ? "" : CTypeConversion.toJavaString(descriptionJson);
+            byte[] jBytes = j.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipelineSetP2pDescriptionJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), jBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_getP2pDescriptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getP2pDescriptionJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.pipelineGetP2pDescriptionJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_setP2pTransportJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_setP2pTransportJson(IsolateThread thread, long handle, CCharPointer transportJson) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String j = transportJson.isNull() ? "" : CTypeConversion.toJavaString(transportJson);
+            byte[] jBytes = j.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipelineSetP2pTransportJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), jBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_getP2pTransportJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getP2pTransportJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.pipelineGetP2pTransportJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_setP2pRequirementsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_setP2pRequirementsJson(IsolateThread thread, long handle, CCharPointer requirementsJson) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String j = requirementsJson.isNull() ? "" : CTypeConversion.toJavaString(requirementsJson);
+            byte[] jBytes = j.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipelineSetP2pRequirementsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), jBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_getP2pRequirementsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getP2pRequirementsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.pipelineGetP2pRequirementsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }

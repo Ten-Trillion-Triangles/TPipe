@@ -938,6 +938,18 @@ int TPipe_ContextLock_lockKeyBundle(graal_isolatethread_t* thread, const char* k
 int TPipe_ContextLock_unlockKeyBundle(graal_isolatethread_t* thread, const char* key);
 int TPipe_ContextLock_getLockKeysJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
 
+/*============================================= Pipeline P2PInterface (Cycle 39) ================================*/
+/*  Read/write surface of Pipeline's p2pDescriptor, p2pTransport, p2pRequirements.
+ *  Setting p2pDescriptor.agentName before adding a pipeline to a Junction or
+ *  DistributionGrid is what enables multi-role bindings. */
+
+int TPipe_Pipeline_setP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* description_json);
+int TPipe_Pipeline_getP2pDescriptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_setP2pTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* transport_json);
+int TPipe_Pipeline_getP2pTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_setP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* requirements_json);
+int TPipe_Pipeline_getP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 
