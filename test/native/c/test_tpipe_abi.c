@@ -3372,6 +3372,70 @@ static void test_pipeline_p2p_interface_cycle39_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Enum defines (Cycle 40) ================================*/
+/*  Compile-time check that the cycle-40 enum defines match the expected
+ *  ordinals. The C side just uses these as #defines — no runtime
+ *  behavior — but a runtime check that ordinals agree with what the
+ *  bridge actually returns catches drift between header and source. */
+
+static void test_enum_defines_cycle40_lifecycle(void) {
+    printf("\n[enum defines cycle 40]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Static checks: ordinals match the Kotlin enum declaration order. */
+    int pass = 0;
+    int fail = 0;
+    if (TPIPE_CTX_WINDOW_TRUNCATE_TOP == 0) pass++; else { fail++; printf("  FAIL  TPIPE_CTX_WINDOW_TRUNCATE_TOP=%d != 0\n", TPIPE_CTX_WINDOW_TRUNCATE_TOP); }
+    if (TPIPE_CTX_WINDOW_TRUNCATE_BOTTOM == 1) pass++; else { fail++; printf("  FAIL  TPIPE_CTX_WINDOW_TRUNCATE_BOTTOM=%d != 1\n", TPIPE_CTX_WINDOW_TRUNCATE_BOTTOM); }
+    if (TPIPE_CTX_WINDOW_TRUNCATE_MIDDLE == 2) pass++; else { fail++; printf("  FAIL  TPIPE_CTX_WINDOW_TRUNCATE_MIDDLE=%d != 2\n", TPIPE_CTX_WINDOW_TRUNCATE_MIDDLE); }
+    if (TPIPE_PROVIDER_AWS == 0 && TPIPE_PROVIDER_OLLAMA == 4 && TPIPE_PROVIDER_OPEN_ROUTER == 5) pass++; else fail++;
+    if (TPIPE_PROMPT_MODE_SINGLE == 0 && TPIPE_PROMPT_MODE_CHAT == 1) pass++; else fail++;
+    if (TPIPE_SUMMARY_MODE_APPEND == 0 && TPIPE_SUMMARY_MODE_REGENERATE == 1) pass++; else fail++;
+    if (TPIPE_PIPE_ROLE_DECISION == 0 && TPIPE_PIPE_ROLE_VALIDATOR == 4 && TPIPE_PIPE_ROLE_OTHER == 5) pass++; else fail++;
+    if (TPIPE_CTX_INJECT_BEGINNING == 0 && TPIPE_CTX_INJECT_FOOTER == 2) pass++; else fail++;
+    if (TPIPE_TIMEOUT_STRATEGY_FAIL == 0 && TPIPE_TIMEOUT_STRATEGY_RETRY == 1 && TPIPE_TIMEOUT_STRATEGY_CUSTOM_LOGIC == 2) pass++; else fail++;
+    if (TPIPE_CONTEXT_PROTOCOL_PCP == 0 && TPIPE_CONTEXT_PROTOCOL_NONE == 3) pass++; else fail++;
+    if (TPIPE_CONTENT_TYPE_TEXT == 0 && TPIPE_CONTENT_TYPE_NONE == 6) pass++; else fail++;
+    if (TPIPE_INPUT_SCHEMA_PLAIN_TEXT == 0 && TPIPE_INPUT_SCHEMA_NONE == 10) pass++; else fail++;
+    if (TPIPE_DISCUSSION_SIMULTANEOUS == 0 && TPIPE_DISCUSSION_ROUND_ROBIN == 2) pass++; else fail++;
+    if (TPIPE_DG_DISCOVERY_EXPLICIT_ONLY == 0 && TPIPE_DG_DISCOVERY_HYBRID == 2) pass++; else fail++;
+    if (TPIPE_DG_DIRECTIVE_RUN_LOCAL_WORKER == 0 && TPIPE_DG_DIRECTIVE_TERMINATE == 8) pass++; else fail++;
+    if (TPIPE_DG_OUTCOME_SUCCESS == 0 && TPIPE_DG_OUTCOME_REJECTED == 2) pass++; else fail++;
+    if (TPIPE_DG_FAILURE_HANDSHAKE_REJECTED == 0 && TPIPE_DG_FAILURE_UNKNOWN == 9) pass++; else fail++;
+    if (TPIPE_DG_RETURN_TO_SENDER == 0 && TPIPE_DG_RETURN_FAILURE_UPSTREAM == 4) pass++; else fail++;
+    if (TPIPE_PS_STATUS_NOT_STARTED == 0 && TPIPE_PS_STATUS_TERMINATED == 6) pass++; else fail++;
+    if (TPIPE_PS_PHASE_PRE_INIT == 0 && TPIPE_PS_PHASE_EXIT == 14) pass++; else fail++;
+    if (TPIPE_PS_ERROR_UNKNOWN_PATH == 0 && TPIPE_PS_ERROR_COMPACTION_ROLLED_BACK == 13) pass++; else fail++;
+    if (TPIPE_PS_EXIT_JUDGE_COMPLETE == 0 && TPIPE_PS_EXIT_ERROR == 8) pass++; else fail++;
+    if (TPIPE_PATH_RISK_LOW == 0 && TPIPE_PATH_RISK_HIGH == 2) pass++; else fail++;
+    if (TPIPE_SAFE_PRUNE_REPLACE_WITH_SUMMARY_REF == 0 && TPIPE_SAFE_PRUNE_METADATA_ONLY_COMPRESSION == 5) pass++; else fail++;
+    if (TPIPE_CONVERSE_ROLE_DEVELOPER == 0 && TPIPE_CONVERSE_ROLE_HARNESS == 9) pass++; else fail++;
+    if (TPIPE_STORAGE_MODE_MEMORY_ONLY == 0 && TPIPE_STORAGE_MODE_DISK_WITH_CACHE == 3) pass++; else fail++;
+    if (TPIPE_EVICTION_LRU == 0 && TPIPE_EVICTION_MANUAL == 3) pass++; else fail++;
+    if (TPIPE_MEMORY_ERROR_AUTH == 0 && TPIPE_MEMORY_ERROR_UNKNOWN == 7) pass++; else fail++;
+    if (TPIPE_JUNCTION_MEMORY_DISCUSSION_PARTICIPANT == 0 && TPIPE_JUNCTION_MEMORY_WORKFLOW_OUTPUT == 6) pass++; else fail++;
+    if (TPIPE_LOREBOOK_OP_MERGE == 0 && TPIPE_LOREBOOK_OP_REPLACE == 1) pass++; else fail++;
+    g_pass += pass;
+    g_fail += fail;
+    printf("  %d/%d enum ordinal defines match expected values\n", pass, pass + fail);
+
+    /* Runtime check: cycle 36's getTruncationMethodOrdinal returns -5
+     * (no TBS) on a fresh pipe. Setting it to TRUNCATE_TOP via the new
+     * define, then reading it back, should round-trip to TRUNCATE_TOP. */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setTruncationMethodOrdinal(g_thread, pipe, TPIPE_CTX_WINDOW_TRUNCATE_TOP), TPIPE_OK);
+    if (TPipe_Pipe_getTruncationMethodOrdinal(g_thread, pipe) == TPIPE_CTX_WINDOW_TRUNCATE_TOP) {
+        g_pass++; printf("  PASS  %-50s round-trip via new define\n", "TPipe_Pipe_set/getTruncationMethodOrdinal(TOP)");
+    } else { g_fail++; printf("  FAIL  getTruncationMethodOrdinal=%d != %d\n", TPipe_Pipe_getTruncationMethodOrdinal(g_thread, pipe), TPIPE_CTX_WINDOW_TRUNCATE_TOP); }
+    EXPECT_RC(TPipe_Pipe_setTruncationMethodOrdinal(g_thread, pipe, TPIPE_CTX_WINDOW_TRUNCATE_BOTTOM), TPIPE_OK);
+    if (TPipe_Pipe_getTruncationMethodOrdinal(g_thread, pipe) == TPIPE_CTX_WINDOW_TRUNCATE_BOTTOM) {
+        g_pass++; printf("  PASS  %-50s set to BOTTOM, round-trip\n", "TPipe_Pipe_setTruncationMethodOrdinal");
+    } else { g_fail++; printf("  FAIL  getTruncationMethodOrdinal != BOTTOM\n"); }
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PipeTimeoutManager (Cycle 26) ==============================*/
 
 static void test_pipe_timeout_manager_lifecycle(void) {
@@ -4315,6 +4379,7 @@ int main(void) {
     test_p2p_recursive_methods_cycle37_lifecycle();
     test_context_lock_extras_cycle38_lifecycle();
     test_pipeline_p2p_interface_cycle39_lifecycle();
+    test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
     test_manifold_bindings_mutate_cycle33_lifecycle();

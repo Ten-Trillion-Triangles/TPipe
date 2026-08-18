@@ -134,10 +134,242 @@ extern "C" {
 #define TPIPE_STDIO_MODE_CONNECT       2
 #define TPIPE_STDIO_MODE_BUFFER_REPLAY 3
 
-/* com.TTT.Enums.ContextWindowSettings */
-#define TPIPE_CTX_WINDOW_DEFAULT     0
-#define TPIPE_CTX_WINDOW_COMPACTION  1
-#define TPIPE_CTX_WINDOW_TRUNCATION  2
+/* com.TTT.Enums.ContextWindowSettings (Cycle 40: fix) */
+#define TPIPE_CTX_WINDOW_TRUNCATE_TOP     0
+#define TPIPE_CTX_WINDOW_TRUNCATE_BOTTOM  1
+#define TPIPE_CTX_WINDOW_TRUNCATE_MIDDLE  2
+
+/*============================================= Additional enum ordinals (Cycle 40) =======================*/
+/*  27 enums that were either missing from the header or had wrong names
+ *  (Cycle 23 only shipped ~10 enum defines; the remaining 25+ were
+ *  ordinal-only). The audit at cycle 39 found:
+ *    - ContextWindowSettings previously named DEFAULT/COMPACTION/TRUNCATION
+ *      but the actual enum is TruncateTop/TruncateBottom/TruncateMiddle.
+ *      Fixed above.
+ *    - The enums below were referenced by ordinal in accessors but had no
+ *      symbolic name available to C clients. Adding them now.
+ *  Each define set must match the declaration order in the Kotlin source. */
+
+/* com.TTT.Enums.ProviderName */
+#define TPIPE_PROVIDER_AWS         0
+#define TPIPE_PROVIDER_NAI         1
+#define TPIPE_PROVIDER_GEMINI      2
+#define TPIPE_PROVIDER_GPT         3
+#define TPIPE_PROVIDER_OLLAMA      4
+#define TPIPE_PROVIDER_OPEN_ROUTER 5
+
+/* com.TTT.Enums.PromptMode */
+#define TPIPE_PROMPT_MODE_SINGLE      0
+#define TPIPE_PROMPT_MODE_CHAT        1
+#define TPIPE_PROMPT_MODE_INTERNAL    2
+
+/* com.TTT.Enums.SummaryMode */
+#define TPIPE_SUMMARY_MODE_APPEND     0
+#define TPIPE_SUMMARY_MODE_REGENERATE 1
+
+/* com.TTT.Enums.PipeRole */
+#define TPIPE_PIPE_ROLE_DECISION      0
+#define TPIPE_PIPE_ROLE_PREPROCESSOR  1
+#define TPIPE_PIPE_ROLE_POSTPROCESSOR 2
+#define TPIPE_PIPE_ROLE_CONTEXT_LOADER 3
+#define TPIPE_PIPE_ROLE_VALIDATOR     4
+#define TPIPE_PIPE_ROLE_OTHER         5
+
+/* com.TTT.Enums.SystemContextInjectionPoint */
+#define TPIPE_CTX_INJECT_BEGINNING 0
+#define TPIPE_CTX_INJECT_MIDDLE    1
+#define TPIPE_CTX_INJECT_FOOTER    2
+
+/* com.TTT.Pipe.PipeTimeoutStrategy */
+#define TPIPE_TIMEOUT_STRATEGY_FAIL         0
+#define TPIPE_TIMEOUT_STRATEGY_RETRY        1
+#define TPIPE_TIMEOUT_STRATEGY_CUSTOM_LOGIC 2
+
+/* com.TTT.P2P.P2PDescriptor.ContextProtocol */
+#define TPIPE_CONTEXT_PROTOCOL_PCP      0
+#define TPIPE_CONTEXT_PROTOCOL_MCP      1
+#define TPIPE_CONTEXT_PROTOCOL_PROVIDER 2
+#define TPIPE_CONTEXT_PROTOCOL_NONE     3
+
+/* com.TTT.P2P.P2PDescriptor.SupportedContentTypes */
+#define TPIPE_CONTENT_TYPE_TEXT        0
+#define TPIPE_CONTENT_TYPE_IMAGE       1
+#define TPIPE_CONTENT_TYPE_VIDEO       2
+#define TPIPE_CONTENT_TYPE_AUDIO       3
+#define TPIPE_CONTENT_TYPE_APPLICATION 4
+#define TPIPE_CONTENT_TYPE_OTHER       5
+#define TPIPE_CONTENT_TYPE_NONE        6
+
+/* com.TTT.P2P.P2PDescriptor.InputSchema */
+#define TPIPE_INPUT_SCHEMA_PLAIN_TEXT 0
+#define TPIPE_INPUT_SCHEMA_JSON       1
+#define TPIPE_INPUT_SCHEMA_XML        2
+#define TPIPE_INPUT_SCHEMA_HTML       3
+#define TPIPE_INPUT_SCHEMA_CSV        4
+#define TPIPE_INPUT_SCHEMA_TSV        5
+#define TPIPE_INPUT_SCHEMA_YAML       6
+#define TPIPE_INPUT_SCHEMA_MARKDOWN   7
+#define TPIPE_INPUT_SCHEMA_BYTES      8
+#define TPIPE_INPUT_SCHEMA_OTHER      9
+#define TPIPE_INPUT_SCHEMA_NONE      10
+
+/* com.TTT.Pipeline.Junction.DiscussionStrategy */
+#define TPIPE_DISCUSSION_SIMULTANEOUS  0
+#define TPIPE_DISCUSSION_CONVERSATIONAL 1
+#define TPIPE_DISCUSSION_ROUND_ROBIN    2
+
+/* com.TTT.Pipeline.DistributionGrid.PeerDiscoveryMode */
+#define TPIPE_DG_DISCOVERY_EXPLICIT_ONLY 0
+#define TPIPE_DG_DISCOVERY_REGISTRY_ONLY 1
+#define TPIPE_DG_DISCOVERY_HYBRID        2
+
+/* com.TTT.Pipeline.DistributionGrid.DirectiveKind */
+#define TPIPE_DG_DIRECTIVE_RUN_LOCAL_WORKER    0
+#define TPIPE_DG_DIRECTIVE_HAND_OFF_TO_PEER    1
+#define TPIPE_DG_DIRECTIVE_RETURN_TO_SENDER    2
+#define TPIPE_DG_DIRECTIVE_RETURN_TO_ORIGIN    3
+#define TPIPE_DG_DIRECTIVE_RETURN_TO_TRANSPORT 4
+#define TPIPE_DG_DIRECTIVE_RETRY_SAME_PEER     5
+#define TPIPE_DG_DIRECTIVE_TRY_ALTERNATE_PEER  6
+#define TPIPE_DG_DIRECTIVE_REJECT              7
+#define TPIPE_DG_DIRECTIVE_TERMINATE           8
+
+/* com.TTT.Pipeline.DistributionGrid.OutcomeStatus */
+#define TPIPE_DG_OUTCOME_SUCCESS  0
+#define TPIPE_DG_OUTCOME_FAILURE  1
+#define TPIPE_DG_OUTCOME_REJECTED 2
+
+/* com.TTT.Pipeline.DistributionGrid.FailureKind */
+#define TPIPE_DG_FAILURE_HANDSHAKE_REJECTED   0
+#define TPIPE_DG_FAILURE_SESSION_REJECTED     1
+#define TPIPE_DG_FAILURE_TRUST_REJECTED       2
+#define TPIPE_DG_FAILURE_POLICY_REJECTED      3
+#define TPIPE_DG_FAILURE_ROUTING_FAILURE      4
+#define TPIPE_DG_FAILURE_WORKER_FAILURE       5
+#define TPIPE_DG_FAILURE_TRANSPORT_FAILURE    6
+#define TPIPE_DG_FAILURE_VALIDATION_FAILURE   7
+#define TPIPE_DG_FAILURE_DURABILITY_FAILURE   8
+#define TPIPE_DG_FAILURE_UNKNOWN              9
+
+/* com.TTT.Pipeline.DistributionGrid.ReturnMode */
+#define TPIPE_DG_RETURN_TO_SENDER         0
+#define TPIPE_DG_RETURN_TO_ORIGIN         1
+#define TPIPE_DG_RETURN_TO_TRANSPORT      2
+#define TPIPE_DG_RETURN_AFTER_LOCAL_WORK  3
+#define TPIPE_DG_RETURN_FAILURE_UPSTREAM  4
+
+/* com.TTT.Pipeline.PumpStation.Status */
+#define TPIPE_PS_STATUS_NOT_STARTED         0
+#define TPIPE_PS_STATUS_RUNNING             1
+#define TPIPE_PS_STATUS_WAITING_ON_BACKGROUND 2
+#define TPIPE_PS_STATUS_SUSPENDED           3
+#define TPIPE_PS_STATUS_COMPLETED           4
+#define TPIPE_PS_STATUS_FAILED              5
+#define TPIPE_PS_STATUS_TERMINATED          6
+
+/* com.TTT.Pipeline.PumpStation.Phase */
+#define TPIPE_PS_PHASE_PRE_INIT         0
+#define TPIPE_PS_PHASE_HEALTH_CHECK     1
+#define TPIPE_PS_PHASE_JUDGE            2
+#define TPIPE_PS_PHASE_DISPATCH         3
+#define TPIPE_PS_PHASE_PATH_SAFETY      4
+#define TPIPE_PS_PHASE_PATH_EXECUTION   5
+#define TPIPE_PS_PHASE_PATH_VALIDATION  6
+#define TPIPE_PS_PHASE_INTERVENTION     7
+#define TPIPE_PS_PHASE_FOREGROUND_AGENTS 8
+#define TPIPE_PS_PHASE_MEMORY_UPDATE    9
+#define TPIPE_PS_PHASE_COMPACTION      10
+#define TPIPE_PS_PHASE_SAFE_PRUNE      11
+#define TPIPE_PS_PHASE_SAFE_PRUNE_DRY_RUN 12
+#define TPIPE_PS_PHASE_GOAL_VALIDATION 13
+#define TPIPE_PS_PHASE_EXIT            14
+
+/* com.TTT.Pipeline.PumpStation.Error */
+#define TPIPE_PS_ERROR_UNKNOWN_PATH              0
+#define TPIPE_PS_ERROR_INVALID_PATH_REQUEST      1
+#define TPIPE_PS_ERROR_DISPATCH_JSON_REPAIR_FAILED 2
+#define TPIPE_PS_ERROR_PATH_EXECUTION_EXCEPTION  3
+#define TPIPE_PS_ERROR_PATH_TIMEOUT              4
+#define TPIPE_PS_ERROR_TOKEN_BUDGET_EXCEEDED     5
+#define TPIPE_PS_ERROR_MEMORY_BLOWOUT            6
+#define TPIPE_PS_ERROR_KILL_SWITCH_TRIPPED       7
+#define TPIPE_PS_ERROR_MAX_TURNS_EXCEEDED        8
+#define TPIPE_PS_ERROR_LOOP_GUARD_TRIGGERED      9
+#define TPIPE_PS_ERROR_P2P_REQUEST_INVALID      10
+#define TPIPE_PS_ERROR_INIT_NOT_CALLED          11
+#define TPIPE_PS_ERROR_COMPACTION_INFLATED      12
+#define TPIPE_PS_ERROR_COMPACTION_ROLLED_BACK  13
+
+/* com.TTT.Pipeline.PumpStation.ExitReason */
+#define TPIPE_PS_EXIT_JUDGE_COMPLETE          0
+#define TPIPE_PS_EXIT_PASS_SIGNAL             1
+#define TPIPE_PS_EXIT_TERMINATE_SIGNAL        2
+#define TPIPE_PS_EXIT_MAX_TURNS_HIT           3
+#define TPIPE_PS_EXIT_KILL_SWITCH_TRIPPED     4
+#define TPIPE_PS_EXIT_LOOP_GUARD_TRIPPED      5
+#define TPIPE_PS_EXIT_GOAL_VALIDATION_FAILED  6
+#define TPIPE_PS_EXIT_INTERVENTION_TERMINATED 7
+#define TPIPE_PS_EXIT_ERROR                   8
+
+/* com.TTT.Pipeline.PumpStation.PathRiskLevel */
+#define TPIPE_PATH_RISK_LOW    0
+#define TPIPE_PATH_RISK_MEDIUM 1
+#define TPIPE_PATH_RISK_HIGH   2
+
+/* com.TTT.Pipeline.PumpStation.SafePruneStrategy */
+#define TPIPE_SAFE_PRUNE_REPLACE_WITH_SUMMARY_REF 0
+#define TPIPE_SAFE_PRUNE_DROP_PURE_ECHOES         1
+#define TPIPE_SAFE_PRUNE_COLLAPSE_TOOL_CALL_RESULTS 2
+#define TPIPE_SAFE_PRUNE_DEDUPLICATE_BY_HASH      3
+#define TPIPE_SAFE_PRUNE_STRIP_LONG_TOOL_ARGUMENTS 4
+#define TPIPE_SAFE_PRUNE_METADATA_ONLY_COMPRESSION 5
+
+/* com.TTT.Context.ConverseRole */
+#define TPIPE_CONVERSE_ROLE_DEVELOPER     0
+#define TPIPE_CONVERSE_ROLE_SYSTEM        1
+#define TPIPE_CONVERSE_ROLE_USER          2
+#define TPIPE_CONVERSE_ROLE_SUPERVISOR    3
+#define TPIPE_CONVERSE_ROLE_AGENT         4
+#define TPIPE_CONVERSE_ROLE_ASSISTANT     5
+#define TPIPE_CONVERSE_ROLE_TOOL_RESPONSE 6
+#define TPIPE_CONVERSE_ROLE_PCP_RESPONSE  7
+#define TPIPE_CONVERSE_ROLE_MCP_RESPONSE  8
+#define TPIPE_CONVERSE_ROLE_HARNESS       9
+
+/* com.TTT.Context.StorageMode */
+#define TPIPE_STORAGE_MODE_MEMORY_ONLY    0
+#define TPIPE_STORAGE_MODE_MEMORY_AND_DISK 1
+#define TPIPE_STORAGE_MODE_DISK_ONLY      2
+#define TPIPE_STORAGE_MODE_DISK_WITH_CACHE 3
+
+/* com.TTT.Context.StorageMetadata.EvictionPolicy */
+#define TPIPE_EVICTION_LRU     0
+#define TPIPE_EVICTION_LFU     1
+#define TPIPE_EVICTION_FIFO    2
+#define TPIPE_EVICTION_MANUAL  3
+
+/* com.TTT.Context.MemoryErrorType */
+#define TPIPE_MEMORY_ERROR_AUTH          0
+#define TPIPE_MEMORY_ERROR_BAD_REQUEST   1
+#define TPIPE_MEMORY_ERROR_NOT_FOUND     2
+#define TPIPE_MEMORY_ERROR_CONFLICT      3
+#define TPIPE_MEMORY_ERROR_TRANSPORT     4
+#define TPIPE_MEMORY_ERROR_SERIALIZATION 5
+#define TPIPE_MEMORY_ERROR_SERVER        6
+#define TPIPE_MEMORY_ERROR_UNKNOWN       7
+
+/* com.TTT.Pipeline.JunctionMemoryRole */
+#define TPIPE_JUNCTION_MEMORY_DISCUSSION_PARTICIPANT 0
+#define TPIPE_JUNCTION_MEMORY_DISCUSSION_MODERATOR   1
+#define TPIPE_JUNCTION_MEMORY_WORKFLOW_PLANNER       2
+#define TPIPE_JUNCTION_MEMORY_WORKFLOW_ACTOR         3
+#define TPIPE_JUNCTION_MEMORY_WORKFLOW_VERIFIER      4
+#define TPIPE_JUNCTION_MEMORY_WORKFLOW_ADJUSTER      5
+#define TPIPE_JUNCTION_MEMORY_WORKFLOW_OUTPUT        6
+
+/* com.TTT.Pipeline.LorebookOperation */
+#define TPIPE_LOREBOOK_OP_MERGE   0
+#define TPIPE_LOREBOOK_OP_REPLACE 1
 
 /* com.TTT.Pipe.TruncationSettings (within Pipe) — MultiPageBudgetStrategy */
 #define TPIPE_MPBS_EQUAL_SPLIT     0
