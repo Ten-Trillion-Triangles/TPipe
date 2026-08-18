@@ -3772,6 +3772,58 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Stall detector (Cycle 19) ======================================
+
+    @CEntryPoint(name = "TPipe_Pipe_getEnableStallDetector", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getEnableStallDetector(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeGetEnableStallDetector(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setEnableStallDetector", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setEnableStallDetector(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetEnableStallDetector(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getStallDetectorConfigJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getStallDetectorConfigJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pipeGetStallDetectorConfigJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setStallDetectorConfigJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setStallDetectorConfigJson(IsolateThread thread, long handle, CCharPointer configJson) {
+        try {
+            String s = configJson.isNull() ? "" : CTypeConversion.toJavaString(configJson);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipeSetStallDetectorConfigJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Helpers =====================================================================
 
     /**

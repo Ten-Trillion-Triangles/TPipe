@@ -2833,6 +2833,59 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= Stall detector (Cycle 19) ======================================
+    //
+    // Per-Pipe stall detector state. StreamingStallConfig is a serializable
+    // data class on Pipe (var stallDetectorConfig: StreamingStallConfig);
+    // the C ABI exchanges it as JSON via com.TTT.Util.serialize/deserialize.
+    // The actual StreamingStallDetector instance and the stall-event callback
+    // require the suspend-callback bridge (deferred). For cycle 19 we
+    // expose the configuration surface only.
+    //
+    // @see com.TTT.Pipe.StreamingStallConfig
+    // @see com.TTT.Pipe.StreamingStallDetector
+
+    @JvmName("pipeGetEnableStallDetector")
+    fun pipeGetEnableStallDetector(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return if (pipe.enableStallDetector) 1 else 0
+    }
+
+    @JvmName("pipeSetEnableStallDetector")
+    fun pipeSetEnableStallDetector(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        pipe.enableStallDetector = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetStallDetectorConfigJson")
+    fun pipeGetStallDetectorConfigJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val json = com.TTT.Util.serialize(pipe.stallDetectorConfig)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeSetStallDetectorConfigJson")
+    fun pipeSetStallDetectorConfigJson(handle: TpipeHandle, configJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val text = configJson.toString(Charsets.UTF_8)
+            val cfg = com.TTT.Util.deserialize<com.TTT.Pipe.StreamingStallConfig>(text) ?: return -5
+            pipe.stallDetectorConfig = cfg
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
     /**
      * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
      * text, binary content (Bytes), and the constructor-required default

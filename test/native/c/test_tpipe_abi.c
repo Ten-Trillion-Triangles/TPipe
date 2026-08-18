@@ -2470,6 +2470,73 @@ static void test_remote_trace_config_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Stall detector (Cycle 19) =====================================*/
+
+static void test_stall_detector_lifecycle(void) {
+    printf("\n[stall detector on pipe]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    /* Default: enableStallDetector is false. */
+    if (TPipe_Pipe_getEnableStallDetector(g_thread, pipe) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (default)\n", "TPipe_Pipe_getEnableStallDetector");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getEnableStallDetector (default)");
+    }
+
+    /* Enable. */
+    EXPECT_RC(TPipe_Pipe_setEnableStallDetector(g_thread, pipe, 1), TPIPE_OK);
+    if (TPipe_Pipe_getEnableStallDetector(g_thread, pipe) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1 (after set)\n", "TPipe_Pipe_getEnableStallDetector");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_Pipe_getEnableStallDetector (after set)");
+    }
+
+    /* stallDetectorConfig JSON round-trip — set a custom config then read it back. */
+    const char* custom_cfg_json =
+        "{\"windowSize\":100,\"stddevMultiplier\":2.5,"
+        "\"stallMinSilenceMs\":5000,\"maxStallRetries\":5,\"warmupTokenCount\":30}";
+    EXPECT_RC(TPipe_Pipe_setStallDetectorConfigJson(g_thread, pipe, custom_cfg_json), TPIPE_OK);
+    {
+        char buf[512];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getStallDetectorConfigJson(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"windowSize\"") != NULL &&
+            strstr(buf, "100") != NULL &&
+            strstr(buf, "\"maxStallRetries\"") != NULL &&
+            strstr(buf, "5") != NULL)
+        {
+            g_pass++;
+            printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getStallDetectorConfigJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_Pipe_set/getStallDetectorConfigJson", buf);
+        }
+    }
+
+    /* Disable. */
+    EXPECT_RC(TPipe_Pipe_setEnableStallDetector(g_thread, pipe, 0), TPIPE_OK);
+    if (TPipe_Pipe_getEnableStallDetector(g_thread, pipe) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (after disable)\n", "TPipe_Pipe_getEnableStallDetector");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0\n", "TPipe_Pipe_getEnableStallDetector (after disable)");
+    }
+
+    /* Malformed JSON returns INVALID_ARGUMENT. */
+    EXPECT_RC(TPipe_Pipe_setStallDetectorConfigJson(g_thread, pipe, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -2507,6 +2574,7 @@ int main(void) {
     test_pcp_thread_pool_lifecycle();
     test_pipe_tracer_lifecycle();
     test_remote_trace_config_lifecycle();
+    test_stall_detector_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

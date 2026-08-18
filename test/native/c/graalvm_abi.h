@@ -560,6 +560,15 @@ int TPipe_RemoteTraceConfig_setAuthHeader(graal_isolatethread_t* thread, const c
 int TPipe_RemoteTraceConfig_isDispatchAutomatically(graal_isolatethread_t* thread);
 int TPipe_RemoteTraceConfig_setDispatchAutomatically(graal_isolatethread_t* thread, int value);
 
+/*============================================= Stall detector (Cycle 19) ===================================*/
+/*  Per-Pipe stall detector config. The detector itself + the stall-event    */
+/*  callback require the suspend-callback bridge (deferred to a later cycle).*/
+
+int TPipe_Pipe_getEnableStallDetector(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setEnableStallDetector(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getStallDetectorConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setStallDetectorConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* config_json);
+
 #ifdef __cplusplus
 }
 #endif
