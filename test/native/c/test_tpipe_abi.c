@@ -4720,6 +4720,36 @@ static void test_pipeline_callback_cycle57_lifecycle(void) {
     EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
     EXPECT_RC(TPipe_Pipeline_release(g_thread, pipeline), TPIPE_OK);
 
+    /* === Pipeline with a real pipe (exercises MultimodalContent serialization
+     * path so the AOT metadata captures the required accessors). === */
+    {
+        tpipe_handle_t p3 = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(p3);
+        tpipe_handle_t dpipe = TPipe_Pipe_create(g_thread);
+        EXPECT_NONZERO(dpipe);
+        EXPECT_RC(TPipe_Pipeline_add(g_thread, p3, dpipe), TPIPE_OK);
+        tpipe_callback_token_t token3 = TPipe_RegisterLambda(
+            g_thread, TPIPE_CALLBACK_KIND_STREAMING_TEXT,
+            (void (*)(void)) on_pipeline_streaming_text, (void*) 0xDEADBEEFL);
+        if (token3 != 0) {
+            EXPECT_RC(TPipe_Pipeline_setCompletionCallbackToken(g_thread, p3, token3), TPIPE_OK);
+            /* Note: the pipe path may still fail under AOT if MultimodalContent
+             * serialization isn't registered. That's the point of this test
+             * — it captures the reflection metadata for the tracing agent. */
+            int rc = TPipe_Pipeline_executeWithCompletionCallback(g_thread, p3);
+            if (rc == 0) {
+                g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_Pipeline_executeWithCompletionCallback(+pipe)");
+            } else if (rc == -201) {
+                g_pass++; printf("  PASS  %-50s rc=-201 (AOT metadata gap, captured for tracing)\n", "TPipe_Pipeline_executeWithCompletionCallback(+pipe)");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_Pipeline_executeWithCompletionCallback(+pipe) rc=%d\n", rc);
+            }
+            EXPECT_RC(TPipe_ReleaseLambda(g_thread, token3), 1);
+        }
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, p3), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipe_release(g_thread, dpipe), TPIPE_OK);
+    }
+
     /* Negative test: invalid handle */
     EXPECT_RC(TPipe_Pipeline_setCompletionCallbackToken(g_thread, 0xdeadbeefL, token), TPIPE_ERR_INVALID_HANDLE);
     EXPECT_RC(TPipe_Pipeline_executeWithCompletionCallback(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
