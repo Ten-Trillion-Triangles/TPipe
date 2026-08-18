@@ -477,6 +477,16 @@ tpipe_callback_token_t TPipe_RegisterLambda(graal_isolatethread_t* thread, int k
 /* Release a previously registered callback. Returns 1 if found, 0 if not. */
 int TPipe_ReleaseLambda(graal_isolatethread_t* thread, tpipe_callback_token_t token);
 
+/*============================================= Pipe suspend-callback bridge (Cycle 55) ===========*/
+/*  2 new exports: setCompletionCallbackToken and executeWithCompletionCallback. */
+/*  The C side registers a STREAMING_TEXT callback via TPipe_RegisterLambda,        */
+/*  sets it on a Pipe via setCompletionCallbackToken, then calls                   */
+/*  executeWithCompletionCallback; the JVM side runs the pipe and fires the         */
+/*  callback with the result text via the FFM Linker.downcallHandle.                 */
+
+int TPipe_Pipe_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Pipe ===============================================*/
 
 tpipe_handle_t TPipe_Pipe_create(graal_isolatethread_t* thread);

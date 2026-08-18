@@ -354,6 +354,7 @@ val tpipeAbiSharedLibrary by tasks.registering {
             "--shared",
             "--no-fallback",
             "-H:+UnlockExperimentalVMOptions",
+            "-H:+ForeignAPISupport",
             "-H:Name=libtpipe-abi",
             "-H:Path=${outputDir.absolutePath}",
             "-cp", classpath
@@ -369,6 +370,7 @@ val tpipeAbiSharedLibrary by tasks.registering {
                 // JVM args. JAVA_OPTS is read by the launcher too, but
                 // NATIVE_IMAGE_OPTIONS is the documented channel in GraalVM 24.
                 p.environment()["NATIVE_IMAGE_OPTIONS"] = listOf(
+                    "--enable-native-access=ALL-UNNAMED",
                     "--add-exports=jdk.internal.vm.compiler/com.oracle.svm.util=ALL-UNNAMED",
                     "--add-exports=jdk.internal.vm.compiler/com.oracle.svm.configure.config=ALL-UNNAMED",
                     "--add-exports=jdk.graal.compiler/jdk.graal.compiler.util.json=ALL-UNNAMED",

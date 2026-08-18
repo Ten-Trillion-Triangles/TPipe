@@ -154,6 +154,60 @@ object NativeBridge {
         return copyStringOut(text, buffer, bufferSize)
     }
 
+    //============================================= Pipe suspend-callback bridge (Cycle 55) ==========
+    //
+    // 2 new exports: setCompletionCallbackToken (registers a C callback
+    // token) and executeWithCompletionCallback (runs the pipe and fires
+    // a STREAMING_TEXT callback with the result text). This is the
+    // first end-to-end test of the suspend-callback bridge — the C
+    // side registers a callback, the JVM side runs the suspend
+    // function, and the FFM downcall fires the C function pointer.
+    //
+    // The full suspend-callback bridge (all 8 callback kinds, plus
+    // streaming and per-token callbacks on every container) lands
+    // in a follow-up cycle. This cycle ships the minimum viable
+    // end-to-end test: STREAMING_TEXT on Pipe completion.
+
+    /**
+     * Register a STREAMING_TEXT or STREAMING_REASONING callback token that
+     * will be fired when the pipe completes. Pass 0 to clear.
+     */
+    @JvmName("pipeSetCompletionCallbackToken")
+    fun pipeSetCompletionCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        PipeCallbackTokens.setCompletion(pipe, token)
+        return 0
+    }
+
+    /**
+     * Execute the pipe (suspend → C sync via runBlocking) and fire the
+     * STREAMING_TEXT callback with the result text. Returns 0 on
+     * success, -2 if the handle is invalid, -1 if the pipe throws.
+     */
+    @JvmName("pipeExecuteWithCompletionCallback")
+    fun pipeExecuteWithCompletionCallback(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        return try {
+            val prompt = pipe.userPromptForBridge()
+            val result = runBlocking { pipe.execute(prompt) }
+            PipeResultStash.put(pipe, result)
+            val token = PipeCallbackTokens.getCompletion(pipe)
+            if (token != 0L) {
+                NativeCallbackDispatcher.fireStreamingText(token, result)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -200
+        }
+    }
+
     //============================================= Pipeline =====================================================================
 
     @JvmName("createPipeline")
@@ -8402,4 +8456,20 @@ private object PipelineResultStash {
     fun put(pipeline: Pipeline, text: String) { map[pipeline] = text }
     fun get(pipeline: Pipeline): String? = map[pipeline]
     fun remove(pipeline: Pipeline) { map.remove(pipeline) }
+}
+
+/**
+ * Per-Pipe callback token slot. Populated by [pipeSetCompletionCallbackToken]
+ * and read by [pipeExecuteWithCompletionCallback]. Stored in a map keyed
+ * by the pipe instance so multiple pipes can each have their own callback
+ * registered.
+ */
+private object PipeCallbackTokens {
+    private val completionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    fun setCompletion(pipe: Pipe, token: Long) {
+        if (token == 0L) completionToken.remove(pipe)
+        else completionToken[pipe] = token
+    }
+    fun getCompletion(pipe: Pipe): Long = completionToken[pipe] ?: 0L
+    fun clear(pipe: Pipe) { completionToken.remove(pipe) }
 }

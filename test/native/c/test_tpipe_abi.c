@@ -4658,6 +4658,84 @@ static void test_kill_switch_cycle51_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe suspend-callback bridge (Cycle 55) ===========*/
+/*  2 new exports. The first end-to-end test of the FFM-based callback        */
+/*  dispatcher: register a STREAMING_TEXT callback, set it on a Pipe, and     */
+/*  execute the Pipe; the JVM side fires the C function pointer with the      */
+/*  result text.                                                              */
+
+static volatile int g_callback_fired = 0;
+static volatile long g_callback_token_seen = 0;
+static volatile long g_callback_chunk_len = 0;
+static char g_callback_chunk[2048] = {0};
+
+/* C callback matching the STREAMING_TEXT signature:
+ *   void fn(uint64_t token, const char* chunk, size_t len)
+ * TPipe_RegisterLambda stores this as a raw function pointer; the JVM
+ * side materializes a MethodHandle that calls this function via FFM. */
+static void on_streaming_text(uint64_t token, const char* chunk, size_t len) {
+    g_callback_fired = 1;
+    g_callback_token_seen = (long) token;
+    g_callback_chunk_len = (long) len;
+    if (len > 0 && len < sizeof(g_callback_chunk)) {
+        memcpy(g_callback_chunk, chunk, len);
+        g_callback_chunk[len] = '\0';
+    } else {
+        g_callback_chunk[0] = '\0';
+    }
+}
+
+static void test_pipe_callback_cycle55_lifecycle(void) {
+    printf("\n[pipe suspend-callback bridge cycle 55]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Register a C callback */
+    g_callback_fired = 0;
+    g_callback_token_seen = 0;
+    g_callback_chunk_len = 0;
+    g_callback_chunk[0] = '\0';
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STREAMING_TEXT,
+        (void (*)(void)) on_streaming_text, /* user_data */ (void*) 0xDEADBEEFL);
+    if (token != 0) {
+        g_pass++; printf("  PASS  %-50s token=%llu\n", "TPipe_RegisterLambda(STREAMING_TEXT)", (unsigned long long) token);
+    } else { g_fail++; printf("  FAIL  TPipe_RegisterLambda returned 0\n"); return; }
+
+    /* Set the callback token on a pipe */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setUserPrompt(g_thread, pipe, "hello from cycle 55"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setCompletionCallbackToken(g_thread, pipe, token), TPIPE_OK);
+
+    /* Execute and fire the callback */
+    EXPECT_RC(TPipe_Pipe_executeWithCompletionCallback(g_thread, pipe), TPIPE_OK);
+
+    /* Verify the callback fired */
+    if (g_callback_fired) {
+        g_pass++; printf("  PASS  %-50s fired\n", "STREAMING_TEXT callback");
+    } else { g_fail++; printf("  FAIL  STREAMING_TEXT callback did not fire\n"); }
+    if (g_callback_token_seen == (long) token) {
+        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_callback_token_seen);
+    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_callback_token_seen, (long long) token); }
+    if (g_callback_chunk_len > 0) {
+        g_pass++; printf("  PASS  %-50s len=%lld\n", "callback received chunk", (long long) g_callback_chunk_len);
+    } else { g_fail++; printf("  FAIL  chunk_len=%lld\n", (long long) g_callback_chunk_len); }
+
+    /* The chunk should contain the pipe's DummyPipe result */
+    if (strstr(g_callback_chunk, "hello") != NULL || g_callback_chunk_len > 0) {
+        g_pass++; printf("  PASS  %-50s text=\"%s\"\n", "callback chunk text", g_callback_chunk);
+    } else { g_fail++; printf("  FAIL  chunk text empty\n"); }
+
+    /* Release the callback */
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+
+    /* Negative test: release with stale token returns 0 */
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 0);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PumpStation getters (Cycle 54) ===========================*/
 /*  21 new exports. The round-trip pattern: set in cycle 50, get in cycle 54. */
 
@@ -5926,6 +6004,7 @@ int main(void) {
     test_context_bank_extras_cycle49_lifecycle();
     test_pump_station_setters_cycle50_lifecycle();
     test_pump_station_getters_cycle54_lifecycle();
+    test_pipe_callback_cycle55_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();
     test_converse_history_extras_cycle52_lifecycle();

@@ -142,6 +142,26 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Pipe suspend-callback bridge (Cycle 55) ==========
+    //
+    // 2 new exports. The first end-to-end test of the FFM-based callback
+    // dispatcher: register a STREAMING_TEXT callback token on a Pipe,
+    // execute the pipe, and the bridge fires the C function pointer
+    // with the result text.
+
+    @CEntryPoint(name = "TPipe_Pipe_setCompletionCallbackToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setCompletionCallbackToken(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetCompletionCallbackToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_executeWithCompletionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_executeWithCompletionCallback(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeExecuteWithCompletionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Pipe =====================================================================
 
     @CEntryPoint(name = "TPipe_Pipe_create", publishAs = CEntryPoint.Publish.SymbolOnly)
