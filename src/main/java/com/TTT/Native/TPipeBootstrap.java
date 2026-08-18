@@ -5948,6 +5948,303 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= TruncationSettings handle (Cycle 41) =========================
+    //
+    // 43 new exports: handle lifecycle + per-field accessors for every property
+    // on com.TTT.Pipe.TruncationSettings, plus TPipe_Pipe_setTruncationSettings
+    // to apply the handle to a Pipe.
+
+    @CEntryPoint(name = "TPipe_TruncationSettings_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_TruncationSettings_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.createTruncationSettings(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseTruncationSettings(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getCountSubWordsInFirstWord", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getCountSubWordsInFirstWord(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetCountSubWordsInFirstWord(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setCountSubWordsInFirstWord", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setCountSubWordsInFirstWord(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetCountSubWordsInFirstWord(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getFavorWholeWords", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getFavorWholeWords(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetFavorWholeWords(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setFavorWholeWords", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setFavorWholeWords(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetFavorWholeWords(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getCountOnlyFirstWordFound", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getCountOnlyFirstWordFound(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetCountOnlyFirstWordFound(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setCountOnlyFirstWordFound", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setCountOnlyFirstWordFound(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetCountOnlyFirstWordFound(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getSplitForNonWordChar", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getSplitForNonWordChar(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetSplitForNonWordChar(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setSplitForNonWordChar", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setSplitForNonWordChar(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetSplitForNonWordChar(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getAlwaysSplitIfWholeWordExists", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getAlwaysSplitIfWholeWordExists(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetAlwaysSplitIfWholeWordExists(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setAlwaysSplitIfWholeWordExists", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setAlwaysSplitIfWholeWordExists(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetAlwaysSplitIfWholeWordExists(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getCountSubWordsIfSplit", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getCountSubWordsIfSplit(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetCountSubWordsIfSplit(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setCountSubWordsIfSplit", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setCountSubWordsIfSplit(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetCountSubWordsIfSplit(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getFillMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getFillMode(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetFillMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setFillMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setFillMode(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetFillMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getFillAndSplitMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getFillAndSplitMode(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetFillAndSplitMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setFillAndSplitMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setFillAndSplitMode(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetFillAndSplitMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getMultiplyWindowSizeBy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getMultiplyWindowSizeBy(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetMultiplyWindowSizeBy(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setMultiplyWindowSizeBy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setMultiplyWindowSizeBy(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetMultiplyWindowSizeBy(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getNonWordSplitCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getNonWordSplitCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetNonWordSplitCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setNonWordSplitCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setNonWordSplitCount(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetNonWordSplitCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getBinaryEncoderThresholdBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getBinaryEncoderThresholdBytes(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetBinaryEncoderThresholdBytes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setBinaryEncoderThresholdBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setBinaryEncoderThresholdBytes(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetBinaryEncoderThresholdBytes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getBinaryChunkSizeBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getBinaryChunkSizeBytes(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetBinaryChunkSizeBytes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setBinaryChunkSizeBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setBinaryChunkSizeBytes(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetBinaryChunkSizeBytes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getTokenCountingBias", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_TruncationSettings_getTokenCountingBias(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetTokenCountingBias(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setTokenCountingBias", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setTokenCountingBias(IsolateThread thread, long handle, double value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetTokenCountingBias(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getBinaryFudgeFactor", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_TruncationSettings_getBinaryFudgeFactor(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetBinaryFudgeFactor(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setBinaryFudgeFactor", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setBinaryFudgeFactor(IsolateThread thread, long handle, double value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetBinaryFudgeFactor(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getMultiPageBudgetStrategy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getMultiPageBudgetStrategy(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetMultiPageBudgetStrategy(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setMultiPageBudgetStrategy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setMultiPageBudgetStrategy(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetMultiPageBudgetStrategy(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getBinaryTokenEstimation", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getBinaryTokenEstimation(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsGetBinaryTokenEstimation(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setBinaryTokenEstimation", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setBinaryTokenEstimation(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.truncationSettingsSetBinaryTokenEstimation(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getDictionaryLocale", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getDictionaryLocale(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.truncationSettingsGetDictionaryLocale(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setDictionaryLocale", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setDictionaryLocale(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.truncationSettingsSetDictionaryLocale(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), sBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getDictionaryPath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getDictionaryPath(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.truncationSettingsGetDictionaryPath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setDictionaryPath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setDictionaryPath(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.truncationSettingsSetDictionaryPath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), sBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getPageWeightsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getPageWeightsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.truncationSettingsGetPageWeightsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setPageWeightsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setPageWeightsJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.truncationSettingsSetPageWeightsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), sBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_getBinaryMimeOverrideJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_getBinaryMimeOverrideJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.truncationSettingsGetBinaryMimeOverrideJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationSettings_setBinaryMimeOverrideJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationSettings_setBinaryMimeOverrideJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.truncationSettingsSetBinaryMimeOverrideJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), sBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_setTruncationSettings", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setTruncationSettings(IsolateThread thread, long handle, long tsHandle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetTruncationSettings(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), com.TTT.Native.TpipeHandleJvm.fromRaw(tsHandle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P recursive methods (Cycle 37) ===================================
     //
     // 9 enablePipeTimeoutRecursive entries (one per container type that overrides

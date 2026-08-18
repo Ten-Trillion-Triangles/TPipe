@@ -3372,6 +3372,174 @@ static void test_pipeline_p2p_interface_cycle39_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TruncationSettings handle (Cycle 41) ====================*/
+
+static void test_truncation_settings_handle_cycle41_lifecycle(void) {
+    printf("\n[truncation settings handle cycle 41]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ts = TPipe_TruncationSettings_create(g_thread);
+    EXPECT_NONZERO(ts);
+    /* Default values */
+    if (TPipe_TruncationSettings_getMultiplyWindowSizeBy(g_thread, ts) == 0) {
+        g_pass++; printf("  PASS  %-50s default 0\n", "TPipe_TruncationSettings_getMultiplyWindowSizeBy");
+    } else { g_fail++; printf("  FAIL  %-50s default\n", "TPipe_TruncationSettings_getMultiplyWindowSizeBy"); }
+    if (TPipe_TruncationSettings_getFavorWholeWords(g_thread, ts) == 1) {
+        g_pass++; printf("  PASS  %-50s default 1\n", "TPipe_TruncationSettings_getFavorWholeWords");
+    } else { g_fail++; printf("  FAIL  %-50s default\n", "TPipe_TruncationSettings_getFavorWholeWords"); }
+    if (TPipe_TruncationSettings_getSplitForNonWordChar(g_thread, ts) == 1) {
+        g_pass++; printf("  PASS  %-50s default 1\n", "TPipe_TruncationSettings_getSplitForNonWordChar");
+    } else { g_fail++; printf("  FAIL  %-50s default\n", "TPipe_TruncationSettings_getSplitForNonWordChar"); }
+
+    /* Round-trip: bools */
+    EXPECT_RC(TPipe_TruncationSettings_setFavorWholeWords(g_thread, ts, 0), TPIPE_OK);
+    if (TPipe_TruncationSettings_getFavorWholeWords(g_thread, ts) == 0) {
+        g_pass++; printf("  PASS  %-50s set 0 round-trip\n", "TPipe_TruncationSettings_set/getFavorWholeWords");
+    } else { g_fail++; printf("  FAIL  setFavorWholeWords!=0\n"); }
+    EXPECT_RC(TPipe_TruncationSettings_setAlwaysSplitIfWholeWordExists(g_thread, ts, 1), TPIPE_OK);
+    if (TPipe_TruncationSettings_getAlwaysSplitIfWholeWordExists(g_thread, ts) == 1) {
+        g_pass++; printf("  PASS  %-50s set 1 round-trip\n", "TPipe_TruncationSettings_set/getAlwaysSplitIfWholeWordExists");
+    } else { g_fail++; printf("  FAIL  setAlwaysSplitIfWholeWordExists!=1\n"); }
+    EXPECT_RC(TPipe_TruncationSettings_setCountSubWordsIfSplit(g_thread, ts, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_TruncationSettings_setFillMode(g_thread, ts, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_TruncationSettings_setFillAndSplitMode(g_thread, ts, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_TruncationSettings_setCountSubWordsInFirstWord(g_thread, ts, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_TruncationSettings_setCountOnlyFirstWordFound(g_thread, ts, 1), TPIPE_OK);
+    if (TPipe_TruncationSettings_getFillMode(g_thread, ts) == 1 && TPipe_TruncationSettings_getFillAndSplitMode(g_thread, ts) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TruncationSettings_set/getFillMode/AndSplitMode");
+    } else { g_fail++; printf("  FAIL  fillMode/fillAndSplitMode round-trip\n"); }
+
+    /* Round-trip: ints */
+    EXPECT_RC(TPipe_TruncationSettings_setMultiplyWindowSizeBy(g_thread, ts, 3), TPIPE_OK);
+    if (TPipe_TruncationSettings_getMultiplyWindowSizeBy(g_thread, ts) == 3) {
+        g_pass++; printf("  PASS  %-50s set 3 round-trip\n", "TPipe_TruncationSettings_set/getMultiplyWindowSizeBy");
+    } else { g_fail++; printf("  FAIL  setMultiplyWindowSizeBy!=3\n"); }
+    EXPECT_RC(TPipe_TruncationSettings_setNonWordSplitCount(g_thread, ts, 7), TPIPE_OK);
+    if (TPipe_TruncationSettings_getNonWordSplitCount(g_thread, ts) == 7) {
+        g_pass++; printf("  PASS  %-50s set 7 round-trip\n", "TPipe_TruncationSettings_set/getNonWordSplitCount");
+    } else { g_fail++; printf("  FAIL  setNonWordSplitCount!=7\n"); }
+    EXPECT_RC(TPipe_TruncationSettings_setBinaryEncoderThresholdBytes(g_thread, ts, 2097152), TPIPE_OK);
+    if (TPipe_TruncationSettings_getBinaryEncoderThresholdBytes(g_thread, ts) == 2097152) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TruncationSettings_set/getBinaryEncoderThresholdBytes");
+    } else { g_fail++; printf("  FAIL  binaryEncoderThresholdBytes\n"); }
+    EXPECT_RC(TPipe_TruncationSettings_setBinaryChunkSizeBytes(g_thread, ts, 131072), TPIPE_OK);
+    if (TPipe_TruncationSettings_getBinaryChunkSizeBytes(g_thread, ts) == 131072) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TruncationSettings_set/getBinaryChunkSizeBytes");
+    } else { g_fail++; printf("  FAIL  binaryChunkSizeBytes\n"); }
+
+    /* Round-trip: doubles */
+    EXPECT_RC(TPipe_TruncationSettings_setTokenCountingBias(g_thread, ts, 0.25), TPIPE_OK);
+    if (TPipe_TruncationSettings_getTokenCountingBias(g_thread, ts) == 0.25) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TruncationSettings_set/getTokenCountingBias");
+    } else { g_fail++; printf("  FAIL  setTokenCountingBias!=0.25\n"); }
+    EXPECT_RC(TPipe_TruncationSettings_setBinaryFudgeFactor(g_thread, ts, 1.1), TPIPE_OK);
+    if (TPipe_TruncationSettings_getBinaryFudgeFactor(g_thread, ts) == 1.1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TruncationSettings_set/getBinaryFudgeFactor");
+    } else { g_fail++; printf("  FAIL  setBinaryFudgeFactor!=1.1\n"); }
+
+    /* Round-trip: enums */
+    if (TPipe_TruncationSettings_getMultiPageBudgetStrategy(g_thread, ts) == -5) {
+        g_pass++; printf("  PASS  %-50s default -5 (null)\n", "TPipe_TruncationSettings_getMultiPageBudgetStrategy");
+    } else { g_fail++; printf("  FAIL  getMultiPageBudgetStrategy default\n"); }
+    EXPECT_RC(TPipe_TruncationSettings_setMultiPageBudgetStrategy(g_thread, ts, TPIPE_MPBS_DYNAMIC_FILL), TPIPE_OK);
+    if (TPipe_TruncationSettings_getMultiPageBudgetStrategy(g_thread, ts) == TPIPE_MPBS_DYNAMIC_FILL) {
+        g_pass++; printf("  PASS  %-50s set DYNAMIC_FILL round-trip\n", "TPipe_TruncationSettings_set/getMultiPageBudgetStrategy");
+    } else { g_fail++; printf("  FAIL  multiPageBudgetStrategy\n"); }
+    if (TPipe_TruncationSettings_getBinaryTokenEstimation(g_thread, ts) == TPIPE_BEM_HYBRID) {
+        g_pass++; printf("  PASS  %-50s default HYBRID\n", "TPipe_TruncationSettings_getBinaryTokenEstimation");
+    } else { g_fail++; printf("  FAIL  getBinaryTokenEstimation default\n"); }
+    EXPECT_RC(TPipe_TruncationSettings_setBinaryTokenEstimation(g_thread, ts, TPIPE_BEM_EXTERNAL_ENCODER), TPIPE_OK);
+    if (TPipe_TruncationSettings_getBinaryTokenEstimation(g_thread, ts) == TPIPE_BEM_EXTERNAL_ENCODER) {
+        g_pass++; printf("  PASS  %-50s set EXTERNAL_ENCODER round-trip\n", "TPipe_TruncationSettings_set/getBinaryTokenEstimation");
+    } else { g_fail++; printf("  FAIL  setBinaryTokenEstimation\n"); }
+    EXPECT_RC(TPipe_TruncationSettings_setBinaryTokenEstimation(g_thread, ts, 999), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_TruncationSettings_setMultiPageBudgetStrategy(g_thread, ts, 999), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Round-trip: strings */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TruncationSettings_getDictionaryLocale(g_thread, ts, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_TruncationSettings_getDictionaryLocale");
+        } else { g_fail++; printf("  FAIL  getDictionaryLocale default\n"); }
+    }
+    EXPECT_RC(TPipe_TruncationSettings_setDictionaryLocale(g_thread, ts, "ja"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TruncationSettings_getDictionaryLocale(g_thread, ts, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "ja") == 0) {
+            g_pass++; printf("  PASS  %-50s set 'ja' round-trip\n", "TPipe_TruncationSettings_set/getDictionaryLocale");
+        } else { g_fail++; printf("  FAIL  dictionaryLocale set/get\n"); }
+    }
+    EXPECT_RC(TPipe_TruncationSettings_setDictionaryPath(g_thread, ts, "/usr/share/words.txt"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TruncationSettings_getDictionaryPath(g_thread, ts, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "/usr/share/words.txt") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TruncationSettings_set/getDictionaryPath");
+        } else { g_fail++; printf("  FAIL  dictionaryPath round-trip\n"); }
+    }
+    EXPECT_RC(TPipe_TruncationSettings_setDictionaryLocale(g_thread, ts, ""), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TruncationSettings_getDictionaryLocale(g_thread, ts, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s empty = null\n", "TPipe_TruncationSettings_setDictionaryLocale");
+        } else { g_fail++; printf("  FAIL  setDictionaryLocale empty != null\n"); }
+    }
+
+    /* Round-trip: JSON maps */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TruncationSettings_getPageWeightsJson(g_thread, ts, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_TruncationSettings_getPageWeightsJson");
+        } else { g_fail++; printf("  FAIL  pageWeights default\n"); }
+    }
+    EXPECT_RC(TPipe_TruncationSettings_setPageWeightsJson(g_thread, ts, "{\"alpha\":0.5,\"beta\":1.5}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TruncationSettings_getPageWeightsJson(g_thread, ts, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "alpha") != NULL && strstr(buf, "0.5") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TruncationSettings_set/getPageWeightsJson");
+        } else { g_fail++; printf("  FAIL  pageWeights round-trip = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_TruncationSettings_setPageWeightsJson(g_thread, ts, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_TruncationSettings_setPageWeightsJson(g_thread, ts, "null"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TruncationSettings_getPageWeightsJson(g_thread, ts, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s null = 'null'\n", "TPipe_TruncationSettings_setPageWeightsJson");
+        } else { g_fail++; printf("  FAIL  clear pageWeights\n"); }
+    }
+    EXPECT_RC(TPipe_TruncationSettings_setBinaryMimeOverrideJson(g_thread, ts, "{\"image/png\":1500,\"application/pdf\":2000}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TruncationSettings_getBinaryMimeOverrideJson(g_thread, ts, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "image/png") != NULL && strstr(buf, "1500") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TruncationSettings_set/getBinaryMimeOverrideJson");
+        } else { g_fail++; printf("  FAIL  mimeOverride round-trip = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_TruncationSettings_setBinaryMimeOverrideJson(g_thread, ts, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Apply to a pipe */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setTruncationSettings(g_thread, pipe, ts), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setTruncationSettings(g_thread, 0xdeadbeefL, ts), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_setTruncationSettings(g_thread, pipe, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+
+    /* Invalid handle on get/set */
+    EXPECT_RC(TPipe_TruncationSettings_setFavorWholeWords(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_TruncationSettings_getFavorWholeWords(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_TruncationSettings_release(g_thread, ts), TPIPE_OK);
+    EXPECT_RC(TPipe_TruncationSettings_release(g_thread, ts), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -4379,6 +4547,7 @@ int main(void) {
     test_p2p_recursive_methods_cycle37_lifecycle();
     test_context_lock_extras_cycle38_lifecycle();
     test_pipeline_p2p_interface_cycle39_lifecycle();
+    test_truncation_settings_handle_cycle41_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

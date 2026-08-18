@@ -6038,6 +6038,397 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= TruncationSettings handle (Cycle 41) =========================
+    //
+    // Cycle 41 ships a TruncationSettings handle and per-field accessors for
+    // every property on the data class. The TruncationSettings instance
+    // is created via TPipe_TruncationSettings_create(), modified via
+    // setters, and applied to a Pipe via TPipe_Pipe_setTruncationSettings().
+    //
+    // This is the 1:1 path: a Kotlin user can construct a TruncationSettings,
+    // set every field on it, and apply it to a pipe. The C ABI now lets a C
+    // user do exactly the same — no JSON round-trip, no missed fields.
+    //
+    // The hard interface field (binaryEncoder: BpeEncoder?) is intentionally
+    // not exposed — there's no `BpeEncoder` handle type in the C ABI and
+    // building one would require shipping a method-handle bridge for
+    // BpeEncoder.encode(). That lands in the suspend-callback cycle.
+
+    @JvmName("createTruncationSettings")
+    fun createTruncationSettings(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val ts = com.TTT.Pipe.TruncationSettings()
+        return HandleRegistry.allocate(HandleKind.TRUNCATION_SETTINGS, ts)
+    }
+
+    @JvmName("releaseTruncationSettings")
+    fun releaseTruncationSettings(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUNCATION_SETTINGS) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    /** Resolve a TruncationSettings handle or return null. */
+    private fun tsFromHandle(handle: TpipeHandle): com.TTT.Pipe.TruncationSettings? {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUNCATION_SETTINGS) ?: return null
+        return entry.target as? com.TTT.Pipe.TruncationSettings
+    }
+
+    @JvmName("truncationSettingsGetMultiplyWindowSizeBy")
+    fun truncationSettingsGetMultiplyWindowSizeBy(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return ts.multiplyWindowSizeBy
+    }
+
+    @JvmName("truncationSettingsSetMultiplyWindowSizeBy")
+    fun truncationSettingsSetMultiplyWindowSizeBy(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.multiplyWindowSizeBy = value
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetCountSubWordsInFirstWord")
+    fun truncationSettingsGetCountSubWordsInFirstWord(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return if (ts.countSubWordsInFirstWord) 1 else 0
+    }
+
+    @JvmName("truncationSettingsSetCountSubWordsInFirstWord")
+    fun truncationSettingsSetCountSubWordsInFirstWord(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.countSubWordsInFirstWord = (value != 0)
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetFavorWholeWords")
+    fun truncationSettingsGetFavorWholeWords(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return if (ts.favorWholeWords) 1 else 0
+    }
+
+    @JvmName("truncationSettingsSetFavorWholeWords")
+    fun truncationSettingsSetFavorWholeWords(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.favorWholeWords = (value != 0)
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetCountOnlyFirstWordFound")
+    fun truncationSettingsGetCountOnlyFirstWordFound(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return if (ts.countOnlyFirstWordFound) 1 else 0
+    }
+
+    @JvmName("truncationSettingsSetCountOnlyFirstWordFound")
+    fun truncationSettingsSetCountOnlyFirstWordFound(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.countOnlyFirstWordFound = (value != 0)
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetSplitForNonWordChar")
+    fun truncationSettingsGetSplitForNonWordChar(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return if (ts.splitForNonWordChar) 1 else 0
+    }
+
+    @JvmName("truncationSettingsSetSplitForNonWordChar")
+    fun truncationSettingsSetSplitForNonWordChar(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.splitForNonWordChar = (value != 0)
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetAlwaysSplitIfWholeWordExists")
+    fun truncationSettingsGetAlwaysSplitIfWholeWordExists(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return if (ts.alwaysSplitIfWholeWordExists) 1 else 0
+    }
+
+    @JvmName("truncationSettingsSetAlwaysSplitIfWholeWordExists")
+    fun truncationSettingsSetAlwaysSplitIfWholeWordExists(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.alwaysSplitIfWholeWordExists = (value != 0)
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetCountSubWordsIfSplit")
+    fun truncationSettingsGetCountSubWordsIfSplit(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return if (ts.countSubWordsIfSplit) 1 else 0
+    }
+
+    @JvmName("truncationSettingsSetCountSubWordsIfSplit")
+    fun truncationSettingsSetCountSubWordsIfSplit(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.countSubWordsIfSplit = (value != 0)
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetNonWordSplitCount")
+    fun truncationSettingsGetNonWordSplitCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return ts.nonWordSplitCount
+    }
+
+    @JvmName("truncationSettingsSetNonWordSplitCount")
+    fun truncationSettingsSetNonWordSplitCount(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.nonWordSplitCount = value
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetTokenCountingBias")
+    fun truncationSettingsGetTokenCountingBias(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return Double.NaN
+        val ts = tsFromHandle(handle) ?: return Double.NaN
+        return ts.tokenCountingBias
+    }
+
+    @JvmName("truncationSettingsSetTokenCountingBias")
+    fun truncationSettingsSetTokenCountingBias(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.tokenCountingBias = value
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetFillMode")
+    fun truncationSettingsGetFillMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return if (ts.fillMode) 1 else 0
+    }
+
+    @JvmName("truncationSettingsSetFillMode")
+    fun truncationSettingsSetFillMode(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.fillMode = (value != 0)
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetFillAndSplitMode")
+    fun truncationSettingsGetFillAndSplitMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return if (ts.fillAndSplitMode) 1 else 0
+    }
+
+    @JvmName("truncationSettingsSetFillAndSplitMode")
+    fun truncationSettingsSetFillAndSplitMode(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.fillAndSplitMode = (value != 0)
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetMultiPageBudgetStrategy")
+    fun truncationSettingsGetMultiPageBudgetStrategy(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return ts.multiPageBudgetStrategy?.ordinal ?: -5
+    }
+
+    @JvmName("truncationSettingsSetMultiPageBudgetStrategy")
+    fun truncationSettingsSetMultiPageBudgetStrategy(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val arr = com.TTT.Pipe.MultiPageBudgetStrategy.entries
+        if (ordinal < 0 || ordinal >= arr.size) return -5
+        ts.multiPageBudgetStrategy = arr[ordinal]
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetDictionaryLocale")
+    fun truncationSettingsGetDictionaryLocale(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val s = ts.dictionaryLocale ?: return copyStringOut("null", buffer, bufferSize)
+        return copyStringOut(s, buffer, bufferSize)
+    }
+
+    @JvmName("truncationSettingsSetDictionaryLocale")
+    fun truncationSettingsSetDictionaryLocale(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val s = value.toString(Charsets.UTF_8)
+        ts.dictionaryLocale = if (s == "null" || s.isEmpty()) null else s
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetDictionaryPath")
+    fun truncationSettingsGetDictionaryPath(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val s = ts.dictionaryPath ?: return copyStringOut("null", buffer, bufferSize)
+        return copyStringOut(s, buffer, bufferSize)
+    }
+
+    @JvmName("truncationSettingsSetDictionaryPath")
+    fun truncationSettingsSetDictionaryPath(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val s = value.toString(Charsets.UTF_8)
+        ts.dictionaryPath = if (s == "null" || s.isEmpty()) null else s
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetBinaryTokenEstimation")
+    fun truncationSettingsGetBinaryTokenEstimation(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return ts.binaryTokenEstimation.ordinal
+    }
+
+    @JvmName("truncationSettingsSetBinaryTokenEstimation")
+    fun truncationSettingsSetBinaryTokenEstimation(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val arr = com.TTT.Context.Dictionary.BinaryEstimationMode.entries
+        if (ordinal < 0 || ordinal >= arr.size) return -5
+        ts.binaryTokenEstimation = arr[ordinal]
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetBinaryEncoderThresholdBytes")
+    fun truncationSettingsGetBinaryEncoderThresholdBytes(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return ts.binaryEncoderThresholdBytes
+    }
+
+    @JvmName("truncationSettingsSetBinaryEncoderThresholdBytes")
+    fun truncationSettingsSetBinaryEncoderThresholdBytes(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.binaryEncoderThresholdBytes = value
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetBinaryFudgeFactor")
+    fun truncationSettingsGetBinaryFudgeFactor(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return Double.NaN
+        val ts = tsFromHandle(handle) ?: return Double.NaN
+        return ts.binaryFudgeFactor
+    }
+
+    @JvmName("truncationSettingsSetBinaryFudgeFactor")
+    fun truncationSettingsSetBinaryFudgeFactor(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.binaryFudgeFactor = value
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetBinaryChunkSizeBytes")
+    fun truncationSettingsGetBinaryChunkSizeBytes(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        return ts.binaryChunkSizeBytes
+    }
+
+    @JvmName("truncationSettingsSetBinaryChunkSizeBytes")
+    fun truncationSettingsSetBinaryChunkSizeBytes(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        ts.binaryChunkSizeBytes = value
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetPageWeightsJson")
+    fun truncationSettingsGetPageWeightsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val map = ts.pageWeights ?: return copyStringOut("null", buffer, bufferSize)
+        val pairs = map.entries.joinToString(",") { (k, v) ->
+            "\"" + k.replace("\\", "\\\\").replace("\"", "\\\"") + "\":" + v
+        }
+        return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
+    @JvmName("truncationSettingsSetPageWeightsJson")
+    fun truncationSettingsSetPageWeightsJson(handle: TpipeHandle, weightsJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val s = weightsJson.toString(Charsets.UTF_8)
+        if (s == "null" || s == "{}") {
+            ts.pageWeights = null
+        } else {
+            val map = com.TTT.Util.deserialize<Map<String, Double>>(s) ?: return -5
+            ts.pageWeights = map
+        }
+        return 0
+    }
+
+    @JvmName("truncationSettingsGetBinaryMimeOverrideJson")
+    fun truncationSettingsGetBinaryMimeOverrideJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val map = ts.binaryMimeOverride ?: return copyStringOut("null", buffer, bufferSize)
+        val pairs = map.entries.joinToString(",") { (k, v) ->
+            "\"" + k.replace("\\", "\\\\").replace("\"", "\\\"") + "\":" + v
+        }
+        return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
+    @JvmName("truncationSettingsSetBinaryMimeOverrideJson")
+    fun truncationSettingsSetBinaryMimeOverrideJson(handle: TpipeHandle, overrideJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ts = tsFromHandle(handle) ?: return -2
+        val s = overrideJson.toString(Charsets.UTF_8)
+        if (s == "null" || s == "{}") {
+            ts.binaryMimeOverride = null
+        } else {
+            val map = com.TTT.Util.deserialize<Map<String, Int>>(s) ?: return -5
+            ts.binaryMimeOverride = map
+        }
+        return 0
+    }
+
+    @JvmName("pipeSetTruncationSettings")
+    fun pipeSetTruncationSettings(handle: TpipeHandle, tsHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val pipeEntry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val ts = tsFromHandle(tsHandle) ?: return -2
+        val pipe = pipeEntry.target as com.TTT.Pipe.Pipe
+        return try {
+            // truncationSettings lives on TokenBudgetSettings, not on Pipe.
+            // Get or create the pipe's tokenBudgetSettings, then set its
+            // truncationSettings field via reflection (it's a regular var on
+            // a @Serializable data class, so AOT strips backing-field metadata).
+            val pipeProtectedGet = com.TTT.Pipe.Pipe::class.java.getDeclaredField("tokenBudgetSettings")
+            pipeProtectedGet.isAccessible = true
+            val tbs = pipeProtectedGet.get(pipe) as? com.TTT.Pipe.TokenBudgetSettings
+                ?: com.TTT.Pipe.TokenBudgetSettings().also {
+                    pipeProtectedGet.set(pipe, it)
+                }
+            tbs.truncationSettings = ts
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= Internal helpers =====================================================================
 
     /**

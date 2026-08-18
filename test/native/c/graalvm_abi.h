@@ -371,6 +371,12 @@ extern "C" {
 #define TPIPE_LOREBOOK_OP_MERGE   0
 #define TPIPE_LOREBOOK_OP_REPLACE 1
 
+/* com.TTT.Context.Dictionary.BinaryEstimationMode (Cycle 41) */
+#define TPIPE_BEM_PER_ENCODER_RULE  0
+#define TPIPE_BEM_PER_MIME_TYPE     1
+#define TPIPE_BEM_EXTERNAL_ENCODER  2
+#define TPIPE_BEM_HYBRID            3
+
 /* com.TTT.Pipe.TruncationSettings (within Pipe) — MultiPageBudgetStrategy */
 #define TPIPE_MPBS_EQUAL_SPLIT     0
 #define TPIPE_MPBS_WEIGHTED_SPLIT  1
@@ -1181,6 +1187,65 @@ int TPipe_Pipeline_setP2pTransportJson(graal_isolatethread_t* thread, tpipe_hand
 int TPipe_Pipeline_getP2pTransportJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Pipeline_setP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* requirements_json);
 int TPipe_Pipeline_getP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+/*============================================= TruncationSettings handle (Cycle 41) =======================*/
+/*  Per-field accessors for every property on com.TTT.Pipe.TruncationSettings.
+ *  Construct with TPipe_TruncationSettings_create, mutate via the get/set
+ *  pairs below, then apply to a Pipe via TPipe_Pipe_setTruncationSettings.
+ *  The binaryEncoder field (BpeEncoder interface) is intentionally not
+ *  exposed — see REVIEW-abi-cycle-41.md. */
+
+tpipe_handle_t TPipe_TruncationSettings_create(graal_isolatethread_t* thread);
+int TPipe_TruncationSettings_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_TruncationSettings_getMultiplyWindowSizeBy(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setMultiplyWindowSizeBy(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TruncationSettings_getCountSubWordsInFirstWord(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setCountSubWordsInFirstWord(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TruncationSettings_getFavorWholeWords(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setFavorWholeWords(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TruncationSettings_getCountOnlyFirstWordFound(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setCountOnlyFirstWordFound(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TruncationSettings_getSplitForNonWordChar(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setSplitForNonWordChar(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TruncationSettings_getAlwaysSplitIfWholeWordExists(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setAlwaysSplitIfWholeWordExists(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TruncationSettings_getCountSubWordsIfSplit(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setCountSubWordsIfSplit(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TruncationSettings_getNonWordSplitCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setNonWordSplitCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+double TPipe_TruncationSettings_getTokenCountingBias(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setTokenCountingBias(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+
+int TPipe_TruncationSettings_getFillMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setFillMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TruncationSettings_getFillAndSplitMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setFillAndSplitMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+int TPipe_TruncationSettings_getMultiPageBudgetStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setMultiPageBudgetStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_TruncationSettings_getBinaryTokenEstimation(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setBinaryTokenEstimation(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
+int TPipe_TruncationSettings_getDictionaryLocale(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationSettings_setDictionaryLocale(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TruncationSettings_getDictionaryPath(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationSettings_setDictionaryPath(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+int TPipe_TruncationSettings_getBinaryEncoderThresholdBytes(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setBinaryEncoderThresholdBytes(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+double TPipe_TruncationSettings_getBinaryFudgeFactor(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setBinaryFudgeFactor(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+int TPipe_TruncationSettings_getBinaryChunkSizeBytes(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TruncationSettings_setBinaryChunkSizeBytes(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+int TPipe_TruncationSettings_getPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationSettings_setPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* weights_json);
+int TPipe_TruncationSettings_getBinaryMimeOverrideJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationSettings_setBinaryMimeOverrideJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* override_json);
+
+int TPipe_Pipe_setTruncationSettings(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t ts_handle);
 
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
