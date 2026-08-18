@@ -1,0 +1,38 @@
+package com.TTT.Native;
+
+import com.TTT.Native.NativeCallbackDispatcher;
+import org.graalvm.nativeimage.hosted.Feature;
+import org.graalvm.nativeimage.hosted.RuntimeForeignAccess;
+
+/**
+ * GraalVM Native Image {@link Feature} that pre-registers the FFM downcall
+ * function descriptors used by {@link NativeCallbackDispatcher} at image
+ * build time.
+ *
+ * <p>Why this is needed: the FFM API allows JVM code to call C function
+ * pointers. In native-image, every downcall signature must be registered at
+ * build time so the native-image builder can generate the corresponding
+ * stub code. The runtime {@code Linker.downcallHandle(descriptor)} call
+ * succeeds only for descriptors that were registered at build time via
+ * {@link RuntimeForeignAccess#registerForDowncall}.
+ *
+ * <p>The 6 descriptors registered here match the 6 callback kinds
+ * defined in {@link com.TTT.Native.CallbackRegistry.CallbackKind}:
+ * STREAMING_TEXT, COMPLETION, P2P_REQUEST, VALIDATION, TRANSFORMATION,
+ * GENERIC.
+ *
+ * <p>Activation: pass {@code --features=com.TTT.Native.TpipeAbiForeignRegistrationFeature}
+ * to {@code native-image}.
+ */
+public class TpipeAbiForeignRegistrationFeature implements Feature {
+
+    @Override
+    public void duringSetup(DuringSetupAccess access) {
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.STREAMING_TEXT_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.COMPLETION_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.P2P_REQUEST_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.VALIDATION_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.TRANSFORMATION_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.GENERIC_DESCRIPTOR);
+    }
+}

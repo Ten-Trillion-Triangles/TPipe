@@ -35,6 +35,7 @@ object NativeCallbackDispatcher {
      * `void fn(uint64_t token, const char* chunk, size_t len)` — used for
      * [CallbackRegistry.CallbackKind.STREAMING_TEXT] and STREAMING_REASONING.
      */
+    @JvmField
     val STREAMING_TEXT_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
         ValueLayout.JAVA_LONG,
         ValueLayout.ADDRESS,
@@ -45,6 +46,7 @@ object NativeCallbackDispatcher {
      * `void fn(uint64_t token, tpipe_handle_t pipe, tpipe_handle_t content)`
      * — used for PIPE_COMPLETION and PIPELINE_COMPLETION.
      */
+    @JvmField
     val COMPLETION_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
         ValueLayout.JAVA_LONG,
         ValueLayout.JAVA_LONG,
@@ -56,6 +58,7 @@ object NativeCallbackDispatcher {
      * for P2P_REQUEST. Returns a content handle; the C side is expected to
      * produce or look up the response and return the handle.
      */
+    @JvmField
     val P2P_REQUEST_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
         ValueLayout.JAVA_LONG, // tpipe_handle_t return
         ValueLayout.JAVA_LONG, // token
@@ -66,6 +69,7 @@ object NativeCallbackDispatcher {
      * `int32_t fn(uint64_t token, tpipe_handle_t content)` — used for
      * VALIDATION. Returns 1 = valid, 0 = invalid.
      */
+    @JvmField
     val VALIDATION_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
         ValueLayout.JAVA_INT,
         ValueLayout.JAVA_LONG,
@@ -76,6 +80,7 @@ object NativeCallbackDispatcher {
      * `tpipe_handle_t fn(uint64_t token, tpipe_handle_t content)` — used
      * for TRANSFORMATION. Returns the transformed-content handle.
      */
+    @JvmField
     val TRANSFORMATION_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
         ValueLayout.JAVA_LONG,
         ValueLayout.JAVA_LONG,
@@ -86,6 +91,7 @@ object NativeCallbackDispatcher {
      * `void fn(uint64_t token, void* data, size_t len)` — used for
      * GENERIC. The host is responsible for interpreting `data`.
      */
+    @JvmField
     val GENERIC_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
         ValueLayout.JAVA_LONG,
         ValueLayout.ADDRESS,

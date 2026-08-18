@@ -355,6 +355,7 @@ val tpipeAbiSharedLibrary by tasks.registering {
             "--no-fallback",
             "-H:+UnlockExperimentalVMOptions",
             "-H:+ForeignAPISupport",
+            "--features=com.TTT.Native.TpipeAbiForeignRegistrationFeature",
             "-H:Name=libtpipe-abi",
             "-H:Path=${outputDir.absolutePath}",
             "-cp", classpath
