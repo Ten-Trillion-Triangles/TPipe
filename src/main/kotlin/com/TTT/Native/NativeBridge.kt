@@ -3180,7 +3180,11 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
         val m = entry.target as com.TTT.Pipeline.Manifold
         return try {
-            val f = m.javaClass.getDeclaredField("p2pRequirements")
+            // Manifold's field is `p2PRequirements` (camelCase P) — the
+            // getter/setter route through it correctly but the field name
+            // is non-standard. The other containers (Junction,
+            // DistributionGrid) use the canonical `p2pRequirements`.
+            val f = m.javaClass.getDeclaredField("p2PRequirements")
             f.isAccessible = true
             @Suppress("UNCHECKED_CAST")
             val r = f.get(m) as? com.TTT.P2P.P2PRequirements ?: return -2
@@ -3195,7 +3199,7 @@ object NativeBridge {
         val m = entry.target as com.TTT.Pipeline.Manifold
         return try {
             val r = com.TTT.Util.deserialize<com.TTT.P2P.P2PRequirements>(requirementsJson.toString(Charsets.UTF_8)) ?: return -5
-            val f = m.javaClass.getDeclaredField("p2pRequirements")
+            val f = m.javaClass.getDeclaredField("p2PRequirements")
             f.isAccessible = true
             f.set(m, r)
             0
@@ -3368,6 +3372,137 @@ object NativeBridge {
             f.set(g, r)
             0
         } catch (t: Throwable) { -1 }
+    }
+
+    //============================================= PipeTimeoutManager (Cycle 26) ===================================
+    //
+    // com.TTT.Pipe.PipeTimeoutManager is a Kotlin singleton that tracks
+    // pipe timeouts, retry counts, and stall retry counts. Cycle 26
+    // ships the inspectable state and the start/stop/clear mutators.
+
+    private fun resolvePipe(handle: TpipeHandle): com.TTT.Pipe.Pipe? {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return null
+        return entry.target as? com.TTT.Pipe.Pipe
+    }
+
+    @JvmName("pipeTimeoutManagerStartTracking")
+    fun pipeTimeoutManagerStartTracking(handle: TpipeHandle, timeoutMs: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        com.TTT.Pipe.PipeTimeoutManager.startTracking(pipe, timeoutMs)
+        return 0
+    }
+
+    @JvmName("pipeTimeoutManagerStopTracking")
+    fun pipeTimeoutManagerStopTracking(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        com.TTT.Pipe.PipeTimeoutManager.stopTracking(pipe)
+        return 0
+    }
+
+    @JvmName("pipeTimeoutManagerIsTimeout")
+    fun pipeTimeoutManagerIsTimeout(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        return if (com.TTT.Pipe.PipeTimeoutManager.isTimeout(pipe)) 1 else 0
+    }
+
+    @JvmName("pipeTimeoutManagerClearTimeout")
+    fun pipeTimeoutManagerClearTimeout(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        com.TTT.Pipe.PipeTimeoutManager.clearTimeout(pipe)
+        return 0
+    }
+
+    @JvmName("pipeTimeoutManagerGetRetryCount")
+    fun pipeTimeoutManagerGetRetryCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        return com.TTT.Pipe.PipeTimeoutManager.getRetryCount(pipe)
+    }
+
+    @JvmName("pipeTimeoutManagerIncrementRetryCount")
+    fun pipeTimeoutManagerIncrementRetryCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        com.TTT.Pipe.PipeTimeoutManager.incrementRetryCount(pipe)
+        return 0
+    }
+
+    @JvmName("pipeTimeoutManagerClearRetryCount")
+    fun pipeTimeoutManagerClearRetryCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        com.TTT.Pipe.PipeTimeoutManager.clearRetryCount(pipe)
+        return 0
+    }
+
+    @JvmName("pipeTimeoutManagerGetStallRetryCount")
+    fun pipeTimeoutManagerGetStallRetryCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        return com.TTT.Pipe.PipeTimeoutManager.getStallRetryCount(pipe)
+    }
+
+    @JvmName("pipeTimeoutManagerIncrementStallRetryCount")
+    fun pipeTimeoutManagerIncrementStallRetryCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        com.TTT.Pipe.PipeTimeoutManager.incrementStallRetryCount(pipe)
+        return 0
+    }
+
+    @JvmName("pipeTimeoutManagerClearStallRetryCount")
+    fun pipeTimeoutManagerClearStallRetryCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val pipe = resolvePipe(handle) ?: return -2
+        com.TTT.Pipe.PipeTimeoutManager.clearStallRetryCount(pipe)
+        return 0
+    }
+
+    //============================================= Pipe killSwitch (Cycle 26) =====================================
+    //
+    // Pipe has a `var killSwitch: KillSwitch?` field. Cycle 26 ships a
+    // JSON-based getter/setter that round-trips the KillSwitch data
+    // class. The kill switch's onTripped callback is a Kotlin function
+    // type that the C ABI cannot construct (suspend-callback bridge is
+    // still deferred) — so the C side can only set kill switches with
+    // the default no-op callback (which throws KillSwitchException).
+
+    @JvmName("pipeGetKillSwitchJson")
+    fun pipeGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val ks = pipe.killSwitch ?: return -2
+            val json = com.TTT.Util.serialize(ks)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeSetKillSwitchJson")
+    fun pipeSetKillSwitchJson(handle: TpipeHandle, killSwitchJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val text = killSwitchJson.toString(Charsets.UTF_8)
+            val ks = com.TTT.Util.deserialize<com.TTT.P2P.KillSwitch>(text) ?: return -5
+            pipe.killSwitch = ks
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeClearKillSwitch")
+    fun pipeClearKillSwitch(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        pipe.killSwitch = null
+        return 0
     }
 
     //============================================= ContextLock (Cycle 20) ========================================

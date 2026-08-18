@@ -727,6 +727,28 @@ int TPipe_DistributionGrid_setP2pTransportJson(graal_isolatethread_t* thread, tp
 int TPipe_DistributionGrid_getP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGrid_setP2pRequirementsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* requirements_json);
 
+/*============================================= PipeTimeoutManager (Cycle 26) ==============================*/
+/*  com.TTT.Pipe.PipeTimeoutManager singleton — timeout + retry tracking. */
+
+int TPipe_PipeTimeoutManager_startTracking(graal_isolatethread_t* thread, tpipe_handle_t handle, long timeout_ms);
+int TPipe_PipeTimeoutManager_stopTracking(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PipeTimeoutManager_isTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PipeTimeoutManager_clearTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PipeTimeoutManager_getRetryCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PipeTimeoutManager_incrementRetryCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PipeTimeoutManager_clearRetryCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PipeTimeoutManager_getStallRetryCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PipeTimeoutManager_incrementStallRetryCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PipeTimeoutManager_clearStallRetryCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/*============================================= Pipe killSwitch (Cycle 26) ==================================*/
+/*  Pipe.killSwitch is a @Serializable KillSwitch data class. JSON-only    */
+/*  round-trip; the onTripped function type is not constructible from C.  */
+
+int TPipe_Pipe_getKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setKillSwitchJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* kill_switch_json);
+int TPipe_Pipe_clearKillSwitch(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= ContextLock (Cycle 20) =====================================*/
 /*  com.TTT.Context.ContextLock singleton — lorebook + page-key locking. */
 

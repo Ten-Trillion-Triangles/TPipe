@@ -4298,6 +4298,159 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= PipeTimeoutManager (Cycle 26) ===================================
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_startTracking", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_startTracking(IsolateThread thread, long handle, long timeoutMs) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerStartTracking(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), timeoutMs);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_stopTracking", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_stopTracking(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerStopTracking(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_isTimeout", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_isTimeout(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerIsTimeout(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_clearTimeout", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_clearTimeout(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerClearTimeout(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_getRetryCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_getRetryCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerGetRetryCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_incrementRetryCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_incrementRetryCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerIncrementRetryCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_clearRetryCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_clearRetryCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerClearRetryCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_getStallRetryCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_getStallRetryCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerGetStallRetryCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_incrementStallRetryCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_incrementStallRetryCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerIncrementStallRetryCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTimeoutManager_clearStallRetryCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTimeoutManager_clearStallRetryCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeTimeoutManagerClearStallRetryCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    //============================================= Pipe killSwitch (Cycle 26) =====================================
+
+    @CEntryPoint(name = "TPipe_Pipe_getKillSwitchJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getKillSwitchJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pipeGetKillSwitchJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setKillSwitchJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setKillSwitchJson(IsolateThread thread, long handle, CCharPointer killSwitchJson) {
+        try {
+            String s = killSwitchJson.isNull() ? "" : CTypeConversion.toJavaString(killSwitchJson);
+            byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipeSetKillSwitchJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_clearKillSwitch", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_clearKillSwitch(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeClearKillSwitch(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= ContextLock (Cycle 20) ==========================================
 
     @CEntryPoint(name = "TPipe_ContextLock_addLock", publishAs = CEntryPoint.Publish.SymbolOnly)
