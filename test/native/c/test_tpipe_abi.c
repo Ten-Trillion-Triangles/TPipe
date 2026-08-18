@@ -4658,6 +4658,69 @@ static void test_kill_switch_cycle51_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= ConverseHistory extras (Cycle 52) ======================*/
+/*  3 new exports: getAtJson, removeAt, getHistoryJson. */
+
+static void test_converse_history_extras_cycle52_lifecycle(void) {
+    printf("\n[converse history extras cycle 52]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ch = TPipe_ConverseHistory_create(g_thread);
+    EXPECT_NONZERO(ch);
+
+    /* Add 3 turns */
+    EXPECT_RC(TPipe_ConverseHistory_add(g_thread, ch, 0, "user hello"), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_add(g_thread, ch, 1, "agent world"), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_add(g_thread, ch, 2, "user how are you"), TPIPE_OK);
+    if (TPipe_ConverseHistory_getSize(g_thread, ch) == 3) {
+        g_pass++; printf("  PASS  %-50s == 3\n", "TPipe_ConverseHistory_getSize after 3 adds");
+    } else { g_fail++; printf("  FAIL  size=%d\n", TPipe_ConverseHistory_getSize(g_thread, ch)); }
+
+    /* getAt: read each turn */
+    {
+        char buf[1024]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ConverseHistory_getAtJson(g_thread, ch, 0, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "user") != NULL && strstr(buf, "hello") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains user+hello\n", "TPipe_ConverseHistory_getAtJson(0)");
+        } else { g_fail++; printf("  FAIL  at0=%s\n", buf); }
+    }
+    {
+        char buf[1024]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ConverseHistory_getAtJson(g_thread, ch, 1, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "agent") != NULL && strstr(buf, "world") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains agent+world\n", "TPipe_ConverseHistory_getAtJson(1)");
+        } else { g_fail++; printf("  FAIL  at1=%s\n", buf); }
+    }
+    /* Out-of-range index */
+    EXPECT_RC(TPipe_ConverseHistory_getAtJson(g_thread, ch, 99, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_ConverseHistory_getAtJson(g_thread, ch, 99, NULL, &(int){0}), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Invalid handle */
+    EXPECT_RC(TPipe_ConverseHistory_getAtJson(g_thread, 0xdeadbeefL, 0, NULL, &(int){0}), TPIPE_ERR_INVALID_HANDLE);
+
+    /* getHistoryJson: returns the full history JSON */
+    {
+        char buf[2048]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_ConverseHistory_getHistoryJson(g_thread, ch, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"history\"") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains 'history' field\n", "TPipe_ConverseHistory_getHistoryJson");
+        } else { g_fail++; printf("  FAIL  full=%s\n", buf); }
+    }
+
+    /* removeAt: remove the middle turn */
+    EXPECT_RC(TPipe_ConverseHistory_removeAt(g_thread, ch, 1), TPIPE_OK);
+    if (TPipe_ConverseHistory_getSize(g_thread, ch) == 2) {
+        g_pass++; printf("  PASS  %-50s == 2 after removeAt(1)\n", "TPipe_ConverseHistory_getSize");
+    } else { g_fail++; printf("  FAIL  size after remove=%d\n", TPipe_ConverseHistory_getSize(g_thread, ch)); }
+    /* Out-of-range */
+    EXPECT_RC(TPipe_ConverseHistory_removeAt(g_thread, ch, 99), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_ConverseHistory_removeAt(g_thread, ch, -1), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Invalid handle */
+    EXPECT_RC(TPipe_ConverseHistory_removeAt(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_ConverseHistory_release(g_thread, ch), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Enum defines (Cycle 40) ================================*/
 /*  Compile-time check that the cycle-40 enum defines match the expected
  *  ordinals. The C side just uses these as #defines — no runtime
@@ -5676,6 +5739,7 @@ int main(void) {
     test_context_bank_extras_cycle49_lifecycle();
     test_pump_station_setters_cycle50_lifecycle();
     test_kill_switch_cycle51_lifecycle();
+    test_converse_history_extras_cycle52_lifecycle();
     test_enum_defines_cycle40_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();

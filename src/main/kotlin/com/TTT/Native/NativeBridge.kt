@@ -7799,6 +7799,38 @@ object NativeBridge {
         return try { ch.history.clear(); 0 } catch (t: Throwable) { -1 }
     }
 
+    @JvmName("converseHistoryGetAtJson")
+    fun converseHistoryGetAtJson(handle: TpipeHandle, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONVERSE_HISTORY) ?: return -2
+        val ch = entry.target as? com.TTT.Context.ConverseHistory ?: return -2
+        if (index < 0 || index >= ch.history.size) return -5
+        val turn = ch.history[index]
+        val json = try { com.TTT.Util.serialize(turn) } catch (t: Throwable) { return -1 }
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("converseHistoryRemoveAt")
+    fun converseHistoryRemoveAt(handle: TpipeHandle, index: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONVERSE_HISTORY) ?: return -2
+        val ch = entry.target as? com.TTT.Context.ConverseHistory ?: return -2
+        if (index < 0 || index >= ch.history.size) return -5
+        return try {
+            ch.history.removeAt(index)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("converseHistoryGetHistoryJson")
+    fun converseHistoryGetHistoryJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONVERSE_HISTORY) ?: return -2
+        val ch = entry.target as? com.TTT.Context.ConverseHistory ?: return -2
+        val json = try { com.TTT.Util.serialize(ch) } catch (t: Throwable) { return -1 }
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
     @JvmName("junctionSetSummaryAgentHandle")
     fun junctionSetSummaryAgentHandle(handle: TpipeHandle, agentHandle: Long): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

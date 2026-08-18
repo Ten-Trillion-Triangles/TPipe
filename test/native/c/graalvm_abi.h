@@ -1461,6 +1461,9 @@ int TPipe_PumpStation_setPathSafetyJsonContractEnabled(graal_isolatethread_t* th
 
 int TPipe_ConverseHistory_getSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_ConverseHistory_clear(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ConverseHistory_getAtJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_ConverseHistory_removeAt(graal_isolatethread_t* thread, tpipe_handle_t handle, int index);
+int TPipe_ConverseHistory_getHistoryJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
 int TPipe_Junction_setSummaryAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t agent_handle);
 

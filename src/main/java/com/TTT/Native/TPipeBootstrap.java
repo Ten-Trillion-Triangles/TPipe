@@ -6429,6 +6429,38 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.converseHistoryClear(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+    @CEntryPoint(name = "TPipe_ConverseHistory_getAtJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ConverseHistory_getAtJson(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.converseHistoryGetAtJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ConverseHistory_removeAt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ConverseHistory_removeAt(IsolateThread thread, long handle, int index) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.converseHistoryRemoveAt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ConverseHistory_getHistoryJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ConverseHistory_getHistoryJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.converseHistoryGetHistoryJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 
     @CEntryPoint(name = "TPipe_Junction_setSummaryAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_setSummaryAgentHandle(IsolateThread thread, long handle, long agentHandle) {
