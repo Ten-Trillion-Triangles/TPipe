@@ -721,6 +721,133 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= Junction (Cycle 8) =========================================
+
+    @JvmName("createJunction")
+    fun createJunction(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val j = com.TTT.Pipeline.Junction()
+        return HandleRegistry.allocate(HandleKind.JUNCTION, j)
+    }
+
+    @JvmName("releaseJunction")
+    fun releaseJunction(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("junctionSetStrategy")
+    fun junctionSetStrategy(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val strategies = com.TTT.Pipeline.DiscussionStrategy.entries
+        val strategy = strategies.getOrNull(ordinal) ?: return -5
+        j.setStrategy(strategy)
+        return 0
+    }
+
+    @JvmName("junctionSimultaneous")
+    fun junctionSimultaneous(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.simultaneous()
+        return 0
+    }
+
+    @JvmName("junctionConversational")
+    fun junctionConversational(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.conversational()
+        return 0
+    }
+
+    @JvmName("junctionRoundRobin")
+    fun junctionRoundRobin(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.roundRobin()
+        return 0
+    }
+
+    @JvmName("junctionSetRounds")
+    fun junctionSetRounds(handle: TpipeHandle, rounds: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (rounds <= 0) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.setRounds(rounds)
+        return 0
+    }
+
+    @JvmName("junctionSetMaxNestedDepth")
+    fun junctionSetMaxNestedDepth(handle: TpipeHandle, depth: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.setMaxNestedDepth(depth)
+        return 0
+    }
+
+    @JvmName("junctionSetModeratorIntervention")
+    fun junctionSetModeratorIntervention(handle: TpipeHandle, enabled: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.setModeratorIntervention(enabled)
+        return 0
+    }
+
+    @JvmName("junctionSetVotingThreshold")
+    fun junctionSetVotingThreshold(handle: TpipeHandle, threshold: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.setVotingThreshold(threshold)
+        return 0
+    }
+
+    @JvmName("junctionPause")
+    fun junctionPause(handle: TpipeHandle) {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.pause()
+    }
+
+    @JvmName("junctionResume")
+    fun junctionResume(handle: TpipeHandle) {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.resume()
+    }
+
+    @JvmName("junctionEnableTracing")
+    fun junctionEnableTracing(handle: TpipeHandle) {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.enableTracing()
+    }
+
+    @JvmName("junctionDisableTracing")
+    fun junctionDisableTracing(handle: TpipeHandle) {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.disableTracing()
+    }
+
+    @JvmName("junctionClearTrace")
+    fun junctionClearTrace(handle: TpipeHandle) {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return
+        val j = entry.target as com.TTT.Pipeline.Junction
+        j.clearTrace()
+    }
+
     //============================================= ContextWindow (Cycle 3) ===================================
 
     @JvmName("createContextWindow")

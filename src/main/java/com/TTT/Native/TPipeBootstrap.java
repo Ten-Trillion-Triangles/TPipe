@@ -862,6 +862,177 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Junction (Cycle 8) ==========================================
+
+    @CEntryPoint(name = "TPipe_Junction_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_create(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.createJunction();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return 0L;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_release(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.releaseJunction(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setStrategy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setStrategy(IsolateThread thread, long handle, int ordinal) {
+        try {
+            return NativeBridge.INSTANCE.junctionSetStrategy(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_simultaneous", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_simultaneous(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.junctionSimultaneous(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_conversational", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_conversational(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.junctionConversational(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_roundRobin", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_roundRobin(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.junctionRoundRobin(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setRounds", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setRounds(IsolateThread thread, long handle, int rounds) {
+        try {
+            return NativeBridge.INSTANCE.junctionSetRounds(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), rounds);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setMaxNestedDepth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setMaxNestedDepth(IsolateThread thread, long handle, int depth) {
+        try {
+            return NativeBridge.INSTANCE.junctionSetMaxNestedDepth(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), depth);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setModeratorIntervention", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setModeratorIntervention(IsolateThread thread, long handle, int enabled) {
+        try {
+            return NativeBridge.INSTANCE.junctionSetModeratorIntervention(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), enabled != 0);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_setVotingThreshold", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setVotingThreshold(IsolateThread thread, long handle, double threshold) {
+        try {
+            return NativeBridge.INSTANCE.junctionSetVotingThreshold(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), threshold);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_pause", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_pause(IsolateThread thread, long handle) {
+        try {
+            NativeBridge.INSTANCE.junctionPause(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+            return ErrorCode.OK;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_resume", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_resume(IsolateThread thread, long handle) {
+        try {
+            NativeBridge.INSTANCE.junctionResume(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+            return ErrorCode.OK;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_enableTracing", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_enableTracing(IsolateThread thread, long handle) {
+        try {
+            NativeBridge.INSTANCE.junctionEnableTracing(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+            return ErrorCode.OK;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_disableTracing", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_disableTracing(IsolateThread thread, long handle) {
+        try {
+            NativeBridge.INSTANCE.junctionDisableTracing(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+            return ErrorCode.OK;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_clearTrace", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_clearTrace(IsolateThread thread, long handle) {
+        try {
+            NativeBridge.INSTANCE.junctionClearTrace(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+            return ErrorCode.OK;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Manifold (Cycle 7) ==========================================
 
     @CEntryPoint(name = "TPipe_Manifold_create", publishAs = CEntryPoint.Publish.SymbolOnly)

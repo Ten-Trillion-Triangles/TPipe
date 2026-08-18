@@ -177,6 +177,25 @@ int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_ha
 int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Junction (Cycle 8) =========================================*/
+
+tpipe_handle_t TPipe_Junction_create(graal_isolatethread_t* thread);
+int TPipe_Junction_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+/* DiscussionStrategy ordinals: 0=SIMULTANEOUS, 1=CONVERSATIONAL, 2=ROUND_ROBIN */
+int TPipe_Junction_setStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Junction_simultaneous(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_conversational(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_roundRobin(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_setRounds(graal_isolatethread_t* thread, tpipe_handle_t handle, int rounds);
+int TPipe_Junction_setMaxNestedDepth(graal_isolatethread_t* thread, tpipe_handle_t handle, int depth);
+int TPipe_Junction_setModeratorIntervention(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_Junction_setVotingThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle, double threshold);
+int TPipe_Junction_pause(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_resume(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_enableTracing(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_disableTracing(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_clearTrace(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Manifold (Cycle 7) =========================================*/
 
 tpipe_handle_t TPipe_Manifold_create(graal_isolatethread_t* thread);

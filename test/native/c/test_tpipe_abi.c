@@ -537,6 +537,75 @@ static void test_context_json_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_junction_lifecycle(void) {
+    printf("\n[junction]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* Strategy round-trip across all 3 ordinals */
+    for (int i = 0; i < 3; i++) {
+        EXPECT_RC(TPipe_Junction_setStrategy(g_thread, j, i), TPIPE_OK);
+        g_pass++;
+        printf("  PASS  %-50s = %d\n", "TPipe_Junction_setStrategy", i);
+    }
+    EXPECT_RC(TPipe_Junction_setStrategy(g_thread, j, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Preset strategies */
+    EXPECT_RC(TPipe_Junction_simultaneous(g_thread, j), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s ok\n", "TPipe_Junction_simultaneous");
+    EXPECT_RC(TPipe_Junction_conversational(g_thread, j), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s ok\n", "TPipe_Junction_conversational");
+    EXPECT_RC(TPipe_Junction_roundRobin(g_thread, j), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s ok\n", "TPipe_Junction_roundRobin");
+
+    /* Rounds */
+    EXPECT_RC(TPipe_Junction_setRounds(g_thread, j, 5), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s ok\n", "TPipe_Junction_setRounds(5)");
+    EXPECT_RC(TPipe_Junction_setRounds(g_thread, j, 0), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Junction_setRounds(g_thread, j, -1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Max nested depth */
+    EXPECT_RC(TPipe_Junction_setMaxNestedDepth(g_thread, j, 3), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s ok\n", "TPipe_Junction_setMaxNestedDepth(3)");
+
+    /* Moderator intervention toggle */
+    EXPECT_RC(TPipe_Junction_setModeratorIntervention(g_thread, j, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_Junction_setModeratorIntervention(g_thread, j, 1), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s toggled\n", "TPipe_Junction_setModeratorIntervention");
+
+    /* Voting threshold */
+    EXPECT_RC(TPipe_Junction_setVotingThreshold(g_thread, j, 0.75), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s ok\n", "TPipe_Junction_setVotingThreshold(0.75)");
+
+    /* Tracing */
+    EXPECT_RC(TPipe_Junction_enableTracing(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_Junction_disableTracing(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_Junction_clearTrace(g_thread, j), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s cycle\n", "TPipe_Junction_enable/disable/clearTracing");
+
+    /* Pause/resume — Junction has isPaused() state internally; pause/resume are no-ops
+     * on an unstarted harness, but the methods themselves should be callable. */
+    EXPECT_RC(TPipe_Junction_pause(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_Junction_resume(g_thread, j), TPIPE_OK);
+    g_pass++;
+    printf("  PASS  %-50s ok\n", "TPipe_Junction_pause/resume");
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_manifold_lifecycle(void) {
     printf("\n[manifold]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -865,6 +934,7 @@ int main(void) {
     test_converse_history_lifecycle();
     test_context_json_lifecycle();
     test_manifold_lifecycle();
+    test_junction_lifecycle();
     test_pipe_truncation_settings();
     test_minibank_lifecycle();
 
