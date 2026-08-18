@@ -142,4 +142,13 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipe.StreamingCallbackManager] instance. Cycle 2+. */
     STREAMING_CALLBACK_MANAGER,
+
+    /** A [com.TTT.P2P.P2PDescriptor] instance. */
+    P2P_DESCRIPTOR,
+
+    /** A [com.TTT.P2P.P2PRequest] instance. */
+    P2P_REQUEST,
+
+    /** A [com.TTT.P2P.P2PResponse] instance. */
+    P2P_RESPONSE,
 }

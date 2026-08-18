@@ -1027,6 +1027,265 @@ object NativeBridge {
         return manifoldGetManagerBudgetField(entry.target as com.TTT.Pipeline.Manifold, "contextWindowSize")
     }
 
+    //============================================= P2P core types (Cycle 10) ======================================
+
+    // --- P2PDescriptor ---
+
+    @JvmName("createP2PDescriptor")
+    fun createP2PDescriptor(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        // P2PDescriptor has 12 required fields with no defaults. We instantiate
+        // with sensible defaults so the C side can fill in what it needs.
+        val d = com.TTT.P2P.P2PDescriptor(
+            agentName = "",
+            agentDescription = "",
+            transport = com.TTT.P2P.P2PTransport(),
+            requiresAuth = false,
+            usesConverse = false,
+            allowsAgentDuplication = false,
+            allowsCustomContext = true,
+            allowsCustomAgentJson = false,
+            recordsInteractionContext = true,
+            recordsPromptContent = true,
+            allowsExternalContext = false,
+            contextProtocol = com.TTT.P2P.ContextProtocol.pcp
+        )
+        return HandleRegistry.allocate(HandleKind.P2P_DESCRIPTOR, d)
+    }
+
+    @JvmName("releaseP2PDescriptor")
+    fun releaseP2PDescriptor(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetAgentName")
+    fun p2pDescriptorGetAgentName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        return copyStringOut(d.agentName, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetAgentName")
+    fun p2pDescriptorSetAgentName(handle: TpipeHandle, name: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        d.agentName = name
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetAgentDescription")
+    fun p2pDescriptorGetAgentDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        return copyStringOut(d.agentDescription, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetAgentDescription")
+    fun p2pDescriptorSetAgentDescription(handle: TpipeHandle, desc: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        d.agentDescription = desc
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetContextWindowSize")
+    fun p2pDescriptorGetContextWindowSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        return d.contextWindowSize
+    }
+
+    @JvmName("p2pDescriptorSetContextWindowSize")
+    fun p2pDescriptorSetContextWindowSize(handle: TpipeHandle, size: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        d.contextWindowSize = size
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetInputPromptSchema")
+    fun p2pDescriptorGetInputPromptSchema(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        return copyStringOut(d.inputPromptSchema, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetInputPromptSchema")
+    fun p2pDescriptorSetInputPromptSchema(handle: TpipeHandle, schema: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        d.inputPromptSchema = schema
+        return 0
+    }
+
+    // --- P2PRequest ---
+
+    @JvmName("createP2PRequest")
+    fun createP2PRequest(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val r = com.TTT.P2P.P2PRequest()
+        return HandleRegistry.allocate(HandleKind.P2P_REQUEST, r)
+    }
+
+    @JvmName("releaseP2PRequest")
+    fun releaseP2PRequest(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    /**
+     * Set the prompt by *copying* the content at contentHandle into the
+     * request's prompt. The C side retains ownership of contentHandle.
+     *
+     * Uses a hand-rolled deepCopy (not com.TTT.Util.deepCopy) because
+     * Util.deepCopy is reflection-heavy and native-image's AOT compiler
+     * strips MultimodalContent's `text` field from the reflect-config,
+     * throwing KotlinReflectionInternalError at runtime.
+     */
+    @JvmName("p2pRequestSetPrompt")
+    fun p2pRequestSetPrompt(requestHandle: TpipeHandle, contentHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val reqEntry = TpipeNative.resolveHandle(requestHandle, HandleKind.P2P_REQUEST) ?: return -2
+        val contentEntry = TpipeNative.resolveHandle(contentHandle, HandleKind.CONTENT) ?: return -2
+        val r = reqEntry.target as com.TTT.P2P.P2PRequest
+        val c = contentEntry.target as com.TTT.Pipe.MultimodalContent
+        r.prompt = manualContentCopy(c)
+        return 0
+    }
+
+    /**
+     * Read the prompt as a NEW content handle. The C side owns the new handle
+     * and must release it separately.
+     */
+    @JvmName("p2pRequestGetPrompt")
+    fun p2pRequestGetPrompt(requestHandle: TpipeHandle): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val reqEntry = TpipeNative.resolveHandle(requestHandle, HandleKind.P2P_REQUEST)
+            ?: return TpipeHandle.NULL
+        val r = reqEntry.target as com.TTT.P2P.P2PRequest
+        return HandleRegistry.allocate(HandleKind.CONTENT, manualContentCopy(r.prompt))
+    }
+
+    @JvmName("p2pRequestGetAuthBody")
+    fun p2pRequestGetAuthBody(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2
+        val r = entry.target as com.TTT.P2P.P2PRequest
+        return copyStringOut(r.authBody, buffer, bufferSize)
+    }
+
+    @JvmName("p2pRequestSetAuthBody")
+    fun p2pRequestSetAuthBody(handle: TpipeHandle, auth: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2
+        val r = entry.target as com.TTT.P2P.P2PRequest
+        r.authBody = auth
+        return 0
+    }
+
+    @JvmName("p2pRequestGetContextExplanationMessage")
+    fun p2pRequestGetContextExplanationMessage(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2
+        val r = entry.target as com.TTT.P2P.P2PRequest
+        return copyStringOut(r.contextExplanationMessage, buffer, bufferSize)
+    }
+
+    @JvmName("p2pRequestSetContextExplanationMessage")
+    fun p2pRequestSetContextExplanationMessage(handle: TpipeHandle, msg: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2
+        val r = entry.target as com.TTT.P2P.P2PRequest
+        r.contextExplanationMessage = msg
+        return 0
+    }
+
+    // --- P2PResponse ---
+
+    @JvmName("createP2PResponse")
+    fun createP2PResponse(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val r = com.TTT.P2P.P2PResponse()
+        return HandleRegistry.allocate(HandleKind.P2P_RESPONSE, r)
+    }
+
+    @JvmName("releaseP2PResponse")
+    fun releaseP2PResponse(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (handle.isNull) return -5
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_RESPONSE) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    /**
+     * Set the response's output by copying the content at contentHandle.
+     */
+    @JvmName("p2pResponseSetOutput")
+    fun p2pResponseSetOutput(responseHandle: TpipeHandle, contentHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val rEntry = TpipeNative.resolveHandle(responseHandle, HandleKind.P2P_RESPONSE) ?: return -2
+        val cEntry = TpipeNative.resolveHandle(contentHandle, HandleKind.CONTENT) ?: return -2
+        val r = rEntry.target as com.TTT.P2P.P2PResponse
+        val c = cEntry.target as com.TTT.Pipe.MultimodalContent
+        r.output = manualContentCopy(c)
+        return 0
+    }
+
+    @JvmName("p2pResponseGetOutput")
+    fun p2pResponseGetOutput(responseHandle: TpipeHandle): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        val rEntry = TpipeNative.resolveHandle(responseHandle, HandleKind.P2P_RESPONSE)
+            ?: return TpipeHandle.NULL
+        val r = rEntry.target as com.TTT.P2P.P2PResponse
+        val out = r.output ?: return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.CONTENT, manualContentCopy(out))
+    }
+
+    /**
+     * Hand-rolled shallow deepCopy of [MultimodalContent] that copies the
+     * text, binary content (Bytes), and the constructor-required default
+     * ContextWindow / MiniBank. The full Util.deepCopy uses kotlin-reflect on
+     * every field, which native-image AOT strips from the reflect-config for
+     * fields like `text`. This version covers what the C ABI actually needs
+     * to round-trip and avoids the reflection failure.
+     */
+    private fun manualContentCopy(src: com.TTT.Pipe.MultimodalContent): com.TTT.Pipe.MultimodalContent {
+        val dst = com.TTT.Pipe.MultimodalContent(text = src.text)
+        // Copy binary content (Bytes variant only; base64/cloud/text are also
+        // valid and we copy them with their data when possible)
+        src.binaryContent.forEach { bin ->
+            when (bin) {
+                is com.TTT.Pipe.BinaryContent.Bytes -> dst.addBinary(
+                    bin.data.copyOf(), bin.mimeType, bin.filename
+                )
+                is com.TTT.Pipe.BinaryContent.Base64String -> {
+                    val bytes = com.TTT.Pipe.MultimodalContent()
+                    bytes.text = bin.data
+                    dst.binaryContent.add(bin.copy())
+                }
+                is com.TTT.Pipe.BinaryContent.CloudReference ->
+                    dst.binaryContent.add(bin.copy())
+                is com.TTT.Pipe.BinaryContent.TextDocument ->
+                    dst.binaryContent.add(bin.copy())
+            }
+        }
+        return dst
+    }
+
     //============================================= ContextWindow (Cycle 3) ===================================
 
     @JvmName("createContextWindow")

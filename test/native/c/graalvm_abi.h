@@ -176,6 +176,35 @@ int TPipe_Pipeline_getName(graal_isolatethread_t* thread, tpipe_handle_t handle,
 int TPipe_Pipeline_add(graal_isolatethread_t* thread, tpipe_handle_t pipeline_handle, tpipe_handle_t pipe_handle);
 int TPipe_Pipeline_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipeline_getResultText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+/*============================================= P2P core types (Cycle 10) =============================*/
+
+tpipe_handle_t TPipe_P2PDescriptor_create(graal_isolatethread_t* thread);
+int TPipe_P2PDescriptor_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_getAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+int TPipe_P2PDescriptor_getAgentDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setAgentDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* desc);
+int TPipe_P2PDescriptor_getContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle, int size);
+int TPipe_P2PDescriptor_getInputPromptSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setInputPromptSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* schema);
+
+tpipe_handle_t TPipe_P2PRequest_create(graal_isolatethread_t* thread);
+int TPipe_P2PRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+/* Set the request prompt by copying the content at contentHandle. The C side retains ownership of contentHandle. */
+int TPipe_P2PRequest_setPrompt(graal_isolatethread_t* thread, tpipe_handle_t request_handle, tpipe_handle_t content_handle);
+/* Get the request prompt as a NEW content handle. The C side must release it. */
+tpipe_handle_t TPipe_P2PRequest_getPrompt(graal_isolatethread_t* thread, tpipe_handle_t request_handle);
+int TPipe_P2PRequest_getAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRequest_setAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* auth);
+int TPipe_P2PRequest_getContextExplanationMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRequest_setContextExplanationMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* msg);
+
+tpipe_handle_t TPipe_P2PResponse_create(graal_isolatethread_t* thread);
+int TPipe_P2PResponse_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PResponse_setOutput(graal_isolatethread_t* thread, tpipe_handle_t response_handle, tpipe_handle_t content_handle);
+tpipe_handle_t TPipe_P2PResponse_getOutput(graal_isolatethread_t* thread, tpipe_handle_t response_handle);
 int TPipe_Manifold_getManagerTokenBudget_userPromptSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Manifold_getManagerTokenBudget_maxTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Manifold_getManagerTokenBudget_reasoningBudget(graal_isolatethread_t* thread, tpipe_handle_t handle);

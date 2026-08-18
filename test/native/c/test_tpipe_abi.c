@@ -674,6 +674,182 @@ static void test_token_budget_settings_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_p2p_core_types_lifecycle(void) {
+    printf("\n[p2p core types]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- P2PDescriptor round-trip --- */
+    tpipe_handle_t desc = TPipe_P2PDescriptor_create(g_thread);
+    EXPECT_NONZERO(desc);
+
+    /* Default agent name is "" */
+    {
+        char buf[32];
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getAgentName(g_thread, desc, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = \"\" (default)\n", "TPipe_P2PDescriptor_getAgentName");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = \"%s\" (expected \"\")\n", "TPipe_P2PDescriptor_getAgentName", buf);
+        }
+    }
+    EXPECT_RC(TPipe_P2PDescriptor_setAgentName(g_thread, desc, "weather-bot"), TPIPE_OK);
+    {
+        char buf[32];
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getAgentName(g_thread, desc, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "weather-bot") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = \"weather-bot\"\n", "TPipe_P2PDescriptor_get/setAgentName");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = \"%s\"\n", "TPipe_P2PDescriptor_get/setAgentName", buf);
+        }
+    }
+    /* Description round-trip */
+    EXPECT_RC(TPipe_P2PDescriptor_setAgentDescription(g_thread, desc, "Answers weather questions."), TPIPE_OK);
+    {
+        char buf[64];
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getAgentDescription(g_thread, desc, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Answers weather questions.") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = ok\n", "TPipe_P2PDescriptor_get/setAgentDescription");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = \"%s\"\n", "TPipe_P2PDescriptor_get/setAgentDescription", buf);
+        }
+    }
+    /* Context window size */
+    EXPECT_RC(TPipe_P2PDescriptor_setContextWindowSize(g_thread, desc, 16000), TPIPE_OK);
+    if (TPipe_P2PDescriptor_getContextWindowSize(g_thread, desc) == 16000) {
+        g_pass++;
+        printf("  PASS  %-50s = 16000\n", "TPipe_P2PDescriptor_setContextWindowSize");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %d\n", "TPipe_P2PDescriptor_setContextWindowSize",
+               TPipe_P2PDescriptor_getContextWindowSize(g_thread, desc));
+    }
+    /* Input prompt schema */
+    EXPECT_RC(TPipe_P2PDescriptor_setInputPromptSchema(g_thread, desc, "{\"type\":\"object\"}"), TPIPE_OK);
+    {
+        char buf[64];
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getInputPromptSchema(g_thread, desc, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{\"type\":\"object\"}") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = ok\n", "TPipe_P2PDescriptor_setInputPromptSchema");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = \"%s\"\n", "TPipe_P2PDescriptor_setInputPromptSchema", buf);
+        }
+    }
+    EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, desc), TPIPE_OK);
+
+    /* --- P2PRequest round-trip with P2PResponse --- */
+    tpipe_handle_t req = TPipe_P2PRequest_create(g_thread);
+    EXPECT_NONZERO(req);
+
+    /* Auth body round-trip */
+    EXPECT_RC(TPipe_P2PRequest_setAuthBody(g_thread, req, "Bearer abc123"), TPIPE_OK);
+    {
+        char buf[64];
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getAuthBody(g_thread, req, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Bearer abc123") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = ok\n", "TPipe_P2PRequest_setAuthBody");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = \"%s\"\n", "TPipe_P2PRequest_setAuthBody", buf);
+        }
+    }
+
+    /* Context explanation message round-trip */
+    EXPECT_RC(TPipe_P2PRequest_setContextExplanationMessage(g_thread, req, "User asked about rain in Tokyo."), TPIPE_OK);
+    {
+        char buf[64];
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequest_getContextExplanationMessage(g_thread, req, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "User asked about rain in Tokyo.") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = ok\n", "TPipe_P2PRequest_setContextExplanationMessage");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = \"%s\"\n", "TPipe_P2PRequest_setContextExplanationMessage", buf);
+        }
+    }
+
+    /* Prompt: build a Content, then attach to request */
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(content);
+    EXPECT_RC(TPipe_Content_setText(g_thread, content, "What is the weather in Tokyo?"), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequest_setPrompt(g_thread, req, content), TPIPE_OK);
+
+    /* Read the prompt back as a new content handle. The C side now owns two
+     * handles: the original content and the round-tripped one. */
+    {
+        tpipe_handle_t got = TPipe_P2PRequest_getPrompt(g_thread, req);
+        EXPECT_NONZERO(got);
+        char buf[64];
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_Content_getText(g_thread, got, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "What is the weather in Tokyo?") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = ok\n", "TPipe_P2PRequest_getPrompt round-trip");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = \"%s\"\n", "TPipe_P2PRequest_getPrompt round-trip", buf);
+        }
+        EXPECT_RC(TPipe_Content_release(g_thread, got), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequest_release(g_thread, req), TPIPE_OK);
+
+    /* --- P2PResponse round-trip --- */
+    tpipe_handle_t resp = TPipe_P2PResponse_create(g_thread);
+    EXPECT_NONZERO(resp);
+
+    /* Empty response → getOutput returns 0 (null) */
+    if (TPipe_P2PResponse_getOutput(g_thread, resp) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s = 0 (null)\n", "TPipe_P2PResponse_getOutput(empty)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 0 (expected null)\n", "TPipe_P2PResponse_getOutput(empty)");
+    }
+
+    /* Set output, then read back. */
+    tpipe_handle_t out_content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(out_content);
+    EXPECT_RC(TPipe_Content_setText(g_thread, out_content, "Sunny, 25C."), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PResponse_setOutput(g_thread, resp, out_content), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, out_content), TPIPE_OK);
+    {
+        tpipe_handle_t got = TPipe_P2PResponse_getOutput(g_thread, resp);
+        EXPECT_NONZERO(got);
+        char buf[32];
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_Content_getText(g_thread, got, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Sunny, 25C.") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = ok\n", "TPipe_P2PResponse_getOutput round-trip");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = \"%s\"\n", "TPipe_P2PResponse_getOutput round-trip", buf);
+        }
+        EXPECT_RC(TPipe_Content_release(g_thread, got), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_P2PResponse_release(g_thread, resp), TPIPE_OK);
+
+    /* Release-already-released should return INVALID_ARGUMENT (0 is null) */
+    EXPECT_RC(TPipe_P2PResponse_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_junction_lifecycle(void) {
     printf("\n[junction]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -1070,6 +1246,7 @@ int main(void) {
     test_context_json_lifecycle();
     test_manifold_lifecycle();
     test_token_budget_settings_lifecycle();
+    test_p2p_core_types_lifecycle();
     test_junction_lifecycle();
     test_pipe_truncation_settings();
     test_minibank_lifecycle();
