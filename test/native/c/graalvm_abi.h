@@ -1656,6 +1656,13 @@ tpipe_handle_t TPipe_Junction_getAdjusterHandle(graal_isolatethread_t* thread, t
 tpipe_handle_t TPipe_Manifold_getSummaryPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_PumpStation_getPathInternalAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
 
+/*============================================= Junction voting threshold getter (Cycle 96) =====================*/
+/*  Round-trip with the existing setVotingThreshold (cycle 8). The
+ *  threshold is stored in the private
+ *  [com.TTT.Pipeline.DiscussionState.consensusThreshold] field. */
+
+double TPipe_Junction_getVotingThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

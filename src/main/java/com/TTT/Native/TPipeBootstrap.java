@@ -2932,6 +2932,13 @@ public final class TPipeBootstrap {
         }
     }
 
+    @CEntryPoint(name = "TPipe_Junction_getVotingThreshold", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_Junction_getVotingThreshold(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return -7.0;
+        try { return NativeBridge.INSTANCE.junctionGetVotingThreshold(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -1.0; }
+    }
+
     //============================================= Junction DiscussionState fields (Cycle 82) ====================
 
     @CEntryPoint(name = "TPipe_Junction_getTopic", publishAs = CEntryPoint.Publish.SymbolOnly)

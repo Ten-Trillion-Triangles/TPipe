@@ -2023,6 +2023,19 @@ object NativeBridge {
         return copyStringOut(ds.topic, buffer, bufferSize)
     }
 
+    /**
+     * Round-trip getter for [com.TTT.Pipeline.Junction.setVotingThreshold]
+     * (cycle 8). The threshold is stored in the private
+     * [com.TTT.Pipeline.DiscussionState.consensusThreshold] field.
+     */
+    @JvmName("junctionGetVotingThreshold")
+    fun junctionGetVotingThreshold(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2.0
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        return ds.consensusThreshold
+    }
+
     @JvmName("junctionSetTopic")
     fun junctionSetTopic(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

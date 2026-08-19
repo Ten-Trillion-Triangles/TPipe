@@ -6314,6 +6314,24 @@ static void test_asymmetric_getters_cycle95_lifecycle(void) {
         EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
     }
 
+    /* --- Junction voting threshold (cycle 96) --- */
+    {
+        tpipe_handle_t j = TPipe_Junction_create(g_thread);
+        EXPECT_NONZERO(j);
+        /* Default = 0.75 */
+        double v = TPipe_Junction_getVotingThreshold(g_thread, j);
+        if (v > 0.74 && v < 0.76) {
+            g_pass++; printf("  PASS  %-50s default = 0.75\n", "junctionGetVotingThreshold");
+        } else { g_fail++; printf("  FAIL  default = %f\n", v); }
+        EXPECT_RC(TPipe_Junction_setVotingThreshold(g_thread, j, 0.5), TPIPE_OK);
+        v = TPipe_Junction_getVotingThreshold(g_thread, j);
+        if (v > 0.49 && v < 0.51) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "junctionGetVotingThreshold");
+        } else { g_fail++; printf("  FAIL  got %f\n", v); }
+        EXPECT_RC(TPipe_Junction_setVotingThreshold(g_thread, j, 0.75), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    }
+
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
