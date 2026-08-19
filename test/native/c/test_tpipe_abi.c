@@ -7056,6 +7056,33 @@ static void test_junction_dg_bindings_cycle30_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PRegistry auto refresh (Cycle 76) ============*/
+/*  3 new exports. Controls the trusted-registry auto-refresh job. */
+
+static void test_p2p_registry_auto_refresh_cycle76_lifecycle(void) {
+    printf("\n[p2p registry auto refresh cycle 76]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Initially the job is not running */
+    if (TPipe_P2PRegistry_isTrustedRegistryAutoRefreshRunning(g_thread) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (not running)\n", "isTrustedRegistryAutoRefreshRunning");
+    } else { g_fail++; printf("  FAIL  isTrustedRegistryAutoRefreshRunning should be 0\n"); }
+
+    /* Start the job (long interval so it doesn't actually fire) */
+    EXPECT_RC(TPipe_P2PRegistry_startTrustedRegistryAutoRefresh(g_thread, 3600000L), TPIPE_OK);
+    if (TPipe_P2PRegistry_isTrustedRegistryAutoRefreshRunning(g_thread) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 (running)\n", "isTrustedRegistryAutoRefreshRunning");
+    } else { g_fail++; printf("  FAIL  isTrustedRegistryAutoRefreshRunning should be 1 after start\n"); }
+
+    /* Stop the job */
+    EXPECT_RC(TPipe_P2PRegistry_stopTrustedRegistryAutoRefresh(g_thread), TPIPE_OK);
+    if (TPipe_P2PRegistry_isTrustedRegistryAutoRefreshRunning(g_thread) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (stopped)\n", "isTrustedRegistryAutoRefreshRunning");
+    } else { g_fail++; printf("  FAIL  isTrustedRegistryAutoRefreshRunning should be 0 after stop\n"); }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Connector/Splitter/MultiConnector read-only (Cycle 31) =======*/
 
 static void test_connector_splitter_multi_cycle31_lifecycle(void) {
@@ -7472,20 +7499,20 @@ int main(void) {
     test_pipe_stall_per_field_cycle72_lifecycle();
     test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle();
     test_auth_registry_cycle74_lifecycle();
+    /* Run the post-34 tests BEFORE cycle 34. The pre-existing
+     * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
+     * after cycle 34, so anything scheduled after it never runs. */
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();
     test_converse_history_extras_cycle52_lifecycle();
     test_enum_defines_cycle40_lifecycle();
-    /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
-    test_context_bank_crud_cycle34_lifecycle();
     test_manifold_bindings_mutate_cycle33_lifecycle();
     test_pipeline_runtime_state_cycle32_lifecycle();
-    /* cycle 75 last: uses reflection on DistributionGridRegistryMetadata
-     * and DistributionGrid itself, which may shift the JVM teardown
-     * segfault earlier. Running it last means all other tests still
-     * run before the segfault. */
     test_distribution_grid_registry_metadata_cycle75_lifecycle();
+    test_p2p_registry_auto_refresh_cycle76_lifecycle();
+    /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
+    test_context_bank_crud_cycle34_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);

@@ -1116,6 +1116,14 @@ int TPipe_P2PRegistry_loadAgentsJson(graal_isolatethread_t* thread, const char* 
 int TPipe_P2PRegistry_removeClientAgent(graal_isolatethread_t* thread, const char* agent_name);
 int TPipe_P2PRegistry_clearClientAgents(graal_isolatethread_t* thread);
 int TPipe_P2PRegistry_clearGlobalAuthMechanism(graal_isolatethread_t* thread);
+
+/*============================================= P2PRegistry trusted-registry refresh (Cycle 76) ===*/
+/*  3 new exports. Controls the background job that periodically  */
+/*  pulls agent listings from trusted hosted registries.         */
+
+int TPipe_P2PRegistry_startTrustedRegistryAutoRefresh(graal_isolatethread_t* thread, long interval_ms);
+int TPipe_P2PRegistry_stopTrustedRegistryAutoRefresh(graal_isolatethread_t* thread);
+int TPipe_P2PRegistry_isTrustedRegistryAutoRefreshRunning(graal_isolatethread_t* thread);
 int TPipe_P2PRegistry_executeP2pRequestJson(graal_isolatethread_t* thread, const char* request_json, char* buffer, int* buffer_size);
 int TPipe_P2PRegistry_getTrustedRegistrySourceCount(graal_isolatethread_t* thread);
 int TPipe_P2PRegistry_clearTrustedRegistryImportState(graal_isolatethread_t* thread);

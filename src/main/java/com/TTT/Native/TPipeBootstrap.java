@@ -5107,6 +5107,41 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= P2PRegistry trusted-registry refresh (Cycle 76) ============
+    //
+    // 3 new exports. Controls the background job that periodically
+    // pulls agent listings from trusted hosted registries.
+
+    @CEntryPoint(name = "TPipe_P2PRegistry_startTrustedRegistryAutoRefresh", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRegistry_startTrustedRegistryAutoRefresh(IsolateThread thread, long intervalMs) {
+        try {
+            return NativeBridge.INSTANCE.p2pRegistryStartTrustedRegistryAutoRefresh(intervalMs);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRegistry_stopTrustedRegistryAutoRefresh", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRegistry_stopTrustedRegistryAutoRefresh(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.p2pRegistryStopTrustedRegistryAutoRefresh();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRegistry_isTrustedRegistryAutoRefreshRunning", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRegistry_isTrustedRegistryAutoRefreshRunning(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.p2pRegistryIsTrustedRegistryAutoRefreshRunning();
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     @CEntryPoint(name = "TPipe_P2PRegistry_executeP2pRequestJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRegistry_executeP2pRequestJson(IsolateThread thread, CCharPointer requestJson, CCharPointer buffer, CIntPointer bufferSize) {
         try {

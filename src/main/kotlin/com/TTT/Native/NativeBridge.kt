@@ -4938,6 +4938,31 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= P2PRegistry trusted-registry refresh (Cycle 76) ============
+    //
+    // 3 new exports. Controls the background job that periodically
+    // pulls agent listings from trusted hosted registries.
+
+    @JvmName("p2pRegistryStartTrustedRegistryAutoRefresh")
+    fun p2pRegistryStartTrustedRegistryAutoRefresh(intervalMs: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        com.TTT.P2P.P2PRegistry.startTrustedRegistryAutoRefresh(intervalMs)
+        return 0
+    }
+
+    @JvmName("p2pRegistryStopTrustedRegistryAutoRefresh")
+    fun p2pRegistryStopTrustedRegistryAutoRefresh(): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        com.TTT.P2P.P2PRegistry.stopTrustedRegistryAutoRefresh()
+        return 0
+    }
+
+    @JvmName("p2pRegistryIsTrustedRegistryAutoRefreshRunning")
+    fun p2pRegistryIsTrustedRegistryAutoRefreshRunning(): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        return if (com.TTT.P2P.P2PRegistry.isTrustedRegistryAutoRefreshRunning()) 1 else 0
+    }
+
     @JvmName("p2pRegistryExecuteP2pRequestJson")
     fun p2pRegistryExecuteP2pRequestJson(requestJson: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.P2P.not()) return -7
