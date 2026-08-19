@@ -11299,6 +11299,184 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= P2PRequirements (cycle 103) =============================
+
+    /**
+     * Creates a new [com.TTT.P2P.P2PRequirements] and returns its handle.
+     */
+    fun createP2pRequirements(): Long {
+        if (TpipeAbiFeature.P2P.not()) return 0L
+        return try {
+            val r = com.TTT.P2P.P2PRequirements()
+            HandleRegistry.allocate(HandleKind.P2P_REQUIREMENTS, r).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    /** Releases a P2PRequirements handle. */
+    fun releaseP2pRequirements(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    /** Sets the requireConverseInput flag. */
+    fun p2pReqSetRequireConverseInput(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        (entry.target as com.TTT.P2P.P2PRequirements).requireConverseInput = value != 0
+        return 0
+    }
+
+    /** Reads the requireConverseInput flag (0 or 1). */
+    fun p2pReqGetRequireConverseInput(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        return if ((entry.target as com.TTT.P2P.P2PRequirements).requireConverseInput) 1 else 0
+    }
+
+    /** Sets the allowAgentDuplication flag. */
+    fun p2pReqSetAllowAgentDuplication(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        (entry.target as com.TTT.P2P.P2PRequirements).allowAgentDuplication = value != 0
+        return 0
+    }
+
+    /** Reads the allowAgentDuplication flag. */
+    fun p2pReqGetAllowAgentDuplication(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        return if ((entry.target as com.TTT.P2P.P2PRequirements).allowAgentDuplication) 1 else 0
+    }
+
+    /** Sets the allowCustomContext flag. */
+    fun p2pReqSetAllowCustomContext(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        (entry.target as com.TTT.P2P.P2PRequirements).allowCustomContext = value != 0
+        return 0
+    }
+
+    /** Reads the allowCustomContext flag. */
+    fun p2pReqGetAllowCustomContext(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        return if ((entry.target as com.TTT.P2P.P2PRequirements).allowCustomContext) 1 else 0
+    }
+
+    /** Sets the allowCustomJson flag. */
+    fun p2pReqSetAllowCustomJson(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        (entry.target as com.TTT.P2P.P2PRequirements).allowCustomJson = value != 0
+        return 0
+    }
+
+    /** Reads the allowCustomJson flag. */
+    fun p2pReqGetAllowCustomJson(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        return if ((entry.target as com.TTT.P2P.P2PRequirements).allowCustomJson) 1 else 0
+    }
+
+    /** Sets the allowExternalConnections flag. */
+    fun p2pReqSetAllowExternalConnections(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        (entry.target as com.TTT.P2P.P2PRequirements).allowExternalConnections = value != 0
+        return 0
+    }
+
+    /** Reads the allowExternalConnections flag. */
+    fun p2pReqGetAllowExternalConnections(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        return if ((entry.target as com.TTT.P2P.P2PRequirements).allowExternalConnections) 1 else 0
+    }
+
+    /** Sets the allowMultiPageContext flag. */
+    fun p2pReqSetAllowMultiPageContext(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        (entry.target as com.TTT.P2P.P2PRequirements).allowMultiPageContext = value != 0
+        return 0
+    }
+
+    /** Reads the allowMultiPageContext flag. */
+    fun p2pReqGetAllowMultiPageContext(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        return if ((entry.target as com.TTT.P2P.P2PRequirements).allowMultiPageContext) 1 else 0
+    }
+
+    /** Sets the maxTokens scalar. */
+    fun p2pReqSetMaxTokens(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        (entry.target as com.TTT.P2P.P2PRequirements).maxTokens = value
+        return 0
+    }
+
+    /** Reads the maxTokens scalar. */
+    fun p2pReqGetMaxTokens(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        return (entry.target as com.TTT.P2P.P2PRequirements).maxTokens
+    }
+
+    /** Sets the maxBinarySize scalar. */
+    fun p2pReqSetMaxBinarySize(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        (entry.target as com.TTT.P2P.P2PRequirements).maxBinarySize = value
+        return 0
+    }
+
+    /** Reads the maxBinarySize scalar. */
+    fun p2pReqGetMaxBinarySize(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        return (entry.target as com.TTT.P2P.P2PRequirements).maxBinarySize
+    }
+
+    /**
+     * Serializes the acceptedContent list (a MutableList<SupportedContentTypes>?)
+     * as a JSON array of content type name strings. Returns "null" if
+     * the field is unset.
+     */
+    fun p2pReqGetAcceptedContentJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.P2P_REQUIREMENTS) return -2
+        val list = (entry.target as com.TTT.P2P.P2PRequirements).acceptedContent
+        if (list == null) return copyStringOut("null", buffer, bufferSize)
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val arr = list.joinToString(",") { s -> "\"" + s.name + "\"" }
+        return copyStringOut("[$arr]", buffer, bufferSize)
+    }
+
     /**
      * Helper for the scalar batch 3 cycle 102 accessors: reads a
      * private `var field: Int` field via Java reflection.

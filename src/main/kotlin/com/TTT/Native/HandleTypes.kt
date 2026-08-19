@@ -180,4 +180,7 @@ enum class HandleKind {
      * callback bridge.
      */
     PCP_THREAD_POOL,
+
+    /** A [com.TTT.P2P.P2PRequirements] instance. Added in cycle 103. */
+    P2P_REQUIREMENTS,
 }

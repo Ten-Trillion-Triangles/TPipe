@@ -6350,6 +6350,73 @@ static void test_pump_station_scalar_batch3_cycle102_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Test: P2PRequirements (cycle 103) ============================*/
+
+static void test_p2p_requirements_cycle103_lifecycle(void) {
+    printf("\n[p2p requirements cycle 103]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t r = TPipe_P2PRequirements_create(g_thread);
+    EXPECT_NONZERO(r);
+
+    /* All 6 bools default to false */
+    if (TPipe_P2PRequirements_getRequireConverseInput(g_thread, r) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "P2PRequirements_getRequireConverseInput"); }
+    else { g_fail++; }
+    if (TPipe_P2PRequirements_getAllowAgentDuplication(g_thread, r) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "P2PRequirements_getAllowAgentDuplication"); }
+    else { g_fail++; }
+    if (TPipe_P2PRequirements_getAllowCustomContext(g_thread, r) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "P2PRequirements_getAllowCustomContext"); }
+    else { g_fail++; }
+    if (TPipe_P2PRequirements_getAllowCustomJson(g_thread, r) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "P2PRequirements_getAllowCustomJson"); }
+    else { g_fail++; }
+    if (TPipe_P2PRequirements_getAllowExternalConnections(g_thread, r) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "P2PRequirements_getAllowExternalConnections"); }
+    else { g_fail++; }
+    if (TPipe_P2PRequirements_getAllowMultiPageContext(g_thread, r) == 1) { g_pass++; printf("  PASS  %-50s default = 1\n", "P2PRequirements_getAllowMultiPageContext"); }
+    else { g_fail++; printf("  FAIL  default = %d (expected 1)\n", TPipe_P2PRequirements_getAllowMultiPageContext(g_thread, r)); }
+
+    /* Round-trip a few bools */
+    EXPECT_RC(TPipe_P2PRequirements_setRequireConverseInput(g_thread, r, 1), TPIPE_OK);
+    if (TPipe_P2PRequirements_getRequireConverseInput(g_thread, r) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PRequirements_set/getRequireConverseInput"); }
+    else { g_fail++; }
+    EXPECT_RC(TPipe_P2PRequirements_setAllowAgentDuplication(g_thread, r, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequirements_setAllowCustomContext(g_thread, r, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequirements_setAllowCustomJson(g_thread, r, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequirements_setAllowExternalConnections(g_thread, r, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequirements_setAllowMultiPageContext(g_thread, r, 0), TPIPE_OK);
+    if (TPipe_P2PRequirements_getAllowExternalConnections(g_thread, r) == 1 &&
+        TPipe_P2PRequirements_getAllowMultiPageContext(g_thread, r) == 0) {
+        g_pass++; printf("  PASS  %-50s round-trip batch\n", "P2PRequirements 4 bools");
+    } else { g_fail++; }
+
+    /* maxTokens default = 30000, round-trip */
+    if (TPipe_P2PRequirements_getMaxTokens(g_thread, r) == 30000) { g_pass++; printf("  PASS  %-50s default = 30000\n", "P2PRequirements_getMaxTokens"); }
+    else { g_fail++; printf("  FAIL  default = %d\n", TPipe_P2PRequirements_getMaxTokens(g_thread, r)); }
+    EXPECT_RC(TPipe_P2PRequirements_setMaxTokens(g_thread, r, 50000), TPIPE_OK);
+    if (TPipe_P2PRequirements_getMaxTokens(g_thread, r) == 50000) { g_pass++; printf("  PASS  %-50s round-trip = 50000\n", "P2PRequirements_set/getMaxTokens"); }
+    else { g_fail++; }
+
+    /* maxBinarySize default = 20*1024 = 20480, round-trip */
+    if (TPipe_P2PRequirements_getMaxBinarySize(g_thread, r) == 20 * 1024) { g_pass++; printf("  PASS  %-50s default = 20480\n", "P2PRequirements_getMaxBinarySize"); }
+    else { g_fail++; printf("  FAIL  default = %d\n", TPipe_P2PRequirements_getMaxBinarySize(g_thread, r)); }
+    EXPECT_RC(TPipe_P2PRequirements_setMaxBinarySize(g_thread, r, 50 * 1024), TPIPE_OK);
+    if (TPipe_P2PRequirements_getMaxBinarySize(g_thread, r) == 50 * 1024) { g_pass++; printf("  PASS  %-50s round-trip = 51200\n", "P2PRequirements_set/getMaxBinarySize"); }
+    else { g_fail++; }
+
+    /* acceptedContent default = "null" (nullable, unset) */
+    {
+        char buf[16] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PRequirements_getAcceptedContentJson(g_thread, r, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s default = null\n", "P2PRequirements_getAcceptedContentJson"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* Invalid handle returns -2 for Int getters */
+    EXPECT_RC(TPipe_P2PRequirements_getMaxTokens(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_P2PRequirements_release(g_thread, r), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_pump_station_agent_handles_cycle93_lifecycle(void) {
     printf("\n[pump station agent handles cycle 93]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -9196,6 +9263,7 @@ int main(void) {
     test_junction_binding_introspection_cycle101_lifecycle();
     test_junction_workflow_phase_data_cycle101_lifecycle();
     test_pump_station_scalar_batch3_cycle102_lifecycle();
+    test_p2p_requirements_cycle103_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

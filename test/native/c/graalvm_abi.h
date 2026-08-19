@@ -2170,6 +2170,33 @@ int TPipe_ContextBank_clearBankedContext(graal_isolatethread_t* thread);
 int TPipe_ContextBank_updateBankedContext(graal_isolatethread_t* thread, const char* context_json);
 int TPipe_ContextBank_getBankedContextJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
 
+/*============================================= P2PRequirements (cycle 103) ===================================*/
+/*  Per-field accessors for the 11 simple P2PRequirements fields. The
+ *  authMechanism field is a function-typed setter and is deferred to
+ *  the Kotlin lambda FFI work. */
+
+tpipe_handle_t TPipe_P2PRequirements_create(graal_isolatethread_t* thread);
+int TPipe_P2PRequirements_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PRequirements_setRequireConverseInput(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PRequirements_getRequireConverseInput(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PRequirements_setAllowAgentDuplication(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PRequirements_getAllowAgentDuplication(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PRequirements_setAllowCustomContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PRequirements_getAllowCustomContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PRequirements_setAllowCustomJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PRequirements_getAllowCustomJson(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PRequirements_setAllowExternalConnections(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PRequirements_getAllowExternalConnections(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PRequirements_setAllowMultiPageContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PRequirements_getAllowMultiPageContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PRequirements_setMaxTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PRequirements_getMaxTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PRequirements_setMaxBinarySize(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_P2PRequirements_getMaxBinarySize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PRequirements_getAcceptedContentJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

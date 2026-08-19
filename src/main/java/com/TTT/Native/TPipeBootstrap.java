@@ -2722,6 +2722,128 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= P2PRequirements (cycle 103) =================================
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PRequirements_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createP2pRequirements(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseP2pRequirements(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_setRequireConverseInput", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_setRequireConverseInput(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.p2pReqSetRequireConverseInput(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getRequireConverseInput", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_getRequireConverseInput(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pReqGetRequireConverseInput(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_setAllowAgentDuplication", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_setAllowAgentDuplication(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.p2pReqSetAllowAgentDuplication(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getAllowAgentDuplication", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_getAllowAgentDuplication(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pReqGetAllowAgentDuplication(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_setAllowCustomContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_setAllowCustomContext(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.p2pReqSetAllowCustomContext(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getAllowCustomContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_getAllowCustomContext(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pReqGetAllowCustomContext(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_setAllowCustomJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_setAllowCustomJson(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.p2pReqSetAllowCustomJson(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getAllowCustomJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_getAllowCustomJson(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pReqGetAllowCustomJson(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_setAllowExternalConnections", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_setAllowExternalConnections(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.p2pReqSetAllowExternalConnections(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getAllowExternalConnections", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_getAllowExternalConnections(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pReqGetAllowExternalConnections(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_setAllowMultiPageContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_setAllowMultiPageContext(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.p2pReqSetAllowMultiPageContext(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getAllowMultiPageContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_getAllowMultiPageContext(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pReqGetAllowMultiPageContext(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_setMaxTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_setMaxTokens(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.p2pReqSetMaxTokens(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getMaxTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_getMaxTokens(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pReqGetMaxTokens(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_setMaxBinarySize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_setMaxBinarySize(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.p2pReqSetMaxBinarySize(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getMaxBinarySize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_getMaxBinarySize(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pReqGetMaxBinarySize(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getAcceptedContentJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_getAcceptedContentJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.p2pReqGetAcceptedContentJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TokenBudgetSettings (Cycle 9) ==============================
 
     @CEntryPoint(name = "TPipe_TokenBudgetSettings_create", publishAs = CEntryPoint.Publish.SymbolOnly)
