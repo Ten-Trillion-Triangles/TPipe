@@ -2197,6 +2197,20 @@ int TPipe_P2PRequirements_setMaxBinarySize(graal_isolatethread_t* thread, tpipe_
 int TPipe_P2PRequirements_getMaxBinarySize(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PRequirements_getAcceptedContentJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= KillSwitch (cycle 104) ===========================================*/
+/*  Per-field accessors for the KillSwitch data class. The onTripped
+ *  callback is a function-typed field and is deferred to the Kotlin
+ *  lambda FFI work. The two token limit fields are nullable Int,
+ *  encoded as outValue + outHasValue (1 = set, 0 = null = no limit). */
+
+tpipe_handle_t TPipe_KillSwitch_create(graal_isolatethread_t* thread);
+int TPipe_KillSwitch_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_KillSwitch_getInputTokenLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_KillSwitch_setInputTokenLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_KillSwitch_getOutputTokenLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_KillSwitch_setOutputTokenLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

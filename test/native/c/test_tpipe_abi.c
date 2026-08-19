@@ -6417,6 +6417,63 @@ static void test_p2p_requirements_cycle103_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Test: KillSwitch (cycle 104) ====================================*/
+
+static void test_kill_switch_cycle104_lifecycle(void) {
+    printf("\n[kill switch cycle 104]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ks = TPipe_KillSwitch_create(g_thread);
+    EXPECT_NONZERO(ks);
+
+    /* Defaults: both limits are null (no limit). outHasValue=0 for both. */
+    {
+        int outValue = 0xDEADBEEF, outHasValue = 0xDEAD;
+        EXPECT_RC(TPipe_KillSwitch_getInputTokenLimit(g_thread, ks, &outValue, &outHasValue), TPIPE_OK);
+        if (outHasValue == 0) { g_pass++; printf("  PASS  %-50s hasValue = 0 (null, no limit)\n", "KillSwitch_getInputTokenLimit default"); }
+        else { g_fail++; printf("  FAIL  hasValue = %d (expected 0)\n", outHasValue); }
+    }
+    {
+        int outValue = 0xDEADBEEF, outHasValue = 0xDEAD;
+        EXPECT_RC(TPipe_KillSwitch_getOutputTokenLimit(g_thread, ks, &outValue, &outHasValue), TPIPE_OK);
+        if (outHasValue == 0) { g_pass++; printf("  PASS  %-50s hasValue = 0 (null, no limit)\n", "KillSwitch_getOutputTokenLimit default"); }
+        else { g_fail++; printf("  FAIL  hasValue = %d (expected 0)\n", outHasValue); }
+    }
+
+    /* set inputTokenLimit round-trip */
+    EXPECT_RC(TPipe_KillSwitch_setInputTokenLimit(g_thread, ks, 100000, 1), TPIPE_OK);
+    {
+        int outValue = 0, outHasValue = 0;
+        EXPECT_RC(TPipe_KillSwitch_getInputTokenLimit(g_thread, ks, &outValue, &outHasValue), TPIPE_OK);
+        if (outHasValue == 1 && outValue == 100000) { g_pass++; printf("  PASS  %-50s round-trip = 100000\n", "KillSwitch_set/getInputTokenLimit"); }
+        else { g_fail++; printf("  FAIL  hasValue=%d value=%d\n", outHasValue, outValue); }
+    }
+
+    /* set outputTokenLimit round-trip */
+    EXPECT_RC(TPipe_KillSwitch_setOutputTokenLimit(g_thread, ks, 50000, 1), TPIPE_OK);
+    {
+        int outValue = 0, outHasValue = 0;
+        EXPECT_RC(TPipe_KillSwitch_getOutputTokenLimit(g_thread, ks, &outValue, &outHasValue), TPIPE_OK);
+        if (outHasValue == 1 && outValue == 50000) { g_pass++; printf("  PASS  %-50s round-trip = 50000\n", "KillSwitch_set/getOutputTokenLimit"); }
+        else { g_fail++; printf("  FAIL  hasValue=%d value=%d\n", outHasValue, outValue); }
+    }
+
+    /* set back to null */
+    EXPECT_RC(TPipe_KillSwitch_setInputTokenLimit(g_thread, ks, 0, 0), TPIPE_OK);
+    {
+        int outValue = 0xDEADBEEF, outHasValue = 0xDEAD;
+        EXPECT_RC(TPipe_KillSwitch_getInputTokenLimit(g_thread, ks, &outValue, &outHasValue), TPIPE_OK);
+        if (outHasValue == 0) { g_pass++; printf("  PASS  %-50s back to null\n", "KillSwitch_setInputTokenLimit"); }
+        else { g_fail++; printf("  FAIL  hasValue = %d\n", outHasValue); }
+    }
+
+    /* Invalid handle returns -2 */
+    EXPECT_RC(TPipe_KillSwitch_setInputTokenLimit(g_thread, 0xdeadbeefL, 100, 1), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_KillSwitch_release(g_thread, ks), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_pump_station_agent_handles_cycle93_lifecycle(void) {
     printf("\n[pump station agent handles cycle 93]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -9264,6 +9321,7 @@ int main(void) {
     test_junction_workflow_phase_data_cycle101_lifecycle();
     test_pump_station_scalar_batch3_cycle102_lifecycle();
     test_p2p_requirements_cycle103_lifecycle();
+    test_kill_switch_cycle104_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

@@ -183,4 +183,7 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PRequirements] instance. Added in cycle 103. */
     P2P_REQUIREMENTS,
+
+    /** A [com.TTT.P2P.KillSwitch] instance. Added in cycle 104. */
+    KILL_SWITCH,
 }

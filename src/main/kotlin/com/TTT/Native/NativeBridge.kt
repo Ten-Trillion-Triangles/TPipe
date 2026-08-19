@@ -11473,8 +11473,111 @@ object NativeBridge {
         val list = (entry.target as com.TTT.P2P.P2PRequirements).acceptedContent
         if (list == null) return copyStringOut("null", buffer, bufferSize)
         if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
-        val arr = list.joinToString(",") { s -> "\"" + s.name + "\"" }
-        return copyStringOut("[$arr]", buffer, bufferSize)
+        return copyStringOut("[" + list.joinToString(",") { s -> "\"" + s.name + "\"" } + "]", buffer, bufferSize)
+    }
+
+    //============================================= KillSwitch (cycle 104) ====================================
+
+    /**
+     * Creates a new [com.TTT.P2P.KillSwitch] and returns its handle.
+     * The default KillSwitch has both token limits unset (null = no limit)
+     * and the default onTripped callback (throws KillSwitchException).
+     */
+    fun createKillSwitch(): Long {
+        if (TpipeAbiFeature.P2P.not()) return 0L
+        return try {
+            val ks = com.TTT.P2P.KillSwitch()
+            HandleRegistry.allocate(HandleKind.KILL_SWITCH, ks).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    /** Releases a KillSwitch handle. */
+    fun releaseKillSwitch(handle: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.KILL_SWITCH) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    /**
+     * Returns the inputTokenLimit. Nullable Int, encoded as outValue
+     * (the int value when set) and outHasValue (1 if set, 0 if null).
+     */
+    fun killSwitchGetInputTokenLimit(handle: Long, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.KILL_SWITCH) return -2
+        val v = (entry.target as com.TTT.P2P.KillSwitch).inputTokenLimit
+        if (v == null) {
+            outValue[0] = 0
+            outHasValue[0] = 0
+        } else {
+            outValue[0] = v
+            outHasValue[0] = 1
+        }
+        return 0
+    }
+
+    /**
+     * Sets the inputTokenLimit. hasValue=0 means set to null (no limit).
+     */
+    fun killSwitchSetInputTokenLimit(handle: Long, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.KILL_SWITCH) return -2
+        val ks = entry.target as com.TTT.P2P.KillSwitch
+        // KillSwitch fields are `val` (immutable), so we need to use
+        // reflection to update them.
+        val f = ks.javaClass.getDeclaredField("inputTokenLimit")
+        f.isAccessible = true
+        if (hasValue == 0) {
+            f.set(ks, null)
+        } else {
+            f.set(ks, value as Int?)
+        }
+        return 0
+    }
+
+    /**
+     * Returns the outputTokenLimit. Nullable Int, same flag pattern
+     * as inputTokenLimit.
+     */
+    fun killSwitchGetOutputTokenLimit(handle: Long, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.KILL_SWITCH) return -2
+        val v = (entry.target as com.TTT.P2P.KillSwitch).outputTokenLimit
+        if (v == null) {
+            outValue[0] = 0
+            outHasValue[0] = 0
+        } else {
+            outValue[0] = v
+            outHasValue[0] = 1
+        }
+        return 0
+    }
+
+    /**
+     * Sets the outputTokenLimit. hasValue=0 means set to null (no limit).
+     */
+    fun killSwitchSetOutputTokenLimit(handle: Long, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.KILL_SWITCH) return -2
+        val ks = entry.target as com.TTT.P2P.KillSwitch
+        val f = ks.javaClass.getDeclaredField("outputTokenLimit")
+        f.isAccessible = true
+        if (hasValue == 0) {
+            f.set(ks, null)
+        } else {
+            f.set(ks, value as Int?)
+        }
+        return 0
     }
 
     /**

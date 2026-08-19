@@ -2844,6 +2844,62 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= KillSwitch (cycle 104) =====================================
+
+    @CEntryPoint(name = "TPipe_KillSwitch_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_KillSwitch_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createKillSwitch(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_KillSwitch_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KillSwitch_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseKillSwitch(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_KillSwitch_getInputTokenLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KillSwitch_getInputTokenLimit(IsolateThread thread, long handle, CIntPointer outValue, CIntPointer outHasValue) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        if (outValue.isNull() || outHasValue.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] outValueArr = new int[] { 0 };
+            int[] outHasValueArr = new int[] { 0 };
+            int rc = NativeBridge.INSTANCE.killSwitchGetInputTokenLimit(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outValueArr, outHasValueArr);
+            outValue.write(outValueArr[0]);
+            outHasValue.write(outHasValueArr[0]);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_KillSwitch_setInputTokenLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KillSwitch_setInputTokenLimit(IsolateThread thread, long handle, int value, int hasValue) {
+        try { return NativeBridge.INSTANCE.killSwitchSetInputTokenLimit(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_KillSwitch_getOutputTokenLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KillSwitch_getOutputTokenLimit(IsolateThread thread, long handle, CIntPointer outValue, CIntPointer outHasValue) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        if (outValue.isNull() || outHasValue.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] outValueArr = new int[] { 0 };
+            int[] outHasValueArr = new int[] { 0 };
+            int rc = NativeBridge.INSTANCE.killSwitchGetOutputTokenLimit(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outValueArr, outHasValueArr);
+            outValue.write(outValueArr[0]);
+            outHasValue.write(outHasValueArr[0]);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_KillSwitch_setOutputTokenLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_KillSwitch_setOutputTokenLimit(IsolateThread thread, long handle, int value, int hasValue) {
+        try { return NativeBridge.INSTANCE.killSwitchSetOutputTokenLimit(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TokenBudgetSettings (Cycle 9) ==============================
 
     @CEntryPoint(name = "TPipe_TokenBudgetSettings_create", publishAs = CEntryPoint.Publish.SymbolOnly)
