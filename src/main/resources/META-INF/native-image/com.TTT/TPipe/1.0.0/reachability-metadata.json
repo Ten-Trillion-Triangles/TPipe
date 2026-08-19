@@ -9,6 +9,10 @@
           "parameterTypes": []
         },
         {
+          "name": "MultimodalContent and Pipe fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "buffer too small returns BUFFER_TOO_SMALL and required size",
           "parameterTypes": []
         },
@@ -51,6 +55,31 @@
         {
           "name": "shutdown clears the handle registry and bumps the generation",
           "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipe.MultimodalContent",
+      "fields": [
+        {
+          "name": "binaryContent"
+        },
+        {
+          "name": "text"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipe.MultimodalContent$$serializer"
+    },
+    {
+      "type": "com.TTT.Pipe.MultimodalContent$Companion"
+    },
+    {
+      "type": "com.TTT.Pipe.Pipe",
+      "fields": [
+        {
+          "name": "userPrompt"
         }
       ]
     },

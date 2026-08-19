@@ -215,4 +215,61 @@ class NativeBridgeTest {
         assertNotEquals(pipe.raw, newPipe.raw, "post-reinit handles should have new bits")
         TpipeNative.shutdown()
     }
+
+    /**
+     * Cycle 65: exercise the MultimodalContent reflection path so the
+     * native-image tracing agent captures the metadata for
+     * MultimodalContent (specifically the `text` property and the
+     * `binaryContent` list) that the C test's pipe+callback cycle
+     * otherwise trips over. Without this test, the agent's metadata
+     * is incomplete and the .so crashes with
+     * "KotlinReflectionInternalError: No accessors or field is found
+     * for property var com.TTT.Pipe.MultimodalContent.text".
+     *
+     * We exercise the reflection by:
+     *  1. Reading the `text` field via Java reflection (this is what
+     *     native-image tracks; the Kotlin `::class.members` API doesn't
+     *     produce field metadata for native-image).
+     *  2. Reading the `binaryContent` field via Java reflection.
+     *  3. Touching the `userPrompt` field on Pipe (also reflected by
+     *     the bridge in `userPromptForBridge`).
+     */
+    @Test
+    fun `MultimodalContent and Pipe fields are reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            // MultimodalContent.text
+            val content = com.TTT.Pipe.MultimodalContent(text = "cycle 65 reflection target")
+            assertEquals("cycle 65 reflection target", content.text)
+            val textField = com.TTT.Pipe.MultimodalContent::class.java.getDeclaredField("text")
+            textField.isAccessible = true
+            assertEquals("cycle 65 reflection target", textField.get(content) as String)
+            // MultimodalContent.binaryContent
+            val binField = com.TTT.Pipe.MultimodalContent::class.java.getDeclaredField("binaryContent")
+            binField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val bin = binField.get(content) as List<Any>
+            assertEquals(0, bin.size)
+
+            // Pipe.userPrompt (used by userPromptForBridge)
+            val pipeHandle = NativeBridge.createPipe()
+            val pipeEntry = HandleRegistry.lookup(pipeHandle)
+            val pipe = pipeEntry!!.target as com.TTT.Pipe.Pipe
+            val userPromptField = com.TTT.Pipe.Pipe::class.java.getDeclaredField("userPrompt")
+            userPromptField.isAccessible = true
+            userPromptField.set(pipe, "pipe reflection test")
+            assertEquals("pipe reflection test", userPromptField.get(pipe) as String)
+
+            // Also touch the MultimodalContent serializer (Kotlinx)
+            // to ensure kotlinx-serialization metadata is captured.
+            val serializerCls = Class.forName("com.TTT.Pipe.MultimodalContent\$\$serializer")
+            assertNotNull(serializerCls)
+            val companionCls = Class.forName("com.TTT.Pipe.MultimodalContent\$Companion")
+            assertNotNull(companionCls)
+
+            NativeBridge.releasePipe(pipeHandle)
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
 }
