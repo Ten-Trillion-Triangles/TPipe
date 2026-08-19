@@ -546,6 +546,17 @@ int TPipe_Pipe_executeWithTransformationCallback(graal_isolatethread_t* thread, 
 tpipe_handle_t TPipe_Pipe_setP2PRequestCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 tpipe_handle_t TPipe_Pipe_dispatchP2PRequestWithCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t request_handle);
 
+/*============================================= Pipe GENERIC bridge (Cycle 64) =====================*/
+/*  2 new exports. The GENERIC callback fires with a raw        */
+/*  byte payload:                                                */
+/*    void fn(uint64_t token, const void* data, size_t len)      */
+/*  The data is copied into a short-lived arena; the C side     */
+/*  must read the bytes before returning. Useful for raw LLM    */
+/*  tokens or any other opaque payload.                          */
+
+int TPipe_Pipe_setGenericCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_fireGenericCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, const unsigned char* data, int data_len);
+
 /*============================================= Pipeline suspend-callback bridge (Cycle 57) ========*/
 /*  2 new exports. Mirrors the cycle 55 Pipe set but for Pipeline.      */
 

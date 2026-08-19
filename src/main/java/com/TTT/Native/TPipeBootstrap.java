@@ -246,6 +246,36 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
+    //============================================= Pipe GENERIC bridge (Cycle 64) ==========
+    //
+    // 2 new exports. The GENERIC callback fires with a raw
+    // byte payload. Useful for raw LLM tokens or any
+    // opaque payload.
+
+    @CEntryPoint(name = "TPipe_Pipe_setGenericCallbackToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setGenericCallbackToken(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetGenericCallbackToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_fireGenericCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_fireGenericCallback(IsolateThread thread, long handle, CCharPointer data, int dataLen) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] bytes = null;
+            if (data.isNonNull() && dataLen > 0) {
+                bytes = new byte[dataLen];
+                for (int i = 0; i < dataLen; i++) bytes[i] = data.read(i);
+            } else {
+                bytes = new byte[0];
+            }
+            return NativeBridge.INSTANCE.pipeFireGenericCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Pipeline suspend-callback bridge (Cycle 57) ==========
     //
     // 2 new exports. Mirrors cycle 55's Pipe set but for Pipeline.

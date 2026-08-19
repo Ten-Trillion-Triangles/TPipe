@@ -5721,6 +5721,86 @@ static void test_pipe_p2p_request_cycle63_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe GENERIC bridge (Cycle 64) =====================*/
+/*  2 new exports. The GENERIC callback fires with a raw        */
+/*  byte payload. Useful for raw LLM tokens or any opaque        */
+/*  payload.                                                      */
+
+static volatile int g_generic_fired = 0;
+static volatile long g_generic_token_seen = 0;
+static volatile long g_generic_len_seen = 0;
+static unsigned char g_generic_bytes_seen[64] = {0};
+
+/* C callback matching the GENERIC signature:
+ *   void fn(uint64_t token, const void* data, size_t len)
+ * The C side records the token + data + length so the test
+ * can verify them. */
+static void on_generic(uint64_t token, const void* data, size_t len) {
+    g_generic_fired = 1;
+    g_generic_token_seen = (long) token;
+    g_generic_len_seen = (long) len;
+    if (data != NULL && len > 0 && len < sizeof(g_generic_bytes_seen)) {
+        memcpy(g_generic_bytes_seen, data, len);
+    }
+}
+
+static void test_pipe_generic_cycle64_lifecycle(void) {
+    printf("\n[pipe GENERIC bridge cycle 64]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Register a GENERIC callback (kind 99) */
+    g_generic_fired = 0;
+    g_generic_token_seen = 0;
+    g_generic_len_seen = 0;
+    memset(g_generic_bytes_seen, 0, sizeof(g_generic_bytes_seen));
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_GENERIC,
+        (void (*)(void)) on_generic, /* user_data */ (void*) 0x6E5E1CL);
+    if (token != 0) {
+        g_pass++; printf("  PASS  %-50s token=%llu\n", "TPipe_RegisterLambda(GENERIC)", (unsigned long long) token);
+    } else { g_fail++; printf("  FAIL  TPipe_RegisterLambda returned 0\n"); return; }
+
+    /* Set the callback token on a pipe and fire with raw bytes */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setGenericCallbackToken(g_thread, pipe, token), TPIPE_OK);
+
+    const unsigned char payload[] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+                                     0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10};
+    int payload_len = (int) sizeof(payload);
+    EXPECT_RC(TPipe_Pipe_fireGenericCallback(g_thread, pipe, payload, payload_len), TPIPE_OK);
+
+    if (g_generic_fired) {
+        g_pass++; printf("  PASS  %-50s fired\n", "GENERIC callback");
+    } else { g_fail++; printf("  FAIL  GENERIC callback did not fire\n"); }
+    if (g_generic_token_seen == (long) token) {
+        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_generic_token_seen);
+    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_generic_token_seen, (long long) token); }
+    if (g_generic_len_seen == payload_len) {
+        g_pass++; printf("  PASS  %-50s len=%lld\n", "callback received correct byte count", (long long) g_generic_len_seen);
+    } else { g_fail++; printf("  FAIL  len=%lld expected=%d\n", (long long) g_generic_len_seen, payload_len); }
+    if (memcmp(g_generic_bytes_seen, payload, payload_len) == 0) {
+        g_pass++; printf("  PASS  %-50s bytes match\n", "callback received correct bytes");
+    } else { g_fail++; printf("  FAIL  bytes mismatch\n"); }
+
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+
+    /* Negative test: invalid handle */
+    EXPECT_RC(TPipe_Pipe_fireGenericCallback(g_thread, 0xdeadbeefL, payload, payload_len), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Clear token, fire is no-op */
+    EXPECT_RC(TPipe_Pipe_setGenericCallbackToken(g_thread, pipe, token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setGenericCallbackToken(g_thread, pipe, 0L), TPIPE_OK);
+    g_generic_fired = 0;
+    EXPECT_RC(TPipe_Pipe_fireGenericCallback(g_thread, pipe, payload, payload_len), TPIPE_OK);
+    if (g_generic_fired == 0) {
+        g_pass++; printf("  PASS  %-50s not fired (no token)\n", "no-token no-op");
+    } else { g_fail++; printf("  FAIL  callback fired even though no token was set\n"); }
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PipeTimeoutManager (Cycle 26) ==============================*/
 
 static void test_pipe_timeout_manager_lifecycle(void) {
@@ -6682,6 +6762,7 @@ int main(void) {
     test_pipe_validation_cycle61_lifecycle();
     test_pipe_transformation_cycle62_lifecycle();
     test_pipe_p2p_request_cycle63_lifecycle();
+    test_pipe_generic_cycle64_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

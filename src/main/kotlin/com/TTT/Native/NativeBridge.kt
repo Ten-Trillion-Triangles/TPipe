@@ -522,6 +522,53 @@ object NativeBridge {
         }
     }
 
+    //============================================= Pipe GENERIC bridge (Cycle 64) ==========
+    //
+    // 2 new exports. The GENERIC callback kind fires with
+    // (uint64_t token, const void* data, size_t len) — a raw
+    // byte payload. The C side receives the bytes; the
+    // interpretation is up to the C side. Useful for emitting
+    // raw LLM tokens before they're parsed into strings, or
+    // for any other opaque payload.
+
+    /**
+     * Register a GENERIC callback token that can be fired
+     * via [pipeFireGenericCallback]. Pass 0 to clear. The
+     * token must have been registered with
+     * [CallbackRegistry.CallbackKind.GENERIC] (kind = 99) via
+     * [TPipe_RegisterLambda].
+     */
+    @JvmName("pipeSetGenericCallbackToken")
+    fun pipeSetGenericCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        PipeCallbackTokens.setGeneric(pipe, token)
+        return 0
+    }
+
+    /**
+     * Fire the GENERIC callback registered on the pipe with
+     * a raw byte payload. The data is copied into a
+     * short-lived arena for the duration of the C callback
+     * — the C side must read the bytes before returning.
+     *
+     * Returns 0 on success, -2 on invalid handle, -1 on
+     * callback failure, -7 on feature disabled, or 0 (no-op)
+     * if no token is registered.
+     */
+    @JvmName("pipeFireGenericCallback")
+    fun pipeFireGenericCallback(handle: TpipeHandle, data: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        val token = PipeCallbackTokens.getGeneric(pipe)
+        if (token == 0L) return 0  // No token registered, no-op
+        return if (NativeCallbackDispatcher.fireGeneric(token, data)) 0 else -1
+    }
+
     //============================================= Pipeline =====================================================================
 
     @JvmName("createPipeline")
@@ -9087,6 +9134,7 @@ private object PipeCallbackTokens {
     private val validationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     private val transformationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     private val p2pRequestToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val genericToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     fun setCompletion(pipe: Pipe, token: Long) {
         if (token == 0L) completionToken.remove(pipe)
         else completionToken[pipe] = token
@@ -9112,12 +9160,18 @@ private object PipeCallbackTokens {
         else p2pRequestToken[pipe] = token
     }
     fun getP2PRequest(pipe: Pipe): Long = p2pRequestToken[pipe] ?: 0L
+    fun setGeneric(pipe: Pipe, token: Long) {
+        if (token == 0L) genericToken.remove(pipe)
+        else genericToken[pipe] = token
+    }
+    fun getGeneric(pipe: Pipe): Long = genericToken[pipe] ?: 0L
     fun clear(pipe: Pipe) {
         completionToken.remove(pipe)
         pipeCompletionToken.remove(pipe)
         validationToken.remove(pipe)
         transformationToken.remove(pipe)
         p2pRequestToken.remove(pipe)
+        genericToken.remove(pipe)
     }
 }
 
