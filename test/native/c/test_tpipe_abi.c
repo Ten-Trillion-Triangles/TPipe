@@ -5836,6 +5836,98 @@ static void test_multi_connector_mode_cycle83_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pump_station_missing_scalars_cycle84_lifecycle(void) {
+    printf("\n[pump station missing scalars cycle 84]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* --- setMaxRawTurnHistorySize round-trip (nullable) --- */
+    if (TPipe_PumpStation_getMaxRawTurnHistorySize(g_thread, ps) == -2) {
+        g_pass++; printf("  PASS  %-50s default = null (sentinel -2)\n", "getMaxRawTurnHistorySize");
+    } else { g_fail++; printf("  FAIL  default = %d (expected -2)\n", TPipe_PumpStation_getMaxRawTurnHistorySize(g_thread, ps)); }
+    EXPECT_RC(TPipe_PumpStation_setMaxRawTurnHistorySize(g_thread, ps, 200, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxRawTurnHistorySize(g_thread, ps) == 200) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "setMaxRawTurnHistorySize");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_PumpStation_setMaxRawTurnHistorySize(g_thread, ps, 0, 0), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxRawTurnHistorySize(g_thread, ps) == -2) {
+        g_pass++; printf("  PASS  %-50s nullable clear\n", "setMaxRawTurnHistorySize(0, hasValue=0)");
+    } else { g_fail++; }
+
+    /* --- stopHarnessOnInvalidPathRequest (bool get/set, already existed but covered here) --- */
+    EXPECT_RC(TPipe_PumpStation_setStopHarnessOnInvalidPathRequest(g_thread, ps, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getStopHarnessOnInvalidPathRequest(g_thread, ps) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "setStopHarnessOnInvalidPathRequest");
+    } else { g_fail++; }
+
+    /* --- maxConsecutiveSamePath (int? get/set) --- */
+    EXPECT_RC(TPipe_PumpStation_setMaxConsecutiveSamePath(g_thread, ps, 5, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxConsecutiveSamePath(g_thread, ps) == 5) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "setMaxConsecutiveSamePath");
+    } else { g_fail++; }
+
+    /* --- maxTotalPathCallsPerPath (int? get/set) --- */
+    EXPECT_RC(TPipe_PumpStation_setMaxTotalPathCallsPerPath(g_thread, ps, 20, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxTotalPathCallsPerPath(g_thread, ps) == 20) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "setMaxTotalPathCallsPerPath");
+    } else { g_fail++; }
+
+    /* --- maxConsecutiveUnknownPaths (int? get/set) --- */
+    EXPECT_RC(TPipe_PumpStation_setMaxConsecutiveUnknownPaths(g_thread, ps, 3, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getMaxConsecutiveUnknownPaths(g_thread, ps) == 3) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "setMaxConsecutiveUnknownPaths");
+    } else { g_fail++; }
+
+    /* --- metaPageKeys (string get/set) --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getMetaPageKeys(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getMetaPageKeys");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_PumpStation_setMetaPageKeys(g_thread, ps, "audit,debug,trace"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getMetaPageKeys(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "audit") != NULL && strstr(buf, "debug") != NULL && strstr(buf, "trace") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setMetaPageKeys");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- failurePolicy (JSON get/set) --- */
+    {
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getFailurePolicyJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "repairInvalidDispatchJson") != NULL) {
+            g_pass++; printf("  PASS  %-50s default JSON contains expected field\n", "getFailurePolicyJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_PumpStation_setFailurePolicyJson(g_thread, ps, "{\"repairInvalidDispatchJson\":false,\"maxDispatchRepairAttempts\":3,\"stashOversizedOutputs\":true,\"callInterventionOnPathFailure\":false,\"stopHarnessOnInvalidPathRequest\":true,\"requirePathSelectionRationale\":false}"), TPIPE_OK);
+    {
+        char buf[512] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getFailurePolicyJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        // pretty-print adds a space after the colon, so use "3" not ":3"
+        if (strstr(buf, "\"maxDispatchRepairAttempts\": 3") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setFailurePolicyJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_PumpStation_setFailurePolicyJson(g_thread, ps, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_PumpStation_setMaxRawTurnHistorySize(g_thread, 0xdeadbeefL, 5, 1), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_PumpStation_setMetaPageKeys(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8181,6 +8273,7 @@ int main(void) {
     test_junction_discussion_state_cycle82_lifecycle();
     test_splitter_runtime_state_cycle83_lifecycle();
     test_multi_connector_mode_cycle83_lifecycle();
+    test_pump_station_missing_scalars_cycle84_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

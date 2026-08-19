@@ -1517,6 +1517,29 @@ int TPipe_Splitter_getCompletedPipelines(graal_isolatethread_t* thread, tpipe_ha
 int TPipe_Splitter_getSplitterCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_MultiConnector_getMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= PumpStation missing scalar fields (Cycle 84) =================*/
+/*  setMaxRawTurnHistorySize (round-trip with get, nullable via has_value),
+ *  stopHarnessOnInvalidPathRequest (bool get/set),
+ *  maxConsecutiveSamePath (int? get/set),
+ *  maxTotalPathCallsPerPath (int? get/set),
+ *  maxConsecutiveUnknownPaths (int? get/set),
+ *  failurePolicy ordinal (round-trip),
+ *  metaPageKeys (string get/set). */
+
+int TPipe_PumpStation_setMaxRawTurnHistorySize(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_PumpStation_getStopHarnessOnInvalidPathRequest(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setStopHarnessOnInvalidPathRequest(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_getMaxConsecutiveSamePath(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setMaxConsecutiveSamePath(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_PumpStation_getMaxTotalPathCallsPerPath(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setMaxTotalPathCallsPerPath(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_PumpStation_getMaxConsecutiveUnknownPaths(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setMaxConsecutiveUnknownPaths(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_PumpStation_getFailurePolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setFailurePolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* policy_json);
+int TPipe_PumpStation_getMetaPageKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setMetaPageKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

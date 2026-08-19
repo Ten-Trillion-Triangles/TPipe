@@ -10436,6 +10436,127 @@ object NativeBridge {
         return v ?: -2  // null -> -2 sentinel
     }
 
+    @JvmName("pumpStationSetMaxRawTurnHistorySize")
+    fun pumpStationSetMaxRawTurnHistorySize(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            ps.setMaxRawTurnHistorySize(if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetMaxConsecutiveSamePath")
+    fun pumpStationGetMaxConsecutiveSamePath(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxConsecutiveSamePath")
+        f.isAccessible = true
+        val v = f.get(ps) as Int?
+        return v ?: -2
+    }
+
+    @JvmName("pumpStationSetMaxConsecutiveSamePath")
+    fun pumpStationSetMaxConsecutiveSamePath(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxConsecutiveSamePath")
+        f.isAccessible = true
+        f.set(ps, if (hasValue == 0) null else value)
+        return 0
+    }
+
+    @JvmName("pumpStationGetMaxTotalPathCallsPerPath")
+    fun pumpStationGetMaxTotalPathCallsPerPath(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxTotalPathCallsPerPath")
+        f.isAccessible = true
+        val v = f.get(ps) as Int?
+        return v ?: -2
+    }
+
+    @JvmName("pumpStationSetMaxTotalPathCallsPerPath")
+    fun pumpStationSetMaxTotalPathCallsPerPath(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxTotalPathCallsPerPath")
+        f.isAccessible = true
+        f.set(ps, if (hasValue == 0) null else value)
+        return 0
+    }
+
+    @JvmName("pumpStationGetMaxConsecutiveUnknownPaths")
+    fun pumpStationGetMaxConsecutiveUnknownPaths(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxConsecutiveUnknownPaths")
+        f.isAccessible = true
+        val v = f.get(ps) as Int?
+        return v ?: -2
+    }
+
+    @JvmName("pumpStationSetMaxConsecutiveUnknownPaths")
+    fun pumpStationSetMaxConsecutiveUnknownPaths(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxConsecutiveUnknownPaths")
+        f.isAccessible = true
+        f.set(ps, if (hasValue == 0) null else value)
+        return 0
+    }
+
+    @JvmName("pumpStationGetFailurePolicyJson")
+    fun pumpStationGetFailurePolicyJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("failurePolicy")
+        f.isAccessible = true
+        val policy = f.get(ps) as? com.TTT.Pipeline.PumpStationFailurePolicy ?: return -2
+        return try {
+            // encodeDefaults=true so default values appear in the JSON
+            // (without this the default policy serializes to {}).
+            copyStringOut(com.TTT.Util.serialize(policy, encodedefault = true), buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    /**
+     * Round-trip the failurePolicy via JSON. `failurePolicy` is a `val`
+     * on PumpStation (not a `var`), so we can't reassign it. Instead
+     * we deserialize the JSON and call [com.TTT.Pipeline.PumpStation.setFailurePolicy]
+     * which copies field values into the existing instance.
+     */
+    @JvmName("pumpStationSetFailurePolicyJson")
+    fun pumpStationSetFailurePolicyJson(handle: TpipeHandle, policyJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            val text = policyJson.toString(Charsets.UTF_8)
+            val policy = com.TTT.Util.deserialize<com.TTT.Pipeline.PumpStationFailurePolicy>(text) ?: return -5
+            ps.setFailurePolicy(policy)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetMetaPageKeys")
+    fun pumpStationGetMetaPageKeys(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("metaPageKeys")
+        f.isAccessible = true
+        return copyStringOut((f.get(ps) as? String) ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetMetaPageKeys")
+    fun pumpStationSetMetaPageKeys(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("metaPageKeys")
+        f.isAccessible = true
+        f.set(ps, value.toString(Charsets.UTF_8))
+        return 0
+    }
+
     @JvmName("pumpStationGetSafePruneProtectRecentN")
     fun pumpStationGetSafePruneProtectRecentN(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
