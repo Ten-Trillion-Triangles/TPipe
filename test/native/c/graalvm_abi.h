@@ -2062,6 +2062,24 @@ long TPipe_PumpStation_getMemoryUpdateTimeoutMs(graal_isolatethread_t* thread, t
 int TPipe_PumpStation_getMaxBlowoutRecoveries(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getMaxRepairPromptTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getMaxRawTurnHistorySize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/*============================================= PumpStation scalar batch 3 (cycle 102) ====================*/
+/*  11 more accessors for private PumpStation fields. Most are simple
+ *  get-only scalars; the 3 nullable types use the hasValue flag pattern
+ *  (hasValue=0 means null, 1 means value is set). The Double is
+ *  returned as two int halves (high, low) of its raw bit pattern. */
+
+int TPipe_PumpStation_getAccumulatedInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getAccumulatedOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getLastHealthCheckTurn(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getLastSelectedPathName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_getConsecutivePathCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_isHarnessIsReady(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PumpStation_getAsyncJobGracePeriodMs(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_PumpStation_setAsyncJobGracePeriodMs(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_PumpStation_getHealthAgentTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_PumpStation_getHealthAgentErrorRatioThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_bits_high, int* out_bits_low, int* out_has_value);
 int TPipe_PumpStation_getSafePruneProtectRecentN(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getSafePruneHashWindow(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getSafePruneMaxToolArgLength(graal_isolatethread_t* thread, tpipe_handle_t handle);

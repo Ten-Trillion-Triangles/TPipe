@@ -6255,6 +6255,101 @@ static void test_manifold_summary_getters_cycle87_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Test: PumpStation scalar batch 3 (cycle 102) ============*/
+
+static void test_pump_station_scalar_batch3_cycle102_lifecycle(void) {
+    printf("\n[pump station scalar batch 3 cycle 102]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* Simple Int defaults. The PumpStation class is constructed with
+     * sensible defaults for these scalar fields. */
+    if (TPipe_PumpStation_getAccumulatedInputTokens(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "PumpStation_getAccumulatedInputTokens"); }
+    else { g_fail++; }
+
+    if (TPipe_PumpStation_getAccumulatedOutputTokens(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "PumpStation_getAccumulatedOutputTokens"); }
+    else { g_fail++; }
+
+    /* getMaxConcurrentBackgroundAgents and getMaxConcurrentForegroundAgents are exposed
+     * by earlier cycles; check those for default value 3. getMaxConcurrentAgents was
+     * attempted in cycle 102 but maxConcurrentAgents is a PathObject field, not PumpStation. */
+    if (TPipe_PumpStation_getMaxConcurrentBackgroundAgents(g_thread, ps) == 3) { g_pass++; printf("  PASS  %-50s default = 3\n", "PumpStation_getMaxConcurrentBackgroundAgents"); }
+    else { g_fail++; }
+
+    if (TPipe_PumpStation_getLastHealthCheckTurn(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "PumpStation_getLastHealthCheckTurn"); }
+    else { g_fail++; }
+
+    /* getLastSelectedPathName default = "" (nullable String, emitted as empty) */
+    {
+        char buf[16] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getLastSelectedPathName(g_thread, ps, NULL, &sz), TPIPE_OK);
+        if (sz == 1) { g_pass++; printf("  PASS  %-50s size = 1 (empty)\n", "PumpStation_getLastSelectedPathName"); }
+        else { g_fail++; printf("  FAIL  size = %d\n", sz); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getLastSelectedPathName(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default = \"\"\n", "PumpStation_getLastSelectedPathName"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    if (TPipe_PumpStation_getConsecutivePathCount(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "PumpStation_getConsecutivePathCount"); }
+    else { g_fail++; }
+
+    if (TPipe_PumpStation_isHarnessIsReady(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "PumpStation_isHarnessIsReady"); }
+    else { g_fail++; }
+
+    /* Nullable Long: getAsyncJobGracePeriodMs. Default = null.
+     * hasValue should be 0 and outValue should be 0. */
+    {
+        int outValue = 0xDEADBEEF, outHasValue = 0xDEADBEEF;
+        EXPECT_RC(TPipe_PumpStation_getAsyncJobGracePeriodMs(g_thread, ps, &outValue, &outHasValue), TPIPE_OK);
+        if (outHasValue == 0) { g_pass++; printf("  PASS  %-50s hasValue = 0 (null)\n", "PumpStation_getAsyncJobGracePeriodMs"); }
+        else { g_fail++; printf("  FAIL  hasValue = %d\n", outHasValue); }
+    }
+
+    /* set then get round-trip */
+    {
+        EXPECT_RC(TPipe_PumpStation_setAsyncJobGracePeriodMs(g_thread, ps, 5000, 1), TPIPE_OK);
+        int outValue = 0, outHasValue = 0;
+        EXPECT_RC(TPipe_PumpStation_getAsyncJobGracePeriodMs(g_thread, ps, &outValue, &outHasValue), TPIPE_OK);
+        if (outHasValue == 1 && outValue == 5000) { g_pass++; printf("  PASS  %-50s round-trip = 5000\n", "PumpStation_set/getAsyncJobGracePeriodMs"); }
+        else { g_fail++; printf("  FAIL  hasValue=%d value=%d\n", outHasValue, outValue); }
+    }
+
+    /* set back to null */
+    {
+        EXPECT_RC(TPipe_PumpStation_setAsyncJobGracePeriodMs(g_thread, ps, 0, 0), TPIPE_OK);
+        int outValue = 0xDEADBEEF, outHasValue = 0xDEADBEEF;
+        EXPECT_RC(TPipe_PumpStation_getAsyncJobGracePeriodMs(g_thread, ps, &outValue, &outHasValue), TPIPE_OK);
+        if (outHasValue == 0) { g_pass++; printf("  PASS  %-50s back to null\n", "PumpStation_setAsyncJobGracePeriodMs"); }
+        else { g_fail++; printf("  FAIL  hasValue = %d\n", outHasValue); }
+    }
+
+    /* Nullable Int: getHealthAgentTurnInterval. Default = null. */
+    {
+        int outValue = 0xDEADBEEF, outHasValue = 0xDEADBEEF;
+        EXPECT_RC(TPipe_PumpStation_getHealthAgentTurnInterval(g_thread, ps, &outValue, &outHasValue), TPIPE_OK);
+        if (outHasValue == 0) { g_pass++; printf("  PASS  %-50s hasValue = 0 (null)\n", "PumpStation_getHealthAgentTurnInterval"); }
+        else { g_fail++; printf("  FAIL  hasValue = %d\n", outHasValue); }
+    }
+
+    /* Nullable Double: getHealthAgentErrorRatioThreshold. Default = null. */
+    {
+        int outHigh = 0xDEAD, outLow = 0xBEEF, outHasValue = 0xDEAD;
+        EXPECT_RC(TPipe_PumpStation_getHealthAgentErrorRatioThreshold(g_thread, ps, &outHigh, &outLow, &outHasValue), TPIPE_OK);
+        if (outHasValue == 0) { g_pass++; printf("  PASS  %-50s hasValue = 0 (null)\n", "PumpStation_getHealthAgentErrorRatioThreshold"); }
+        else { g_fail++; printf("  FAIL  hasValue = %d\n", outHasValue); }
+    }
+
+    /* Invalid handle returns -2 for Int getters */
+    EXPECT_RC(TPipe_PumpStation_getAccumulatedInputTokens(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_pump_station_agent_handles_cycle93_lifecycle(void) {
     printf("\n[pump station agent handles cycle 93]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -9100,6 +9195,7 @@ int main(void) {
     test_asymmetric_getters_cycle95_lifecycle();
     test_junction_binding_introspection_cycle101_lifecycle();
     test_junction_workflow_phase_data_cycle101_lifecycle();
+    test_pump_station_scalar_batch3_cycle102_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

@@ -11162,6 +11162,153 @@ object NativeBridge {
         return try { ps.getMaxBlowoutRecoveries() } catch (t: Throwable) { -1 }
     }
 
+    //============================================= PumpStation scalar batch 3 (cycle 102) ====================
+    //
+    // 14 read-mostly accessors for private PumpStation fields that
+    // don't have public Kotlin getters. Most use Java reflection
+    // (the fields are `private var`). Nullable types use the
+    // same has_value flag pattern as cycle 84.
+
+    @JvmName("pumpStationGetAccumulatedInputTokens")
+    fun pumpStationGetAccumulatedInputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetIntField(ps, "accumulatedInputTokens")
+    }
+
+    @JvmName("pumpStationGetAccumulatedOutputTokens")
+    fun pumpStationGetAccumulatedOutputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetIntField(ps, "accumulatedOutputTokens")
+    }
+
+    @JvmName("pumpStationGetLastHealthCheckTurn")
+    fun pumpStationGetLastHealthCheckTurn(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetIntField(ps, "lastHealthCheckTurn")
+    }
+
+    @JvmName("pumpStationGetLastSelectedPathName")
+    fun pumpStationGetLastSelectedPathName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("lastSelectedPathName")
+        f.isAccessible = true
+        val v = f.get(ps) as String?
+        return copyStringOut(v ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationGetConsecutivePathCount")
+    fun pumpStationGetConsecutivePathCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetIntField(ps, "consecutivePathCount")
+    }
+
+    @JvmName("pumpStationIsHarnessIsReady")
+    fun pumpStationIsHarnessIsReady(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("harnessIsReady")
+        f.isAccessible = true
+        return if (f.getBoolean(ps)) 1 else 0
+    }
+
+    /**
+     * Returns the async-job grace period in ms. Nullable Long, encoded
+     * as a hasValue flag: outValue[0] = ms value (or 0 if unset),
+     * outHasValue[0] = 1 if the field is set, 0 if null.
+     *
+     * The C ABI uses two output parameters to express the nullable:
+     * the C side reads outHasValue first, then outValue only if set.
+     */
+    @JvmName("pumpStationGetAsyncJobGracePeriodMs")
+    fun pumpStationGetAsyncJobGracePeriodMs(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("asyncJobGracePeriodMs")
+        f.isAccessible = true
+        val v = f.get(ps) as Long?
+        if (v == null) {
+            outValue[0] = 0
+            outHasValue[0] = 0
+        } else {
+            // Truncate to Int since the C side is int*; the value is
+            // small in practice (configurable grace period, not a
+            // timestamp). For full Long precision the C side can use
+            // a future getAsyncJobGracePeriodMsLong.
+            outValue[0] = (v and 0xFFFFFFFFL).toInt()
+            outHasValue[0] = 1
+        }
+        return 0
+    }
+
+    /**
+     * Sets the async-job grace period. hasValue=0 means set to null.
+     */
+    @JvmName("pumpStationSetAsyncJobGracePeriodMs")
+    fun pumpStationSetAsyncJobGracePeriodMs(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        if (hasValue == 0) {
+            ps.setAsyncJobGracePeriodMs(null)
+        } else {
+            ps.setAsyncJobGracePeriodMs(value.toLong() and 0xFFFFFFFFL)
+        }
+        return 0
+    }
+
+    @JvmName("pumpStationGetHealthAgentTurnInterval")
+    fun pumpStationGetHealthAgentTurnInterval(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("healthAgentTurnInterval")
+        f.isAccessible = true
+        val v = f.get(ps) as Int?
+        if (v == null) {
+            outValue[0] = 0
+            outHasValue[0] = 0
+        } else {
+            outValue[0] = v
+            outHasValue[0] = 1
+        }
+        return 0
+    }
+
+    /**
+     * Returns the health-agent error-ratio threshold. Nullable Double,
+     * encoded as `outValue` (raw double bits stored into a Long for
+     * bit-exact transfer) and `outHasValue`.
+     */
+    @JvmName("pumpStationGetHealthAgentErrorRatioThreshold")
+    fun pumpStationGetHealthAgentErrorRatioThreshold(handle: TpipeHandle, outBits: LongArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("healthAgentErrorRatioThreshold")
+        f.isAccessible = true
+        val v = f.get(ps) as Double?
+        if (v == null) {
+            outBits[0] = 0L
+            outHasValue[0] = 0
+        } else {
+            outBits[0] = java.lang.Double.doubleToRawLongBits(v)
+            outHasValue[0] = 1
+        }
+        return 0
+    }
+
+    /**
+     * Helper for the scalar batch 3 cycle 102 accessors: reads a
+     * private `var field: Int` field via Java reflection.
+     */
+    private fun pumpStationGetIntField(ps: com.TTT.Pipeline.PumpStation, fieldName: String): Int {
+        val f = ps.javaClass.getDeclaredField(fieldName)
+        f.isAccessible = true
+        return f.getInt(ps)
+    }
+
     @JvmName("pumpStationGetMaxRepairPromptTokens")
     fun pumpStationGetMaxRepairPromptTokens(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
