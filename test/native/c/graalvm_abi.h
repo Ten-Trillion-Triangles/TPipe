@@ -1427,6 +1427,41 @@ int TPipe_Pipe_setTruncationMethodOrdinal(graal_isolatethread_t* thread, tpipe_h
 int TPipe_Pipe_getPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Pipe_setPageWeightsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* weights_json);
 
+/*============================================= Pipe scalar fields (Cycle 79) ================================*/
+/*  timeoutStrategy / maxRetryAttempts / saveSnapshot / cacheInput /
+ *  injectTodoList / currentPipelineId / todoPageKey / todoListInstructions /
+ *  jsonInput / jsonOutput / forceCacheInput / forceSaveSnapshot /
+ *  cacheInputNow / hasError / clearLastError / lastErrorJson /
+ *  pipeMetadataJson. Direct `var` field accessors on Pipe. */
+
+int TPipe_Pipe_getTimeoutStrategyOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setTimeoutStrategyOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Pipe_getMaxRetryAttempts(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setMaxRetryAttempts(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getSaveSnapshot(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setSaveSnapshot(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getCacheInput(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setCacheInput(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getInjectTodoList(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setInjectTodoList(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getCurrentPipelineId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setCurrentPipelineId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getTodoPageKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setTodoPageKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getTodoListInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setTodoListInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getJsonInput(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setJsonInput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getJsonOutput(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setJsonOutput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_forceCacheInputJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* content_json);
+int TPipe_Pipe_forceSaveSnapshot(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_cacheInputNow(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_hasError(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_clearLastError(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getLastErrorJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_getPipeMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

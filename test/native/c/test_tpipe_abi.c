@@ -5288,6 +5288,220 @@ static void test_pipe_stall_per_field_cycle72_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pipe_scalar_fields_cycle79_lifecycle(void) {
+    printf("\n[pipe scalar fields cycle 79]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    /* --- timeoutStrategy (default 0 = Fail) --- */
+    if (TPipe_Pipe_getTimeoutStrategyOrdinal(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0 (Fail)\n", "getTimeoutStrategyOrdinal");
+    } else { g_fail++; printf("  FAIL  timeout default = %d\n", TPipe_Pipe_getTimeoutStrategyOrdinal(g_thread, pipe)); }
+    EXPECT_RC(TPipe_Pipe_setTimeoutStrategyOrdinal(g_thread, pipe, 1), TPIPE_OK);
+    if (TPipe_Pipe_getTimeoutStrategyOrdinal(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip = 1 (Retry)\n", "set/getTimeoutStrategyOrdinal");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Pipe_setTimeoutStrategyOrdinal(g_thread, pipe, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- maxRetryAttempts (default 5) --- */
+    if (TPipe_Pipe_getMaxRetryAttempts(g_thread, pipe) == 5) {
+        g_pass++; printf("  PASS  %-50s default = 5\n", "getMaxRetryAttempts");
+    } else { g_fail++; printf("  FAIL  retry default = %d\n", TPipe_Pipe_getMaxRetryAttempts(g_thread, pipe)); }
+    EXPECT_RC(TPipe_Pipe_setMaxRetryAttempts(g_thread, pipe, 10), TPIPE_OK);
+    if (TPipe_Pipe_getMaxRetryAttempts(g_thread, pipe) == 10) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getMaxRetryAttempts");
+    } else { g_fail++; }
+
+    /* --- saveSnapshot (default false) --- */
+    if (TPipe_Pipe_getSaveSnapshot(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "getSaveSnapshot");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Pipe_setSaveSnapshot(g_thread, pipe, 1), TPIPE_OK);
+    if (TPipe_Pipe_getSaveSnapshot(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getSaveSnapshot");
+    } else { g_fail++; }
+
+    /* --- cacheInput (default false) --- */
+    if (TPipe_Pipe_getCacheInput(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "getCacheInput");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Pipe_setCacheInput(g_thread, pipe, 1), TPIPE_OK);
+    if (TPipe_Pipe_getCacheInput(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getCacheInput");
+    } else { g_fail++; }
+
+    /* --- injectTodoList (default false) --- */
+    if (TPipe_Pipe_getInjectTodoList(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "getInjectTodoList");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Pipe_setInjectTodoList(g_thread, pipe, 1), TPIPE_OK);
+    if (TPipe_Pipe_getInjectTodoList(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getInjectTodoList");
+    } else { g_fail++; }
+
+    /* --- currentPipelineId (default null -> empty string) --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getCurrentPipelineId(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getCurrentPipelineId");
+        } else { g_fail++; printf("  FAIL  currentPipelineId = '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_Pipe_setCurrentPipelineId(g_thread, pipe, "my-pipeline-007"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getCurrentPipelineId(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "my-pipeline-007") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "set/getCurrentPipelineId");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- todoPageKey (default "") --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getTodoPageKey(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getTodoPageKey");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_Pipe_setTodoPageKey(g_thread, pipe, "todo-page-key-x"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getTodoPageKey(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "todo-page-key-x") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "set/getTodoPageKey");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- todoListInstructions (default "") --- */
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getTodoListInstructions(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getTodoListInstructions");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_Pipe_setTodoListInstructions(g_thread, pipe, "Process the user's pending tasks in priority order."), TPIPE_OK);
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getTodoListInstructions(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "Process the user") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "set/getTodoListInstructions");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- jsonInput (default "") --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getJsonInput(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getJsonInput");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_Pipe_setJsonInput(g_thread, pipe, "{\"foo\":42}"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getJsonInput(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{\"foo\":42}") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "set/getJsonInput");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- jsonOutput (default "") --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getJsonOutput(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getJsonOutput");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_Pipe_setJsonOutput(g_thread, pipe, "{\"result\":{}}"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getJsonOutput(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{\"result\":{}}") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "set/getJsonOutput");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- forceCacheInputJson (valid MultimodalContent JSON) --- */
+    EXPECT_RC(TPipe_Pipe_forceCacheInputJson(g_thread, pipe, "{\"text\":\"hello world\"}"), TPIPE_OK);
+    {
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getCachedInput(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "hello world") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "forceCacheInputJson + getCachedInput");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_Pipe_forceCacheInputJson(g_thread, pipe, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- forceSaveSnapshot (toggles saveSnapshot = true) --- */
+    EXPECT_RC(TPipe_Pipe_setSaveSnapshot(g_thread, pipe, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_forceSaveSnapshot(g_thread, pipe), TPIPE_OK);
+    if (TPipe_Pipe_getSaveSnapshot(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s toggles flag\n", "forceSaveSnapshot");
+    } else { g_fail++; printf("  FAIL  forceSaveSnapshot didn't set flag\n"); }
+
+    /* --- cacheInputNow (toggles cacheInput = true) --- */
+    EXPECT_RC(TPipe_Pipe_setCacheInput(g_thread, pipe, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_cacheInputNow(g_thread, pipe), TPIPE_OK);
+    if (TPipe_Pipe_getCacheInput(g_thread, pipe) == 1) {
+        g_pass++; printf("  PASS  %-50s toggles flag\n", "cacheInputNow");
+    } else { g_fail++; printf("  FAIL  cacheInputNow didn't set flag\n"); }
+
+    /* --- hasError (default false) --- */
+    if (TPipe_Pipe_hasError(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "hasError");
+    } else { g_fail++; }
+
+    /* --- getLastErrorJson (no error => "null") --- */
+    {
+        char buf[32] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getLastErrorJson(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s no-error = null\n", "getLastErrorJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- clearLastError (no-op when already null) --- */
+    EXPECT_RC(TPipe_Pipe_clearLastError(g_thread, pipe), TPIPE_OK);
+    if (TPipe_Pipe_hasError(g_thread, pipe) == 0) {
+        g_pass++; printf("  PASS  %-50s idempotent\n", "clearLastError");
+    } else { g_fail++; }
+
+    /* --- getPipeMetadataJson (returns the snapshot set above) --- */
+    {
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getPipeMetadataJson(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "validatorPipeUserPromptSnapshotTPipe") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains snapshot key\n", "getPipeMetadataJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_Pipe_getMaxRetryAttempts(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_setMaxRetryAttempts(g_thread, 0xdeadbeefL, 7), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_setTimeoutStrategyOrdinal(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -7106,8 +7320,10 @@ static void test_pipe_tracer_add_event_cycle77_lifecycle(void) {
         "{\"timestamp\":1234567890,"
         "\"pipeId\":\"cycle77-pipe\","
         "\"pipeName\":\"Cycle 77 Pipe\","
-        "\"eventType\":\"EXECUTION_START\","
-        "\"phase\":\"BEGIN\"}";
+        "\"eventType\":\"PIPE_START\","
+        "\"phase\":\"EXECUTION\","
+        "\"content\":null,"
+        "\"contextSnapshot\":null}";
     EXPECT_RC(TPipe_PipeTracer_addEventJson(g_thread, pipe_id, event_json), TPIPE_OK);
     if (TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id) == 1) {
         g_pass++; printf("  PASS  %-50s = 1 (after addEvent)\n", "getTraceEventCount");
@@ -7118,8 +7334,10 @@ static void test_pipe_tracer_add_event_cycle77_lifecycle(void) {
         "{\"timestamp\":1234567891,"
         "\"pipeId\":\"cycle77-pipe\","
         "\"pipeName\":\"Cycle 77 Pipe\","
-        "\"eventType\":\"EXECUTION_END\","
-        "\"phase\":\"END\"}";
+        "\"eventType\":\"PIPE_END\","
+        "\"phase\":\"EXECUTION\","
+        "\"content\":null,"
+        "\"contextSnapshot\":null}";
     EXPECT_RC(TPipe_PipeTracer_addEventJson(g_thread, pipe_id, event2_json), TPIPE_OK);
     if (TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id) == 2) {
         g_pass++; printf("  PASS  %-50s = 2 (after 2nd addEvent)\n", "getTraceEventCount");
@@ -7134,7 +7352,7 @@ static void test_pipe_tracer_add_event_cycle77_lifecycle(void) {
             int bufsz = sz;
             EXPECT_RC(TPipe_PipeTracer_getTraceEventJson(g_thread, pipe_id, 0, buf, &bufsz), TPIPE_OK);
             buf[bufsz] = '\0';
-            if (strstr(buf, "EXECUTION_START") != NULL && strstr(buf, "Cycle 77 Pipe") != NULL) {
+            if (strstr(buf, "PIPE_START") != NULL && strstr(buf, "Cycle 77 Pipe") != NULL) {
                 g_pass++; printf("  PASS  %-50s round-trip\n", "addEvent then getTraceEventJson");
             } else { g_fail++; printf("  FAIL  event JSON: %s\n", buf); }
             free(buf);
@@ -7143,9 +7361,9 @@ static void test_pipe_tracer_add_event_cycle77_lifecycle(void) {
 
     /* Replace the trace with a new list of 3 events */
     const char* events_json =
-        "[{\"timestamp\":2000000000,\"pipeId\":\"cycle77-pipe\",\"pipeName\":\"r1\",\"eventType\":\"A\",\"phase\":\"B\"},"
-        "{\"timestamp\":2000000001,\"pipeId\":\"cycle77-pipe\",\"pipeName\":\"r2\",\"eventType\":\"A\",\"phase\":\"B\"},"
-        "{\"timestamp\":2000000002,\"pipeId\":\"cycle77-pipe\",\"pipeName\":\"r3\",\"eventType\":\"A\",\"phase\":\"B\"}]";
+        "[{\"timestamp\":2000000000,\"pipeId\":\"cycle77-pipe\",\"pipeName\":\"r1\",\"eventType\":\"PIPE_START\",\"phase\":\"EXECUTION\",\"content\":null,\"contextSnapshot\":null},"
+        "{\"timestamp\":2000000001,\"pipeId\":\"cycle77-pipe\",\"pipeName\":\"r2\",\"eventType\":\"PIPE_END\",\"phase\":\"EXECUTION\",\"content\":null,\"contextSnapshot\":null},"
+        "{\"timestamp\":2000000002,\"pipeId\":\"cycle77-pipe\",\"pipeName\":\"r3\",\"eventType\":\"PIPE_SUCCESS\",\"phase\":\"EXECUTION\",\"content\":null,\"contextSnapshot\":null}]";
     EXPECT_RC(TPipe_PipeTracer_replaceTraceJson(g_thread, pipe_id, events_json), TPIPE_OK);
     if (TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id) == 3) {
         g_pass++; printf("  PASS  %-50s = 3 (after replaceTrace)\n", "getTraceEventCount");
@@ -7623,6 +7841,7 @@ int main(void) {
     test_pipe_stall_per_field_cycle72_lifecycle();
     test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle();
     test_auth_registry_cycle74_lifecycle();
+    test_pipe_scalar_fields_cycle79_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

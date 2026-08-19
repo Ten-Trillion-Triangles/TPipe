@@ -371,4 +371,25 @@ class NativeBridgeTest {
             TpipeNative.shutdown()
         }
     }
+
+    /**
+     * Cycle 79 — touch the `lastError` private field on Pipe so the
+     * native-image tracing agent captures the metadata. Without this
+     * JVM test the agent doesn't capture the field for pipeClearLastError
+     * / pipeGetLastErrorJson, and the .so returns -1 with "no such field".
+     */
+    @Test
+    fun `Pipe lastError private field is reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            val pipe = com.TTT.Pipe.DummyPipe()
+            val f = Pipe::class.java.getDeclaredField("lastError")
+            f.isAccessible = true
+            // Round-trip null
+            f.set(pipe, null)
+            assertNull(f.get(pipe))
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
 }

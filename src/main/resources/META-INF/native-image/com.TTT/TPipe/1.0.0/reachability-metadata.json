@@ -21,6 +21,10 @@
           "parameterTypes": []
         },
         {
+          "name": "Pipe lastError private field is reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "buffer too small returns BUFFER_TOO_SMALL and required size",
           "parameterTypes": []
         },
@@ -86,6 +90,9 @@
     {
       "type": "com.TTT.Pipe.Pipe",
       "fields": [
+        {
+          "name": "lastError"
+        },
         {
           "name": "userPrompt"
         }

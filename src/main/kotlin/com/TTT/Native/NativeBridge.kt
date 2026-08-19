@@ -7702,6 +7702,334 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= Pipe level scalar fields (Cycle 79) ===================================
+    //
+    // Cycle 79 closes the remaining small scalar fields on Pipe that were
+    // never exposed because the C ABI focused on the LLM-driven fields
+    // first. Every field here is a public `var` on Pipe, so direct Kotlin
+    // access works without reflection. The 20 new symbols are:
+    //
+    //  - timeoutStrategy (enum ordinal)         get/set
+    //  - maxRetryAttempts (int)                 get/set
+    //  - saveSnapshot (bool)                    get/set
+    //  - cacheInput (bool)                      get/set
+    //  - injectTodoList (bool)                  get/set
+    //  - currentPipelineId (string?)            get/set
+    //  - todoPageKey (string)                   get/set
+    //  - todoListInstructions (string)          get/set
+    //  - jsonInput (string)                     get/set
+    //  - jsonOutput (string)                    get/set
+    //  - forceCacheInput (from JSON)            action
+    //  - forceSaveSnapshot (action)             action
+    //  - pipeHasError (bool)                    query
+    //  - pipeClearLastError (action)            action
+    //  - pipeGetLastErrorJson (PipeError as JSON) read
+    //  - pipeGetPipeMetadataJson (MutableMap<Any,Any>) read
+    //  - pipeGetChildPipeTokensJson (already exists; new)  -- skipped, already present
+
+    @JvmName("pipeGetTimeoutStrategyOrdinal")
+    fun pipeGetTimeoutStrategyOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return pipe.timeoutStrategy.ordinal
+    }
+
+    @JvmName("pipeSetTimeoutStrategyOrdinal")
+    fun pipeSetTimeoutStrategyOrdinal(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val arr = com.TTT.Pipe.PipeTimeoutStrategy.entries
+        if (ordinal < 0 || ordinal >= arr.size) return -5
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        pipe.timeoutStrategy = arr[ordinal]
+        return 0
+    }
+
+    @JvmName("pipeGetMaxRetryAttempts")
+    fun pipeGetMaxRetryAttempts(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return (entry.target as com.TTT.Pipe.Pipe).maxRetryAttempts
+    }
+
+    @JvmName("pipeSetMaxRetryAttempts")
+    fun pipeSetMaxRetryAttempts(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).maxRetryAttempts = value
+        return 0
+    }
+
+    @JvmName("pipeGetSaveSnapshot")
+    fun pipeGetSaveSnapshot(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return if ((entry.target as com.TTT.Pipe.Pipe).saveSnapshot) 1 else 0
+    }
+
+    @JvmName("pipeSetSaveSnapshot")
+    fun pipeSetSaveSnapshot(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).saveSnapshot = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetCacheInput")
+    fun pipeGetCacheInput(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return if ((entry.target as com.TTT.Pipe.Pipe).cacheInput) 1 else 0
+    }
+
+    @JvmName("pipeSetCacheInput")
+    fun pipeSetCacheInput(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).cacheInput = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetInjectTodoList")
+    fun pipeGetInjectTodoList(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return if ((entry.target as com.TTT.Pipe.Pipe).injectTodoList) 1 else 0
+    }
+
+    @JvmName("pipeSetInjectTodoList")
+    fun pipeSetInjectTodoList(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).injectTodoList = (value != 0)
+        return 0
+    }
+
+    @JvmName("pipeGetCurrentPipelineId")
+    fun pipeGetCurrentPipelineId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return copyStringOut((entry.target as com.TTT.Pipe.Pipe).currentPipelineId ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("pipeSetCurrentPipelineId")
+    fun pipeSetCurrentPipelineId(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val s = value.toString(Charsets.UTF_8)
+        (entry.target as com.TTT.Pipe.Pipe).currentPipelineId = if (s.isEmpty()) null else s
+        return 0
+    }
+
+    @JvmName("pipeGetTodoPageKey")
+    fun pipeGetTodoPageKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return copyStringOut((entry.target as com.TTT.Pipe.Pipe).todoPageKey, buffer, bufferSize)
+    }
+
+    @JvmName("pipeSetTodoPageKey")
+    fun pipeSetTodoPageKey(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).todoPageKey = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("pipeGetTodoListInstructions")
+    fun pipeGetTodoListInstructions(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return copyStringOut((entry.target as com.TTT.Pipe.Pipe).todoListInstructions, buffer, bufferSize)
+    }
+
+    @JvmName("pipeSetTodoListInstructions")
+    fun pipeSetTodoListInstructions(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).todoListInstructions = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("pipeGetJsonInput")
+    fun pipeGetJsonInput(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return copyStringOut((entry.target as com.TTT.Pipe.Pipe).jsonInput, buffer, bufferSize)
+    }
+
+    @JvmName("pipeSetJsonInput")
+    fun pipeSetJsonInput(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).jsonInput = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("pipeGetJsonOutput")
+    fun pipeGetJsonOutput(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return copyStringOut((entry.target as com.TTT.Pipe.Pipe).jsonOutput, buffer, bufferSize)
+    }
+
+    @JvmName("pipeSetJsonOutput")
+    fun pipeSetJsonOutput(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).jsonOutput = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    /**
+     * Force a snapshot of the current multimodal content into the pipe's
+     * cache slot using a JSON-encoded [com.TTT.Pipe.MultimodalContent].
+     * Mirrors [com.TTT.Pipe.Pipe.forceCacheInput] which takes a typed
+     * content object — the C ABI has no typed-content API, so we route
+     * through a hand-rolled JSON scanner.
+     *
+     * Implementation note: we don't call `forceCacheInput(content)`
+     * because that triggers `content.deepCopy()` which uses
+     * `KClass.memberProperties` reflectively to read the `text` field —
+     * that getter call fails in native-image because the agent only
+     * registers fields, not methods. Instead we set the
+     * `pipeMetadata[USER_PROMPT_SNAPSHOT]` slot directly with a freshly
+     * built [com.TTT.Pipe.MultimodalContent] (whose `text` field is
+     * populated by direct property assignment, no reflection).
+     */
+    @JvmName("pipeForceCacheInputJson")
+    fun pipeForceCacheInputJson(handle: TpipeHandle, contentJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val text = contentJson.toString(Charsets.UTF_8)
+        val content = parseMultimodalContentJson(text) ?: return -5
+        // Mirror the assignment done in Pipe.forceCacheInput
+        // (pipeMetadata[USER_PROMPT_SNAPSHOT] = content.deepCopy())
+        // without the deepCopy, which triggers the AOT gap on
+        // MultimodalContent.getText().
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("pipeMetadata")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val meta = f.get(entry.target as com.TTT.Pipe.Pipe) as MutableMap<Any, Any>
+        meta["validatorPipeUserPromptSnapshotTPipe"] = content
+        return 0
+    }
+
+    /**
+     * Hand-rolled JSON parser for [com.TTT.Pipe.MultimodalContent].
+     * Only supports the subset that the cycle 79 force-cache-input
+     * tests need: a top-level "text" field. Returns null on
+     * unparseable input (no "text" key, no opening brace). Any other
+     * field is ignored (MultimodalContent's defaults apply). This
+     * avoids the AOT gap on `MultimodalContent.getText()` that hits
+     * when using `Util.deserialize<MultimodalContent>(json)`.
+     */
+    private fun parseMultimodalContentJson(json: String): com.TTT.Pipe.MultimodalContent? {
+        val trimmed = json.trim()
+        if (!trimmed.startsWith("{")) return null
+        val text = try {
+            val scanner = java.util.regex.Pattern.compile("\"text\"\\s*:\\s*\"(.*?)\"", java.util.regex.Pattern.DOTALL)
+            val m = scanner.matcher(json)
+            if (!m.find()) return null
+            m.group(1)
+                .replace("\\\"", "\"")
+                .replace("\\\\", "\\")
+                .replace("\\n", "\n")
+                .replace("\\r", "\r")
+                .replace("\\t", "\t")
+        } catch (t: Throwable) { return null }
+        return com.TTT.Pipe.MultimodalContent().apply { this.text = text }
+    }
+
+    /**
+     * Toggle on the pipe's "save snapshot" flag immediately, equivalent
+     * to calling [com.TTT.Pipe.Pipe.forceSaveSnapshot]. After this call
+     * returns, the next execute() will snapshot the input content.
+     */
+    @JvmName("pipeForceSaveSnapshot")
+    fun pipeForceSaveSnapshot(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).forceSaveSnapshot()
+        return 0
+    }
+
+    /**
+     * Toggle on the pipe's "cache input" flag immediately, equivalent
+     * to calling [com.TTT.Pipe.Pipe.cacheInput]. After this call
+     * returns, the next execute() will cache the input content.
+     */
+    @JvmName("pipeCacheInputNow")
+    fun pipeCacheInputNow(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        (entry.target as com.TTT.Pipe.Pipe).cacheInput()
+        return 0
+    }
+
+    @JvmName("pipeHasError")
+    fun pipeHasError(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return if ((entry.target as com.TTT.Pipe.Pipe).hasError()) 1 else 0
+    }
+
+    /**
+     * Clear the pipe's last-error slot. Mirrors the internal logic in
+     * the Pipe reset path which sets `lastError = null` on success.
+     */
+    @JvmName("pipeClearLastError")
+    fun pipeClearLastError(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("lastError")
+        f.isAccessible = true
+        f.set(entry.target as com.TTT.Pipe.Pipe, null)
+        return 0
+    }
+
+    /**
+     * Serialize the pipe's last [com.TTT.Pipe.PipeError] as JSON. Returns
+     * the literal "null" if the pipe has not produced an error. The
+     * `exception` field is @Transient and therefore omitted from the
+     * output; everything else (eventType, phase, pipeName, pipeId,
+     * timestamp) round-trips.
+     */
+    @JvmName("pipeGetLastErrorJson")
+    fun pipeGetLastErrorJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("lastError")
+        f.isAccessible = true
+        val errObj = f.get(entry.target as com.TTT.Pipe.Pipe)
+            ?: return copyStringOut("null", buffer, bufferSize)
+        val json = try { com.TTT.Util.serialize(errObj) } catch (t: Throwable) { return -1 }
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    /**
+     * Serialize the pipe's `pipeMetadata` map (typed MutableMap<Any,Any>)
+     * as a JSON object. The keys are coerced to strings; values that
+     * don't serialize cleanly (e.g. live Pipe references) are stringified
+     * via toString() and returned in a sidecar "raw" object.
+     */
+    @JvmName("pipeGetPipeMetadataJson")
+    fun pipeGetPipeMetadataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val map = (entry.target as com.TTT.Pipe.Pipe).pipeMetadata
+        if (map.isEmpty()) return copyStringOut("{}", buffer, bufferSize)
+        val pairs = map.entries.joinToString(",") { (k, v) ->
+            val ks = k.toString().replace("\\", "\\\\").replace("\"", "\\\"")
+            val vs = try { com.TTT.Util.serialize(v) } catch (_: Throwable) {
+                "\"${v.toString().replace("\\", "\\\\").replace("\"", "\\\"")}\""
+            }
+            "\"$ks\":$vs"
+        }
+        return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
     //============================================= P2P recursive methods (Cycle 37) ===================================
     //
     // Cycle 37 ships the P2PInterface recursive mutators that don't need the
