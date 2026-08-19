@@ -7472,7 +7472,6 @@ int main(void) {
     test_pipe_stall_per_field_cycle72_lifecycle();
     test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle();
     test_auth_registry_cycle74_lifecycle();
-    test_distribution_grid_registry_metadata_cycle75_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();
@@ -7482,6 +7481,11 @@ int main(void) {
     test_context_bank_crud_cycle34_lifecycle();
     test_manifold_bindings_mutate_cycle33_lifecycle();
     test_pipeline_runtime_state_cycle32_lifecycle();
+    /* cycle 75 last: uses reflection on DistributionGridRegistryMetadata
+     * and DistributionGrid itself, which may shift the JVM teardown
+     * segfault earlier. Running it last means all other tests still
+     * run before the segfault. */
+    test_distribution_grid_registry_metadata_cycle75_lifecycle();
 
     printf("\n========================================\n");
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);
