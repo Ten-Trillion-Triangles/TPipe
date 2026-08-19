@@ -1673,6 +1673,26 @@ tpipe_handle_t TPipe_Junction_getVerifierHandle(graal_isolatethread_t* thread, t
 tpipe_handle_t TPipe_Junction_getAdjusterHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_Junction_getOutputHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Junction binding introspection (cycle 101) ===============*/
+/*  Per-slot accessors for the private JunctionBinding data class fields.
+ *  Slot mapping: 0=moderator, 1=planner, 2=actor, 3=verifier, 4=adjuster, 5=output.
+ *  JunctionBindingKind ordinals: 0=MODERATOR, 1=PARTICIPANT, 2=PLANNER,
+ *  3=ACTOR, 4=VERIFIER, 5=ADJUSTER, 6=OUTPUT.
+ *  Returns -5 (INVALID_ARGUMENT) for out-of-range slot, -1 if the binding is unset. */
+
+int TPipe_Junction_getBindingKind(graal_isolatethread_t* thread, tpipe_handle_t handle, int slot);
+int TPipe_Junction_getBindingRoleName(graal_isolatethread_t* thread, tpipe_handle_t handle, int slot, char* buffer, int* buffer_size);
+double TPipe_Junction_getBindingWeight(graal_isolatethread_t* thread, tpipe_handle_t handle, int slot);
+
+/*============================================= Junction workflow state phase data (cycle 101) ===========*/
+/*  Serializes the workflow's phaseOrder, phaseResults, and discussionDecision
+ *  as JSON. The C side then parses the JSON to read the structured data.
+ *  JunctionWorkflowPhase ordinals: 0=PLAN, 1=VOTE, 2=ACT, 3=VERIFY, 4=ADJUST, 5=OUTPUT. */
+
+int TPipe_Junction_getWorkflowStatePhaseOrderJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getWorkflowStatePhaseResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getWorkflowStateDiscussionDecisionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*============================================= Asymmetric set/get pair getters (Cycle 95) =====================*/
 /*  2 read-only accessors that complete the round-trip with existing
  *  setters. Both return 0L (NULL handle) when the underlying field is

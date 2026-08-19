@@ -6341,6 +6341,96 @@ static void test_junction_binding_handles_cycle94_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Test: Junction binding introspection (cycle 101) =============*/
+
+static void test_junction_binding_introspection_cycle101_lifecycle(void) {
+    printf("\n[junction binding introspection cycle 101]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* On a fresh Junction all 6 binding slots are unset.
+     * getBindingKind returns -1 (unset), getBindingRoleName returns
+     * -1 (the size-query path), getBindingWeight returns -1.0. */
+    for (int slot = 0; slot <= 5; slot++) {
+        if (TPipe_Junction_getBindingKind(g_thread, j, slot) == -1) {
+            g_pass++; printf("  PASS  %-50s slot=%d = -1 (unset)\n", "Junction_getBindingKind", slot);
+        } else { g_fail++; }
+
+        if (TPipe_Junction_getBindingWeight(g_thread, j, slot) == -1.0) {
+            g_pass++; printf("  PASS  %-50s slot=%d = -1.0 (unset)\n", "Junction_getBindingWeight", slot);
+        } else { g_fail++; }
+    }
+
+    /* Out-of-range slot returns -5. */
+    EXPECT_RC(TPipe_Junction_getBindingKind(g_thread, j, 6), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Junction_getBindingKind(g_thread, j, -1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Negative: invalid handle returns -2. */
+    EXPECT_RC(TPipe_Junction_getBindingKind(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Test: Junction workflow state phase data (cycle 101) =============*/
+
+static void test_junction_workflow_phase_data_cycle101_lifecycle(void) {
+    printf("\n[junction workflow phase data cycle 101]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* Default phaseOrder is an empty list (the recipe defaults to
+     * DISCUSSION_ONLY which produces no phaseOrder until setRecipe is
+     * called). Default phaseResults = []. Default discussionDecision
+     * has all-default fields. */
+
+    {
+        char buf[16] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStatePhaseOrderJson(g_thread, j, NULL, &sz), TPIPE_OK);
+        if (sz == 3) { g_pass++; printf("  PASS  %-50s default = \"[]\" (size=3)\n", "Junction_getWorkflowStatePhaseOrderJson"); }
+        else { g_fail++; printf("  FAIL  size = %d\n", sz); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStatePhaseOrderJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default = \"[]\"\n", "Junction_getWorkflowStatePhaseOrderJson"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    {
+        char buf[16] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStatePhaseResultsJson(g_thread, j, NULL, &sz), TPIPE_OK);
+        if (sz == 3) { g_pass++; printf("  PASS  %-50s default = \"[]\" (size=3)\n", "Junction_getWorkflowStatePhaseResultsJson"); }
+        else { g_fail++; printf("  FAIL  size = %d\n", sz); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStatePhaseResultsJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default = \"[]\"\n", "Junction_getWorkflowStatePhaseResultsJson"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    {
+        char buf[1024] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateDiscussionDecisionJson(g_thread, j, buf, &sz), TPIPE_OK);
+        /* Default DiscussionDecision has topic="", decision="", consensusReached=false,
+         * roundsExecuted=0, strategy=SIMULTANEOUS, moderatorNotes="",
+         * participantOpinions={}, voteResults=[]. */
+        if (strstr(buf, "\"topic\":\"\"") != NULL &&
+            strstr(buf, "\"decision\":\"\"") != NULL &&
+            strstr(buf, "\"consensusReached\":false") != NULL &&
+            strstr(buf, "\"strategy\":\"SIMULTANEOUS\"") != NULL) {
+            g_pass++; printf("  PASS  %-50s default shape\n", "Junction_getWorkflowStateDiscussionDecisionJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_asymmetric_getters_cycle95_lifecycle(void) {
     printf("\n[asymmetric getters cycle 95]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -9008,6 +9098,8 @@ int main(void) {
     test_pump_station_agent_handles_cycle93_lifecycle();
     test_junction_binding_handles_cycle94_lifecycle();
     test_asymmetric_getters_cycle95_lifecycle();
+    test_junction_binding_introspection_cycle101_lifecycle();
+    test_junction_workflow_phase_data_cycle101_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

@@ -2180,6 +2180,79 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
+    //============================================= Junction binding introspection (cycle 101) =================
+    //
+    // Slot mapping: 0=moderator, 1=planner, 2=actor, 3=verifier,
+    //               4=adjuster, 5=output.
+
+    @CEntryPoint(name = "TPipe_Junction_getBindingKind", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getBindingKind(IsolateThread thread, long handle, int slot) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetBindingKind(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), slot); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_getBindingRoleName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getBindingRoleName(IsolateThread thread, long handle, int slot, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.junctionGetBindingRoleName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), slot, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_getBindingWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_Junction_getBindingWeight(IsolateThread thread, long handle, int slot) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetBindingWeight(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), slot); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -1.0; }
+    }
+
+    //============================================= Junction workflow state phase data (cycle 101) =============
+
+    @CEntryPoint(name = "TPipe_Junction_getWorkflowStatePhaseOrderJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getWorkflowStatePhaseOrderJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.junctionGetWorkflowStatePhaseOrderJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_getWorkflowStatePhaseResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getWorkflowStatePhaseResultsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.junctionGetWorkflowStatePhaseResultsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_getWorkflowStateDiscussionDecisionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getWorkflowStateDiscussionDecisionJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.junctionGetWorkflowStateDiscussionDecisionJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_Junction_addParticipantHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_addParticipantHandle(IsolateThread thread, long handle, CCharPointer roleName, long componentHandle, double weight, CCharPointer descriptorJson, CCharPointer requirementsJson) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;

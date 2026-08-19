@@ -1956,6 +1956,197 @@ object NativeBridge {
         return junctionGetBindingHandle(j, "outputBinding")
     }
 
+    //============================================= Junction binding introspection (cycle 101) =================
+
+    /**
+     * Returns the kind of the binding at the given slot as the
+     * JunctionBindingKind enum ordinal.
+     *
+     * Slot mapping: 0=moderator, 1=planner, 2=actor, 3=verifier,
+     *               4=adjuster, 5=output. Slots >=6 are participant
+     * bindings (not yet exposed individually).
+     *
+     * Returns -1 if the slot is out of range or the binding is unset.
+     * JunctionBindingKind is a private enum with ordinals
+     * 0=MODERATOR, 1=PARTICIPANT, 2=PLANNER, 3=ACTOR, 4=VERIFIER,
+     * 5=ADJUSTER, 6=OUTPUT.
+     */
+    @JvmName("junctionGetBindingKind")
+    fun junctionGetBindingKind(handle: TpipeHandle, slot: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val j = junctionFromHandle(handle) ?: return -2
+        if (slot < 0 || slot > 5) return -5
+        val fieldName = BINDING_SLOT_FIELDS[slot]
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField(fieldName)
+        f.isAccessible = true
+        val binding = f.get(j) ?: return -1
+        val kindField = binding.javaClass.getDeclaredField("kind")
+        kindField.isAccessible = true
+        return (kindField.get(binding) as Enum<*>).ordinal
+    }
+
+    /**
+     * Returns the roleName of the binding at the given slot.
+     * Returns -5 (INVALID_ARGUMENT) if slot is out of range, -1 if unset.
+     */
+    @JvmName("junctionGetBindingRoleName")
+    fun junctionGetBindingRoleName(handle: TpipeHandle, slot: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val j = junctionFromHandle(handle) ?: return -2
+        if (slot < 0 || slot > 5) return -5
+        val fieldName = BINDING_SLOT_FIELDS[slot]
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField(fieldName)
+        f.isAccessible = true
+        val binding = f.get(j) ?: return -1
+        val roleNameField = binding.javaClass.getDeclaredField("roleName")
+        roleNameField.isAccessible = true
+        return copyStringOut(roleNameField.get(binding) as String, buffer, bufferSize)
+    }
+
+    /**
+     * Returns the weight of the binding at the given slot as a double.
+     * Returns -5 if slot is out of range, -1 if unset (via NaN), 0.0
+     * for any error. The native-image layer returns the raw double.
+     */
+    @JvmName("junctionGetBindingWeight")
+    fun junctionGetBindingWeight(handle: TpipeHandle, slot: Int): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7.0
+        val j = junctionFromHandle(handle) ?: return -2.0
+        if (slot < 0 || slot > 5) return -5.0
+        val fieldName = BINDING_SLOT_FIELDS[slot]
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField(fieldName)
+        f.isAccessible = true
+        val binding = f.get(j) ?: return -1.0
+        val weightField = binding.javaClass.getDeclaredField("weight")
+        weightField.isAccessible = true
+        return weightField.getDouble(binding)
+    }
+
+    /**
+     * Lookup table for the 6 named binding slot field names.
+     * Order matches the slot integer convention (0=moderator..5=output).
+     */
+    private val BINDING_SLOT_FIELDS = arrayOf(
+        "moderatorBinding",
+        "plannerBinding",
+        "actorBinding",
+        "verifierBinding",
+        "adjusterBinding",
+        "outputBinding"
+    )
+
+    //============================================= Junction workflow state phase data (cycle 101) ==============
+
+    /**
+     * Serializes the workflow's phaseOrder (a MutableList<JunctionWorkflowPhase>)
+     * as a JSON array of phase names. The C side can then look up the
+     * JunctionWorkflowPhase enum ordinal via the TPIPE_WORKFLOW_PHASE_*
+     * defines.
+     */
+    @JvmName("junctionGetWorkflowStatePhaseOrderJson")
+    fun junctionGetWorkflowStatePhaseOrderJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val ws = junctionGetWorkflowState(j)
+        if (ws.phaseOrder.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val arr = ws.phaseOrder.joinToString(",") { p -> "\"" + p.name + "\"" }
+        return copyStringOut("[$arr]", buffer, bufferSize)
+    }
+
+    /**
+     * Serializes the workflow's phaseResults (a MutableList<JunctionWorkflowPhaseResult>)
+     * as a JSON array. Each result object has phase, cycleNumber, participantName,
+     * text, instructions, passed, repeatRequested, terminateRequested, notes,
+     * rawOutput.
+     */
+    @JvmName("junctionGetWorkflowStatePhaseResultsJson")
+    fun junctionGetWorkflowStatePhaseResultsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val ws = junctionGetWorkflowState(j)
+        if (ws.phaseResults.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val esc: (String) -> String = { s -> s.replace("\\", "\\\\").replace("\"", "\\\"") }
+        val arr = ws.phaseResults.joinToString(",") { r ->
+            "{" +
+                "\"phase\":\"${r.phase.name}\"," +
+                "\"cycleNumber\":${r.cycleNumber}," +
+                "\"participantName\":\"${esc(r.participantName)}\"," +
+                "\"text\":\"${esc(r.text)}\"," +
+                "\"instructions\":\"${esc(r.instructions)}\"," +
+                "\"passed\":${if (r.passed) "true" else "false"}," +
+                "\"repeatRequested\":${if (r.repeatRequested) "true" else "false"}," +
+                "\"terminateRequested\":${if (r.terminateRequested) "true" else "false"}," +
+                "\"notes\":\"${esc(r.notes)}\"," +
+                "\"rawOutput\":\"${esc(r.rawOutput)}\"" +
+                "}"
+        }
+        return copyStringOut("[$arr]", buffer, bufferSize)
+    }
+
+    /**
+     * Serializes the workflow's discussionDecision (a DiscussionDecision
+     * data class) as a JSON object with topic, decision, consensusReached,
+     * roundsExecuted, strategy, moderatorNotes, participantOpinions (map),
+     * voteResults (array).
+     */
+    @JvmName("junctionGetWorkflowStateDiscussionDecisionJson")
+    fun junctionGetWorkflowStateDiscussionDecisionJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        val ws = junctionGetWorkflowState(j)
+        val d = ws.discussionDecision
+        val esc: (String) -> String = { s -> s.replace("\\", "\\\\").replace("\"", "\\\"") }
+        // participantOpinions: Map<String, ParticipantOpinion> — emit as map of name -> opinion JSON
+        val opinionsJson = d.participantOpinions.entries.joinToString(",") { (name, op) ->
+            "\"${esc(name)}\":${participantOpinionJson(op, esc)}"
+        }
+        // voteResults: List<VotingResult> — emit as array of objects
+        val votesJson = d.voteResults.joinToString(",") { v -> votingResultJson(v, esc) }
+        val json = "{" +
+            "\"topic\":\"${esc(d.topic)}\"," +
+            "\"decision\":\"${esc(d.decision)}\"," +
+            "\"consensusReached\":${if (d.consensusReached) "true" else "false"}," +
+            "\"roundsExecuted\":${d.roundsExecuted}," +
+            "\"strategy\":\"${d.strategy.name}\"," +
+            "\"moderatorNotes\":\"${esc(d.moderatorNotes)}\"," +
+            "\"participantOpinions\":{${opinionsJson}}," +
+            "\"voteResults\":[${votesJson}]" +
+            "}"
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    /**
+     * Helper for [junctionGetWorkflowStateDiscussionDecisionJson]:
+     * serializes a ParticipantOpinion as a JSON object.
+     */
+    private fun participantOpinionJson(op: com.TTT.Pipeline.ParticipantOpinion, esc: (String) -> String): String {
+        return "{" +
+            "\"participant\":\"${esc(op.participantName)}\"," +
+            "\"roundNumber\":${op.roundNumber}," +
+            "\"opinion\":\"${esc(op.opinion)}\"," +
+            "\"vote\":\"${esc(op.vote)}\"," +
+            "\"confidence\":${op.confidence}," +
+            "\"reasoning\":\"${esc(op.reasoning)}\"" +
+            "}"
+    }
+
+    /**
+     * Helper for [junctionGetWorkflowStateDiscussionDecisionJson]:
+     * serializes a VotingResult as a JSON object.
+     */
+    private fun votingResultJson(v: com.TTT.Pipeline.VotingResult, esc: (String) -> String): String {
+        return "{" +
+            "\"option\":\"${esc(v.option)}\"," +
+            "\"weight\":${v.weight}," +
+            "\"percentage\":${v.percentage}," +
+            "\"supporters\":[${v.supporters.joinToString(",") { s -> "\"" + esc(s) + "\"" }}]," +
+            "\"thresholdMet\":${if (v.thresholdMet) "true" else "false"}" +
+            "}"
+    }
+
     //--- Junction strategy + moderator intervention getters (Cycle 78) ---
 
     @JvmName("junctionGetStrategy")
