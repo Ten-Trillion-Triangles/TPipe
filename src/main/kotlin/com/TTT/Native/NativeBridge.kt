@@ -4432,6 +4432,45 @@ object NativeBridge {
         }
     }
 
+    //============================================= AuthRegistry (Cycle 74) =================================
+    //
+    // 5 new exports. AuthRegistry is the underlying store for remote
+    // service authentication tokens. The C side can now read,
+    // register, remove, count, and clear tokens directly.
+
+    @JvmName("authRegistryRegisterToken")
+    fun authRegistryRegisterToken(address: String, token: String): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        com.TTT.Config.AuthRegistry.registerToken(address, token)
+        return 0
+    }
+
+    @JvmName("authRegistryGetToken")
+    fun authRegistryGetToken(address: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return copyStringOut(com.TTT.Config.AuthRegistry.getToken(address), buffer, bufferSize)
+    }
+
+    @JvmName("authRegistryRemoveToken")
+    fun authRegistryRemoveToken(address: String): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        com.TTT.Config.AuthRegistry.removeToken(address)
+        return 0
+    }
+
+    @JvmName("authRegistryClear")
+    fun authRegistryClear(): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        com.TTT.Config.AuthRegistry.clear()
+        return 0
+    }
+
+    @JvmName("authRegistrySize")
+    fun authRegistrySize(): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return com.TTT.Config.AuthRegistry.size
+    }
+
     //============================================= StreamingCallbackManager (Cycle 15) =============================
     //
     // The C ABI in cycle 15 exposes the manager's inspectable state and the

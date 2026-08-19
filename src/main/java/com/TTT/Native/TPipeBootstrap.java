@@ -4712,6 +4712,75 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= AuthRegistry (Cycle 74) ============
+    //
+    // 5 new exports. Direct access to the AuthRegistry backing store.
+
+    @CEntryPoint(name = "TPipe_AuthRegistry_registerToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthRegistry_registerToken(IsolateThread thread, CCharPointer address, CCharPointer token) {
+        try {
+            String a = address.isNull() ? "" : CTypeConversion.toJavaString(address);
+            String t = token.isNull() ? "" : CTypeConversion.toJavaString(token);
+            return NativeBridge.INSTANCE.authRegistryRegisterToken(a, t);
+        } catch (Throwable t2) {
+            TpipeNative.INSTANCE.setLastError(t2);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_AuthRegistry_getToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthRegistry_getToken(IsolateThread thread, CCharPointer address, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String a = address.isNull() ? "" : CTypeConversion.toJavaString(address);
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.authRegistryGetToken(a, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            if (bufferSize.isNonNull()) bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t2) {
+            TpipeNative.INSTANCE.setLastError(t2);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_AuthRegistry_removeToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthRegistry_removeToken(IsolateThread thread, CCharPointer address) {
+        try {
+            String a = address.isNull() ? "" : CTypeConversion.toJavaString(address);
+            return NativeBridge.INSTANCE.authRegistryRemoveToken(a);
+        } catch (Throwable t2) {
+            TpipeNative.INSTANCE.setLastError(t2);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_AuthRegistry_clear", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthRegistry_clear(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.authRegistryClear();
+        } catch (Throwable t2) {
+            TpipeNative.INSTANCE.setLastError(t2);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_AuthRegistry_size", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthRegistry_size(IsolateThread thread) {
+        try {
+            return NativeBridge.INSTANCE.authRegistrySize();
+        } catch (Throwable t2) {
+            TpipeNative.INSTANCE.setLastError(t2);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= StreamingCallbackManager (Cycle 15) =============================
 
     @CEntryPoint(name = "TPipe_StreamingCallbackManager_create", publishAs = CEntryPoint.Publish.SymbolOnly)

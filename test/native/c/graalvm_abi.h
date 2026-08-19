@@ -1054,6 +1054,16 @@ int TPipe_TPipeConfig_isEnforceMemoryVersioning(graal_isolatethread_t* thread);
 int TPipe_TPipeConfig_setEnforceMemoryVersioning(graal_isolatethread_t* thread, int value);
 int TPipe_TPipeConfig_addRemoteAuth(graal_isolatethread_t* thread, const char* address, const char* token);
 
+/*============================================= AuthRegistry (Cycle 74) ============*/
+/*  5 new exports. Direct access to the AuthRegistry backing    */
+/*  store for remote service auth tokens.                       */
+
+int TPipe_AuthRegistry_registerToken(graal_isolatethread_t* thread, const char* address, const char* token);
+int TPipe_AuthRegistry_getToken(graal_isolatethread_t* thread, const char* address, char* buffer, int* buffer_size);
+int TPipe_AuthRegistry_removeToken(graal_isolatethread_t* thread, const char* address);
+int TPipe_AuthRegistry_clear(graal_isolatethread_t* thread);
+int TPipe_AuthRegistry_size(graal_isolatethread_t* thread);
+
 /*============================================= StreamingCallbackManager (Cycle 15) =============================*/
 /*  StreamingExecutionMode ordinals: 0=SEQUENTIAL, 1=CONCURRENT.               */
 /*  The C ABI in cycle 15 exposes the inspectable state and the clear/reset    */

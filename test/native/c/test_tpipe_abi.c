@@ -4011,6 +4011,70 @@ static void test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle(void) 
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= AuthRegistry (Cycle 74) ============*/
+/*  5 new exports. Direct access to the AuthRegistry backing   */
+/*  store.                                                        */
+
+static void test_auth_registry_cycle74_lifecycle(void) {
+    printf("\n[auth registry cycle 74]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Start with a clean registry */
+    EXPECT_RC(TPipe_AuthRegistry_clear(g_thread), TPIPE_OK);
+    if (TPipe_AuthRegistry_size(g_thread) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0\n", "authRegistrySize (after clear)");
+    } else { g_fail++; printf("  FAIL  size = %d (expected 0)\n", TPipe_AuthRegistry_size(g_thread)); }
+
+    /* Register 2 tokens */
+    EXPECT_RC(TPipe_AuthRegistry_registerToken(g_thread, "https://api.example.com", "secret-1"), TPIPE_OK);
+    EXPECT_RC(TPipe_AuthRegistry_registerToken(g_thread, "https://other.example.com/v1", "secret-2"), TPIPE_OK);
+    if (TPipe_AuthRegistry_size(g_thread) == 2) {
+        g_pass++; printf("  PASS  %-50s = 2\n", "authRegistrySize (after 2 registers)");
+    } else { g_fail++; printf("  FAIL  size = %d (expected 2)\n", TPipe_AuthRegistry_size(g_thread)); }
+
+    /* Get tokens back */
+    {
+        char buf[64] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_AuthRegistry_getToken(g_thread, "https://api.example.com", buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "secret-1") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "getToken(1)");
+        } else { g_fail++; printf("  FAIL  getToken(1) = \"%s\"\n", buf); }
+    }
+    {
+        char buf[64] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_AuthRegistry_getToken(g_thread, "https://other.example.com/v1", buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "secret-2") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "getToken(2)");
+        } else { g_fail++; printf("  FAIL  getToken(2) = \"%s\"\n", buf); }
+    }
+
+    /* Get non-existent returns empty string */
+    {
+        char buf[64] = "X";
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_AuthRegistry_getToken(g_thread, "https://nonexistent.example.com", buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s empty for unknown\n", "getToken(nonexistent)");
+        } else { g_fail++; printf("  FAIL  unexpected token: \"%s\"\n", buf); }
+    }
+
+    /* Remove one */
+    EXPECT_RC(TPipe_AuthRegistry_removeToken(g_thread, "https://api.example.com"), TPIPE_OK);
+    if (TPipe_AuthRegistry_size(g_thread) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 after remove\n", "authRegistrySize");
+    } else { g_fail++; printf("  FAIL  size = %d (expected 1)\n", TPipe_AuthRegistry_size(g_thread)); }
+
+    /* Clear all */
+    EXPECT_RC(TPipe_AuthRegistry_clear(g_thread), TPIPE_OK);
+    if (TPipe_AuthRegistry_size(g_thread) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 after clear\n", "authRegistrySize");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= P2PRequest + P2PResponse missing fields (Cycle 45) ==============*/
 
 static void test_p2p_request_and_response_cycle45_lifecycle(void) {
@@ -7330,6 +7394,7 @@ int main(void) {
     test_pump_station_internal_agent_cycle71_lifecycle();
     test_pipe_stall_per_field_cycle72_lifecycle();
     test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle();
+    test_auth_registry_cycle74_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();
