@@ -462,4 +462,36 @@ class NativeBridgeTest {
             TpipeNative.shutdown()
         }
     }
+
+    /**
+     * Cycle 83 — touch the `isExecuting`, `totalPipelines`,
+     * `completedPipelines`, `splitterCompleted` private fields on
+     * Splitter, and the `executionMode` private field on
+     * MultiConnector. The bridge uses Java reflection on these
+     * fields to read runtime state. Without this JVM test the
+     * agent doesn't capture the field metadata.
+     */
+    @Test
+    fun `Splitter runtime state and MultiConnector executionMode are reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            val s = com.TTT.Pipeline.Splitter()
+            val splitterCls = com.TTT.Pipeline.Splitter::class.java
+            splitterCls.getDeclaredField("isExecuting").apply { isAccessible = true; getBoolean(s) }
+            splitterCls.getDeclaredField("totalPipelines").apply { isAccessible = true; getInt(s) }
+            // completedPipelines is an AtomicInteger
+            val cp = splitterCls.getDeclaredField("completedPipelines").apply { isAccessible = true; get(s) }
+            (cp as java.util.concurrent.atomic.AtomicInteger).get()
+            splitterCls.getDeclaredField("splitterCompleted").apply { isAccessible = true; getBoolean(s) }
+
+            val m = com.TTT.Pipeline.MultiConnector()
+            val mcCls = com.TTT.Pipeline.MultiConnector::class.java
+            val modeField = mcCls.getDeclaredField("executionMode")
+            modeField.isAccessible = true
+            val mode = modeField.get(m) as com.TTT.Pipeline.MultiConnector.ExecutionMode
+            assertEquals(com.TTT.Pipeline.MultiConnector.ExecutionMode.SEQUENTIAL, mode)
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
 }

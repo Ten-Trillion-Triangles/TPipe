@@ -5769,6 +5769,73 @@ static void test_junction_discussion_state_cycle82_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_splitter_runtime_state_cycle83_lifecycle(void) {
+    printf("\n[splitter runtime state cycle 83]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t s = TPipe_Splitter_create(g_thread);
+    EXPECT_NONZERO(s);
+
+    /* --- isExecuting (default false) --- */
+    if (TPipe_Splitter_getIsExecuting(g_thread, s) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "splitterGetIsExecuting");
+    } else { g_fail++; }
+
+    /* --- totalPipelines (default 0) --- */
+    if (TPipe_Splitter_getTotalPipelines(g_thread, s) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "splitterGetTotalPipelines");
+    } else { g_fail++; }
+
+    /* --- completedPipelines (default 0) --- */
+    if (TPipe_Splitter_getCompletedPipelines(g_thread, s) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "splitterGetCompletedPipelines");
+    } else { g_fail++; }
+
+    /* --- splitterCompleted (default false) --- */
+    if (TPipe_Splitter_getSplitterCompleted(g_thread, s) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "splitterGetSplitterCompleted");
+    } else { g_fail++; }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_Splitter_getIsExecuting(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Splitter_getTotalPipelines(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Splitter_getCompletedPipelines(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Splitter_getSplitterCompleted(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Splitter_release(g_thread, s), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_multi_connector_mode_cycle83_lifecycle(void) {
+    printf("\n[multi connector mode cycle 83]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_MultiConnector_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* --- getMode (default 0 = SEQUENTIAL) --- */
+    if (TPipe_MultiConnector_getMode(g_thread, m) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0 (SEQUENTIAL)\n", "multiConnectorGetMode");
+    } else { g_fail++; printf("  FAIL  mode = %d\n", TPipe_MultiConnector_getMode(g_thread, m)); }
+
+    /* --- setMode + getMode round-trip --- */
+    EXPECT_RC(TPipe_MultiConnector_setMode(g_thread, m, 1), TPIPE_OK);  /* PARALLEL */
+    if (TPipe_MultiConnector_getMode(g_thread, m) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip = 1 (PARALLEL)\n", "multiConnectorGetMode");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_MultiConnector_setMode(g_thread, m, 2), TPIPE_OK);  /* FALLBACK */
+    if (TPipe_MultiConnector_getMode(g_thread, m) == 2) {
+        g_pass++; printf("  PASS  %-50s round-trip = 2 (FALLBACK)\n", "multiConnectorGetMode");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_MultiConnector_setMode(g_thread, m, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_MultiConnector_getMode(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_MultiConnector_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8112,6 +8179,8 @@ int main(void) {
     test_pipeline_scalar_fields_cycle80_lifecycle();
     test_manifold_task_progress_cycle81_lifecycle();
     test_junction_discussion_state_cycle82_lifecycle();
+    test_splitter_runtime_state_cycle83_lifecycle();
+    test_multi_connector_mode_cycle83_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

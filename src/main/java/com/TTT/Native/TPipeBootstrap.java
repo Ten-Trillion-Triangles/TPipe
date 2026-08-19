@@ -1718,6 +1718,36 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Splitter runtime state (Cycle 83) =============================
+
+    @CEntryPoint(name = "TPipe_Splitter_getIsExecuting", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getIsExecuting(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetIsExecuting(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_getTotalPipelines", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getTotalPipelines(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetTotalPipelines(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_getCompletedPipelines", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getCompletedPipelines(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetCompletedPipelines(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Splitter_getSplitterCompleted", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getSplitterCompleted(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetSplitterCompleted(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_MultiConnector_getId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MultiConnector_getId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         try {
@@ -1963,6 +1993,13 @@ public final class TPipeBootstrap {
             TpipeNative.INSTANCE.setLastError(t);
             return ErrorCode.UNKNOWN;
         }
+    }
+
+    @CEntryPoint(name = "TPipe_MultiConnector_getMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MultiConnector_getMode(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.multiConnectorGetMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     //============================================= Manifold bindings mutate (Cycle 33) =============================

@@ -33,6 +33,10 @@
           "parameterTypes": []
         },
         {
+          "name": "Splitter runtime state and MultiConnector executionMode are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "buffer too small returns BUFFER_TOO_SMALL and required size",
           "parameterTypes": []
         },
@@ -202,6 +206,20 @@
       "fields": [
         {
           "name": "currentTaskProgress"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.Splitter",
+      "fields": [
+        {
+          "name": "completedPipelines"
+        },
+        {
+          "name": "isExecuting"
+        },
+        {
+          "name": "totalPipelines"
         }
       ]
     },
@@ -441,6 +459,34 @@
       "fields": [
         {
           "name": "cleanedAndPointers$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.sync.MutexImpl",
+      "fields": [
+        {
+          "name": "owner$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.sync.SemaphoreAndMutexImpl",
+      "fields": [
+        {
+          "name": "_availablePermits$volatile"
+        },
+        {
+          "name": "deqIdx$volatile"
+        },
+        {
+          "name": "enqIdx$volatile"
+        },
+        {
+          "name": "head$volatile"
+        },
+        {
+          "name": "tail$volatile"
         }
       ]
     },

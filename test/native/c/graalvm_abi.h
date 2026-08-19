@@ -1506,6 +1506,17 @@ int TPipe_Junction_setFinalDecision(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_Junction_getModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_setModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*============================================= Splitter + MultiConnector runtime state (Cycle 83) ===========*/
+/*  Splitter: isExecuting (bool), totalPipelines (int),
+ *  completedPipelines (int from AtomicInteger), splitterCompleted (bool).
+ *  MultiConnector: getMode (ordinal, round-trip with setMode). */
+
+int TPipe_Splitter_getIsExecuting(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_getTotalPipelines(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_getCompletedPipelines(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_getSplitterCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MultiConnector_getMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

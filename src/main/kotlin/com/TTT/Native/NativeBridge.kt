@@ -3730,6 +3730,23 @@ object NativeBridge {
         return 0
     }
 
+    /**
+     * Read the execution mode ordinal. Returns 0=SEQUENTIAL, 1=PARALLEL,
+     * 2=FALLBACK. Round-trips with [multiConnectorSetMode]. Uses Java
+     * reflection on the private `executionMode` field because
+     * MultiConnector doesn't expose a public getter.
+     */
+    @JvmName("multiConnectorGetMode")
+    fun multiConnectorGetMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.MultiConnector
+        val f = com.TTT.Pipeline.MultiConnector::class.java.getDeclaredField("executionMode")
+        f.isAccessible = true
+        val mode = f.get(m) as com.TTT.Pipeline.MultiConnector.ExecutionMode
+        return mode.ordinal
+    }
+
     //============================================= Connector / Splitter / MultiConnector read-only (Cycle 31) ====
 
     @JvmName("connectorGetId")
@@ -3845,6 +3862,55 @@ object NativeBridge {
             "\"${k.replace("\\", "\\\\").replace("\"", "\\\"")}\":\"${v.replace("\\", "\\\\").replace("\"", "\\\"")}\""
         }
         return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
+    //============================================= Splitter runtime state (Cycle 83) =============================
+    //
+    // Cycle 83 adds 4 read-only accessors for the four runtime-state
+    // fields on Splitter: `isExecuting`, `totalPipelines`,
+    // `completedPipelines`, `splitterCompleted`. These are private,
+    // so the bridge uses Java reflection.
+
+    @JvmName("splitterGetIsExecuting")
+    fun splitterGetIsExecuting(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("isExecuting")
+        f.isAccessible = true
+        return if (f.getBoolean(s)) 1 else 0
+    }
+
+    @JvmName("splitterGetTotalPipelines")
+    fun splitterGetTotalPipelines(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("totalPipelines")
+        f.isAccessible = true
+        return f.getInt(s)
+    }
+
+    @JvmName("splitterGetCompletedPipelines")
+    fun splitterGetCompletedPipelines(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("completedPipelines")
+        f.isAccessible = true
+        // completedPipelines is an AtomicInteger
+        val ai = f.get(s) as java.util.concurrent.atomic.AtomicInteger
+        return ai.get()
+    }
+
+    @JvmName("splitterGetSplitterCompleted")
+    fun splitterGetSplitterCompleted(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("splitterCompleted")
+        f.isAccessible = true
+        return if (f.getBoolean(s)) 1 else 0
     }
 
     @JvmName("multiConnectorGetId")
