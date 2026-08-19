@@ -6332,6 +6332,37 @@ static void test_asymmetric_getters_cycle95_lifecycle(void) {
         EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
     }
 
+    /* --- AuthRegistry list views (cycle 97) --- */
+    {
+        /* Clear first to make assertions deterministic */
+        TPipe_AuthRegistry_clear(g_thread);
+        /* Default: empty */
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_AuthRegistry_getAllAddressesJson(g_thread, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s default = []\n", "authRegistryGetAllAddressesJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        char buf2[256] = {0};
+        sz = sizeof(buf2);
+        EXPECT_RC(TPipe_AuthRegistry_getAllTokensJson(g_thread, buf2, &sz), TPIPE_OK);
+        if (strcmp(buf2, "{}") == 0) {
+            g_pass++; printf("  PASS  %-50s default = {}\n", "authRegistryGetAllTokensJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf2); }
+
+        /* Register a token, then read back */
+        EXPECT_RC(TPipe_AuthRegistry_registerToken(g_thread, "https://api.example.com", "secret-token-123"), TPIPE_OK);
+        char buf3[256] = {0};
+        sz = sizeof(buf3);
+        EXPECT_RC(TPipe_AuthRegistry_getAllTokensJson(g_thread, buf3, &sz), TPIPE_OK);
+        if (strstr(buf3, "secret-token-123") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "authRegistryGetAllTokensJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf3); }
+
+        EXPECT_RC(TPipe_AuthRegistry_clear(g_thread), TPIPE_OK);
+    }
+
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 

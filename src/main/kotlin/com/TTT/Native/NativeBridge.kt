@@ -5427,6 +5427,51 @@ object NativeBridge {
         return com.TTT.Config.AuthRegistry.size
     }
 
+    //============================================= AuthRegistry list views (Cycle 97) ===============================
+    //
+    // Cycle 97 adds 2 read-only accessors that expose the full
+    // contents of the AuthRegistry's private tokenMap. The bridge
+    // uses Java reflection to read the map's keys and values.
+    //
+    // - authRegistryGetAllAddressesJson: JSON array of registered
+    //   addresses (lowercased + trimmed, matching the storage form)
+    // - authRegistryGetAllTokensJson: JSON object mapping address
+    //   -> token (useful for the C side to inspect all stored
+    //   credentials in one call)
+
+    @JvmName("authRegistryGetAllAddressesJson")
+    fun authRegistryGetAllAddressesJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return try {
+            val mapField = com.TTT.Config.AuthRegistry::class.java.getDeclaredField("tokenMap")
+            mapField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = mapField.get(com.TTT.Config.AuthRegistry) as Map<String, String>
+            val names = map.keys.joinToString(",") { addr ->
+                "\"" + addr.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+            }
+            copyStringOut("[$names]", buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("authRegistryGetAllTokensJson")
+    fun authRegistryGetAllTokensJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.CORE.not()) return -7
+        return try {
+            val mapField = com.TTT.Config.AuthRegistry::class.java.getDeclaredField("tokenMap")
+            mapField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = mapField.get(com.TTT.Config.AuthRegistry) as Map<String, String>
+            if (map.isEmpty()) return copyStringOut("{}", buffer, bufferSize)
+            val pairs = map.entries.joinToString(",") { (addr, token) ->
+                val ks = addr.replace("\\", "\\\\").replace("\"", "\\\"")
+                val vs = token.replace("\\", "\\\\").replace("\"", "\\\"")
+                "\"$ks\":\"$vs\""
+            }
+            copyStringOut("{$pairs}", buffer, bufferSize)
+        } catch (t: Throwable) { -1 }
+    }
+
     //============================================= StreamingCallbackManager (Cycle 15) =============================
     //
     // The C ABI in cycle 15 exposes the manager's inspectable state and the

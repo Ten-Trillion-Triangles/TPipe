@@ -5390,6 +5390,32 @@ public final class TPipeBootstrap {
         }
     }
 
+    @CEntryPoint(name = "TPipe_AuthRegistry_getAllAddressesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthRegistry_getAllAddressesJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.CORE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.authRegistryGetAllAddressesJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_AuthRegistry_getAllTokensJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthRegistry_getAllTokensJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.CORE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.authRegistryGetAllTokensJson(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= StreamingCallbackManager (Cycle 15) =============================
 
     @CEntryPoint(name = "TPipe_StreamingCallbackManager_create", publishAs = CEntryPoint.Publish.SymbolOnly)

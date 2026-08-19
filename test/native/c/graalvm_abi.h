@@ -1663,6 +1663,15 @@ tpipe_handle_t TPipe_PumpStation_getPathInternalAgentHandle(graal_isolatethread_
 
 double TPipe_Junction_getVotingThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= AuthRegistry list views (Cycle 97) ==============================*/
+/*  2 read-only accessors that expose the full contents of the
+ *  private tokenMap. Useful for the C side to inspect all stored
+ *  credentials in one call without round-tripping per-address
+ *  probes. */
+
+int TPipe_AuthRegistry_getAllAddressesJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_AuthRegistry_getAllTokensJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline
