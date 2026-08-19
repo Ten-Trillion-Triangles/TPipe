@@ -10893,6 +10893,87 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= PumpStation agent handle getters (Cycle 93) ==================
+    //
+    // Cycle 93 adds 8 read-only accessors for the agent slots on
+    // PumpStation. The fields are private/internal; the bridge uses
+    // Java reflection to read them. Returns 0L (NULL handle) when the
+    // agent is unset. The returned handle is a live TpipeHandle that
+    // aliases the existing Pump / P2PInterface instance; releasing
+    // the PumpStation does NOT invalidate the aliased handle.
+
+    private fun pumpStationGetAgentHandle(ps: com.TTT.Pipeline.PumpStation, fieldName: String): Long {
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField(fieldName)
+        f.isAccessible = true
+        val agent = f.get(ps) ?: return 0L
+        // Allocate a fresh aliased handle for the underlying Pipe or
+        // P2PInterface. The agent may already be registered (if the
+        // user kept the handle from when it was set), in which case
+        // we return the existing handle to keep the C side's
+        // identity stable. Otherwise we mint a new one.
+        val existing = com.TTT.Native.HandleRegistry.findByTarget(agent)
+        if (existing != null) return existing.handle.raw
+        val newHandle = com.TTT.Native.HandleRegistry.allocate(
+            com.TTT.Native.HandleKind.PIPELINE, agent)
+        return newHandle.raw
+    }
+
+    @JvmName("pumpStationGetInterventionAgentHandle")
+    fun pumpStationGetInterventionAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetAgentHandle(ps, "interventionAgent")
+    }
+
+    @JvmName("pumpStationGetHealthAgentHandle")
+    fun pumpStationGetHealthAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetAgentHandle(ps, "healthAgent")
+    }
+
+    @JvmName("pumpStationGetLorebookAgentHandle")
+    fun pumpStationGetLorebookAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetAgentHandle(ps, "lorebookAgent")
+    }
+
+    @JvmName("pumpStationGetSummaryAgentHandle")
+    fun pumpStationGetSummaryAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetAgentHandle(ps, "summaryAgent")
+    }
+
+    @JvmName("pumpStationGetGoalAgentHandle")
+    fun pumpStationGetGoalAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetAgentHandle(ps, "goalAgent")
+    }
+
+    @JvmName("pumpStationGetPostGoalAgentHandle")
+    fun pumpStationGetPostGoalAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetAgentHandle(ps, "postGoalAgent")
+    }
+
+    @JvmName("pumpStationGetPreInitAgentHandle")
+    fun pumpStationGetPreInitAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetAgentHandle(ps, "preInitAgent")
+    }
+
+    @JvmName("pumpStationGetPathSafetyAgentHandle")
+    fun pumpStationGetPathSafetyAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetAgentHandle(ps, "pathSafetyAgent")
+    }
+
     @JvmName("pumpStationGetSafePruneProtectRecentN")
     fun pumpStationGetSafePruneProtectRecentN(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

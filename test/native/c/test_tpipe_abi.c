@@ -6194,6 +6194,50 @@ static void test_manifold_summary_getters_cycle87_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pump_station_agent_handles_cycle93_lifecycle(void) {
+    printf("\n[pump station agent handles cycle 93]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* All 8 agent slots default to NULL handle (0L) on a fresh station */
+    const char* names[] = {
+        "getInterventionAgentHandle",
+        "getHealthAgentHandle",
+        "getLorebookAgentHandle",
+        "getSummaryAgentHandle",
+        "getGoalAgentHandle",
+        "getPostGoalAgentHandle",
+        "getPreInitAgentHandle",
+        "getPathSafetyAgentHandle"
+    };
+    tpipe_handle_t (*getters[])(graal_isolatethread_t*, tpipe_handle_t) = {
+        TPipe_PumpStation_getInterventionAgentHandle,
+        TPipe_PumpStation_getHealthAgentHandle,
+        TPipe_PumpStation_getLorebookAgentHandle,
+        TPipe_PumpStation_getSummaryAgentHandle,
+        TPipe_PumpStation_getGoalAgentHandle,
+        TPipe_PumpStation_getPostGoalAgentHandle,
+        TPipe_PumpStation_getPreInitAgentHandle,
+        TPipe_PumpStation_getPathSafetyAgentHandle
+    };
+    int n = sizeof(names) / sizeof(names[0]);
+    for (int i = 0; i < n; i++) {
+        if (getters[i](g_thread, ps) == 0) {
+            g_pass++; printf("  PASS  %-50s default = 0\n", names[i]);
+        } else { g_fail++; printf("  FAIL  %s not 0\n", names[i]); }
+    }
+
+    /* Negative: invalid handle returns 0L (no agent for bogus handle) */
+    if (TPipe_PumpStation_getInterventionAgentHandle(g_thread, 0xdeadbeefL) == 0) {
+        g_pass++; printf("  PASS  %-50s invalid handle returns 0\n", "getInterventionAgentHandle");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_distribution_grid_collection_getters_cycle88_lifecycle(void) {
     printf("\n[distribution grid collection getters cycle 88]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8678,6 +8722,7 @@ int main(void) {
     test_manifold_summary_getters_cycle87_lifecycle();
     test_distribution_grid_collection_getters_cycle88_lifecycle();
     test_pipe_get_string_null_buffersize_cycle89_lifecycle();
+    test_pump_station_agent_handles_cycle93_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

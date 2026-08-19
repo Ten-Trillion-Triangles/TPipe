@@ -8791,6 +8791,64 @@ public final class TPipeBootstrap {
             return NativeBridge.INSTANCE.pumpStationSetGoalSystemPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), v);
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= PumpStation agent handle getters (Cycle 93) =====================
+
+    @CEntryPoint(name = "TPipe_PumpStation_getInterventionAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getInterventionAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.pumpStationGetInterventionAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getHealthAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getHealthAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.pumpStationGetHealthAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getLorebookAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getLorebookAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.pumpStationGetLorebookAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getSummaryAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getSummaryAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.pumpStationGetSummaryAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getGoalAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getGoalAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.pumpStationGetGoalAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getPostGoalAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getPostGoalAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.pumpStationGetPostGoalAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getPreInitAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getPreInitAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.pumpStationGetPreInitAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getPathSafetyAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getPathSafetyAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.pumpStationGetPathSafetyAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
     @CEntryPoint(name = "TPipe_PumpStation_getSafePruneProtectRecentN", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_getSafePruneProtectRecentN(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;

@@ -1619,6 +1619,23 @@ int TPipe_DistributionGrid_getBootstrapCatalogSourceStatusesJson(graal_isolateth
 int TPipe_DistributionGrid_getPublicListingAutoRenewIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGrid_getPublicListingAutoRenewStatusesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= PumpStation agent handle getters (Cycle 93) =====================*/
+/*  8 read-only accessors that return 0L (NULL handle) when the
+ *  agent is unset, or a valid tpipe_handle_t aliasing the
+ *  underlying Pipe / P2PInterface when set. The handle is
+ *  registered in HandleRegistry so the C side can call
+ *  TPipe_Pipeline_* / TPipe_Pipe_* / TPipe_P2PDescriptor_*
+ *  accessors on it. */
+
+tpipe_handle_t TPipe_PumpStation_getInterventionAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getHealthAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getLorebookAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getSummaryAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getGoalAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getPostGoalAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getPreInitAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getPathSafetyAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline
