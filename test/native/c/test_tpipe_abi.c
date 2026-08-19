@@ -6252,6 +6252,32 @@ static void test_distribution_grid_collection_getters_cycle88_lifecycle(void) {
     EXPECT_RC(TPipe_DistributionGrid_getRouterBindingKey(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
     EXPECT_RC(TPipe_DistributionGrid_getLocalPeerKeysJson(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
 
+    /* --- 3 status arrays (cycle 92) --- */
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getBootstrapCatalogSourceStatusesJson(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s default = []\n", "getBootstrapCatalogSourceStatusesJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getPublicListingAutoRenewIdsJson(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s default = []\n", "getPublicListingAutoRenewIdsJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getPublicListingAutoRenewStatusesJson(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s default = []\n", "getPublicListingAutoRenewStatusesJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
     EXPECT_RC(TPipe_DistributionGrid_release(g_thread, g), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }

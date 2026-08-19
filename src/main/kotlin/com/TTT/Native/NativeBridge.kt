@@ -11234,6 +11234,47 @@ object NativeBridge {
         return copyStringOut(distributionGridListToJson(g.getActiveRegistryLeaseIds()), buffer, bufferSize)
     }
 
+    //============================================= DistributionGrid status arrays (Cycle 92) ===================
+    //
+    // Cycle 92 adds 3 read-only accessors for the status arrays on
+    // DistributionGrid. Two return JSON arrays of complex data-class
+    // objects (encoded as one JSON object per element). One returns
+    // a list of strings (public-listing auto-renew IDs).
+
+    @JvmName("distributionGridGetBootstrapCatalogSourceStatusesJson")
+    fun distributionGridGetBootstrapCatalogSourceStatusesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val list = g.getBootstrapCatalogSourceStatuses()
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val pairs = list.joinToString(",") { obj ->
+            com.TTT.Util.serialize(obj, encodedefault = true)
+        }
+        return copyStringOut("[$pairs]", buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetPublicListingAutoRenewIdsJson")
+    fun distributionGridGetPublicListingAutoRenewIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(distributionGridListToJson(g.getPublicListingAutoRenewIds()), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetPublicListingAutoRenewStatusesJson")
+    fun distributionGridGetPublicListingAutoRenewStatusesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val list = g.getPublicListingAutoRenewStatuses()
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val pairs = list.joinToString(",") { obj ->
+            com.TTT.Util.serialize(obj, encodedefault = true)
+        }
+        return copyStringOut("[$pairs]", buffer, bufferSize)
+    }
+
     //============================================= ContextBank cache + extras (Cycle 49) ==================
     //
     // 9 new exports that close the remaining ContextBank surface area.

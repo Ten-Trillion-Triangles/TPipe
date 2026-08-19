@@ -1610,6 +1610,15 @@ int TPipe_DistributionGrid_getActiveRegistryLeaseIdsJson(graal_isolatethread_t* 
 
 int TPipe_Manifold_getInjectSummaryIntoMiniBank(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= DistributionGrid status arrays (Cycle 92) =====================*/
+/*  getBootstrapCatalogSourceStatusesJson (array of status objects),
+ *  getPublicListingAutoRenewIdsJson (array of strings),
+ *  getPublicListingAutoRenewStatusesJson (array of status objects). */
+
+int TPipe_DistributionGrid_getBootstrapCatalogSourceStatusesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getPublicListingAutoRenewIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getPublicListingAutoRenewStatusesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline
