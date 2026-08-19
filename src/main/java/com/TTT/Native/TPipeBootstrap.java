@@ -3479,6 +3479,88 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Manifold TaskProgress fields (Cycle 81) =====================
+
+    @CEntryPoint(name = "TPipe_Manifold_getTaskDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getTaskDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.manifoldGetTaskDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setTaskDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setTaskDescription(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] v = value.isNull() ? new byte[0] : CTypeConversion.toJavaString(value).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.manifoldSetTaskDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), v);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getNextTaskInstructions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getNextTaskInstructions(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.manifoldGetNextTaskInstructions(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setNextTaskInstructions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setNextTaskInstructions(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] v = value.isNull() ? new byte[0] : CTypeConversion.toJavaString(value).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.manifoldSetNextTaskInstructions(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), v);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getTaskProgressStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getTaskProgressStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.manifoldGetTaskProgressStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setTaskProgressStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setTaskProgressStatus(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            byte[] v = value.isNull() ? new byte[0] : CTypeConversion.toJavaString(value).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.manifoldSetTaskProgressStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), v);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getIsTaskComplete", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getIsTaskComplete(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetIsTaskComplete(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_setIsTaskComplete", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setIsTaskComplete(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetIsTaskComplete(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_Manifold_getId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         try {

@@ -1474,6 +1474,21 @@ int TPipe_Pipeline_setPipelineContainer(graal_isolatethread_t* thread, tpipe_han
 int TPipe_Pipeline_getPipeMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Pipeline_clearPipeMetadata(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Manifold TaskProgress fields (Cycle 81) =====================*/
+/*  Exposes the four scalar fields on the TaskProgress nested data class
+ *  (taskDescription, nextTaskInstructions, taskProgressStatus, isTaskComplete)
+ *  via get/set pairs. The Manifold's `currentTaskProgress` slot is private,
+ *  so the bridge uses Java reflection. */
+
+int TPipe_Manifold_getTaskDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_setTaskDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Manifold_getNextTaskInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_setNextTaskInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Manifold_getTaskProgressStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_setTaskProgressStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Manifold_getIsTaskComplete(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setIsTaskComplete(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

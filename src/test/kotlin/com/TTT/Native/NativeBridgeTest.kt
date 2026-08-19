@@ -392,4 +392,35 @@ class NativeBridgeTest {
             TpipeNative.shutdown()
         }
     }
+
+    /**
+     * Cycle 81 — touch the `currentTaskProgress` private field on
+     * Manifold and the four TaskProgress fields it holds. The bridge
+     * uses reflection on `Manifold.currentTaskProgress`, then on the
+     * TaskProgress instance to read/write the four scalar fields.
+     * Without this JVM test the agent doesn't capture the metadata
+     * for the inner TaskProgress class.
+     */
+    @Test
+    fun `Manifold currentTaskProgress and TaskProgress fields are reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            val m = com.TTT.Pipeline.Manifold()
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("currentTaskProgress")
+            f.isAccessible = true
+            val tp = f.get(m) as com.TTT.Pipeline.TaskProgress
+            // Touch all four fields
+            tp.taskDescription = "test"
+            tp.nextTaskInstructions = "test"
+            tp.taskProgressStatus = "test"
+            tp.isTaskComplete = true
+            // Round-trip read
+            assertEquals("test", tp.taskDescription)
+            assertEquals("test", tp.nextTaskInstructions)
+            assertEquals("test", tp.taskProgressStatus)
+            assertEquals(true, tp.isTaskComplete)
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
 }

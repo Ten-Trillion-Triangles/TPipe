@@ -5581,6 +5581,89 @@ static void test_pipeline_scalar_fields_cycle80_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_manifold_task_progress_cycle81_lifecycle(void) {
+    printf("\n[manifold task progress cycle 81]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* --- taskDescription (default "") --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getTaskDescription(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "manifoldGetTaskDescription");
+        } else { g_fail++; printf("  FAIL  taskDescription = '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_Manifold_setTaskDescription(g_thread, m, "Build a 4-page report"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getTaskDescription(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Build a 4-page report") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "manifoldSetTaskDescription");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- nextTaskInstructions (default "") --- */
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getNextTaskInstructions(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "manifoldGetNextTaskInstructions");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_Manifold_setNextTaskInstructions(g_thread, m, "Outline the report, then draft each section."), TPIPE_OK);
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getNextTaskInstructions(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "Outline the report") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "manifoldSetNextTaskInstructions");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- taskProgressStatus (default "") --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getTaskProgressStatus(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "manifoldGetTaskProgressStatus");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_Manifold_setTaskProgressStatus(g_thread, m, "Drafted 2 of 4 sections"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getTaskProgressStatus(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Drafted 2 of 4 sections") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "manifoldSetTaskProgressStatus");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- isTaskComplete (default false) --- */
+    if (TPipe_Manifold_getIsTaskComplete(g_thread, m) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "manifoldGetIsTaskComplete");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Manifold_setIsTaskComplete(g_thread, m, 1), TPIPE_OK);
+    if (TPipe_Manifold_getIsTaskComplete(g_thread, m) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "manifoldSetIsTaskComplete");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Manifold_setIsTaskComplete(g_thread, m, 0), TPIPE_OK);
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_Manifold_setTaskDescription(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Manifold_setIsTaskComplete(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Manifold_getIsTaskComplete(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -7922,6 +8005,7 @@ int main(void) {
     test_auth_registry_cycle74_lifecycle();
     test_pipe_scalar_fields_cycle79_lifecycle();
     test_pipeline_scalar_fields_cycle80_lifecycle();
+    test_manifold_task_progress_cycle81_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

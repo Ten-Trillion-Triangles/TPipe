@@ -17,6 +17,10 @@
           "parameterTypes": []
         },
         {
+          "name": "Manifold currentTaskProgress and TaskProgress fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "MultimodalContent and Pipe fields are reachable through Java reflection for native-image",
           "parameterTypes": []
         },
@@ -186,6 +190,14 @@
       "fields": [
         {
           "name": "discussionState"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.Manifold",
+      "fields": [
+        {
+          "name": "currentTaskProgress"
         }
       ]
     },

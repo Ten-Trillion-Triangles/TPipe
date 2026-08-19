@@ -2867,6 +2867,92 @@ object NativeBridge {
         return f.getInt(m)
     }
 
+    //============================================= Manifold TaskProgress fields (Cycle 81) ======================
+    //
+    // Cycle 81 adds 4 getter + 4 setter pairs for the four scalar fields
+    // on the [com.TTT.Pipeline.TaskProgress] nested data class that's held
+    // by the Manifold's private `currentTaskProgress` slot. The fields
+    // are: `taskDescription`, `nextTaskInstructions`, `taskProgressStatus`,
+    // `isTaskComplete`. The bridge uses Java reflection on
+    // `Manifold.currentTaskProgress` (private), then on the
+    // `TaskProgress` field. 8 new symbols.
+
+    private fun manifoldGetTaskProgress(m: com.TTT.Pipeline.Manifold): com.TTT.Pipeline.TaskProgress {
+        val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("currentTaskProgress")
+        f.isAccessible = true
+        return f.get(m) as com.TTT.Pipeline.TaskProgress
+    }
+
+    @JvmName("manifoldGetTaskDescription")
+    fun manifoldGetTaskDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val tp = manifoldGetTaskProgress(entry.target as com.TTT.Pipeline.Manifold)
+        return copyStringOut(tp.taskDescription, buffer, bufferSize)
+    }
+
+    @JvmName("manifoldSetTaskDescription")
+    fun manifoldSetTaskDescription(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val tp = manifoldGetTaskProgress(entry.target as com.TTT.Pipeline.Manifold)
+        tp.taskDescription = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("manifoldGetNextTaskInstructions")
+    fun manifoldGetNextTaskInstructions(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val tp = manifoldGetTaskProgress(entry.target as com.TTT.Pipeline.Manifold)
+        return copyStringOut(tp.nextTaskInstructions, buffer, bufferSize)
+    }
+
+    @JvmName("manifoldSetNextTaskInstructions")
+    fun manifoldSetNextTaskInstructions(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val tp = manifoldGetTaskProgress(entry.target as com.TTT.Pipeline.Manifold)
+        tp.nextTaskInstructions = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("manifoldGetTaskProgressStatus")
+    fun manifoldGetTaskProgressStatus(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val tp = manifoldGetTaskProgress(entry.target as com.TTT.Pipeline.Manifold)
+        return copyStringOut(tp.taskProgressStatus, buffer, bufferSize)
+    }
+
+    @JvmName("manifoldSetTaskProgressStatus")
+    fun manifoldSetTaskProgressStatus(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val tp = manifoldGetTaskProgress(entry.target as com.TTT.Pipeline.Manifold)
+        tp.taskProgressStatus = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("manifoldGetIsTaskComplete")
+    fun manifoldGetIsTaskComplete(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val tp = manifoldGetTaskProgress(entry.target as com.TTT.Pipeline.Manifold)
+        return if (tp.isTaskComplete) 1 else 0
+    }
+
+    @JvmName("manifoldSetIsTaskComplete")
+    fun manifoldSetIsTaskComplete(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        try {
+            val tp = manifoldGetTaskProgress(entry.target as com.TTT.Pipeline.Manifold)
+            tp.isTaskComplete = (value != 0)
+            return 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); return -1 }
+    }
+
     /**
      * The Manifold's unique ID (UUID string).
      */
