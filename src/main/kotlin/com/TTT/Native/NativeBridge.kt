@@ -1883,6 +1883,72 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= Junction binding handle getters (Cycle 94) ====================
+    //
+    // Cycle 94 adds 5 read-only accessors for the Junction binding
+    // components (moderator, planner, actor, verifier, adjuster).
+    // The fields are `private var moderatorBinding: JunctionBinding?`
+    // etc. The bridge uses Java reflection to read the `component`
+    // sub-field. Returns 0L (NULL handle) when unset.
+
+    private fun junctionFromHandle(handle: TpipeHandle): com.TTT.Pipeline.Junction? {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return null
+        return entry.target as? com.TTT.Pipeline.Junction
+    }
+
+    private fun junctionGetBindingHandle(j: com.TTT.Pipeline.Junction, fieldName: String): Long {
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField(fieldName)
+        f.isAccessible = true
+        val binding = f.get(j) ?: return 0L
+        // binding is a JunctionBinding data class with a `component: P2PInterface`
+        // The actual data class is private, so we have to access via reflection
+        // on the binding instance.
+        val bindingCls = binding.javaClass
+        val compField = bindingCls.getDeclaredField("component")
+        compField.isAccessible = true
+        val component = compField.get(binding) as? com.TTT.P2P.P2PInterface ?: return 0L
+        val existing = com.TTT.Native.HandleRegistry.findByTarget(component)
+        if (existing != null) return existing.handle.raw
+        val newHandle = com.TTT.Native.HandleRegistry.allocate(
+            com.TTT.Native.HandleKind.PIPELINE, component)
+        return newHandle.raw
+    }
+
+    @JvmName("junctionGetModeratorHandle")
+    fun junctionGetModeratorHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val j = junctionFromHandle(handle) ?: return -2
+        return junctionGetBindingHandle(j, "moderatorBinding")
+    }
+
+    @JvmName("junctionGetPlannerHandle")
+    fun junctionGetPlannerHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val j = junctionFromHandle(handle) ?: return -2
+        return junctionGetBindingHandle(j, "plannerBinding")
+    }
+
+    @JvmName("junctionGetActorHandle")
+    fun junctionGetActorHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val j = junctionFromHandle(handle) ?: return -2
+        return junctionGetBindingHandle(j, "actorBinding")
+    }
+
+    @JvmName("junctionGetVerifierHandle")
+    fun junctionGetVerifierHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val j = junctionFromHandle(handle) ?: return -2
+        return junctionGetBindingHandle(j, "verifierBinding")
+    }
+
+    @JvmName("junctionGetAdjusterHandle")
+    fun junctionGetAdjusterHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val j = junctionFromHandle(handle) ?: return -2
+        return junctionGetBindingHandle(j, "adjusterBinding")
+    }
+
     //--- Junction strategy + moderator intervention getters (Cycle 78) ---
 
     @JvmName("junctionGetStrategy")

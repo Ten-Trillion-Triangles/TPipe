@@ -2129,6 +2129,43 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Junction binding handle getters (Cycle 94) =====================
+
+    @CEntryPoint(name = "TPipe_Junction_getModeratorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getModeratorHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.junctionGetModeratorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_getPlannerHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getPlannerHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.junctionGetPlannerHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_getActorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getActorHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.junctionGetActorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_getVerifierHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getVerifierHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.junctionGetVerifierHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_getAdjusterHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getAdjusterHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.junctionGetAdjusterHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     @CEntryPoint(name = "TPipe_Junction_addParticipantHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_addParticipantHandle(IsolateThread thread, long handle, CCharPointer roleName, long componentHandle, double weight, CCharPointer descriptorJson, CCharPointer requirementsJson) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;

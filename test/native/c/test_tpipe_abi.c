@@ -6238,6 +6238,44 @@ static void test_pump_station_agent_handles_cycle93_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_junction_binding_handles_cycle94_lifecycle(void) {
+    printf("\n[junction binding handles cycle 94]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* All 5 binding slots default to NULL handle (0L) on a fresh junction */
+    const char* names[] = {
+        "getModeratorHandle",
+        "getPlannerHandle",
+        "getActorHandle",
+        "getVerifierHandle",
+        "getAdjusterHandle"
+    };
+    tpipe_handle_t (*getters[])(graal_isolatethread_t*, tpipe_handle_t) = {
+        TPipe_Junction_getModeratorHandle,
+        TPipe_Junction_getPlannerHandle,
+        TPipe_Junction_getActorHandle,
+        TPipe_Junction_getVerifierHandle,
+        TPipe_Junction_getAdjusterHandle
+    };
+    int n = sizeof(names) / sizeof(names[0]);
+    for (int i = 0; i < n; i++) {
+        if (getters[i](g_thread, j) == 0) {
+            g_pass++; printf("  PASS  %-50s default = 0\n", names[i]);
+        } else { g_fail++; printf("  FAIL  %s not 0\n", names[i]); }
+    }
+
+    /* Negative: invalid handle returns 0L (no binding for bogus handle) */
+    if (TPipe_Junction_getModeratorHandle(g_thread, 0xdeadbeefL) == 0) {
+        g_pass++; printf("  PASS  %-50s invalid handle returns 0\n", "getModeratorHandle");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_distribution_grid_collection_getters_cycle88_lifecycle(void) {
     printf("\n[distribution grid collection getters cycle 88]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8723,6 +8761,7 @@ int main(void) {
     test_distribution_grid_collection_getters_cycle88_lifecycle();
     test_pipe_get_string_null_buffersize_cycle89_lifecycle();
     test_pump_station_agent_handles_cycle93_lifecycle();
+    test_junction_binding_handles_cycle94_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

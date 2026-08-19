@@ -1636,6 +1636,18 @@ tpipe_handle_t TPipe_PumpStation_getPostGoalAgentHandle(graal_isolatethread_t* t
 tpipe_handle_t TPipe_PumpStation_getPreInitAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_PumpStation_getPathSafetyAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Junction binding handle getters (Cycle 94) =====================*/
+/*  5 read-only accessors that return 0L (NULL handle) when the
+ *  binding slot is unset, or a valid tpipe_handle_t aliasing the
+ *  binding's component P2PInterface when set. Mirrors the
+ *  set*Handle setters (cycle 49). */
+
+tpipe_handle_t TPipe_Junction_getModeratorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Junction_getPlannerHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Junction_getActorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Junction_getVerifierHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Junction_getAdjusterHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline
