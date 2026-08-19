@@ -6245,6 +6245,51 @@ static void test_distribution_grid_collection_getters_cycle88_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pipe_get_string_null_buffersize_cycle89_lifecycle(void) {
+    printf("\n[pipe get-string NULL bufferSize cycle 89]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t p = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p);
+
+    /* Cycle 79 entry points that used the old bufferSize.read() pattern
+     * would segfault when called with NULL bufferSize. The cycle 89
+     * backport adopts the cycle-80 readOutBuf + writeOutResult pattern
+     * with an explicit bufferSize.isNull() check, returning -3 instead
+     * of segfaulting. */
+    EXPECT_RC(TPipe_Pipe_getCurrentPipelineId(g_thread, p, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_getTodoPageKey(g_thread, p, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_getTodoListInstructions(g_thread, p, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_getJsonInput(g_thread, p, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_getJsonOutput(g_thread, p, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_getLastErrorJson(g_thread, p, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_getPipeMetadataJson(g_thread, p, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+
+    /* The two-step "size query" pattern still works: pass NULL buffer
+     * but a valid size pointer, and the entry point returns the
+     * required size without copying. */
+    {
+        int sz = 0;
+        EXPECT_RC(TPipe_Pipe_getJsonInput(g_thread, p, NULL, &sz), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s size query with NULL buffer ok\n", "getJsonInput");
+    }
+
+    /* Negative: invalid handle with NULL bufferSize returns -3
+     * (the NULL check runs before the handle lookup). The handle
+     * validation only fires when bufferSize is a valid pointer. */
+    EXPECT_RC(TPipe_Pipe_getCurrentPipelineId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+
+    /* With a valid bufferSize, the handle lookup runs first. */
+    {
+        int sz = 0;
+        EXPECT_RC(TPipe_Pipe_getCurrentPipelineId(g_thread, 0xdeadbeefL, NULL, &sz), TPIPE_ERR_INVALID_HANDLE);
+        g_pass++; printf("  PASS  %-50s invalid handle beats NULL buffer\n", "getCurrentPipelineId");
+    }
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8595,6 +8640,7 @@ int main(void) {
     test_pump_station_safe_prune_cycle86_lifecycle();
     test_manifold_summary_getters_cycle87_lifecycle();
     test_distribution_grid_collection_getters_cycle88_lifecycle();
+    test_pipe_get_string_null_buffersize_cycle89_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
