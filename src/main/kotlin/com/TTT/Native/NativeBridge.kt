@@ -1037,6 +1037,112 @@ object NativeBridge {
         return if (f.getBoolean(p)) 1 else 0
     }
 
+    //============================================= Pipeline scalar fields (Cycle 80) ============================
+    //
+    // Cycle 80 closes the remaining simple scalar / map fields on
+    // Pipeline that the C ABI was missing. 6 new symbols:
+    //
+    //  - updateGlobalContext (bool)  get (already had)/ set
+    //  - pipelineContainer (Any?)    get/set (string repr)
+    //  - pipeMetaData (MutableMap)   get (JSON) / clear
+
+    @JvmName("pipelineSetUpdateGlobalContext")
+    fun pipelineSetUpdateGlobalContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("updateGlobalContext")
+        f.isAccessible = true
+        f.setBoolean(p, value != 0)
+        return 0
+    }
+
+    /**
+     * Stringify the [com.TTT.Pipeline.Pipeline.pipelineContainer] field
+     * via `toString()`. The field is typed as `Any?` because the
+     * container can be a Manifold, Junction, Splitter, etc. The C
+     * ABI only needs a stable string repr for diagnostics; the C
+     * side can compare to well-known names like "Manifold@<hash>"
+     * or "Junction@<hash>" to identify the type.
+     *
+     * Returns the literal "null" when the container is null.
+     */
+    @JvmName("pipelineGetPipelineContainer")
+    fun pipelineGetPipelineContainer(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("pipelineContainer")
+        f.isAccessible = true
+        val container = f.get(p)
+        return copyStringOut(container?.toString() ?: "null", buffer, bufferSize)
+    }
+
+    /**
+     * Store a sentinel string into the `pipelineContainer` slot. The
+     * field is typed `Any?` so we wrap the C string into a
+     * [java.util.concurrent.atomic.AtomicReference] which is a stable
+     * non-typed carrier. This is only useful for round-tripping a
+     * marker; production code would replace it with a real
+     * Manifold/Junction/etc. via the Kotlin API.
+     */
+    @JvmName("pipelineSetPipelineContainer")
+    fun pipelineSetPipelineContainer(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("pipelineContainer")
+        f.isAccessible = true
+        val s = value.toString(Charsets.UTF_8)
+        f.set(p, if (s.isEmpty()) null else java.util.concurrent.atomic.AtomicReference(s))
+        return 0
+    }
+
+    /**
+     * Serialize the pipeline's `pipeMetaData` map (typed
+     * MutableMap<Any, Any>) as a JSON object. Mirrors
+     * [pipeGetPipeMetadataJson] for Pipe, with the same caveats:
+     * keys are coerced to strings, values that don't serialize
+     * cleanly are stringified via toString().
+     */
+    @JvmName("pipelineGetPipeMetadataJson")
+    fun pipelineGetPipeMetadataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("pipeMetaData")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(p) as MutableMap<Any, Any>
+        if (map.isEmpty()) return copyStringOut("{}", buffer, bufferSize)
+        val pairs = map.entries.joinToString(",") { (k, v) ->
+            val ks = k.toString().replace("\\", "\\\\").replace("\"", "\\\"")
+            val vs = try { com.TTT.Util.serialize(v) } catch (_: Throwable) {
+                "\"${v.toString().replace("\\", "\\\\").replace("\"", "\\\"")}\""
+            }
+            "\"$ks\":$vs"
+        }
+        return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
+    /**
+     * Clear the pipeline's `pipeMetaData` map in-place. The C side
+     * can use this to reset the metadata between runs without
+     * round-tripping through the Kotlin API.
+     */
+    @JvmName("pipelineClearPipeMetadata")
+    fun pipelineClearPipeMetadata(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as Pipeline
+        val f = Pipeline::class.java.getDeclaredField("pipeMetaData")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = f.get(p) as MutableMap<Any, Any>
+        map.clear()
+        return 0
+    }
+
     //============================================= Content (Cycle 3) =========================================
 
     /**

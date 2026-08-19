@@ -1462,6 +1462,18 @@ int TPipe_Pipe_clearLastError(graal_isolatethread_t* thread, tpipe_handle_t hand
 int TPipe_Pipe_getLastErrorJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Pipe_getPipeMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Pipeline scalar fields (Cycle 80) ============================*/
+/*  updateGlobalContext (bool) get (already had) / set,
+ *  pipelineContainer (Any?) get/set via AtomicReference sentinel,
+ *  pipeMetaData (MutableMap<Any,Any>) get (JSON) / clear.
+ *  Mirrors cycle 79's Pipe scalar accessors for Pipeline. */
+
+int TPipe_Pipeline_setUpdateGlobalContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipeline_getPipelineContainer(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_setPipelineContainer(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipeline_getPipeMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_clearPipeMetadata(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

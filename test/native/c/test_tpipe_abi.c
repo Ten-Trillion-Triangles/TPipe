@@ -5502,6 +5502,85 @@ static void test_pipe_scalar_fields_cycle79_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pipeline_scalar_fields_cycle80_lifecycle(void) {
+    printf("\n[pipeline scalar fields cycle 80]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipeline = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(pipeline);
+
+    /* --- updateGlobalContext (default false) --- */
+    if (TPipe_Pipeline_getUpdateGlobalContext(g_thread, pipeline) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "pipelineGetUpdateGlobalContext");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Pipeline_setUpdateGlobalContext(g_thread, pipeline, 1), TPIPE_OK);
+    if (TPipe_Pipeline_getUpdateGlobalContext(g_thread, pipeline) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "pipelineSetUpdateGlobalContext");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Pipeline_setUpdateGlobalContext(g_thread, pipeline, 0), TPIPE_OK);
+
+    /* --- pipelineContainer (default null -> "null") --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getPipelineContainer(g_thread, pipeline, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default = null\n", "pipelineGetPipelineContainer");
+        } else { g_fail++; printf("  FAIL  container default = '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_Pipeline_setPipelineContainer(g_thread, pipeline, "my-container-marker"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getPipelineContainer(g_thread, pipeline, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "my-container-marker") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "pipelineSetPipelineContainer");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    /* clear by setting empty string */
+    EXPECT_RC(TPipe_Pipeline_setPipelineContainer(g_thread, pipeline, ""), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getPipelineContainer(g_thread, pipeline, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s empty clears\n", "pipelineSetPipelineContainer");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- pipeMetadata count (default 0) --- */
+    if (TPipe_Pipeline_getPipeMetadataCount(g_thread, pipeline) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "pipelineGetPipeMetadataCount");
+    } else { g_fail++; }
+
+    /* --- pipeMetadata JSON (default = {}) --- */
+    {
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getPipeMetadataJson(g_thread, pipeline, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{}") == 0) {
+            g_pass++; printf("  PASS  %-50s default = {}\n", "pipelineGetPipeMetadataJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- clear (no-op on empty) --- */
+    EXPECT_RC(TPipe_Pipeline_clearPipeMetadata(g_thread, pipeline), TPIPE_OK);
+    if (TPipe_Pipeline_getPipeMetadataCount(g_thread, pipeline) == 0) {
+        g_pass++; printf("  PASS  %-50s idempotent\n", "pipelineClearPipeMetadata");
+    } else { g_fail++; }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_Pipeline_setUpdateGlobalContext(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+    /* getPipeMetadataJson with NULL bufferSize returns NULL_ARGUMENT before
+     * the bridge sees the bad handle, so the order of error codes is
+     * different from the other negative tests above. */
+    EXPECT_RC(TPipe_Pipeline_getPipeMetadataJson(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_Pipeline_clearPipeMetadata(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, pipeline), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -7842,6 +7921,7 @@ int main(void) {
     test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle();
     test_auth_registry_cycle74_lifecycle();
     test_pipe_scalar_fields_cycle79_lifecycle();
+    test_pipeline_scalar_fields_cycle80_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
