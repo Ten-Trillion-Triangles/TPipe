@@ -13,6 +13,10 @@
           "parameterTypes": []
         },
         {
+          "name": "Junction DiscussionState fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "MultimodalContent and Pipe fields are reachable through Java reflection for native-image",
           "parameterTypes": []
         },
@@ -86,6 +90,10 @@
           "name": "userPrompt"
         }
       ]
+    },
+    {
+      "type": "com.TTT.Pipeline.DiscussionState",
+      "allDeclaredFields": true
     },
     {
       "type": "com.TTT.Pipeline.DistributionGridProtocolVersion",
@@ -163,6 +171,14 @@
         {
           "name": "getTrustDomainId",
           "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.Junction",
+      "fields": [
+        {
+          "name": "discussionState"
         }
       ]
     },

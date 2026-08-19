@@ -343,4 +343,32 @@ class NativeBridgeTest {
             TpipeNative.shutdown()
         }
     }
+
+    /**
+     * Cycle 78: exercise the Junction.discussionState private field
+     * and DiscussionState.strategy field via Java reflection so the
+     * native-image tracing agent captures the metadata. Without this
+     * JVM test the agent doesn't capture DiscussionState's fields
+     * and the .so returns -1 with "DiscussionState has no fields".
+     */
+    @Test
+    fun `Junction DiscussionState fields are reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            val junction = com.TTT.Pipeline.Junction()
+            val jCls = com.TTT.Pipeline.Junction::class.java
+            // Touch the discussionState field
+            val dsField = jCls.getDeclaredField("discussionState")
+            dsField.isAccessible = true
+            val ds = dsField.get(junction)
+            val dsCls = ds.javaClass
+            // Touch all fields of DiscussionState (including strategy)
+            for (f in dsCls.declaredFields) {
+                f.isAccessible = true
+                f.get(ds)
+            }
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
 }

@@ -1777,6 +1777,47 @@ object NativeBridge {
         return 0
     }
 
+    //--- Junction strategy + moderator intervention getters (Cycle 78) ---
+
+    @JvmName("junctionGetStrategy")
+    fun junctionGetStrategy(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val ds = com.TTT.Pipeline.Junction::class.java.getDeclaredField("discussionState")
+            ds.isAccessible = true
+            val discussionState = ds.get(j)
+            val dsCls = discussionState.javaClass
+            val strategyField = dsCls.declaredFields.firstOrNull { it.name == "strategy" }
+                ?: return -1.also { TpipeNative.setLastError(NoSuchFieldException("strategy")) }
+            strategyField.isAccessible = true
+            val raw = strategyField.get(discussionState) as? Any ?: return -1
+            // Compare the raw value against DiscussionStrategy.values() to
+            // find its ordinal. Avoids reflecting on Enum.ordinal which is
+            // often blocked in native-image.
+            val values = com.TTT.Pipeline.DiscussionStrategy.entries
+            for (i in values.indices) {
+                if (values[i] == raw) return i
+            }
+            -1
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("junctionIsModeratorInterventionEnabled")
+    fun junctionIsModeratorInterventionEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        // moderatorInterventionEnabled is private; use reflection.
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("moderatorInterventionEnabled")
+        f.isAccessible = true
+        return if (f.getBoolean(j)) 1 else 0
+    }
+
     @JvmName("junctionSetVotingThreshold")
     fun junctionSetVotingThreshold(handle: TpipeHandle, threshold: Double): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

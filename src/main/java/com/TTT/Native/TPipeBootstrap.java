@@ -2725,6 +2725,30 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Junction strategy + moderator intervention getters (Cycle 78) ===
+
+    @CEntryPoint(name = "TPipe_Junction_getStrategy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getStrategy(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.junctionGetStrategy(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Junction_isModeratorInterventionEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_isModeratorInterventionEnabled(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.junctionIsModeratorInterventionEnabled(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     @CEntryPoint(name = "TPipe_Junction_setVotingThreshold", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_setVotingThreshold(IsolateThread thread, long handle, double threshold) {
         try {

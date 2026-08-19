@@ -7482,6 +7482,53 @@ static void test_pipe_runtime_state_cycle28_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction strategy getter (Cycle 78) ============*/
+/*  2 new exports. Getters for the strategy and moderator-intervention */
+/*  setters that the C ABI already has.                                  */
+
+static void test_junction_strategy_getter_cycle78_lifecycle(void) {
+    printf("\n[junction strategy getter cycle 78]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* Default strategy = SIMULTANEOUS (ordinal 0, but verify) */
+    int defaultStrategy = TPipe_Junction_getStrategy(g_thread, j);
+    if (defaultStrategy >= 0 && defaultStrategy < 5) {
+        g_pass++; printf("  PASS  %-50s = %d\n", "getStrategy (default)", defaultStrategy);
+    } else {
+        g_fail++; printf("  FAIL  default strategy = %d (out of range)\n", defaultStrategy);
+        const char* err = TPipe_getLastError(g_thread);
+        if (err && err[0]) printf("         lastError: %s\n", err);
+    }
+
+    /* Set strategy to a different ordinal, verify */
+    EXPECT_RC(TPipe_Junction_setStrategy(g_thread, j, 1), TPIPE_OK);
+    if (TPipe_Junction_getStrategy(g_thread, j) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "getStrategy");
+    } else { g_fail++; printf("  FAIL  getStrategy = %d (expected 1)\n", TPipe_Junction_getStrategy(g_thread, j)); }
+
+    /* Default moderator intervention = false (or whatever) */
+    int modInt = TPipe_Junction_isModeratorInterventionEnabled(g_thread, j);
+    if (modInt == 0 || modInt == 1) {
+        g_pass++; printf("  PASS  %-50s = %d (valid bool)\n", "isModeratorInterventionEnabled (default)", modInt);
+    } else { g_fail++; printf("  FAIL  isModeratorInterventionEnabled = %d\n", modInt); }
+
+    /* Toggle it, verify */
+    EXPECT_RC(TPipe_Junction_setModeratorIntervention(g_thread, j, 1), TPIPE_OK);
+    if (TPipe_Junction_isModeratorInterventionEnabled(g_thread, j) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "isModeratorInterventionEnabled");
+    } else { g_fail++; printf("  FAIL  isModeratorInterventionEnabled = %d (expected 1)\n", TPipe_Junction_isModeratorInterventionEnabled(g_thread, j)); }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_Junction_getStrategy(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Junction_isModeratorInterventionEnabled(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Main ================================================*/
 
 int main(void) {
@@ -7587,6 +7634,7 @@ int main(void) {
     test_manifold_bindings_mutate_cycle33_lifecycle();
     test_pipeline_runtime_state_cycle32_lifecycle();
     test_pipe_tracer_add_event_cycle77_lifecycle();
+    test_junction_strategy_getter_cycle78_lifecycle();
     test_p2p_registry_auto_refresh_cycle76_lifecycle();
     test_distribution_grid_registry_metadata_cycle75_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */

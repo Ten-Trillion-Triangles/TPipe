@@ -776,6 +776,13 @@ int TPipe_Junction_roundRobin(graal_isolatethread_t* thread, tpipe_handle_t hand
 int TPipe_Junction_setRounds(graal_isolatethread_t* thread, tpipe_handle_t handle, int rounds);
 int TPipe_Junction_setMaxNestedDepth(graal_isolatethread_t* thread, tpipe_handle_t handle, int depth);
 int TPipe_Junction_setModeratorIntervention(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+
+/*============================================= Junction strategy + moderator intervention getters (Cycle 78) ===*/
+/*  2 new exports. Getters for the strategy and moderator-intervention */
+/*  setters that the C ABI already has.                                  */
+
+int TPipe_Junction_getStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_isModeratorInterventionEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Junction_setVotingThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle, double threshold);
 int TPipe_Junction_pause(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Junction_resume(graal_isolatethread_t* thread, tpipe_handle_t handle);
