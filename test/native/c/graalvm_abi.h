@@ -1559,6 +1559,25 @@ int TPipe_PumpStation_setLorebookSystemPrompt(graal_isolatethread_t* thread, tpi
 int TPipe_PumpStation_getGoalSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_PumpStation_setGoalSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*============================================= SafePrune strategy / policy / dryRun (Cycle 86) ==============*/
+/*  setSafePruneStrategies (comma-separated strategy names),
+ *  setSafePruneStrategyPolicy (single strategy + JSON policy),
+ *  setSafePruneStrategyPoliciesJson (full map as JSON),
+ *  setSafePruneStrategyDryRun (single strategy + bool),
+ *  setSafePruneStrategyDryRunAll (bool),
+ *  getSafePruneEnabledStrategies / getSafePruneStrategyDryRunJson
+ *  (comma-separated reads), getSafePruneStrategyPoliciesJson
+ *  (read full map as JSON). */
+
+int TPipe_PumpStation_getSafePruneEnabledStrategies(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setSafePruneStrategies(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getSafePruneStrategyPoliciesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setSafePruneStrategyPolicy(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* strategy_name, const char* policy_json, int has_policy);
+int TPipe_PumpStation_setSafePruneStrategyPoliciesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* policies_json);
+int TPipe_PumpStation_getSafePruneStrategyDryRunJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setSafePruneStrategyDryRun(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* strategy_name, int dry_run);
+int TPipe_PumpStation_setSafePruneStrategyDryRunAll(graal_isolatethread_t* thread, tpipe_handle_t handle, int dry_run);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

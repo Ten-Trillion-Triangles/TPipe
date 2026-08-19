@@ -4931,6 +4931,178 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= SafePrune strategy / policy / dryRun (Cycle 86) ============
+    //
+    // Cycle 86 adds 5 setters + 3 getters for the SafePrune strategy /
+    // policy / dryRun state on PumpStation. The fields are private
+    // MutableSet / MutableMap / MutableSet, so the bridge uses
+    // Java reflection. The C ABI encodes the Set<SafePruneStrategy>
+    // as a comma-separated list of strategy names, and the
+    // Map<SafePruneStrategy, SafePrunePolicy> as a JSON object keyed
+    // by strategy name with policy sub-objects.
+
+    private fun pumpStationGetSafePruneStrategySet(ps: com.TTT.Pipeline.PumpStation, fieldName: String): Set<com.TTT.Pipeline.SafePruneStrategy> {
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField(fieldName)
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        return (f.get(ps) as MutableSet<com.TTT.Pipeline.SafePruneStrategy>).toSet()
+    }
+
+    @JvmName("pumpStationGetSafePruneEnabledStrategies")
+    fun pumpStationGetSafePruneEnabledStrategies(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val s = pumpStationGetSafePruneStrategySet(ps, "safePruneEnabledStrategies")
+        val names = s.joinToString(",") { it.name }
+        return copyStringOut(names, buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetSafePruneStrategies")
+    fun pumpStationSetSafePruneStrategies(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val text = value.toString(Charsets.UTF_8)
+        return try {
+            val names = if (text.isEmpty()) emptySet() else text.split(",").map { it.trim() }
+            val arr = com.TTT.Pipeline.SafePruneStrategy.entries
+            val strategies = names.mapNotNull { name ->
+                arr.firstOrNull { it.name == name }
+            }.toSet()
+            ps.setSafePruneStrategies(strategies)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationGetSafePruneStrategyPoliciesJson")
+    fun pumpStationGetSafePruneStrategyPoliciesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("safePruneStrategyPolicies")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val map = (f.get(ps) as MutableMap<com.TTT.Pipeline.SafePruneStrategy, com.TTT.Pipeline.SafePrunePolicy>).toMap()
+        if (map.isEmpty()) return copyStringOut("{}", buffer, bufferSize)
+        val pairs = map.entries.joinToString(",") { (k, v) ->
+            "\"${k.name}\":${com.TTT.Util.serialize(v, encodedefault = true)}"
+        }
+        return copyStringOut("{$pairs}", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetSafePruneStrategyPolicy")
+    fun pumpStationSetSafePruneStrategyPolicy(handle: TpipeHandle, strategyName: ByteArray, policyJson: ByteArray, hasPolicy: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val arr = com.TTT.Pipeline.SafePruneStrategy.entries
+        val strategyNameStr = strategyName.toString(Charsets.UTF_8)
+        val strategy = arr.firstOrNull { it.name == strategyNameStr } ?: return -5
+        return try {
+            val policy: com.TTT.Pipeline.SafePrunePolicy? = if (hasPolicy == 0) null
+                else com.TTT.Util.deserialize<com.TTT.Pipeline.SafePrunePolicy>(policyJson.toString(Charsets.UTF_8))
+            ps.setSafePruneStrategyPolicy(strategy, policy)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetSafePruneStrategyPoliciesJson")
+    fun pumpStationSetSafePruneStrategyPoliciesJson(handle: TpipeHandle, policiesJson: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            val text = policiesJson.toString(Charsets.UTF_8)
+            // Hand-rolled JSON parser: top-level object mapping
+            // strategy-name -> SafePrunePolicy JSON. We avoid
+            // google-gson (not on the classpath) and kotlinx-serialization
+            // (which would re-enter reflection on Map<String, Any>).
+            val map = parseSafePrunePolicyMap(text) ?: return -5
+            ps.setSafePruneStrategyPolicies(map)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    /**
+     * Hand-rolled parser for the safePruneStrategyPolicies JSON
+     * format emitted by [pumpStationGetSafePruneStrategyPoliciesJson].
+     * Returns null on unparseable input or if the top level isn't
+     * an object, or if no recognized strategy names are present.
+     * The bridge then maps null to -5 INVALID_ARGUMENT in the
+     * caller.
+     */
+    private fun parseSafePrunePolicyMap(json: String): Map<com.TTT.Pipeline.SafePruneStrategy, com.TTT.Pipeline.SafePrunePolicy>? {
+        val trimmed = json.trim()
+        if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return null
+        val arr = com.TTT.Pipeline.SafePruneStrategy.entries
+        val result = mutableMapOf<com.TTT.Pipeline.SafePruneStrategy, com.TTT.Pipeline.SafePrunePolicy>()
+        // Match each "StrategyName": { ... } pair (Strategy names are
+        // PascalCase so the regex below is safe).
+        val pairRe = java.util.regex.Pattern.compile(
+            "\"([A-Za-z][A-Za-z0-9_]*)\"\\s*:\\s*(\\{)",
+            java.util.regex.Pattern.DOTALL
+        )
+        val m = pairRe.matcher(trimmed)
+        while (m.find()) {
+            val name = m.group(1) ?: continue
+            val strategy = arr.firstOrNull { it.name == name } ?: continue
+            val startIdx = m.end() - 1 // position of '{' (group 2)
+            // Walk braces to find the matching '}'.
+            var depth = 0
+            var endIdx = -1
+            for (i in startIdx until trimmed.length) {
+                when (trimmed[i]) {
+                    '{' -> depth++
+                    '}' -> {
+                        depth--
+                        if (depth == 0) { endIdx = i; break }
+                    }
+                }
+            }
+            if (endIdx < 0) continue
+            val policyJson = trimmed.substring(startIdx, endIdx + 1)
+            val policy = com.TTT.Util.deserialize<com.TTT.Pipeline.SafePrunePolicy>(policyJson) ?: continue
+            result[strategy] = policy
+        }
+        // Treat empty results (no recognized strategies, or input
+        // that looked like a JSON object but had no policy entries)
+        // as invalid input. This catches "{not-json" because no
+        // strategy names are recognized.
+        if (result.isEmpty()) return null
+        return result
+    }
+
+    @JvmName("pumpStationGetSafePruneStrategyDryRunJson")
+    fun pumpStationGetSafePruneStrategyDryRunJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("safePruneStrategyDryRun")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val set = (f.get(ps) as MutableSet<com.TTT.Pipeline.SafePruneStrategy>).toSet()
+        val names = set.joinToString(",") { it.name }
+        return copyStringOut(names, buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetSafePruneStrategyDryRun")
+    fun pumpStationSetSafePruneStrategyDryRun(handle: TpipeHandle, strategyName: ByteArray, dryRun: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val arr = com.TTT.Pipeline.SafePruneStrategy.entries
+        val strategyNameStr = strategyName.toString(Charsets.UTF_8)
+        val strategy = arr.firstOrNull { it.name == strategyNameStr } ?: return -5
+        return try {
+            ps.setSafePruneStrategyDryRun(strategy, dryRun != 0)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetSafePruneStrategyDryRunAll")
+    fun pumpStationSetSafePruneStrategyDryRunAll(handle: TpipeHandle, dryRun: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            ps.setSafePruneStrategyDryRunAll(dryRun != 0)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
     //============================================= TPipeConfig (Cycle 15) ==========================================
     //
     // com.TTT.Config.TPipeConfig is a Kotlin singleton (`object`) — there is no

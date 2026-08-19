@@ -37,6 +37,10 @@
           "parameterTypes": []
         },
         {
+          "name": "PumpStation safePrune strategy fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "Splitter runtime state and MultiConnector executionMode are reachable through Java reflection for native-image",
           "parameterTypes": []
         },
@@ -233,6 +237,15 @@
         },
         {
           "name": "customPathSafetySystemPrompt"
+        },
+        {
+          "name": "safePruneEnabledStrategies"
+        },
+        {
+          "name": "safePruneStrategyDryRun"
+        },
+        {
+          "name": "safePruneStrategyPolicies"
         }
       ]
     },

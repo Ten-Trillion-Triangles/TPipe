@@ -6019,6 +6019,126 @@ static void test_pump_station_system_prompts_cycle85_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pump_station_safe_prune_cycle86_lifecycle(void) {
+    printf("\n[pump station safe prune cycle 86]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* --- getSafePruneEnabledStrategies (default = empty) --- */
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneEnabledStrategies(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getSafePruneEnabledStrategies");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- setSafePruneStrategies (comma-separated names) --- */
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategies(g_thread, ps, "ReplaceWithSummaryRef,DropPureEchoes"), TPIPE_OK);
+    {
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneEnabledStrategies(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "ReplaceWithSummaryRef") != NULL && strstr(buf, "DropPureEchoes") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setSafePruneStrategies");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- setSafePruneStrategies with empty string clears all --- */
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategies(g_thread, ps, ""), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneEnabledStrategies(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s empty clears\n", "setSafePruneStrategies");
+        } else { g_fail++; }
+    }
+
+    /* --- getSafePruneStrategyPoliciesJson (default = {}) --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneStrategyPoliciesJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{}") == 0) {
+            g_pass++; printf("  PASS  %-50s default = {}\n", "getSafePruneStrategyPoliciesJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- setSafePruneStrategyPolicy (single strategy + JSON) --- */
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategyPolicy(
+        g_thread, ps, "ReplaceWithSummaryRef",
+        "{\"sizeThreshold\":50,\"protectRecentN\":5,\"customParams\":{}}", 1), TPIPE_OK);
+    {
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneStrategyPoliciesJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "ReplaceWithSummaryRef") != NULL && strstr(buf, "sizeThreshold") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setSafePruneStrategyPolicy");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- setSafePruneStrategyPolicy with hasPolicy=0 clears --- */
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategyPolicy(g_thread, ps, "ReplaceWithSummaryRef", "", 0), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneStrategyPoliciesJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{}") == 0) {
+            g_pass++; printf("  PASS  %-50s hasPolicy=0 clears\n", "setSafePruneStrategyPolicy");
+        } else { g_fail++; }
+    }
+
+    /* --- setSafePruneStrategyPoliciesJson (full map) --- */
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategyPoliciesJson(g_thread, ps,
+        "{\"ReplaceWithSummaryRef\":{\"sizeThreshold\":100,\"protectRecentN\":10,\"customParams\":{}},"
+        "\"DropPureEchoes\":{\"sizeThreshold\":200,\"protectRecentN\":20,\"customParams\":{}}}"), TPIPE_OK);
+    {
+        char buf[512] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneStrategyPoliciesJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "ReplaceWithSummaryRef") != NULL && strstr(buf, "DropPureEchoes") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setSafePruneStrategyPoliciesJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategyPoliciesJson(g_thread, ps, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- getSafePruneStrategyDryRunJson (default = empty) --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneStrategyDryRunJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getSafePruneStrategyDryRunJson");
+        } else { g_fail++; }
+    }
+
+    /* --- setSafePruneStrategyDryRun (single strategy + bool) --- */
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategyDryRun(g_thread, ps, "ReplaceWithSummaryRef", 1), TPIPE_OK);
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneStrategyDryRunJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "ReplaceWithSummaryRef") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setSafePruneStrategyDryRun");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- setSafePruneStrategyDryRunAll (all + bool) --- */
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategyDryRunAll(g_thread, ps, 1), TPIPE_OK);
+
+    /* Negative: invalid handle, invalid strategy name */
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategyPolicy(g_thread, 0xdeadbeefL, "ReplaceWithSummaryRef", "{}", 1), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategyPolicy(g_thread, ps, "NoSuchStrategy", "{}", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_PumpStation_setSafePruneStrategyDryRun(g_thread, ps, "NoSuchStrategy", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8366,6 +8486,7 @@ int main(void) {
     test_multi_connector_mode_cycle83_lifecycle();
     test_pump_station_missing_scalars_cycle84_lifecycle();
     test_pump_station_system_prompts_cycle85_lifecycle();
+    test_pump_station_safe_prune_cycle86_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

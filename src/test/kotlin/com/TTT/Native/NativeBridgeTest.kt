@@ -533,4 +533,51 @@ class NativeBridgeTest {
             TpipeNative.shutdown()
         }
     }
+
+    /**
+     * Cycle 86 — touch the safePruneEnabledStrategies,
+     * safePruneStrategyPolicies, and safePruneStrategyDryRun
+     * private fields on PumpStation. The bridge uses Java
+     * reflection on these fields to read the strategy state.
+     * Without this JVM test the agent doesn't capture the field
+     * metadata and the .so returns -1 with
+     * MissingReflectionRegistrationError at runtime.
+     */
+    @Test
+    fun `PumpStation safePrune strategy fields are reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            val ps = com.TTT.Pipeline.PumpStation()
+            val psCls = com.TTT.Pipeline.PumpStation::class.java
+            // safePruneEnabledStrategies: MutableSet<SafePruneStrategy>
+            val enabledField = psCls.getDeclaredField("safePruneEnabledStrategies")
+            enabledField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val enabled = enabledField.get(ps) as MutableSet<com.TTT.Pipeline.SafePruneStrategy>
+            assertEquals(0, enabled.size)
+            enabled.add(com.TTT.Pipeline.SafePruneStrategy.ReplaceWithSummaryRef)
+            assertEquals(1, enabled.size)
+
+            // safePruneStrategyPolicies: MutableMap<SafePruneStrategy, SafePrunePolicy>
+            val policyField = psCls.getDeclaredField("safePruneStrategyPolicies")
+            policyField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val policies = policyField.get(ps) as MutableMap<com.TTT.Pipeline.SafePruneStrategy, com.TTT.Pipeline.SafePrunePolicy>
+            assertEquals(0, policies.size)
+            policies[com.TTT.Pipeline.SafePruneStrategy.ReplaceWithSummaryRef] =
+                com.TTT.Pipeline.SafePrunePolicy(sizeThreshold = 50, protectRecentN = 5)
+            assertEquals(1, policies.size)
+
+            // safePruneStrategyDryRun: MutableSet<SafePruneStrategy>
+            val dryRunField = psCls.getDeclaredField("safePruneStrategyDryRun")
+            dryRunField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val dryRun = dryRunField.get(ps) as MutableSet<com.TTT.Pipeline.SafePruneStrategy>
+            assertEquals(0, dryRun.size)
+            dryRun.add(com.TTT.Pipeline.SafePruneStrategy.DropPureEchoes)
+            assertEquals(1, dryRun.size)
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
 }
