@@ -8372,6 +8372,13 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    @CEntryPoint(name = "TPipe_Manifold_getInjectSummaryIntoMiniBank", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getInjectSummaryIntoMiniBank(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetInjectSummaryIntoMiniBank(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
 
     //============================================= PumpStation setters + ConverseHistory/Junction (Cycle 50)
 

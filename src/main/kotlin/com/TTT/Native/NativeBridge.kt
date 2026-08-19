@@ -3080,6 +3080,16 @@ object NativeBridge {
         return copyStringOut(f.get(m) as? String ?: "", buffer, bufferSize)
     }
 
+    @JvmName("manifoldGetInjectSummaryIntoMiniBank")
+    fun manifoldGetInjectSummaryIntoMiniBank(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("injectSummaryIntoMiniBank")
+        f.isAccessible = true
+        return if (f.getBoolean(m)) 1 else 0
+    }
+
     /**
      * The Manifold's unique ID (UUID string).
      */

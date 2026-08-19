@@ -1603,6 +1603,13 @@ int TPipe_DistributionGrid_getDiscoveredRegistryIdsJson(graal_isolatethread_t* t
 int TPipe_DistributionGrid_getDiscoveredNodeIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGrid_getActiveRegistryLeaseIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Manifold injectSummaryIntoMiniBank getter (Cycle 91) =======*/
+/*  Round-trip with the existing setInjectSummaryIntoMiniBank setter
+ *  (cycle 50). The bridge uses Java reflection on the private Boolean
+ *  field injectSummaryIntoMiniBank. */
+
+int TPipe_Manifold_getInjectSummaryIntoMiniBank(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

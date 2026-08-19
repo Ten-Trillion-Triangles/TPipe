@@ -6180,6 +6180,16 @@ static void test_manifold_summary_getters_cycle87_lifecycle(void) {
     EXPECT_RC(TPipe_Manifold_getSummaryModeOrdinal(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
     EXPECT_RC(TPipe_Manifold_getSummaryMiniBankKey(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
 
+    /* --- injectSummaryIntoMiniBank round-trip (cycle 91) --- */
+    if (TPipe_Manifold_getInjectSummaryIntoMiniBank(g_thread, m) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "manifoldGetInjectSummaryIntoMiniBank");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Manifold_setInjectSummaryIntoMiniBank(g_thread, m, 1), TPIPE_OK);
+    if (TPipe_Manifold_getInjectSummaryIntoMiniBank(g_thread, m) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "manifoldGetInjectSummaryIntoMiniBank");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Manifold_setInjectSummaryIntoMiniBank(g_thread, m, 0), TPIPE_OK);
+
     EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
