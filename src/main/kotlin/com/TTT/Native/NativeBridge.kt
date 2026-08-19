@@ -10436,6 +10436,50 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //============================================= Asymmetric set/get pair getters (Cycle 95) ====================
+    //
+    // Cycle 95 adds 2 read-only accessors that complete the
+    // round-trip with existing setters that had no getter.
+    //
+    // - manifoldGetSummaryPipelineHandle: round-trip with
+    //   setSummaryPipelineHandle (cycle 50). The field
+    //   summaryPipeline: Pipeline? is private.
+    //
+    // - pumpStationGetPathInternalAgentHandle: round-trip with
+    //   setPathInternalAgent (cycle 71). The field is on
+    //   PathObject.internalAgent.
+
+    @JvmName("manifoldGetSummaryPipelineHandle")
+    fun manifoldGetSummaryPipelineHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("summaryPipeline")
+        f.isAccessible = true
+        val pipe = f.get(m) as? com.TTT.Pipeline.Pipeline ?: return 0L
+        val existing = com.TTT.Native.HandleRegistry.findByTarget(pipe)
+        if (existing != null) return existing.handle.raw
+        val newHandle = com.TTT.Native.HandleRegistry.allocate(
+            com.TTT.Native.HandleKind.PIPELINE, pipe)
+        return newHandle.raw
+    }
+
+    @JvmName("pumpStationGetPathInternalAgentHandle")
+    fun pumpStationGetPathInternalAgentHandle(handle: TpipeHandle, name: ByteArray): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val pathName = name.toString(Charsets.UTF_8)
+        val path = ps.getPath(pathName) ?: return 0L
+        val field = com.TTT.Pipeline.PathObject::class.java.getDeclaredField("internalAgent")
+        field.isAccessible = true
+        val agent = field.get(path) as? com.TTT.P2P.P2PInterface ?: return 0L
+        val existing = com.TTT.Native.HandleRegistry.findByTarget(agent)
+        if (existing != null) return existing.handle.raw
+        val newHandle = com.TTT.Native.HandleRegistry.allocate(
+            com.TTT.Native.HandleKind.PIPELINE, agent)
+        return newHandle.raw
+    }
+
     //============================================= PumpStation setters + ConverseHistory/Junction (Cycle 50)
     //
     // 25 new exports: 22 PumpStation simple setters, 2 ConverseHistory

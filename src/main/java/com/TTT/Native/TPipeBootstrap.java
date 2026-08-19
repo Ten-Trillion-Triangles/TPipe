@@ -2084,6 +2084,13 @@ public final class TPipeBootstrap {
         }
     }
 
+    @CEntryPoint(name = "TPipe_Manifold_getSummaryPipelineHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_getSummaryPipelineHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.manifoldGetSummaryPipelineHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     @CEntryPoint(name = "TPipe_Manifold_addP2pAgentName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_addP2pAgentName(IsolateThread thread, long handle, CCharPointer name) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
@@ -4687,6 +4694,15 @@ public final class TPipeBootstrap {
             TpipeNative.INSTANCE.setLastError(t);
             return ErrorCode.UNKNOWN;
         }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getPathInternalAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getPathInternalAgentHandle(IsolateThread thread, long handle, CCharPointer name) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try {
+            byte[] n = name.isNull() ? new byte[0] : CTypeConversion.toJavaString(name).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pumpStationGetPathInternalAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
     @CEntryPoint(name = "TPipe_PumpStation_clearPathInternalAgent", publishAs = CEntryPoint.Publish.SymbolOnly)

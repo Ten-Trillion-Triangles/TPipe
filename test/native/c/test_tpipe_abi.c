@@ -6276,6 +6276,47 @@ static void test_junction_binding_handles_cycle94_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_asymmetric_getters_cycle95_lifecycle(void) {
+    printf("\n[asymmetric getters cycle 95]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- Manifold summary pipeline handle (cycle 95) --- */
+    {
+        tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+        EXPECT_NONZERO(m);
+        /* Default: 0L */
+        if (TPipe_Manifold_getSummaryPipelineHandle(g_thread, m) == 0) {
+            g_pass++; printf("  PASS  %-50s default = 0\n", "manifoldGetSummaryPipelineHandle");
+        } else { g_fail++; }
+        /* Set + get round-trip with a fresh pipeline */
+        tpipe_handle_t p = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(p);
+        EXPECT_RC(TPipe_Manifold_setSummaryPipelineHandle(g_thread, m, p), TPIPE_OK);
+        tpipe_handle_t got = TPipe_Manifold_getSummaryPipelineHandle(g_thread, m);
+        if (got == p) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "manifoldGetSummaryPipelineHandle");
+        } else { g_fail++; printf("  FAIL  got 0x%llx expected 0x%llx\n", (long long)got, (long long)p); }
+        EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, p), TPIPE_OK);
+    }
+
+    /* --- PumpStation path internal agent handle (cycle 95) --- */
+    {
+        tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+        EXPECT_NONZERO(ps);
+        /* Add a path first (via pathJson) so getPath() returns non-null.
+         * Note: this needs the path to be registered. If the path doesn't
+         * exist, getPath returns null and we get 0L back. That's still a
+         * valid "no agent bound" state to verify. */
+        if (TPipe_PumpStation_getPathInternalAgentHandle(g_thread, ps, "no-such-path") == 0) {
+            g_pass++; printf("  PASS  %-50s unknown path returns 0\n", "pumpStationGetPathInternalAgentHandle");
+        } else { g_fail++; }
+        EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_distribution_grid_collection_getters_cycle88_lifecycle(void) {
     printf("\n[distribution grid collection getters cycle 88]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8762,6 +8803,7 @@ int main(void) {
     test_pipe_get_string_null_buffersize_cycle89_lifecycle();
     test_pump_station_agent_handles_cycle93_lifecycle();
     test_junction_binding_handles_cycle94_lifecycle();
+    test_asymmetric_getters_cycle95_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

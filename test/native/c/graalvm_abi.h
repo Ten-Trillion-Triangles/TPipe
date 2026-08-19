@@ -1648,6 +1648,14 @@ tpipe_handle_t TPipe_Junction_getActorHandle(graal_isolatethread_t* thread, tpip
 tpipe_handle_t TPipe_Junction_getVerifierHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_Junction_getAdjusterHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Asymmetric set/get pair getters (Cycle 95) =====================*/
+/*  2 read-only accessors that complete the round-trip with existing
+ *  setters. Both return 0L (NULL handle) when the underlying field is
+ *  unset. */
+
+tpipe_handle_t TPipe_Manifold_getSummaryPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getPathInternalAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline
