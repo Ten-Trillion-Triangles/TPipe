@@ -1540,6 +1540,25 @@ int TPipe_PumpStation_setFailurePolicyJson(graal_isolatethread_t* thread, tpipe_
 int TPipe_PumpStation_getMetaPageKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_PumpStation_setMetaPageKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*============================================= PumpStation custom system prompts (Cycle 85) ==============*/
+/*  Six get/set pairs for the nullable custom system prompts on
+ *  PumpStation (Judge/Dispatch/PathSafety/Health/Lorebook/Goal). The
+ *  setters route through the public setXxxSystemPrompt methods so the
+ *  applyCustomPromptToAgent side effect runs as expected. */
+
+int TPipe_PumpStation_getJudgeSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setJudgeSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getDispatchSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setDispatchSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getPathSafetySystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setPathSafetySystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getHealthSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setHealthSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getLorebookSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setLorebookSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStation_getGoalSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setGoalSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

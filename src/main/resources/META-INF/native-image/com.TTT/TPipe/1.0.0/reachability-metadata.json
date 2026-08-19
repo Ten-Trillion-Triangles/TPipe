@@ -33,6 +33,10 @@
           "parameterTypes": []
         },
         {
+          "name": "PumpStation custom system prompt fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "Splitter runtime state and MultiConnector executionMode are reachable through Java reflection for native-image",
           "parameterTypes": []
         },
@@ -206,6 +210,29 @@
       "fields": [
         {
           "name": "currentTaskProgress"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.PumpStation",
+      "fields": [
+        {
+          "name": "customDispatchSystemPrompt"
+        },
+        {
+          "name": "customGoalSystemPrompt"
+        },
+        {
+          "name": "customHealthSystemPrompt"
+        },
+        {
+          "name": "customJudgeSystemPrompt"
+        },
+        {
+          "name": "customLorebookSystemPrompt"
+        },
+        {
+          "name": "customPathSafetySystemPrompt"
         }
       ]
     },
@@ -412,6 +439,17 @@
       ]
     },
     {
+      "type": "kotlinx.coroutines.JobSupport",
+      "fields": [
+        {
+          "name": "_parentHandle$volatile"
+        },
+        {
+          "name": "_state$volatile"
+        }
+      ]
+    },
+    {
       "type": "kotlinx.coroutines.channels.BufferedChannel",
       "fields": [
         {
@@ -455,10 +493,43 @@
       ]
     },
     {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueue",
+      "fields": [
+        {
+          "name": "_cur$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueueCore",
+      "fields": [
+        {
+          "name": "_next$volatile"
+        },
+        {
+          "name": "_state$volatile"
+        }
+      ]
+    },
+    {
       "type": "kotlinx.coroutines.internal.Segment",
       "fields": [
         {
           "name": "cleanedAndPointers$volatile"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.scheduling.CoroutineScheduler",
+      "fields": [
+        {
+          "name": "_isTerminated$volatile"
+        },
+        {
+          "name": "controlState$volatile"
+        },
+        {
+          "name": "parkedWorkersStack$volatile"
         }
       ]
     },

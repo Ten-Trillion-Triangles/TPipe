@@ -494,4 +494,43 @@ class NativeBridgeTest {
             TpipeNative.shutdown()
         }
     }
+
+    /**
+     * Cycle 85 — touch the six `custom*SystemPrompt` internal var
+     * fields on PumpStation (customJudgeSystemPrompt,
+     * customDispatchSystemPrompt, customPathSafetySystemPrompt,
+     * customHealthSystemPrompt, customLorebookSystemPrompt,
+     * customGoalSystemPrompt). The bridge uses Java reflection
+     * on these fields to read the custom prompt strings. Without
+     * this JVM test the agent doesn't capture the field metadata
+     * and the .so returns -1 with "NoSuchFieldException" at
+     * runtime.
+     */
+    @Test
+    fun `PumpStation custom system prompt fields are reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            val ps = com.TTT.Pipeline.PumpStation()
+            val psCls = com.TTT.Pipeline.PumpStation::class.java
+            val fieldNames = listOf(
+                "customJudgeSystemPrompt",
+                "customDispatchSystemPrompt",
+                "customPathSafetySystemPrompt",
+                "customHealthSystemPrompt",
+                "customLorebookSystemPrompt",
+                "customGoalSystemPrompt"
+            )
+            for (name in fieldNames) {
+                val f = psCls.getDeclaredField(name)
+                f.isAccessible = true
+                // Default is null
+                assertNull(f.get(ps))
+                // Round-trip a value
+                f.set(ps, "test-$name")
+                assertEquals("test-$name", f.get(ps))
+            }
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
 }

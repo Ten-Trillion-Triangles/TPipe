@@ -10557,6 +10557,132 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= PumpStation custom system prompts (Cycle 85) ====================
+    //
+    // Cycle 85 adds 6 get/set pairs for the six nullable custom system
+    // prompts on PumpStation. The fields are `internal var String?` and
+    // are exposed via the public setXxxSystemPrompt / a new getter
+    // helper. Round-trip with the existing typed setters.
+
+    private fun pumpStationGetCustomSystemPrompt(ps: com.TTT.Pipeline.PumpStation, fieldName: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField(fieldName)
+        f.isAccessible = true
+        val v = f.get(ps) as? String
+        // null -> empty string
+        return copyStringOut(v ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationGetJudgeSystemPrompt")
+    fun pumpStationGetJudgeSystemPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetCustomSystemPrompt(ps, "customJudgeSystemPrompt", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationGetDispatchSystemPrompt")
+    fun pumpStationGetDispatchSystemPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetCustomSystemPrompt(ps, "customDispatchSystemPrompt", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationGetPathSafetySystemPrompt")
+    fun pumpStationGetPathSafetySystemPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetCustomSystemPrompt(ps, "customPathSafetySystemPrompt", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationGetHealthSystemPrompt")
+    fun pumpStationGetHealthSystemPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetCustomSystemPrompt(ps, "customHealthSystemPrompt", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationGetLorebookSystemPrompt")
+    fun pumpStationGetLorebookSystemPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetCustomSystemPrompt(ps, "customLorebookSystemPrompt", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationGetGoalSystemPrompt")
+    fun pumpStationGetGoalSystemPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return pumpStationGetCustomSystemPrompt(ps, "customGoalSystemPrompt", buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetJudgeSystemPrompt")
+    fun pumpStationSetJudgeSystemPrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            val s = value.toString(Charsets.UTF_8)
+            // The public setJudgeSystemPrompt sets the custom prompt field
+            // and also calls applyCustomPromptToAgent. Empty string is
+            // treated as null (matches the public API's null handling).
+            ps.setJudgeSystemPrompt(if (s.isEmpty()) null else s)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetDispatchSystemPrompt")
+    fun pumpStationSetDispatchSystemPrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            val s = value.toString(Charsets.UTF_8)
+            ps.setDispatchSystemPrompt(if (s.isEmpty()) null else s)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetPathSafetySystemPrompt")
+    fun pumpStationSetPathSafetySystemPrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            val s = value.toString(Charsets.UTF_8)
+            ps.setPathSafetySystemPrompt(if (s.isEmpty()) null else s)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetHealthSystemPrompt")
+    fun pumpStationSetHealthSystemPrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            val s = value.toString(Charsets.UTF_8)
+            ps.setHealthSystemPrompt(if (s.isEmpty()) null else s)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetLorebookSystemPrompt")
+    fun pumpStationSetLorebookSystemPrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            val s = value.toString(Charsets.UTF_8)
+            ps.setLorebookSystemPrompt(if (s.isEmpty()) null else s)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pumpStationSetGoalSystemPrompt")
+    fun pumpStationSetGoalSystemPrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        return try {
+            val s = value.toString(Charsets.UTF_8)
+            ps.setGoalSystemPrompt(if (s.isEmpty()) null else s)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
     @JvmName("pumpStationGetSafePruneProtectRecentN")
     fun pumpStationGetSafePruneProtectRecentN(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

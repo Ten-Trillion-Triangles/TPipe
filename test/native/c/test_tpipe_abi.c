@@ -5928,6 +5928,97 @@ static void test_pump_station_missing_scalars_cycle84_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pump_station_system_prompts_cycle85_lifecycle(void) {
+    printf("\n[pump station system prompts cycle 85]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* --- Judge system prompt (default = empty) --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getJudgeSystemPrompt(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getJudgeSystemPrompt");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_PumpStation_setJudgeSystemPrompt(g_thread, ps, "Be a strict judge."), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getJudgeSystemPrompt(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Be a strict judge.") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setJudgeSystemPrompt");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- Dispatch system prompt (round-trip) --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getDispatchSystemPrompt(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getDispatchSystemPrompt");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_PumpStation_setDispatchSystemPrompt(g_thread, ps, "Dispatch the right path."), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getDispatchSystemPrompt(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Dispatch the right path.") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setDispatchSystemPrompt");
+        } else { g_fail++; }
+    }
+
+    /* --- PathSafety / Health / Lorebook / Goal system prompts (round-trip) --- */
+    EXPECT_RC(TPipe_PumpStation_setPathSafetySystemPrompt(g_thread, ps, "Path safety v2"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getPathSafetySystemPrompt(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Path safety v2") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setPathSafetySystemPrompt");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_PumpStation_setHealthSystemPrompt(g_thread, ps, "Health checks"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getHealthSystemPrompt(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Health checks") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setHealthSystemPrompt");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_PumpStation_setLorebookSystemPrompt(g_thread, ps, "Lorebook injection rules"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getLorebookSystemPrompt(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Lorebook injection rules") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setLorebookSystemPrompt");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_PumpStation_setGoalSystemPrompt(g_thread, ps, "Goal completion check"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getGoalSystemPrompt(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Goal completion check") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setGoalSystemPrompt");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_PumpStation_setJudgeSystemPrompt(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_PumpStation_getGoalSystemPrompt(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8274,6 +8365,7 @@ int main(void) {
     test_splitter_runtime_state_cycle83_lifecycle();
     test_multi_connector_mode_cycle83_lifecycle();
     test_pump_station_missing_scalars_cycle84_lifecycle();
+    test_pump_station_system_prompts_cycle85_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
