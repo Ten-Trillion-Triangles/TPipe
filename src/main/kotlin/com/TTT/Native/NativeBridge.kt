@@ -3993,6 +3993,64 @@ object NativeBridge {
         return if (path.isRunsInBackground) 1 else 0
     }
 
+    //--- PathObject internalAgent binding (Cycle 71) ---
+
+    /**
+     * Bind a Pipe or Pipeline handle as the path's internal agent.
+     * Both Pipe and Pipeline implement [com.TTT.P2P.P2PInterface],
+     * so either kind can be passed. When the internal agent is set,
+     * the agent builder function is skipped at execution time.
+     *
+     * Returns 0 on success, -5 if the path is not found, -2 if the
+     * agent handle is not a PIPE or PIPELINE, -5 if the handle
+     * resolved to a null target.
+     */
+    @JvmName("pumpStationSetPathInternalAgent")
+    fun pumpStationSetPathInternalAgent(handle: TpipeHandle, name: String, agentHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        val agentEntry = TpipeNative.resolveHandle(agentHandle, HandleKind.PIPE)
+            ?: TpipeNative.resolveHandle(agentHandle, HandleKind.PIPELINE) ?: return -2
+        val agent = agentEntry.target as? com.TTT.P2P.P2PInterface ?: return -2
+        path.setInternalAgent(agent)
+        return 0
+    }
+
+    /**
+     * Clear the path's internal agent binding. After this call the
+     * path uses its agent builder function (if any) at execution time.
+     *
+     * Uses reflection on the private [internalAgent] field since
+     * PathObject doesn't expose a public clear method. This is the
+     * same pattern used by the cycle-1 user-prompt accessors.
+     */
+    @JvmName("pumpStationClearPathInternalAgent")
+    fun pumpStationClearPathInternalAgent(handle: TpipeHandle, name: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        val field = com.TTT.Pipeline.PathObject::class.java.getDeclaredField("internalAgent")
+        field.isAccessible = true
+        field.set(path, null)
+        return 0
+    }
+
+    /**
+     * Check if a path has an internal agent bound. Returns 1 if an
+     * agent is set, 0 if not.
+     */
+    @JvmName("pumpStationHasPathInternalAgent")
+    fun pumpStationHasPathInternalAgent(handle: TpipeHandle, name: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        return if (path.isInternalAgentSet) 1 else 0
+    }
+
     @JvmName("pumpStationSetPathExecutionShape")
     fun pumpStationSetPathExecutionShape(handle: TpipeHandle, ordinal: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

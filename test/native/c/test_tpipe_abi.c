@@ -4985,6 +4985,63 @@ static void test_pump_station_path_fields_cycle70_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PathObject internalAgent binding (Cycle 71) ===*/
+/*  3 new exports. Bind a Pipe or Pipeline handle as the path's     */
+/*  internal agent.                                                  */
+
+static void test_pump_station_internal_agent_cycle71_lifecycle(void) {
+    printf("\n[pump station internal agent cycle 71]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    /* Add a path with no internal agent */
+    EXPECT_RC(TPipe_PumpStation_addPathJson(g_thread, ps, "{\"pathName\":\"p\"}"), TPIPE_OK);
+    if (TPipe_PumpStation_hasPathInternalAgent(g_thread, ps, "p") == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (no agent)\n", "hasPathInternalAgent");
+    } else { g_fail++; printf("  FAIL  hasPathInternalAgent should be 0\n"); }
+
+    /* Bind the pipe as the internal agent */
+    EXPECT_RC(TPipe_PumpStation_setPathInternalAgent(g_thread, ps, "p", pipe), TPIPE_OK);
+    if (TPipe_PumpStation_hasPathInternalAgent(g_thread, ps, "p") == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 (bound)\n", "hasPathInternalAgent");
+    } else { g_fail++; printf("  FAIL  hasPathInternalAgent should be 1 after bind\n"); }
+
+    /* Clear the agent */
+    EXPECT_RC(TPipe_PumpStation_clearPathInternalAgent(g_thread, ps, "p"), TPIPE_OK);
+    if (TPipe_PumpStation_hasPathInternalAgent(g_thread, ps, "p") == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (cleared)\n", "hasPathInternalAgent");
+    } else { g_fail++; printf("  FAIL  hasPathInternalAgent should be 0 after clear\n"); }
+
+    /* Re-bind a pipeline as the internal agent (PIPELINE handle also works) */
+    tpipe_handle_t pipeline = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(pipeline);
+    EXPECT_RC(TPipe_PumpStation_setPathInternalAgent(g_thread, ps, "p", pipeline), TPIPE_OK);
+    if (TPipe_PumpStation_hasPathInternalAgent(g_thread, ps, "p") == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 (pipeline bound)\n", "hasPathInternalAgent");
+    } else { g_fail++; printf("  FAIL  pipeline bind failed\n"); }
+
+    /* Negative: bind an invalid agent handle returns INVALID_ARGUMENT (-2) */
+    EXPECT_RC(TPipe_PumpStation_setPathInternalAgent(g_thread, ps, "p", 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    /* Negative: bind on a non-existent path returns INVALID_ARGUMENT (-5) */
+    EXPECT_RC(TPipe_PumpStation_setPathInternalAgent(g_thread, ps, "nonexistent", pipe), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Negative: clear on a non-existent path returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_PumpStation_clearPathInternalAgent(g_thread, ps, "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Negative: hasPathInternalAgent on a non-existent path returns -5 */
+    EXPECT_RC(TPipe_PumpStation_hasPathInternalAgent(g_thread, ps, "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Negative: invalid PumpStation handle returns -2 */
+    EXPECT_RC(TPipe_PumpStation_setPathInternalAgent(g_thread, 0xdeadbeefL, "p", pipe), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_removePath(g_thread, ps, "p"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, pipeline), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -7165,6 +7222,7 @@ int main(void) {
     test_pump_station_paths_cycle68_lifecycle();
     test_pcp_registry_options_cycle69_lifecycle();
     test_pump_station_path_fields_cycle70_lifecycle();
+    test_pump_station_internal_agent_cycle71_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

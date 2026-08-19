@@ -4134,6 +4134,48 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= PathObject internalAgent binding (Cycle 71) ============
+    //
+    // 3 new exports. Bind / clear / check a Pipe or Pipeline handle
+    // as the path's internal agent.
+
+    @CEntryPoint(name = "TPipe_PumpStation_setPathInternalAgent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setPathInternalAgent(IsolateThread thread, long handle, CCharPointer name, long agentHandle) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pumpStationSetPathInternalAgent(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n,
+                com.TTT.Native.TpipeHandleJvm.fromRaw(agentHandle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_clearPathInternalAgent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_clearPathInternalAgent(IsolateThread thread, long handle, CCharPointer name) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pumpStationClearPathInternalAgent(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_hasPathInternalAgent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_hasPathInternalAgent(IsolateThread thread, long handle, CCharPointer name) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pumpStationHasPathInternalAgent(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     @CEntryPoint(name = "TPipe_PumpStation_setPathExecutionShape", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_setPathExecutionShape(IsolateThread thread, long handle, int ordinal) {
         try {

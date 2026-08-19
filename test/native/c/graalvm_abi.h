@@ -991,6 +991,15 @@ int TPipe_PumpStation_getPathRiskLevel(graal_isolatethread_t* thread, tpipe_hand
 int TPipe_PumpStation_setPathRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, int value);
 int TPipe_PumpStation_getPathRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
 
+/*============================================= PathObject internalAgent binding (Cycle 71) ===*/
+/*  3 new exports. Bind a Pipe or Pipeline handle as the path's     */
+/*  internal agent. When set, the agent builder function is skipped */
+/*  at execution time.                                               */
+
+int TPipe_PumpStation_setPathInternalAgent(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, tpipe_handle_t agent_handle);
+int TPipe_PumpStation_clearPathInternalAgent(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+int TPipe_PumpStation_hasPathInternalAgent(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+
 int TPipe_PumpStation_getMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_setMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 int TPipe_PumpStation_getMaxConcurrentForegroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
