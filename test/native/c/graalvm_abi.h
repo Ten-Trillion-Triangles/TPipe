@@ -1195,6 +1195,13 @@ int TPipe_PipeTracer_getTraceEventCount(graal_isolatethread_t* thread, const cha
 int TPipe_PipeTracer_getTraceEventJson(graal_isolatethread_t* thread, const char* pipeline_id, int index, char* buffer, int* buffer_size);
 int TPipe_PipeTracer_getAllTracesJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
 
+/*============================================= PipeTracer addEvent + replaceTrace (Cycle 77) ===*/
+/*  2 new exports. Lets the C side append a single trace event or */
+/*  replace the whole event list for a pipeline.                   */
+
+int TPipe_PipeTracer_addEventJson(graal_isolatethread_t* thread, const char* pipeline_id, const char* event_json);
+int TPipe_PipeTracer_replaceTraceJson(graal_isolatethread_t* thread, const char* pipeline_id, const char* events_json);
+
 /*============================================= RemoteTraceConfig (Cycle 18) ==============================*/
 /*  com.TTT.Debug.RemoteTraceConfig singleton — remote-trace server URL +   */
 /*  auth header + auto-dispatch flag.                                          */

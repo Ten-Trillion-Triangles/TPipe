@@ -7083,6 +7083,83 @@ static void test_p2p_registry_auto_refresh_cycle76_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PipeTracer addEvent + replaceTrace (Cycle 77) ===*/
+/*  2 new exports. Lets the C side append a single trace event or */
+/*  replace the whole event list for a pipeline.                   */
+
+static void test_pipe_tracer_add_event_cycle77_lifecycle(void) {
+    printf("\n[pipe tracer add event cycle 77]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    EXPECT_RC(TPipe_PipeTracer_enable(g_thread), TPIPE_OK);
+
+    /* Start a trace for a test pipeline */
+    const char* pipe_id = "cycle77-pipe";
+    EXPECT_RC(TPipe_PipeTracer_startTrace(g_thread, pipe_id), TPIPE_OK);
+    EXPECT_RC(TPipe_PipeTracer_clearTrace(g_thread, pipe_id), TPIPE_OK);
+    if (TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (after clear)\n", "getTraceEventCount");
+    } else { g_fail++; printf("  FAIL  count should be 0 after clear\n"); }
+
+    /* Append a single event */
+    const char* event_json =
+        "{\"timestamp\":1234567890,"
+        "\"pipeId\":\"cycle77-pipe\","
+        "\"pipeName\":\"Cycle 77 Pipe\","
+        "\"eventType\":\"EXECUTION_START\","
+        "\"phase\":\"BEGIN\"}";
+    EXPECT_RC(TPipe_PipeTracer_addEventJson(g_thread, pipe_id, event_json), TPIPE_OK);
+    if (TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 (after addEvent)\n", "getTraceEventCount");
+    } else { g_fail++; printf("  FAIL  count = %d (expected 1)\n", TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id)); }
+
+    /* Append a second event */
+    const char* event2_json =
+        "{\"timestamp\":1234567891,"
+        "\"pipeId\":\"cycle77-pipe\","
+        "\"pipeName\":\"Cycle 77 Pipe\","
+        "\"eventType\":\"EXECUTION_END\","
+        "\"phase\":\"END\"}";
+    EXPECT_RC(TPipe_PipeTracer_addEventJson(g_thread, pipe_id, event2_json), TPIPE_OK);
+    if (TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id) == 2) {
+        g_pass++; printf("  PASS  %-50s = 2 (after 2nd addEvent)\n", "getTraceEventCount");
+    } else { g_fail++; printf("  FAIL  count = %d (expected 2)\n", TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id)); }
+
+    /* Read the first event back to verify round-trip */
+    {
+        int sz = 0;
+        EXPECT_RC(TPipe_PipeTracer_getTraceEventJson(g_thread, pipe_id, 0, NULL, &sz), TPIPE_OK);
+        char* buf = (char*) malloc(sz + 1);
+        if (buf != NULL) {
+            int bufsz = sz;
+            EXPECT_RC(TPipe_PipeTracer_getTraceEventJson(g_thread, pipe_id, 0, buf, &bufsz), TPIPE_OK);
+            buf[bufsz] = '\0';
+            if (strstr(buf, "EXECUTION_START") != NULL && strstr(buf, "Cycle 77 Pipe") != NULL) {
+                g_pass++; printf("  PASS  %-50s round-trip\n", "addEvent then getTraceEventJson");
+            } else { g_fail++; printf("  FAIL  event JSON: %s\n", buf); }
+            free(buf);
+        }
+    }
+
+    /* Replace the trace with a new list of 3 events */
+    const char* events_json =
+        "[{\"timestamp\":2000000000,\"pipeId\":\"cycle77-pipe\",\"pipeName\":\"r1\",\"eventType\":\"A\",\"phase\":\"B\"},"
+        "{\"timestamp\":2000000001,\"pipeId\":\"cycle77-pipe\",\"pipeName\":\"r2\",\"eventType\":\"A\",\"phase\":\"B\"},"
+        "{\"timestamp\":2000000002,\"pipeId\":\"cycle77-pipe\",\"pipeName\":\"r3\",\"eventType\":\"A\",\"phase\":\"B\"}]";
+    EXPECT_RC(TPipe_PipeTracer_replaceTraceJson(g_thread, pipe_id, events_json), TPIPE_OK);
+    if (TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id) == 3) {
+        g_pass++; printf("  PASS  %-50s = 3 (after replaceTrace)\n", "getTraceEventCount");
+    } else { g_fail++; printf("  FAIL  count = %d (expected 3)\n", TPipe_PipeTracer_getTraceEventCount(g_thread, pipe_id)); }
+
+    /* Negative: invalid JSON for addEvent returns -5 */
+    EXPECT_RC(TPipe_PipeTracer_addEventJson(g_thread, pipe_id, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Negative: invalid JSON for replaceTrace returns -5 */
+    EXPECT_RC(TPipe_PipeTracer_replaceTraceJson(g_thread, pipe_id, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_PipeTracer_disable(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Connector/Splitter/MultiConnector read-only (Cycle 31) =======*/
 
 static void test_connector_splitter_multi_cycle31_lifecycle(void) {
@@ -7509,8 +7586,9 @@ int main(void) {
     test_enum_defines_cycle40_lifecycle();
     test_manifold_bindings_mutate_cycle33_lifecycle();
     test_pipeline_runtime_state_cycle32_lifecycle();
-    test_distribution_grid_registry_metadata_cycle75_lifecycle();
+    test_pipe_tracer_add_event_cycle77_lifecycle();
     test_p2p_registry_auto_refresh_cycle76_lifecycle();
+    test_distribution_grid_registry_metadata_cycle75_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
 

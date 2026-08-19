@@ -5604,6 +5604,39 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= PipeTracer addEvent + replaceTrace (Cycle 77) ============
+    //
+    // 2 new exports. Lets the C side append a single trace event or
+    // replace the whole event list for a pipeline.
+
+    @CEntryPoint(name = "TPipe_PipeTracer_addEventJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_addEventJson(IsolateThread thread, CCharPointer pipelineId, CCharPointer eventJson) {
+        try {
+            String id = pipelineId.isNull() ? "" : CTypeConversion.toJavaString(pipelineId);
+            String json = eventJson.isNull() ? "" : CTypeConversion.toJavaString(eventJson);
+            byte[] idBytes = id.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] jsonBytes = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipeTracerAddEventJson(idBytes, jsonBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PipeTracer_replaceTraceJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PipeTracer_replaceTraceJson(IsolateThread thread, CCharPointer pipelineId, CCharPointer eventsJson) {
+        try {
+            String id = pipelineId.isNull() ? "" : CTypeConversion.toJavaString(pipelineId);
+            String json = eventsJson.isNull() ? "" : CTypeConversion.toJavaString(eventsJson);
+            byte[] idBytes = id.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] jsonBytes = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return NativeBridge.INSTANCE.pipeTracerReplaceTraceJson(idBytes, jsonBytes);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     @CEntryPoint(name = "TPipe_PipeTracer_getTraceEventCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PipeTracer_getTraceEventCount(IsolateThread thread, CCharPointer pipelineId) {
         try {

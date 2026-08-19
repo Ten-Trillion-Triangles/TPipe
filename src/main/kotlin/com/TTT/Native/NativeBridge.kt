@@ -5357,6 +5357,38 @@ object NativeBridge {
         return 0
     }
 
+    //--- PipeTracer addEvent + replaceTrace (Cycle 77) ---
+
+    @JvmName("pipeTracerAddEventJson")
+    fun pipeTracerAddEventJson(pipelineId: ByteArray, eventJson: ByteArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        return try {
+            val event = com.TTT.Util.deserialize<com.TTT.Debug.TraceEvent>(
+                eventJson.toString(Charsets.UTF_8)
+            ) ?: return -5
+            com.TTT.Debug.PipeTracer.addEvent(
+                pipelineId.toString(Charsets.UTF_8),
+                event
+            )
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pipeTracerReplaceTraceJson")
+    fun pipeTracerReplaceTraceJson(pipelineId: ByteArray, eventsJson: ByteArray): Int {
+        if (TpipeAbiFeature.TRACING.not()) return -7
+        return try {
+            val events = com.TTT.Util.deserialize<List<com.TTT.Debug.TraceEvent>>(
+                eventsJson.toString(Charsets.UTF_8)
+            ) ?: return -5
+            com.TTT.Debug.PipeTracer.replaceTrace(
+                pipelineId.toString(Charsets.UTF_8),
+                events.toMutableList()
+            )
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
     @JvmName("pipeTracerGetTraceEventCount")
     fun pipeTracerGetTraceEventCount(pipelineId: ByteArray): Int {
         if (TpipeAbiFeature.TRACING.not()) return -7
