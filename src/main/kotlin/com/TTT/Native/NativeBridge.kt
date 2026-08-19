@@ -2815,6 +2815,25 @@ object NativeBridge {
         return 0
     }
 
+    //--- P2PDescriptor.contextProtocolSchema (Cycle 73) ---
+
+    @JvmName("p2pDescriptorGetContextProtocolSchema")
+    fun p2pDescriptorGetContextProtocolSchema(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        return copyStringOut(d.contextProtocolSchema, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetContextProtocolSchema")
+    fun p2pDescriptorSetContextProtocolSchema(handle: TpipeHandle, schema: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2
+        val d = entry.target as com.TTT.P2P.P2PDescriptor
+        d.contextProtocolSchema = schema
+        return 0
+    }
+
     // --- P2PRequest ---
 
     @JvmName("createP2PRequest")

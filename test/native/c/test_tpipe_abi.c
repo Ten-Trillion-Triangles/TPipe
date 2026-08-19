@@ -3972,6 +3972,45 @@ static void test_p2p_descriptor_complex_json_cycle44_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PDescriptor.contextProtocolSchema (Cycle 73) ===*/
+/*  2 new exports. The optional schema-of-schema field.               */
+
+static void test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle(void) {
+    printf("\n[p2p descriptor context protocol schema cycle 73]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t d = TPipe_P2PDescriptor_create(g_thread);
+    EXPECT_NONZERO(d);
+
+    /* Default is empty string */
+    {
+        char buf[64] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getContextProtocolSchema(g_thread, d, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default empty\n", "getContextProtocolSchema");
+        } else { g_fail++; printf("  FAIL  default = \"%s\"\n", buf); }
+    }
+
+    /* Round-trip */
+    EXPECT_RC(TPipe_P2PDescriptor_setContextProtocolSchema(g_thread, d, "schema-of-schemas"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_P2PDescriptor_getContextProtocolSchema(g_thread, d, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "schema-of-schemas") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "set/getContextProtocolSchema");
+        } else { g_fail++; printf("  FAIL  got \"%s\"\n", buf); }
+    }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_P2PDescriptor_getContextProtocolSchema(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PDescriptor_setContextProtocolSchema(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, d), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= P2PRequest + P2PResponse missing fields (Cycle 45) ==============*/
 
 static void test_p2p_request_and_response_cycle45_lifecycle(void) {
@@ -7290,6 +7329,7 @@ int main(void) {
     test_pump_station_path_fields_cycle70_lifecycle();
     test_pump_station_internal_agent_cycle71_lifecycle();
     test_pipe_stall_per_field_cycle72_lifecycle();
+    test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

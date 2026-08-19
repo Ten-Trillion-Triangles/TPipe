@@ -2277,6 +2277,42 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= P2PDescriptor.contextProtocolSchema (Cycle 73) ===
+
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getContextProtocolSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_getContextProtocolSchema(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.p2pDescriptorGetContextProtocolSchema(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            if (bufferSize.isNonNull()) bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setContextProtocolSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setContextProtocolSchema(IsolateThread thread, long handle, CCharPointer schema) {
+        try {
+            String s = schema.isNull() ? "" : CTypeConversion.toJavaString(schema);
+            return NativeBridge.INSTANCE.p2pDescriptorSetContextProtocolSchema(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     @CEntryPoint(name = "TPipe_P2PRequest_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_P2PRequest_create(IsolateThread thread) {
         try {

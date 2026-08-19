@@ -719,6 +719,13 @@ int TPipe_P2PDescriptor_setContextWindowSize(graal_isolatethread_t* thread, tpip
 int TPipe_P2PDescriptor_getInputPromptSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_P2PDescriptor_setInputPromptSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* schema);
 
+/*============================================= P2PDescriptor.contextProtocolSchema (Cycle 73) ===*/
+/*  2 new exports. The optional schema-of-schema field was missing  */
+/*  from the cycle-43 P2PDescriptor per-field accessors.             */
+
+int TPipe_P2PDescriptor_getContextProtocolSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setContextProtocolSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* schema);
+
 tpipe_handle_t TPipe_P2PRequest_create(graal_isolatethread_t* thread);
 int TPipe_P2PRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
 /* Set the request prompt by copying the content at contentHandle. The C side retains ownership of contentHandle. */
