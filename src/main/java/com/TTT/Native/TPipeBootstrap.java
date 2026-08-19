@@ -8333,6 +8333,28 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Manifold summary getters (Cycle 87) =============================
+
+    @CEntryPoint(name = "TPipe_Manifold_getSummaryModeOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getSummaryModeOrdinal(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetSummaryModeOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_Manifold_getSummaryMiniBankKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getSummaryMiniBankKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.manifoldGetSummaryMiniBankKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_Manifold_setInjectSummaryIntoMiniBank", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_setInjectSummaryIntoMiniBank(IsolateThread thread, long handle, int enabled) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;

@@ -1578,6 +1578,13 @@ int TPipe_PumpStation_getSafePruneStrategyDryRunJson(graal_isolatethread_t* thre
 int TPipe_PumpStation_setSafePruneStrategyDryRun(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* strategy_name, int dry_run);
 int TPipe_PumpStation_setSafePruneStrategyDryRunAll(graal_isolatethread_t* thread, tpipe_handle_t handle, int dry_run);
 
+/*============================================= Manifold summary getters (Cycle 87) =============================*/
+/*  getSummaryModeOrdinal (round-trip with setSummaryMode),
+ *  getSummaryMiniBankKey (round-trip with setSummaryMiniBankKey). */
+
+int TPipe_Manifold_getSummaryModeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getSummaryMiniBankKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

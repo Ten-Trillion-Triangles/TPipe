@@ -3052,6 +3052,34 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); return -1 }
     }
 
+    //============================================= Manifold summary getters (Cycle 87) ==========================
+    //
+    // Cycle 87 adds 2 getters for the Manifold summary state:
+    // summaryMode (SummaryMode ordinal) and summaryMiniBankKey
+    // (string). The setters already exist (cycle 35 / 50). The
+    // fields are private so the bridge uses Java reflection.
+
+    @JvmName("manifoldGetSummaryModeOrdinal")
+    fun manifoldGetSummaryModeOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("summaryMode")
+        f.isAccessible = true
+        val v = f.get(m) as com.TTT.Enums.SummaryMode
+        return v.ordinal
+    }
+
+    @JvmName("manifoldGetSummaryMiniBankKey")
+    fun manifoldGetSummaryMiniBankKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("summaryMiniBankKey")
+        f.isAccessible = true
+        return copyStringOut(f.get(m) as? String ?: "", buffer, bufferSize)
+    }
+
     /**
      * The Manifold's unique ID (UUID string).
      */

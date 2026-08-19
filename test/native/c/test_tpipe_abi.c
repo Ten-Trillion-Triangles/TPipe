@@ -6139,6 +6139,50 @@ static void test_pump_station_safe_prune_cycle86_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_manifold_summary_getters_cycle87_lifecycle(void) {
+    printf("\n[manifold summary getters cycle 87]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* --- summaryMode (default 0 = APPEND) --- */
+    if (TPipe_Manifold_getSummaryModeOrdinal(g_thread, m) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0 (APPEND)\n", "manifoldGetSummaryModeOrdinal");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Manifold_setSummaryMode(g_thread, m, 1), TPIPE_OK); /* REGENERATE */
+    if (TPipe_Manifold_getSummaryModeOrdinal(g_thread, m) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip = 1 (REGENERATE)\n", "manifoldGetSummaryModeOrdinal");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Manifold_setSummaryMode(g_thread, m, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- summaryMiniBankKey (default "manifold.summary") --- */
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getSummaryMiniBankKey(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "manifold.summary") != NULL) {
+            g_pass++; printf("  PASS  %-50s default contains 'manifold.summary'\n", "manifoldGetSummaryMiniBankKey");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_Manifold_setSummaryMiniBankKey(g_thread, m, "custom.summary.key"), TPIPE_OK);
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getSummaryMiniBankKey(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "custom.summary.key") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "manifoldGetSummaryMiniBankKey");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_Manifold_getSummaryModeOrdinal(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Manifold_getSummaryMiniBankKey(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8487,6 +8531,7 @@ int main(void) {
     test_pump_station_missing_scalars_cycle84_lifecycle();
     test_pump_station_system_prompts_cycle85_lifecycle();
     test_pump_station_safe_prune_cycle86_lifecycle();
+    test_manifold_summary_getters_cycle87_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
