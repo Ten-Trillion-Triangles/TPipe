@@ -2959,6 +2959,134 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= DistributionGridRegistryMetadata (Cycle 75) ============
+    //
+    // 14 new exports: setRegistryMetadataJson, per-field setters/getters
+    // for the 6 scalar fields of the registry metadata, and a clear method.
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_setRegistryMetadataJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_setRegistryMetadataJson(IsolateThread thread, long handle, CCharPointer json) {
+        try {
+            String s = json.isNull() ? "" : CTypeConversion.toJavaString(json);
+            return NativeBridge.INSTANCE.distributionGridSetRegistryMetadataJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_getRegistryMetadataRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_getRegistryMetadataRegistryId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.distributionGridGetRegistryMetadataRegistryId(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_setRegistryMetadataRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_setRegistryMetadataRegistryId(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.distributionGridSetRegistryMetadataRegistryId(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_getRegistryMetadataTrustDomainId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_getRegistryMetadataTrustDomainId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.distributionGridGetRegistryMetadataTrustDomainId(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_setRegistryMetadataTrustDomainId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_setRegistryMetadataTrustDomainId(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.distributionGridSetRegistryMetadataTrustDomainId(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_isRegistryMetadataBootstrapTrusted", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_isRegistryMetadataBootstrapTrusted(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridIsRegistryMetadataBootstrapTrusted(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_setRegistryMetadataBootstrapTrusted", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_setRegistryMetadataBootstrapTrusted(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridSetRegistryMetadataBootstrapTrusted(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_isRegistryMetadataLeaseRequired", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_isRegistryMetadataLeaseRequired(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridIsRegistryMetadataLeaseRequired(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_setRegistryMetadataLeaseRequired", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_setRegistryMetadataLeaseRequired(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridSetRegistryMetadataLeaseRequired(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_getRegistryMetadataDefaultLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_getRegistryMetadataDefaultLeaseSeconds(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridGetRegistryMetadataDefaultLeaseSeconds(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_setRegistryMetadataDefaultLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_setRegistryMetadataDefaultLeaseSeconds(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridSetRegistryMetadataDefaultLeaseSeconds(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_getRegistryMetadataMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_getRegistryMetadataMode(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridGetRegistryMetadataMode(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_setRegistryMetadataMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_setRegistryMetadataMode(IsolateThread thread, long handle, int ordinal) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridSetRegistryMetadataMode(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_clearRegistryMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_clearRegistryMetadata(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.distributionGridClearRegistryMetadata(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_DistributionGrid_getTrustVerifierClassName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGrid_getTrustVerifierClassName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         try {

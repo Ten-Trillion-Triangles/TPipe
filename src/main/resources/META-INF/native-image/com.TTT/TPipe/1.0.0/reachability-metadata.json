@@ -9,6 +9,10 @@
           "parameterTypes": []
         },
         {
+          "name": "DistributionGridRegistryMetadata fields and getters are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "MultimodalContent and Pipe fields are reachable through Java reflection for native-image",
           "parameterTypes": []
         },
@@ -80,6 +84,85 @@
       "fields": [
         {
           "name": "userPrompt"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridProtocolVersion",
+      "fields": [
+        {
+          "name": "major"
+        },
+        {
+          "name": "minor"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistryMetadata",
+      "fields": [
+        {
+          "name": "bootstrapTrusted"
+        },
+        {
+          "name": "defaultLeaseSeconds"
+        },
+        {
+          "name": "leaseRequired"
+        },
+        {
+          "name": "mode"
+        },
+        {
+          "name": "registryId"
+        },
+        {
+          "name": "supportedProtocolVersions"
+        },
+        {
+          "name": "trustDomainId"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "boolean",
+            "int",
+            "java.util.List",
+            "com.TTT.Pipeline.DistributionGridRegistryMode"
+          ]
+        },
+        {
+          "name": "getBootstrapTrusted",
+          "parameterTypes": []
+        },
+        {
+          "name": "getDefaultLeaseSeconds",
+          "parameterTypes": []
+        },
+        {
+          "name": "getLeaseRequired",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMode",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRegistryId",
+          "parameterTypes": []
+        },
+        {
+          "name": "getSupportedProtocolVersions",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTrustDomainId",
+          "parameterTypes": []
         }
       ]
     },

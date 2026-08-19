@@ -807,6 +807,25 @@ int TPipe_DistributionGrid_getMaxSessionDurationSeconds(graal_isolatethread_t* t
 int TPipe_DistributionGrid_getRoutingPolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGrid_getMemoryPolicyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGrid_getRegistryMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+/*============================================= DistributionGridRegistryMetadata (Cycle 75) ==*/
+/*  14 new exports: setRegistryMetadataJson, per-field setters/getters */
+/*  for the 6 scalar fields, and a clear method.                     */
+
+int TPipe_DistributionGrid_setRegistryMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_DistributionGrid_getRegistryMetadataRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_setRegistryMetadataRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGrid_getRegistryMetadataTrustDomainId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_setRegistryMetadataTrustDomainId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGrid_isRegistryMetadataBootstrapTrusted(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_setRegistryMetadataBootstrapTrusted(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_DistributionGrid_isRegistryMetadataLeaseRequired(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_setRegistryMetadataLeaseRequired(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_DistributionGrid_getRegistryMetadataDefaultLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_setRegistryMetadataDefaultLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_DistributionGrid_getRegistryMetadataMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_setRegistryMetadataMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_DistributionGrid_clearRegistryMetadata(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_DistributionGrid_getTrustVerifierClassName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGrid_hasRouterBinding(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_DistributionGrid_hasWorkerBinding(graal_isolatethread_t* thread, tpipe_handle_t handle);

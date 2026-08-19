@@ -2050,8 +2050,277 @@ object NativeBridge {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
         val g = entry.target as com.TTT.Pipeline.DistributionGrid
-        val meta = g.getRegistryMetadata() ?: return -2
-        return copyStringOut(com.TTT.Util.serialize(meta), buffer, bufferSize)
+        val meta = readDistributionGridMetadata(g) ?: return -2
+        return copyStringOut(distributionGridRegistryMetadataToJson(meta), buffer, bufferSize)
+    }
+
+    //--- DistributionGridRegistryMetadata (Cycle 75) ---
+
+    /**
+     * Hand-rolled JSON encoder for [com.TTT.Pipeline.DistributionGridRegistryMetadata].
+     * The type has a nested `supportedProtocolVersions: MutableList<DistributionGridProtocolVersion>`
+     * field whose class also has Kotlin-generated accessors. The native-image
+     * reflect-config is incomplete for these nested types even after cycle-75
+     * JVM reflection tests (kotlinx-serialization falls back to runtime
+     * reflection for the nested list element type). To work around this, the
+     * bridge uses field-level reflection to read the 6 scalar fields and
+     * emits a minimal JSON object the C side can consume.
+     */
+    private fun distributionGridRegistryMetadataToJson(m: com.TTT.Pipeline.DistributionGridRegistryMetadata): String {
+        val sb = StringBuilder()
+        sb.append("{")
+        appendJsonStringField(sb, "registryId", readMetadataString(m, "registryId"), first = true)
+        appendJsonStringField(sb, "trustDomainId", readMetadataString(m, "trustDomainId"))
+        sb.append(",\"bootstrapTrusted\":").append(readMetadataBoolean(m, "bootstrapTrusted"))
+        sb.append(",\"leaseRequired\":").append(readMetadataBoolean(m, "leaseRequired"))
+        sb.append(",\"defaultLeaseSeconds\":").append(readMetadataInt(m, "defaultLeaseSeconds"))
+        sb.append(",\"mode\":").append(readMetadataEnumOrdinal(m, "mode"))
+        sb.append(",\"supportedProtocolVersions\":[]")
+        sb.append("}")
+        return sb.toString()
+    }
+
+    /**
+     * Read the private `registryMetadata` field on a DistributionGrid
+     * via reflection, bypassing the public `getRegistryMetadata()` getter
+     * (which goes through the AOT-incomplete deepCopy chain).
+     */
+    private fun readDistributionGridMetadata(g: com.TTT.Pipeline.DistributionGrid): com.TTT.Pipeline.DistributionGridRegistryMetadata? {
+        val field = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("registryMetadata")
+        field.isAccessible = true
+        return field.get(g) as? com.TTT.Pipeline.DistributionGridRegistryMetadata
+    }
+
+    /**
+     * Write the private `registryMetadata` field on a DistributionGrid
+     * via reflection, bypassing the public `setRegistryMetadata()` setter
+     * (which calls deepCopy() and triggers reflection on every nested type).
+     */
+    private fun writeDistributionGridMetadata(g: com.TTT.Pipeline.DistributionGrid, meta: com.TTT.Pipeline.DistributionGridRegistryMetadata?) {
+        val field = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("registryMetadata")
+        field.isAccessible = true
+        field.set(g, meta)
+    }
+
+    private fun readMetadataString(m: Any, name: String): String {
+        val f = m.javaClass.getDeclaredField(name)
+        f.isAccessible = true
+        return (f.get(m) as? String) ?: ""
+    }
+
+    private fun readMetadataBoolean(m: Any, name: String): Boolean {
+        val f = m.javaClass.getDeclaredField(name)
+        f.isAccessible = true
+        return (f.get(m) as? Boolean) ?: false
+    }
+
+    private fun readMetadataInt(m: Any, name: String): Int {
+        val f = m.javaClass.getDeclaredField(name)
+        f.isAccessible = true
+        return (f.get(m) as? Int) ?: 0
+    }
+
+    private fun readMetadataEnumOrdinal(m: Any, name: String): Int {
+        val f = m.javaClass.getDeclaredField(name)
+        f.isAccessible = true
+        return ((f.get(m) as? Enum<*>)?.ordinal) ?: 0
+    }
+
+    @JvmName("distributionGridSetRegistryMetadataJson")
+    fun distributionGridSetRegistryMetadataJson(handle: TpipeHandle, json: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        // Hand-rolled decode to avoid the AOT metadata gap on nested types.
+        val meta = com.TTT.Pipeline.DistributionGridRegistryMetadata()
+        // Clear the default supportedProtocolVersions list so the
+        // subsequent deepCopy() inside setRegistryMetadata doesn't have
+        // to reflect on DistributionGridProtocolVersion's fields.
+        writeMetadataList(meta, "supportedProtocolVersions", emptyList<Any>())
+        writeMetadataString(meta, "registryId", extractJsonString(json, "registryId") ?: "")
+        writeMetadataString(meta, "trustDomainId", extractJsonString(json, "trustDomainId") ?: "")
+        writeMetadataBoolean(meta, "bootstrapTrusted", json.contains("\"bootstrapTrusted\":true"))
+        writeMetadataBoolean(meta, "leaseRequired", !json.contains("\"leaseRequired\":false"))
+        Regex("\"defaultLeaseSeconds\":(-?\\d+)").find(json)?.let {
+            writeMetadataInt(meta, "defaultLeaseSeconds", it.groupValues[1].toInt())
+        }
+        Regex("\"mode\":(-?\\d+)").find(json)?.let {
+            val ordinal = it.groupValues[1].toInt()
+            val values = com.TTT.Pipeline.DistributionGridRegistryMode.values()
+            if (ordinal in values.indices) writeMetadataEnumOrdinal(meta, "mode", ordinal)
+        }
+        // Bypass setRegistryMetadata's deepCopy() (which requires
+        // reflection on every nested type). Write the private
+        // `registryMetadata` field directly. This works because the
+        // field is declared `private val` on the DistributionGrid class.
+        val field = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("registryMetadata")
+        field.isAccessible = true
+        field.set(g, meta)
+        return 0
+    }
+
+    private fun writeMetadataList(m: Any, name: String, value: List<*>) {
+        val f = m.javaClass.getDeclaredField(name)
+        f.isAccessible = true
+        f.set(m, value.toMutableList())
+    }
+
+    private fun writeMetadataString(m: Any, name: String, value: String) {
+        val f = m.javaClass.getDeclaredField(name)
+        f.isAccessible = true
+        f.set(m, value)
+    }
+
+    private fun writeMetadataBoolean(m: Any, name: String, value: Boolean) {
+        val f = m.javaClass.getDeclaredField(name)
+        f.isAccessible = true
+        f.setBoolean(m, value)
+    }
+
+    private fun writeMetadataInt(m: Any, name: String, value: Int) {
+        val f = m.javaClass.getDeclaredField(name)
+        f.isAccessible = true
+        f.setInt(m, value)
+    }
+
+    private fun writeMetadataEnumOrdinal(m: Any, name: String, ordinal: Int) {
+        val f = m.javaClass.getDeclaredField(name)
+        f.isAccessible = true
+        val current = f.get(m) as? Enum<*> ?: return
+        val enumClass = (current as java.lang.Enum<*>).declaringClass
+        val values = enumClass.enumConstants as Array<out Enum<*>>
+        if (ordinal in values.indices) f.set(m, values[ordinal])
+    }
+
+    @JvmName("distributionGridGetRegistryMetadataRegistryId")
+    fun distributionGridGetRegistryMetadataRegistryId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val meta = readDistributionGridMetadata(g) ?: return -2
+        return copyStringOut(readMetadataString(meta, "registryId"), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridSetRegistryMetadataRegistryId")
+    fun distributionGridSetRegistryMetadataRegistryId(handle: TpipeHandle, value: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val current = readDistributionGridMetadata(g) ?: com.TTT.Pipeline.DistributionGridRegistryMetadata()
+        writeMetadataString(current, "registryId", value)
+        writeDistributionGridMetadata(g, current)
+        return 0
+    }
+
+    @JvmName("distributionGridGetRegistryMetadataTrustDomainId")
+    fun distributionGridGetRegistryMetadataTrustDomainId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val meta = readDistributionGridMetadata(g) ?: return -2
+        return copyStringOut(readMetadataString(meta, "trustDomainId"), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridSetRegistryMetadataTrustDomainId")
+    fun distributionGridSetRegistryMetadataTrustDomainId(handle: TpipeHandle, value: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val current = readDistributionGridMetadata(g) ?: com.TTT.Pipeline.DistributionGridRegistryMetadata()
+        writeMetadataString(current, "trustDomainId", value)
+        writeDistributionGridMetadata(g, current)
+        return 0
+    }
+
+    @JvmName("distributionGridIsRegistryMetadataBootstrapTrusted")
+    fun distributionGridIsRegistryMetadataBootstrapTrusted(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val meta = readDistributionGridMetadata(g) ?: return -2
+        return if (readMetadataBoolean(meta, "bootstrapTrusted")) 1 else 0
+    }
+
+    @JvmName("distributionGridSetRegistryMetadataBootstrapTrusted")
+    fun distributionGridSetRegistryMetadataBootstrapTrusted(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val current = readDistributionGridMetadata(g) ?: com.TTT.Pipeline.DistributionGridRegistryMetadata()
+        writeMetadataBoolean(current, "bootstrapTrusted", value != 0)
+        writeDistributionGridMetadata(g, current)
+        return 0
+    }
+
+    @JvmName("distributionGridIsRegistryMetadataLeaseRequired")
+    fun distributionGridIsRegistryMetadataLeaseRequired(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val meta = readDistributionGridMetadata(g) ?: return -2
+        return if (readMetadataBoolean(meta, "leaseRequired")) 1 else 0
+    }
+
+    @JvmName("distributionGridSetRegistryMetadataLeaseRequired")
+    fun distributionGridSetRegistryMetadataLeaseRequired(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val current = readDistributionGridMetadata(g) ?: com.TTT.Pipeline.DistributionGridRegistryMetadata()
+        writeMetadataBoolean(current, "leaseRequired", value != 0)
+        writeDistributionGridMetadata(g, current)
+        return 0
+    }
+
+    @JvmName("distributionGridGetRegistryMetadataDefaultLeaseSeconds")
+    fun distributionGridGetRegistryMetadataDefaultLeaseSeconds(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val meta = readDistributionGridMetadata(g) ?: return -2
+        return readMetadataInt(meta, "defaultLeaseSeconds")
+    }
+
+    @JvmName("distributionGridSetRegistryMetadataDefaultLeaseSeconds")
+    fun distributionGridSetRegistryMetadataDefaultLeaseSeconds(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val current = readDistributionGridMetadata(g) ?: com.TTT.Pipeline.DistributionGridRegistryMetadata()
+        writeMetadataInt(current, "defaultLeaseSeconds", value)
+        writeDistributionGridMetadata(g, current)
+        return 0
+    }
+
+    @JvmName("distributionGridGetRegistryMetadataMode")
+    fun distributionGridGetRegistryMetadataMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val meta = readDistributionGridMetadata(g) ?: return -2
+        return readMetadataEnumOrdinal(meta, "mode")
+    }
+
+    @JvmName("distributionGridSetRegistryMetadataMode")
+    fun distributionGridSetRegistryMetadataMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        val values = com.TTT.Pipeline.DistributionGridRegistryMode.values()
+        if (ordinal < 0 || ordinal >= values.size) return -5
+        val current = readDistributionGridMetadata(g) ?: com.TTT.Pipeline.DistributionGridRegistryMetadata()
+        writeMetadataEnumOrdinal(current, "mode", ordinal)
+        writeDistributionGridMetadata(g, current)
+        return 0
+    }
+
+    @JvmName("distributionGridClearRegistryMetadata")
+    fun distributionGridClearRegistryMetadata(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        writeDistributionGridMetadata(g, null)
+        return 0
     }
 
     @JvmName("distributionGridGetTrustVerifierClassName")

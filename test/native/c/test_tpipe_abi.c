@@ -4075,6 +4075,83 @@ static void test_auth_registry_cycle74_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGridRegistryMetadata (Cycle 75) ==*/
+/*  14 new exports: setMetadataJson, per-field setters/getters,      */
+/*  and a clear method.                                                */
+
+static void test_distribution_grid_registry_metadata_cycle75_lifecycle(void) {
+    printf("\n[distribution grid registry metadata cycle 75]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t g = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(g);
+
+    /* Set the metadata via JSON first */
+    const char* meta_json = "{\"registryId\":\"reg-1\",\"trustDomainId\":\"td-1\",\"bootstrapTrusted\":true}";
+    EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataJson(g_thread, g, meta_json), TPIPE_OK);
+
+    /* --- registryId round-trip --- */
+    {
+        char buf[64] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getRegistryMetadataRegistryId(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "reg-1") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "registryId");
+        } else { g_fail++; printf("  FAIL  registryId = \"%s\"\n", buf); }
+    }
+
+    /* Set the trustDomainId via per-field setter */
+    EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataTrustDomainId(g_thread, g, "td-2"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getRegistryMetadataTrustDomainId(g_thread, g, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "td-2") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "trustDomainId");
+        } else { g_fail++; }
+    }
+
+    /* Set bootstrapTrusted via per-field setter */
+    EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataBootstrapTrusted(g_thread, g, 0), TPIPE_OK);
+    if (TPipe_DistributionGrid_isRegistryMetadataBootstrapTrusted(g_thread, g) == 0) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "bootstrapTrusted = false");
+    } else { g_fail++; }
+
+    /* Set leaseRequired via per-field setter */
+    EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataLeaseRequired(g_thread, g, 0), TPIPE_OK);
+    if (TPipe_DistributionGrid_isRegistryMetadataLeaseRequired(g_thread, g) == 0) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "leaseRequired = false");
+    } else { g_fail++; }
+
+    /* Set defaultLeaseSeconds via per-field setter */
+    EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataDefaultLeaseSeconds(g_thread, g, 7200), TPIPE_OK);
+    if (TPipe_DistributionGrid_getRegistryMetadataDefaultLeaseSeconds(g_thread, g) == 7200) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "defaultLeaseSeconds = 7200");
+    } else { g_fail++; }
+
+    /* Set mode (enum) via per-field setter */
+    EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataMode(g_thread, g, 1), TPIPE_OK);
+    if (TPipe_DistributionGrid_getRegistryMetadataMode(g_thread, g) == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "mode = 1");
+    } else { g_fail++; }
+    /* Out-of-range ordinal returns -5 */
+    EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataMode(g_thread, g, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_DistributionGrid_getRegistryMetadataRegistryId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataRegistryId(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Clear the metadata; subsequent getter returns -2 (handle gone) */
+    EXPECT_RC(TPipe_DistributionGrid_clearRegistryMetadata(g_thread, g), TPIPE_OK);
+    {
+        int sz = 0;
+        EXPECT_RC(TPipe_DistributionGrid_getRegistryMetadataRegistryId(g_thread, g, NULL, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, g), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= P2PRequest + P2PResponse missing fields (Cycle 45) ==============*/
 
 static void test_p2p_request_and_response_cycle45_lifecycle(void) {
@@ -7395,6 +7472,7 @@ int main(void) {
     test_pipe_stall_per_field_cycle72_lifecycle();
     test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle();
     test_auth_registry_cycle74_lifecycle();
+    test_distribution_grid_registry_metadata_cycle75_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

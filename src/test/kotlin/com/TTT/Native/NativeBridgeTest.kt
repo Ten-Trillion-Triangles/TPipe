@@ -272,4 +272,75 @@ class NativeBridgeTest {
             TpipeNative.shutdown()
         }
     }
+
+    /**
+     * Cycle 75: same pattern as cycle 65 but for DistributionGridRegistryMetadata.
+     * The bridge uses field-level reflection to read/write the metadata
+     * fields, which requires the native-image reflect-config to know about
+     * the data class's private fields AND its generated getter methods
+     * (which the Kotlin runtime uses to compute the default values via
+     * the data class copy()). Without this JVM test the agent doesn't
+     * capture the field/getter metadata and the .so crashes with
+     * "No accessors or field is found for property var
+     *  com.TTT.Pipeline.DistributionGridRegistryMetadata.registryId: kotlin.String".
+     *
+     * Also touches the nested DistributionGridProtocolVersion type
+     * because the default value of `supportedProtocolVersions` is
+     * `mutableListOf(DistributionGridProtocolVersion())` — the inner
+     * constructor's `major` field must be reflected for the list
+     * initialization to succeed in native mode.
+     */
+    @Test
+    fun `DistributionGridRegistryMetadata fields and getters are reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            val meta = com.TTT.Pipeline.DistributionGridRegistryMetadata()
+            val cls = com.TTT.Pipeline.DistributionGridRegistryMetadata::class.java
+            // Touch the 6 scalar fields via Java reflection so the agent
+            // captures them for the native-image reflect-config.
+            for (name in listOf("registryId", "trustDomainId", "bootstrapTrusted",
+                                  "leaseRequired", "defaultLeaseSeconds", "mode",
+                                  "supportedProtocolVersions")) {
+                val f = cls.getDeclaredField(name)
+                f.isAccessible = true
+                f.get(meta)
+            }
+            // Also call the generated getter methods (setRegistryMetadata
+            // creates a copy() and the Kotlin runtime uses the getters to
+            // read existing values).
+            for (name in listOf("getRegistryId", "getTrustDomainId",
+                                  "getBootstrapTrusted", "getLeaseRequired",
+                                  "getDefaultLeaseSeconds", "getMode",
+                                  "getSupportedProtocolVersions")) {
+                val m = cls.getDeclaredMethod(name)
+                m.isAccessible = true
+                m.invoke(meta)
+            }
+            // Touch the nested DistributionGridProtocolVersion type
+            val pvCls = com.TTT.Pipeline.DistributionGridProtocolVersion::class.java
+            for (name in listOf("major", "minor")) {
+                val f = pvCls.getDeclaredField(name)
+                f.isAccessible = true
+                f.get(com.TTT.Pipeline.DistributionGridProtocolVersion())
+            }
+            // Also call the all-args constructor on the metadata class
+            // (the per-field setters trigger this via the no-args
+            // constructor's default-args path).
+            try {
+                val allArgs = cls.getDeclaredConstructor(
+                    String::class.java, String::class.java,
+                    java.lang.Boolean.TYPE, java.lang.Boolean.TYPE,
+                    java.lang.Integer.TYPE,
+                    MutableList::class.java,
+                    com.TTT.Pipeline.DistributionGridRegistryMode::class.java
+                )
+                allArgs.isAccessible = true
+                allArgs.newInstance("r", "t", true, true, 60, mutableListOf<Any>(), com.TTT.Pipeline.DistributionGridRegistryMode.DEDICATED)
+            } catch (e: NoSuchMethodException) {
+                // May not exist in some Kotlin versions; ignore
+            }
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
 }
