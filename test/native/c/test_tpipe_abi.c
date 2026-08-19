@@ -5611,6 +5611,116 @@ static void test_pipe_transformation_cycle62_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe P2P_REQUEST bridge (Cycle 63) ==================*/
+/*  2 new exports. The P2P_REQUEST callback receives a request  */
+/*  handle, returns a response handle. Both are content         */
+/*  handles with JSON text (P2PRequest/P2PResponse).            */
+
+static volatile int g_p2p_fired = 0;
+static volatile long g_p2p_token_seen = 0;
+static volatile long g_p2p_request_handle_seen = 0;
+static volatile const char* g_p2p_response_text = "{\"output\":{\"text\":\"PONG\"}}";
+
+/* C callback matching the P2P_REQUEST signature:
+ *   tpipe_handle_t fn(uint64_t token, tpipe_handle_t request)
+ * The C side reads the request text, creates a new content
+ * handle with the response JSON, and returns it. */
+static tpipe_handle_t on_p2p_request(uint64_t token, tpipe_handle_t request) {
+    g_p2p_fired = 1;
+    g_p2p_token_seen = (long) token;
+    g_p2p_request_handle_seen = (long) request;
+
+    /* Read the request text — confirms the C side can read
+     * the handle. */
+    char buf[256] = {0};
+    int sz = sizeof(buf);
+    (void) TPipe_Content_getText(g_thread, request, buf, &sz);
+
+    /* Create a new content handle with the response JSON. */
+    tpipe_handle_t new_content = TPipe_Content_create(g_thread);
+    if (new_content != 0) {
+        (void) TPipe_Content_setText(g_thread, new_content, g_p2p_response_text);
+    }
+    return new_content;
+}
+
+static void test_pipe_p2p_request_cycle63_lifecycle(void) {
+    printf("\n[pipe P2P_REQUEST bridge cycle 63]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Register a P2P_REQUEST callback (kind 5) */
+    g_p2p_fired = 0;
+    g_p2p_token_seen = 0;
+    g_p2p_request_handle_seen = 0;
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_P2P_REQUEST,
+        (void (*)(void)) on_p2p_request, /* user_data */ (void*) 0xBA5EBA11L);
+    if (token != 0) {
+        g_pass++; printf("  PASS  %-50s token=%llu\n", "TPipe_RegisterLambda(P2P_REQUEST)", (unsigned long long) token);
+    } else { g_fail++; printf("  FAIL  TPipe_RegisterLambda returned 0\n"); return; }
+
+    /* Set the callback token on a pipe */
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setP2PRequestCallbackToken(g_thread, pipe, token), TPIPE_OK);
+
+    /* Create a request content handle with the P2PRequest JSON */
+    tpipe_handle_t req_content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(req_content);
+    EXPECT_RC(TPipe_Content_setText(g_thread, req_content, "{\"prompt\":{\"text\":\"PING\"}}"), TPIPE_OK);
+
+    /* Dispatch — bridge releases the request handle; C side owns the response */
+    tpipe_handle_t resp_content = TPipe_Pipe_dispatchP2PRequestWithCallback(g_thread, pipe, req_content);
+    if (resp_content != 0) {
+        g_pass++; printf("  PASS  %-50s handle=%lld\n", "dispatch returned non-zero response", (long long) resp_content);
+    } else { g_fail++; printf("  FAIL  dispatch returned 0\n"); return; }
+
+    if (g_p2p_fired) {
+        g_pass++; printf("  PASS  %-50s fired\n", "P2P_REQUEST callback");
+    } else { g_fail++; printf("  FAIL  P2P_REQUEST callback did not fire\n"); }
+    if (g_p2p_token_seen == (long) token) {
+        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_p2p_token_seen);
+    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_p2p_token_seen, (long long) token); }
+    if (g_p2p_request_handle_seen != 0L) {
+        g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback received non-zero request handle", (long long) g_p2p_request_handle_seen);
+    } else { g_fail++; printf("  FAIL  request handle was 0\n"); }
+
+    /* Read the response text */
+    char resp_buf[256] = {0};
+    int resp_sz = sizeof(resp_buf);
+    EXPECT_RC(TPipe_Content_getText(g_thread, resp_content, resp_buf, &resp_sz), TPIPE_OK);
+    if (strstr(resp_buf, "PONG") != NULL) {
+        g_pass++; printf("  PASS  %-50s response=\"%s\"\n", "response text correct", resp_buf);
+    } else { g_fail++; printf("  FAIL  response text: \"%s\"\n", resp_buf); }
+
+    /* C side releases the response handle */
+    EXPECT_RC(TPipe_Content_release(g_thread, resp_content), TPIPE_OK);
+
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+
+    /* Negative test: invalid pipe handle returns 0 */
+    tpipe_handle_t req2 = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(req2);
+    EXPECT_RC(TPipe_Content_setText(g_thread, req2, "{}"), TPIPE_OK);
+    tpipe_handle_t bad_resp = TPipe_Pipe_dispatchP2PRequestWithCallback(g_thread, 0xdeadbeefL, req2);
+    if (bad_resp == 0L) {
+        g_pass++; printf("  PASS  %-50s returned 0\n", "invalid pipe handle");
+    } else { g_fail++; printf("  FAIL  invalid handle returned non-zero: %lld\n", (long long) bad_resp); }
+
+    /* No-callback path: clear token, dispatch returns 0, request handle still released */
+    EXPECT_RC(TPipe_Pipe_setP2PRequestCallbackToken(g_thread, pipe, token), TPIPE_OK);
+    tpipe_handle_t req3 = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(req3);
+    EXPECT_RC(TPipe_Pipe_setP2PRequestCallbackToken(g_thread, pipe, 0L), TPIPE_OK);
+    tpipe_handle_t no_resp = TPipe_Pipe_dispatchP2PRequestWithCallback(g_thread, pipe, req3);
+    if (no_resp == 0L) {
+        g_pass++; printf("  PASS  %-50s returned 0\n", "no-callback no-op");
+    } else { g_fail++; printf("  FAIL  no-callback returned non-zero: %lld\n", (long long) no_resp); }
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PipeTimeoutManager (Cycle 26) ==============================*/
 
 static void test_pipe_timeout_manager_lifecycle(void) {
@@ -6571,6 +6681,7 @@ int main(void) {
     test_pipeline_completion_cycle60_lifecycle();
     test_pipe_validation_cycle61_lifecycle();
     test_pipe_transformation_cycle62_lifecycle();
+    test_pipe_p2p_request_cycle63_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

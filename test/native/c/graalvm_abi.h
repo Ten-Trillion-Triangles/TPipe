@@ -526,6 +526,26 @@ int TPipe_Pipe_executeWithValidationCallback(graal_isolatethread_t* thread, tpip
 int TPipe_Pipe_setTransformationCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_executeWithTransformationCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= Pipe P2P_REQUEST bridge (Cycle 63) ==================*/
+/*  2 new exports. The P2P_REQUEST callback fires with a        */
+/*  request handle and returns a response handle:               */
+/*    tpipe_handle_t fn(uint64_t token, tpipe_handle_t request) */
+/*  Both handles are opaque — the C side is expected to read   */
+/*  the request text (typically via TPipe_Content_getText),     */
+/*  process it, and return a NEW content handle with the       */
+/*  response text (via TPipe_Content_create +                  */
+/*  TPipe_Content_setText).                                     */
+/*                                                              */
+/*  dispatchP2PRequestWithCallback returns the response handle  */
+/*  (non-zero) on success, 0 on failure / no callback. The C   */
+/*  side MUST release the request handle via the bridge's      */
+/*  call (the bridge does it for you). The C side owns the     */
+/*  response handle and must release it via                    */
+/*  TPipe_Content_release.                                       */
+
+tpipe_handle_t TPipe_Pipe_setP2PRequestCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+tpipe_handle_t TPipe_Pipe_dispatchP2PRequestWithCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t request_handle);
+
 /*============================================= Pipeline suspend-callback bridge (Cycle 57) ========*/
 /*  2 new exports. Mirrors the cycle 55 Pipe set but for Pipeline.      */
 

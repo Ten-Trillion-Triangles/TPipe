@@ -225,6 +225,27 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Pipe P2P_REQUEST bridge (Cycle 63) ==========
+    //
+    // 2 new exports. The P2P_REQUEST callback returns a
+    // tpipe_handle_t (response handle), not an int — the
+    // success/failure distinction is whether the returned
+    // handle is non-zero (success) or 0 (no callback
+    // registered / callback failed / returned null).
+
+    @CEntryPoint(name = "TPipe_Pipe_setP2PRequestCallbackToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setP2PRequestCallbackToken(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetP2PRequestCallbackToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_dispatchP2PRequestWithCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Pipe_dispatchP2PRequestWithCallback(IsolateThread thread, long handle, long requestHandle) {
+        if (!TpipeAbiFeatures.PIPE || !TpipeAbiFeatures.CALLBACKS) return 0L;
+        try { return NativeBridge.INSTANCE.pipeDispatchP2PRequestWithCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), com.TTT.Native.TpipeHandleJvm.fromRaw(requestHandle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     //============================================= Pipeline suspend-callback bridge (Cycle 57) ==========
     //
     // 2 new exports. Mirrors cycle 55's Pipe set but for Pipeline.

@@ -435,6 +435,93 @@ object NativeBridge {
         }
     }
 
+    //============================================= Pipe P2P_REQUEST bridge (Cycle 63) ==========
+    //
+    // 2 new exports. The P2P_REQUEST callback kind fires with
+    // (uint64_t token, tpipe_handle_t request) and returns a
+    // tpipe_handle_t response. Both handles are opaque to the
+    // bridge — the C side is responsible for reading/writing
+    // the content (typically via TPipe_Content_getText /
+    // TPipe_Content_setText).
+    //
+    // The typical flow:
+    //  1. C side builds a P2PRequest JSON string and creates
+    //     a content handle with it as text.
+    //  2. C side calls dispatchP2PRequestWithCallback(pipe,
+    //     requestContentHandle).
+    //  3. Bridge fires the C callback, which reads the
+    //     request text, processes it, creates a new content
+    //     handle with the P2PResponse JSON, and returns it.
+    //  4. Bridge returns the response handle to the C side.
+    //  5. C side reads the response text via
+    //     TPipe_Content_getText.
+    //
+    // The bridge never touches P2PRequest/P2PResponse types
+    // directly — this avoids the AOT metadata gap on
+    // MultimodalContent (the prompt field of P2PRequest is a
+    // MultimodalContent, which can't be serialized in native
+    // mode without the cycle 65 fix).
+
+    /**
+     * Register a P2P_REQUEST callback token that will be
+     * fired when a P2P request is dispatched through this
+     * pipe. Pass 0 to clear. The token must have been
+     * registered with
+     * [CallbackRegistry.CallbackKind.P2P_REQUEST] (kind = 5)
+     * via [TPipe_RegisterLambda].
+     */
+    @JvmName("pipeSetP2PRequestCallbackToken")
+    fun pipeSetP2PRequestCallbackToken(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as Pipe
+        PipeCallbackTokens.setP2PRequest(pipe, token)
+        return 0
+    }
+
+    /**
+     * Dispatch a P2P request through the pipe. The C-side
+     * callback receives the request handle (typically a
+     * content handle with the P2PRequest JSON as text) and
+     * returns a response handle (typically a content handle
+     * with the P2PResponse JSON as text).
+     *
+     * The bridge returns the response handle (a non-zero
+     * tpipe_handle_t) on success, or 0 if no token is
+     * registered, the callback failed, or the callback
+     * returned 0. Use [TPipe_getLastError] to distinguish
+     * between these cases if needed.
+     *
+     * **Ownership:** the request handle is consumed by the
+     * bridge (it is released after the callback fires,
+     * regardless of outcome). The response handle (if
+     * non-zero) is owned by the C side and must be released
+     * by the C side via `TPipe_Content_release`.
+     */
+    @JvmName("pipeDispatchP2PRequestWithCallback")
+    fun pipeDispatchP2PRequestWithCallback(handle: TpipeHandle, requestHandle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        if (TpipeAbiFeature.CALLBACKS.not()) return 0L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return 0L
+        val pipe = entry.target as Pipe
+        val token = PipeCallbackTokens.getP2PRequest(pipe)
+        if (token == 0L) {
+            // No callback registered — release the request handle and return 0
+            HandleRegistry.release(requestHandle)
+            return 0L
+        }
+        return try {
+            NativeCallbackDispatcher.fireP2pRequest(token, requestHandle.raw)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        } finally {
+            // Always release the request handle after the callback fires
+            HandleRegistry.release(requestHandle)
+        }
+    }
+
     //============================================= Pipeline =====================================================================
 
     @JvmName("createPipeline")
@@ -8999,6 +9086,7 @@ private object PipeCallbackTokens {
     private val pipeCompletionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     private val validationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     private val transformationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val p2pRequestToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
     fun setCompletion(pipe: Pipe, token: Long) {
         if (token == 0L) completionToken.remove(pipe)
         else completionToken[pipe] = token
@@ -9019,11 +9107,17 @@ private object PipeCallbackTokens {
         else transformationToken[pipe] = token
     }
     fun getTransformation(pipe: Pipe): Long = transformationToken[pipe] ?: 0L
+    fun setP2PRequest(pipe: Pipe, token: Long) {
+        if (token == 0L) p2pRequestToken.remove(pipe)
+        else p2pRequestToken[pipe] = token
+    }
+    fun getP2PRequest(pipe: Pipe): Long = p2pRequestToken[pipe] ?: 0L
     fun clear(pipe: Pipe) {
         completionToken.remove(pipe)
         pipeCompletionToken.remove(pipe)
         validationToken.remove(pipe)
         transformationToken.remove(pipe)
+        p2pRequestToken.remove(pipe)
     }
 }
 
