@@ -5664,6 +5664,111 @@ static void test_manifold_task_progress_cycle81_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_junction_discussion_state_cycle82_lifecycle(void) {
+    printf("\n[junction discussion state cycle 82]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* --- topic (default "") --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getTopic(g_thread, j, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "junctionGetTopic");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_Junction_setTopic(g_thread, j, "Should we ship the v2 release this week?"), TPIPE_OK);
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getTopic(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "v2 release") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "junctionSetTopic");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- currentRound (default 0) --- */
+    if (TPipe_Junction_getCurrentRound(g_thread, j) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "junctionGetCurrentRound");
+    } else { g_fail++; }
+
+    /* --- maxRounds (default 3, round-trip with setRounds) --- */
+    if (TPipe_Junction_getRounds(g_thread, j) == 3) {
+        g_pass++; printf("  PASS  %-50s default = 3\n", "junctionGetRounds");
+    } else { g_fail++; printf("  FAIL  rounds default = %d\n", TPipe_Junction_getRounds(g_thread, j)); }
+    EXPECT_RC(TPipe_Junction_setRounds(g_thread, j, 7), TPIPE_OK);
+    if (TPipe_Junction_getRounds(g_thread, j) == 7) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "junctionGetRounds");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Junction_setRounds(g_thread, j, 0), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- consensusThreshold (default 0.75, round-trip with setVotingThreshold) --- */
+    double th = TPipe_Junction_getConsensusThreshold(g_thread, j);
+    if (th > 0.74 && th < 0.76) {
+        g_pass++; printf("  PASS  %-50s default = 0.75\n", "junctionGetConsensusThreshold");
+    } else { g_fail++; printf("  FAIL  threshold default = %f (expected 0.75)\n", th); }
+    EXPECT_RC(TPipe_Junction_setVotingThreshold(g_thread, j, 0.5), TPIPE_OK);
+    th = TPipe_Junction_getConsensusThreshold(g_thread, j);
+    if (th > 0.49 && th < 0.51) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "junctionGetConsensusThreshold");
+    } else { g_fail++; printf("  FAIL  got %f\n", th); }
+
+    /* --- consensusReached (default false) --- */
+    if (TPipe_Junction_getConsensusReached(g_thread, j) == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "junctionGetConsensusReached");
+    } else { g_fail++; }
+
+    /* --- finalDecision (default "") --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getFinalDecision(g_thread, j, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "junctionGetFinalDecision");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_Junction_setFinalDecision(g_thread, j, "Ship v2"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getFinalDecision(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Ship v2") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "junctionSetFinalDecision");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- moderatorNotes (default "") --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getModeratorNotes(g_thread, j, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "junctionGetModeratorNotes");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_Junction_setModeratorNotes(g_thread, j, "Two participants disagreed on rollout timing."), TPIPE_OK);
+    {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getModeratorNotes(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "rollout timing") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "junctionSetModeratorNotes");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_Junction_setTopic(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Junction_getCurrentRound(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Junction_getRounds(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Junction_setFinalDecision(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8006,6 +8111,7 @@ int main(void) {
     test_pipe_scalar_fields_cycle79_lifecycle();
     test_pipeline_scalar_fields_cycle80_lifecycle();
     test_manifold_task_progress_cycle81_lifecycle();
+    test_junction_discussion_state_cycle82_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

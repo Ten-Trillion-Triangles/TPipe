@@ -423,4 +423,43 @@ class NativeBridgeTest {
             TpipeNative.shutdown()
         }
     }
+
+    /**
+     * Cycle 82 — touch the `discussionState` private field on
+     * Junction and the seven DiscussionState fields the bridge
+     * reads/writes (topic, currentRound, maxRounds,
+     * consensusThreshold, consensusReached, finalDecision,
+     * moderatorNotes). The bridge uses reflection on
+     * `Junction.discussionState`, then accesses the fields via
+     * direct property assignment. Without this JVM test the
+     * agent doesn't capture the discussionState field metadata.
+     */
+    @Test
+    fun `Junction discussionState fields are reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            val j = com.TTT.Pipeline.Junction()
+            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("discussionState")
+            f.isAccessible = true
+            val ds = f.get(j) as com.TTT.Pipeline.DiscussionState
+            // Touch all seven fields
+            ds.topic = "test"
+            ds.currentRound = 1
+            ds.maxRounds = 5
+            ds.consensusThreshold = 0.5
+            ds.consensusReached = true
+            ds.finalDecision = "ok"
+            ds.moderatorNotes = "fine"
+            // Round-trip read
+            assertEquals("test", ds.topic)
+            assertEquals(1, ds.currentRound)
+            assertEquals(5, ds.maxRounds)
+            assertEquals(0.5, ds.consensusThreshold)
+            assertEquals(true, ds.consensusReached)
+            assertEquals("ok", ds.finalDecision)
+            assertEquals("fine", ds.moderatorNotes)
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
 }

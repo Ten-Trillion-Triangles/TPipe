@@ -1489,6 +1489,23 @@ int TPipe_Manifold_setTaskProgressStatus(graal_isolatethread_t* thread, tpipe_ha
 int TPipe_Manifold_getIsTaskComplete(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Manifold_setIsTaskComplete(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*============================================= Junction DiscussionState fields (Cycle 82) ====================*/
+/*  Exposes the remaining scalar fields on DiscussionState: topic,
+ *  currentRound, maxRounds (round-trip with setRounds),
+ *  consensusThreshold (round-trip with setVotingThreshold),
+ *  consensusReached, finalDecision, moderatorNotes. */
+
+int TPipe_Junction_getTopic(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setTopic(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Junction_getCurrentRound(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getRounds(graal_isolatethread_t* thread, tpipe_handle_t handle);
+double TPipe_Junction_getConsensusThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getConsensusReached(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getFinalDecision(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setFinalDecision(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Junction_getModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

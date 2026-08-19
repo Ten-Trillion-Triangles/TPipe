@@ -17,6 +17,10 @@
           "parameterTypes": []
         },
         {
+          "name": "Junction discussionState fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "Manifold currentTaskProgress and TaskProgress fields are reachable through Java reflection for native-image",
           "parameterTypes": []
         },

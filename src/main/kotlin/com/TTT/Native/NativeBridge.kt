@@ -1933,6 +1933,105 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= Junction DiscussionState fields (Cycle 82) ====================
+    //
+    // Cycle 82 closes the remaining scalar fields on the
+    // [com.TTT.Pipeline.DiscussionState] data class held by the
+    // Junction's private `discussionState` slot. The fields are:
+    // `topic`, `currentRound`, `maxRounds` (round-trip with setRounds),
+    // `consensusThreshold` (round-trip with setVotingThreshold),
+    // `consensusReached`, `finalDecision`, `moderatorNotes`. 12 new
+    // symbols.
+
+    private fun junctionGetDiscussionState(j: com.TTT.Pipeline.Junction): com.TTT.Pipeline.DiscussionState {
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("discussionState")
+        f.isAccessible = true
+        return f.get(j) as com.TTT.Pipeline.DiscussionState
+    }
+
+    @JvmName("junctionGetTopic")
+    fun junctionGetTopic(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        return copyStringOut(ds.topic, buffer, bufferSize)
+    }
+
+    @JvmName("junctionSetTopic")
+    fun junctionSetTopic(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        ds.topic = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("junctionGetCurrentRound")
+    fun junctionGetCurrentRound(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        return ds.currentRound
+    }
+
+    @JvmName("junctionGetRounds")
+    fun junctionGetRounds(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        return ds.maxRounds
+    }
+
+    @JvmName("junctionGetConsensusThreshold")
+    fun junctionGetConsensusThreshold(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2.0
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        return ds.consensusThreshold
+    }
+
+    @JvmName("junctionGetConsensusReached")
+    fun junctionGetConsensusReached(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        return if (ds.consensusReached) 1 else 0
+    }
+
+    @JvmName("junctionGetFinalDecision")
+    fun junctionGetFinalDecision(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        return copyStringOut(ds.finalDecision, buffer, bufferSize)
+    }
+
+    @JvmName("junctionSetFinalDecision")
+    fun junctionSetFinalDecision(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        ds.finalDecision = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("junctionGetModeratorNotes")
+    fun junctionGetModeratorNotes(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        return copyStringOut(ds.moderatorNotes, buffer, bufferSize)
+    }
+
+    @JvmName("junctionSetModeratorNotes")
+    fun junctionSetModeratorNotes(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        ds.moderatorNotes = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
     @JvmName("junctionPause")
     fun junctionPause(handle: TpipeHandle) {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return
