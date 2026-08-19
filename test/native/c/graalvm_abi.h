@@ -2080,6 +2080,25 @@ int TPipe_PumpStation_getAsyncJobGracePeriodMs(graal_isolatethread_t* thread, tp
 int TPipe_PumpStation_setAsyncJobGracePeriodMs(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 int TPipe_PumpStation_getHealthAgentTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
 int TPipe_PumpStation_getHealthAgentErrorRatioThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_bits_high, int* out_bits_low, int* out_has_value);
+
+/*============================================= PumpStation scalars batch 4 (cycle 105) ================*/
+/*  8 more read-only accessors for private PumpStation fields. Most are
+ *  handle getters (returning a handle alias of an embedded P2PInterface
+ *  or TokenBudgetSettings); the rest are enum ordinals and JSON lists.
+ *  PumpStationConcurrencyMode ordinals: 0=Sync, 1=Async, 2=Concurrent. */
+
+tpipe_handle_t TPipe_PumpStation_getDispatcherPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PumpStation_getHealthAgentConcurrencyMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setHealthAgentConcurrencyMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
+int TPipe_PumpStation_getPausePhasesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_getAdditionalHarnessAgentSlotsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_PumpStation_getParentInterfaceHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getInternalAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getParentTokenBudgetSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 int TPipe_PumpStation_getSafePruneProtectRecentN(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getSafePruneHashWindow(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getSafePruneMaxToolArgLength(graal_isolatethread_t* thread, tpipe_handle_t handle);

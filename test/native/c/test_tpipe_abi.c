@@ -6474,6 +6474,69 @@ static void test_kill_switch_cycle104_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
+
+static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
+    printf("\n[pump station scalar batch 4 cycle 105]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* All 4 P2PInterface / object handle getters default to 0 (unset) */
+    if (TPipe_PumpStation_getDispatcherPipelineHandle(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "PumpStation_getDispatcherPipelineHandle"); }
+    else { g_fail++; }
+    if (TPipe_PumpStation_getParentInterfaceHandle(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "PumpStation_getParentInterfaceHandle"); }
+    else { g_fail++; }
+    if (TPipe_PumpStation_getInternalAgentHandle(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "PumpStation_getInternalAgentHandle"); }
+    else { g_fail++; }
+    if (TPipe_PumpStation_getParentTokenBudgetSettingsHandle(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "PumpStation_getParentTokenBudgetSettingsHandle"); }
+    else { g_fail++; }
+
+    /* healthAgentConcurrencyMode default = -1 (nullable, unset) */
+    if (TPipe_PumpStation_getHealthAgentConcurrencyMode(g_thread, ps) == -1) { g_pass++; printf("  PASS  %-50s default = -1 (unset)\n", "PumpStation_getHealthAgentConcurrencyMode"); }
+    else { g_fail++; printf("  FAIL  got %d\n", TPipe_PumpStation_getHealthAgentConcurrencyMode(g_thread, ps)); }
+
+    /* Set + get round-trip for healthAgentConcurrencyMode (ordinal 0=Sync) */
+    EXPECT_RC(TPipe_PumpStation_setHealthAgentConcurrencyMode(g_thread, ps, 0), TPIPE_OK);
+    if (TPipe_PumpStation_getHealthAgentConcurrencyMode(g_thread, ps) == 0) { g_pass++; printf("  PASS  %-50s round-trip ordinal 0\n", "PumpStation_set/getHealthAgentConcurrencyMode"); }
+    else { g_fail++; }
+    /* Out-of-range ordinal returns -5 */
+    EXPECT_RC(TPipe_PumpStation_setHealthAgentConcurrencyMode(g_thread, ps, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* pausePhases default = "[]" (empty set) */
+    {
+        char buf[16] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getPausePhasesJson(g_thread, ps, NULL, &sz), TPIPE_OK);
+        if (sz == 3) { g_pass++; printf("  PASS  %-50s size = 3 (empty)\n", "PumpStation_getPausePhasesJson"); }
+        else { g_fail++; printf("  FAIL  size = %d\n", sz); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getPausePhasesJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default = \"[]\"\n", "PumpStation_getPausePhasesJson"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* additionalHarnessAgentSlots default = "[]" */
+    {
+        char buf[16] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getAdditionalHarnessAgentSlotsJson(g_thread, ps, NULL, &sz), TPIPE_OK);
+        if (sz == 3) { g_pass++; printf("  PASS  %-50s size = 3 (empty)\n", "PumpStation_getAdditionalHarnessAgentSlotsJson"); }
+        else { g_fail++; printf("  FAIL  size = %d\n", sz); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getAdditionalHarnessAgentSlotsJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default = \"[]\"\n", "PumpStation_getAdditionalHarnessAgentSlotsJson"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* Invalid handle returns -2 for Int getters */
+    EXPECT_RC(TPipe_PumpStation_getHealthAgentConcurrencyMode(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_pump_station_agent_handles_cycle93_lifecycle(void) {
     printf("\n[pump station agent handles cycle 93]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -9322,6 +9385,7 @@ int main(void) {
     test_pump_station_scalar_batch3_cycle102_lifecycle();
     test_p2p_requirements_cycle103_lifecycle();
     test_kill_switch_cycle104_lifecycle();
+    test_pump_station_scalar_batch4_cycle105_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

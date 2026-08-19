@@ -11590,6 +11590,163 @@ object NativeBridge {
         return f.getInt(ps)
     }
 
+    //============================================= PumpStation scalars batch 4 (cycle 105) ================
+
+    /**
+     * Returns a handle aliasing the PumpStation's dispatcherPipeline
+     * (used for the async dispatcher's "path of last resort"). The
+     * pipeline is normally the user-set pipeline; if null, the C
+     * side gets 0L.
+     */
+    @JvmName("pumpStationGetDispatcherPipelineHandle")
+    fun pumpStationGetDispatcherPipelineHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("dispatcherPipeline")
+        f.isAccessible = true
+        val pipeline = f.get(ps) as? com.TTT.Pipeline.Pipeline ?: return 0L
+        val existing = HandleRegistry.findByTarget(pipeline)
+        if (existing != null) return existing.handle.raw
+        return HandleRegistry.allocate(HandleKind.PIPELINE, pipeline).raw
+    }
+
+    /**
+     * Returns the health-agent concurrency mode as the
+     * PumpStationConcurrencyMode ordinal. -1 if unset (the field is
+     * nullable).
+     */
+    @JvmName("pumpStationGetHealthAgentConcurrencyMode")
+    fun pumpStationGetHealthAgentConcurrencyMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("healthAgentConcurrencyMode")
+        f.isAccessible = true
+        val mode = f.get(ps) as? com.TTT.Pipeline.PumpStationConcurrencyMode ?: return -1
+        return mode.ordinal
+    }
+
+    /**
+     * Sets the health-agent concurrency mode from the
+     * PumpStationConcurrencyMode ordinal. Returns -5 if the ordinal
+     * is out of range, -1 if the field is unset.
+     */
+    @JvmName("pumpStationSetHealthAgentConcurrencyMode")
+    fun pumpStationSetHealthAgentConcurrencyMode(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val arr = com.TTT.Pipeline.PumpStationConcurrencyMode.entries
+        if (ordinal < 0 || ordinal >= arr.size) return -5
+        val f = ps.javaClass.getDeclaredField("healthAgentConcurrencyMode")
+        f.isAccessible = true
+        f.set(ps, arr[ordinal] as com.TTT.Pipeline.PumpStationConcurrencyMode?)
+        return 0
+    }
+
+    /**
+     * Serializes the pausePhases set as a JSON array of phase names.
+     * Returns "[]" if empty.
+     */
+    @JvmName("pumpStationGetPausePhasesJson")
+    fun pumpStationGetPausePhasesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("pausePhases")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val phases = f.get(ps) as Set<com.TTT.Pipeline.PumpStationPausePhase>
+        if (phases.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val arr = phases.joinToString(",") { p -> "\"" + p.name + "\"" }
+        return copyStringOut("[$arr]", buffer, bufferSize)
+    }
+
+    /**
+     * Serializes the additionalHarnessAgentSlots list as a JSON array
+     * of slot objects (name + agent handle). Each HarnessAgentSlot
+     * has a `name: String` and `agent: P2PInterface`.
+     */
+    @JvmName("pumpStationGetAdditionalHarnessAgentSlotsJson")
+    fun pumpStationGetAdditionalHarnessAgentSlotsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("additionalHarnessAgentSlots")
+        f.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val slots = f.get(ps) as List<Any>
+        if (slots.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val esc: (String) -> String = { s -> s.replace("\\", "\\\\").replace("\"", "\\\"") }
+        val arr = slots.joinToString(",") { slot ->
+            val nameField = slot.javaClass.getDeclaredField("name")
+            nameField.isAccessible = true
+            val name = nameField.get(slot) as String
+            "{\"name\":\"${esc(name)}\"}"
+        }
+        return copyStringOut("[$arr]", buffer, bufferSize)
+    }
+
+    /**
+     * Returns a handle aliasing the PumpStation's parentInterface
+     * (the P2PInterface that owns this PumpStation). Returns 0L if
+     * unset.
+     */
+    @JvmName("pumpStationGetParentInterfaceHandle")
+    fun pumpStationGetParentInterfaceHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("parentInterface")
+        f.isAccessible = true
+        val parent = f.get(ps) as? com.TTT.P2P.P2PInterface ?: return 0L
+        val existing = HandleRegistry.findByTarget(parent)
+        if (existing != null) return existing.handle.raw
+        // The handle kind is determined by the runtime type.
+        val kind = when (parent) {
+            is com.TTT.Pipeline.Pipeline -> HandleKind.PIPELINE
+            is com.TTT.Pipeline.Junction -> HandleKind.JUNCTION
+            is com.TTT.Pipe.Pipe -> HandleKind.PIPE
+            is com.TTT.Pipeline.DistributionGrid -> HandleKind.DISTRIBUTION_GRID
+            else -> HandleKind.UNKNOWN
+        }
+        return HandleRegistry.allocate(kind, parent).raw
+    }
+
+    /**
+     * Returns a handle aliasing the PumpStation's internalAgent
+     * (the primary executor). Returns 0L if unset.
+     */
+    @JvmName("pumpStationGetInternalAgentHandle")
+    fun pumpStationGetInternalAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("internalAgent")
+        f.isAccessible = true
+        val agent = f.get(ps) as? com.TTT.P2P.P2PInterface ?: return 0L
+        val existing = HandleRegistry.findByTarget(agent)
+        if (existing != null) return existing.handle.raw
+        val kind = when (agent) {
+            is com.TTT.Pipeline.Pipeline -> HandleKind.PIPELINE
+            is com.TTT.Pipeline.Junction -> HandleKind.JUNCTION
+            is com.TTT.Pipe.Pipe -> HandleKind.PIPE
+            is com.TTT.Pipeline.DistributionGrid -> HandleKind.DISTRIBUTION_GRID
+            else -> HandleKind.UNKNOWN
+        }
+        return HandleRegistry.allocate(kind, agent).raw
+    }
+
+    /**
+     * Returns a handle aliasing the PumpStation's parentTokenBudgetSettings
+     * (the inherited token budget for child pipes). Returns 0L if unset.
+     */
+    @JvmName("pumpStationGetParentTokenBudgetSettingsHandle")
+    fun pumpStationGetParentTokenBudgetSettingsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val ps = pumpStationFromHandle(handle) ?: return -2
+        val f = ps.javaClass.getDeclaredField("parentTokenBudgetSettings")
+        f.isAccessible = true
+        val tbs = f.get(ps) as? com.TTT.Pipe.TokenBudgetSettings ?: return 0L
+        val existing = HandleRegistry.findByTarget(tbs)
+        if (existing != null) return existing.handle.raw
+        return HandleRegistry.allocate(HandleKind.TOKEN_BUDGET, tbs).raw
+    }
+
     @JvmName("pumpStationGetMaxRepairPromptTokens")
     fun pumpStationGetMaxRepairPromptTokens(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
