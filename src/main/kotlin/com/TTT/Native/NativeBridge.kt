@@ -11137,6 +11137,93 @@ object NativeBridge {
     fun distributionGridClearKillSwitch(handle: TpipeHandle): Int =
         killSwitchClearForKind(handle, HandleKind.DISTRIBUTION_GRID)
 
+    //============================================= DistributionGrid bindings + collection getters (Cycle 88) ===
+    //
+    // Cycle 88 adds 8 read-only accessors for the binding keys and
+    // collection views on DistributionGrid. The collections are
+    // returned as JSON arrays of strings (matching the encoding
+    // already used by similar accessors like getWorkerNames on
+    // Manifold). The binding-key fields are nullable strings.
+
+    @JvmName("distributionGridGetRouterBindingKey")
+    fun distributionGridGetRouterBindingKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(g.getRouterBindingKey() ?: "", buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetWorkerBindingKey")
+    fun distributionGridGetWorkerBindingKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(g.getWorkerBindingKey() ?: "", buffer, bufferSize)
+    }
+
+    private fun distributionGridListToJson(list: List<String>): String {
+        val pairs = list.joinToString(",") {
+            "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        }
+        return "[$pairs]"
+    }
+
+    @JvmName("distributionGridGetLocalPeerKeysJson")
+    fun distributionGridGetLocalPeerKeysJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(distributionGridListToJson(g.getLocalPeerKeys()), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetExternalPeerKeysJson")
+    fun distributionGridGetExternalPeerKeysJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(distributionGridListToJson(g.getExternalPeerKeys()), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetBootstrapRegistryIdsJson")
+    fun distributionGridGetBootstrapRegistryIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(distributionGridListToJson(g.getBootstrapRegistryIds()), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetBootstrapCatalogSourceIdsJson")
+    fun distributionGridGetBootstrapCatalogSourceIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(distributionGridListToJson(g.getBootstrapCatalogSourceIds()), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetDiscoveredRegistryIdsJson")
+    fun distributionGridGetDiscoveredRegistryIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(distributionGridListToJson(g.getDiscoveredRegistryIds()), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetDiscoveredNodeIdsJson")
+    fun distributionGridGetDiscoveredNodeIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(distributionGridListToJson(g.getDiscoveredNodeIds()), buffer, bufferSize)
+    }
+
+    @JvmName("distributionGridGetActiveRegistryLeaseIdsJson")
+    fun distributionGridGetActiveRegistryLeaseIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val g = entry.target as com.TTT.Pipeline.DistributionGrid
+        return copyStringOut(distributionGridListToJson(g.getActiveRegistryLeaseIds()), buffer, bufferSize)
+    }
+
     //============================================= ContextBank cache + extras (Cycle 49) ==================
     //
     // 9 new exports that close the remaining ContextBank surface area.

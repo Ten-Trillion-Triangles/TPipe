@@ -1585,6 +1585,24 @@ int TPipe_PumpStation_setSafePruneStrategyDryRunAll(graal_isolatethread_t* threa
 int TPipe_Manifold_getSummaryModeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Manifold_getSummaryMiniBankKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= DistributionGrid bindings + collection getters (Cycle 88) ==*/
+/*  getRouterBindingKey (nullable string), getWorkerBindingKey
+ *  (nullable string), 6 collection getters returned as JSON
+ *  string arrays (getLocalPeerKeysJson, getExternalPeerKeysJson,
+ *  getBootstrapRegistryIdsJson, getBootstrapCatalogSourceIdsJson,
+ *  getDiscoveredRegistryIdsJson, getDiscoveredNodeIdsJson,
+ *  getActiveRegistryLeaseIdsJson). */
+
+int TPipe_DistributionGrid_getRouterBindingKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getWorkerBindingKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getLocalPeerKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getExternalPeerKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getBootstrapRegistryIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getBootstrapCatalogSourceIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getDiscoveredRegistryIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getDiscoveredNodeIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getActiveRegistryLeaseIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*============================================= P2P recursive methods (Cycle 37) ============================*/
 /*  enablePipeTimeoutRecursive drills through every leaf pipe in the container and
  *  calls Pipe.enablePipeTimeout on each. setConverseRoleRecursive on Pipeline

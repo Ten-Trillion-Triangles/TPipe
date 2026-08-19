@@ -6183,6 +6183,68 @@ static void test_manifold_summary_getters_cycle87_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_distribution_grid_collection_getters_cycle88_lifecycle(void) {
+    printf("\n[distribution grid collection getters cycle 88]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t g = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(g);
+
+    /* --- router/worker binding keys (default = empty / null) --- */
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getRouterBindingKey(g_thread, g, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getRouterBindingKey");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getWorkerBindingKey(g_thread, g, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++; printf("  PASS  %-50s default = empty\n", "getWorkerBindingKey");
+        } else { g_fail++; }
+    }
+
+    /* --- 6 collection getters (default = []) --- */
+    const char* names[] = {
+        "getLocalPeerKeysJson",
+        "getExternalPeerKeysJson",
+        "getBootstrapRegistryIdsJson",
+        "getBootstrapCatalogSourceIdsJson",
+        "getDiscoveredRegistryIdsJson",
+        "getDiscoveredNodeIdsJson",
+        "getActiveRegistryLeaseIdsJson"
+    };
+    int (*getters[])(graal_isolatethread_t*, tpipe_handle_t, char*, int*) = {
+        TPipe_DistributionGrid_getLocalPeerKeysJson,
+        TPipe_DistributionGrid_getExternalPeerKeysJson,
+        TPipe_DistributionGrid_getBootstrapRegistryIdsJson,
+        TPipe_DistributionGrid_getBootstrapCatalogSourceIdsJson,
+        TPipe_DistributionGrid_getDiscoveredRegistryIdsJson,
+        TPipe_DistributionGrid_getDiscoveredNodeIdsJson,
+        TPipe_DistributionGrid_getActiveRegistryLeaseIdsJson
+    };
+    int n = sizeof(names) / sizeof(names[0]);
+    for (int i = 0; i < n; i++) {
+        char buf[128] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(getters[i](g_thread, g, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s default = []\n", names[i]);
+        } else { g_fail++; printf("  FAIL  %s got '%s'\n", names[i], buf); }
+    }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_DistributionGrid_getRouterBindingKey(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_DistributionGrid_getLocalPeerKeysJson(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, g), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -8532,6 +8594,7 @@ int main(void) {
     test_pump_station_system_prompts_cycle85_lifecycle();
     test_pump_station_safe_prune_cycle86_lifecycle();
     test_manifold_summary_getters_cycle87_lifecycle();
+    test_distribution_grid_collection_getters_cycle88_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
