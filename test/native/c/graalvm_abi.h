@@ -1860,6 +1860,21 @@ int TPipe_P2PDescriptor_getAllowsExternalContext(graal_isolatethread_t* thread, 
 int TPipe_P2PDescriptor_setAllowsExternalContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 int TPipe_P2PDescriptor_getContextProtocol(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PDescriptor_setContextProtocol(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
+/*============================================= P2PDescriptor.transport (Cycle 100) =========================*/
+/*  Per-field accessors for the embedded P2PDescriptor.transport
+ *  (P2PTransport data class). transportMethod is the
+ *  com.TTT.PipeContextProtocol.Transport enum ordinal
+ *  (Auto, Stdio, Tpipe, Http, Python, Kotlin, JavaScript, Unknown).
+ *  transportAddress and transportAuthBody are plain strings. */
+
+int TPipe_P2PDescriptor_getTransportMethod(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setTransportMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_P2PDescriptor_getTransportAddress(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setTransportAddress(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PDescriptor_getTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PDescriptor_setTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 int TPipe_P2PDescriptor_getJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_P2PDescriptor_setFromJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 

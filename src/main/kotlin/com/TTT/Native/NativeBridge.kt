@@ -9570,6 +9570,62 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= P2PDescriptor.transport (Cycle 100) =========================
+    //
+    // Cycle 100 adds per-field accessors for the embedded
+    // P2PDescriptor.transport (P2PTransport data class).
+    // transportMethod is a `com.TTT.PipeContextProtocol.Transport` enum;
+    // transportAddress and transportAuthBody are strings.
+    // The C side can now read and write the transport sub-object
+    // without round-tripping through P2PDescriptor.setFromJson.
+
+    @JvmName("p2pDescriptorGetTransportMethod")
+    fun p2pDescriptorGetTransportMethod(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return d.transport.transportMethod.ordinal
+    }
+
+    @JvmName("p2pDescriptorSetTransportMethod")
+    fun p2pDescriptorSetTransportMethod(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        val arr = com.TTT.PipeContextProtocol.Transport.entries
+        if (ordinal < 0 || ordinal >= arr.size) return -5
+        d.transport.transportMethod = arr[ordinal]
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetTransportAddress")
+    fun p2pDescriptorGetTransportAddress(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return copyStringOut(d.transport.transportAddress, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetTransportAddress")
+    fun p2pDescriptorSetTransportAddress(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.transport.transportAddress = String(value, Charsets.UTF_8)
+        return 0
+    }
+
+    @JvmName("p2pDescriptorGetTransportAuthBody")
+    fun p2pDescriptorGetTransportAuthBody(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        return copyStringOut(d.transport.transportAuthBody, buffer, bufferSize)
+    }
+
+    @JvmName("p2pDescriptorSetTransportAuthBody")
+    fun p2pDescriptorSetTransportAuthBody(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val d = p2pDescFromHandle(handle) ?: return -2
+        d.transport.transportAuthBody = String(value, Charsets.UTF_8)
+        return 0
+    }
+
     @JvmName("p2pDescriptorGetJson")
     fun p2pDescriptorGetJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.P2P.not()) return -7

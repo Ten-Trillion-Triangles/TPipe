@@ -3796,6 +3796,67 @@ static void test_p2p_descriptor_per_field_cycle43_lifecycle(void) {
     } else { g_fail++; printf("  FAIL  contextProtocol round-trip\n"); }
     EXPECT_RC(TPipe_P2PDescriptor_setContextProtocol(g_thread, d, 999), TPIPE_ERR_INVALID_ARGUMENT);
 
+    /* --- P2PDescriptor.transport (cycle 100) --- */
+    /* Default: transportMethod=TPIPE_TRANSPORT_TPIPE (2), address="", authBody="" */
+    if (TPipe_P2PDescriptor_getTransportMethod(g_thread, d) == TPIPE_TRANSPORT_TPIPE) {
+        g_pass++; printf("  PASS  %-50s default TPIPE\n", "TPipe_P2PDescriptor_getTransportMethod");
+    } else { g_fail++; printf("  FAIL  transportMethod default\n"); }
+
+    {
+        char tbuf[64] = {0};
+        int tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_P2PDescriptor_getTransportAddress(g_thread, d, NULL, &tsz), TPIPE_OK);
+        if (tsz == 1) {  /* empty string + NUL */
+            g_pass++; printf("  PASS  %-50s size query = 1\n", "TPipe_P2PDescriptor_getTransportAddress");
+        } else { g_fail++; printf("  FAIL  size query = %d\n", tsz); }
+
+        tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_P2PDescriptor_getTransportAddress(g_thread, d, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default = \"\"", "TPipe_P2PDescriptor_getTransportAddress");
+            printf("\n");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", tbuf); }
+    }
+
+    {
+        char tbuf[64] = {0};
+        int tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_P2PDescriptor_getTransportAuthBody(g_thread, d, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default = \"\"\n", "TPipe_P2PDescriptor_getTransportAuthBody");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", tbuf); }
+    }
+
+    /* Round-trip */
+    EXPECT_RC(TPipe_P2PDescriptor_setTransportMethod(g_thread, d, TPIPE_TRANSPORT_HTTP), TPIPE_OK);
+    if (TPipe_P2PDescriptor_getTransportMethod(g_thread, d) == TPIPE_TRANSPORT_HTTP) {
+        g_pass++; printf("  PASS  %-50s set HTTP\n", "TPipe_P2PDescriptor_set/getTransportMethod");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_P2PDescriptor_setTransportAddress(g_thread, d, "tcp://localhost:8080"), TPIPE_OK);
+    {
+        char tbuf[64] = {0};
+        int tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_P2PDescriptor_getTransportAddress(g_thread, d, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "tcp://localhost:8080") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip", "TPipe_P2PDescriptor_set/getTransportAddress");
+            printf("\n");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", tbuf); }
+    }
+
+    EXPECT_RC(TPipe_P2PDescriptor_setTransportAuthBody(g_thread, d, "secret-credential"), TPIPE_OK);
+    {
+        char tbuf[64] = {0};
+        int tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_P2PDescriptor_getTransportAuthBody(g_thread, d, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "secret-credential") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PDescriptor_set/getTransportAuthBody");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", tbuf); }
+    }
+
+    /* Invalid ordinal returns -5 */
+    EXPECT_RC(TPipe_P2PDescriptor_setTransportMethod(g_thread, d, 999), TPIPE_ERR_INVALID_ARGUMENT);
+
     /* JSON round-trip */
     {
         char buf[2048]; int sz = sizeof(buf);
