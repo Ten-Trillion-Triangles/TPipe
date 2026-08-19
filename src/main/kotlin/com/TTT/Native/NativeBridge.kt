@@ -3793,6 +3793,103 @@ object NativeBridge {
         return copyStringOut(json, buffer, bufferSize)
     }
 
+    //--- per-path add/remove/check/JSON (Cycle 68) ---
+
+    /**
+     * Add a path to the PumpStation from a JSON descriptor. The JSON
+     * must include at minimum a `pathName` field. Other fields are
+     * optional and take their defaults if missing. Returns 0 on success,
+     * -5 if the JSON is invalid or missing `pathName`.
+     *
+     * PathObject is not @Serializable (it has many non-trivial fields
+     * like killSwitch, pcpSchema, etc. that don't round-trip through
+     * JSON). The bridge parses a small fixed set of fields from the
+     * JSON manually and leaves the rest at their defaults. This is
+     * sufficient for the C ABI's needs: the C side sets the path's
+     * basic identity (name, description, schema, runsInBackground
+     * flag, dispatchHint); advanced features (killSwitch, pcpSchema,
+     * internalAgent binding) stay Kotlin-only.
+     */
+    @JvmName("pumpStationAddPathJson")
+    fun pumpStationAddPathJson(handle: TpipeHandle, json: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val parsed = parsePathObjectJson(json) ?: return -5
+        if (parsed.pathName.isEmpty()) return -5
+        val path = com.TTT.Pipeline.PathObject().apply {
+            pathName = parsed.pathName
+            pathDescription = parsed.pathDescription
+            pathSchema = parsed.pathSchema
+            dispatchHint = parsed.dispatchHint
+        }
+        // Apply the background flag via the public setter (isRunsInBackground
+        // is a derived val; _runsInBackground is private)
+        if (parsed.isRunsInBackground) path.setRunsInBackground(true)
+        ps.addPath(path)
+        return 0
+    }
+
+    /**
+     * Remove a path from the PumpStation by name. Returns 0 on success,
+     * -5 if the path is not found.
+     */
+    @JvmName("pumpStationRemovePath")
+    fun pumpStationRemovePath(handle: TpipeHandle, name: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name)
+        return if (path == null) -5 else {
+            ps.removePath(name)
+            0
+        }
+    }
+
+    /**
+     * Check if a path with the given name is registered on the
+     * PumpStation. Returns 1 if found, 0 if not.
+     */
+    @JvmName("pumpStationHasPath")
+    fun pumpStationHasPath(handle: TpipeHandle, name: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        return if (ps.getPath(name) != null) 1 else 0
+    }
+
+    /**
+     * Get a path's full configuration as a JSON string. Returns the
+     * PathObject's serialized form, or -5 if the path is not found.
+     *
+     * PathObject is not @Serializable, so the bridge uses a hand-rolled
+     * JSON encoder (see [pathObjectToJson]) that emits the same set of
+     * fields that [parsePathObjectJson] can read back.
+     */
+    @JvmName("pumpStationGetPathJson")
+    fun pumpStationGetPathJson(handle: TpipeHandle, name: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        val json = pathObjectToJson(path)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    /**
+     * Get the number of paths registered on the PumpStation (normal
+     * path list only; reserve paths are not counted).
+     */
+    @JvmName("pumpStationGetPathCount")
+    fun pumpStationGetPathCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        // pathList is internal; we count via getPath enumeration
+        // The simplest cross-version count uses the visible-descriptors length.
+        return ps.getVisiblePathDescriptorsForDispatch().paths.size
+    }
+
     @JvmName("pumpStationSetPathExecutionShape")
     fun pumpStationSetPathExecutionShape(handle: TpipeHandle, ordinal: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
@@ -5610,6 +5707,70 @@ object NativeBridge {
             }
         }
         return lb
+    }
+
+    /**
+     * Parsed subset of a PathObject JSON descriptor. PathObject is not
+     * @Serializable, so we parse a small fixed set of fields by hand
+     * for the C ABI's needs.
+     */
+    private data class ParsedPathObject(
+        val pathName: String,
+        val pathDescription: String,
+        val pathSchema: String,
+        val isRunsInBackground: Boolean,
+        val dispatchHint: String
+    )
+
+    /**
+     * Hand-rolled JSON decoder for a PathObject. Returns null if the
+     * JSON is not parseable or has no `pathName` field.
+     */
+    private fun parsePathObjectJson(json: String): ParsedPathObject? {
+        // Must be a JSON object and contain a pathName field
+        if (json.isBlank() || !json.trim().startsWith("{")) return null
+        val pathName = extractJsonString(json, "pathName") ?: return null
+        return ParsedPathObject(
+            pathName = pathName,
+            pathDescription = extractJsonString(json, "pathDescription") ?: "",
+            pathSchema = extractJsonString(json, "pathSchema") ?: "",
+            isRunsInBackground = json.contains("\"isRunsInBackground\":true"),
+            dispatchHint = extractJsonString(json, "dispatchHint") ?: ""
+        )
+    }
+
+    /**
+     * Hand-rolled JSON encoder for a PathObject. Emits the same field
+     * set that [parsePathObjectJson] can read back.
+     */
+    private fun pathObjectToJson(p: com.TTT.Pipeline.PathObject): String {
+        val sb = StringBuilder()
+        sb.append("{")
+        appendJsonStringField(sb, "pathName", p.pathName, first = true)
+        appendJsonStringField(sb, "pathDescription", p.pathDescription)
+        appendJsonStringField(sb, "pathSchema", p.pathSchema)
+        appendJsonStringField(sb, "dispatchHint", p.dispatchHint)
+        sb.append(",\"isInternalAgentSet\":").append(p.isInternalAgentSet)
+        sb.append(",\"isRunsInBackground\":").append(p.isRunsInBackground)
+        sb.append("}")
+        return sb.toString()
+    }
+
+    private fun appendJsonStringField(sb: StringBuilder, key: String, value: String, first: Boolean = false) {
+        if (!first) sb.append(",")
+        sb.append("\"").append(key).append("\":\"")
+        // Escape minimal characters: backslash, quote, control chars
+        for (c in value) {
+            when (c) {
+                '\\' -> sb.append("\\\\")
+                '"' -> sb.append("\\\"")
+                '\n' -> sb.append("\\n")
+                '\r' -> sb.append("\\r")
+                '\t' -> sb.append("\\t")
+                else -> if (c.code < 0x20) sb.append("\\u%04x".format(c.code)) else sb.append(c)
+            }
+        }
+        sb.append("\"")
     }
 
     /** Extract the value of a top-level `"key":"..."` field from a flat JSON object. */

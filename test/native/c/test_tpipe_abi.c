@@ -4715,6 +4715,90 @@ static void test_pump_station_visible_paths_cycle67_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Per-path add/remove/check/JSON (Cycle 68) ======*/
+/*  5 new exports. The C ABI had no way to add/remove paths    */
+/*  on a PumpStation before this cycle.                          */
+
+static void test_pump_station_paths_cycle68_lifecycle(void) {
+    printf("\n[pump station paths cycle 68]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* Empty station — no paths */
+    if (TPipe_PumpStation_getPathCount(g_thread, ps) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0\n", "getPathCount (empty)");
+    } else { g_fail++; printf("  FAIL  getPathCount (empty) = %d\n", TPipe_PumpStation_getPathCount(g_thread, ps)); }
+
+    if (TPipe_PumpStation_hasPath(g_thread, ps, "alpha") == 0) {
+        g_pass++; printf("  PASS  %-50s = 0 (not present)\n", "hasPath(alpha)");
+    } else { g_fail++; printf("  FAIL  hasPath(alpha) should be 0\n"); }
+
+    /* Add 2 paths */
+    const char* path_alpha_json =
+        "{\"pathName\":\"alpha\","
+        "\"pathDescription\":\"the first path\","
+        "\"pathSchema\":\"plainText\","
+        "\"isInternalAgentSet\":false}";
+    EXPECT_RC(TPipe_PumpStation_addPathJson(g_thread, ps, path_alpha_json), TPIPE_OK);
+    if (TPipe_PumpStation_hasPath(g_thread, ps, "alpha") == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 (added)\n", "hasPath(alpha)");
+    } else { g_fail++; printf("  FAIL  hasPath(alpha) should be 1 after add\n"); }
+
+    const char* path_beta_json = "{\"pathName\":\"beta\",\"pathDescription\":\"the second path\"}";
+    EXPECT_RC(TPipe_PumpStation_addPathJson(g_thread, ps, path_beta_json), TPIPE_OK);
+    if (TPipe_PumpStation_getPathCount(g_thread, ps) == 2) {
+        g_pass++; printf("  PASS  %-50s = 2\n", "getPathCount (after 2 adds)");
+    } else { g_fail++; printf("  FAIL  getPathCount = %d (expected 2)\n", TPipe_PumpStation_getPathCount(g_thread, ps)); }
+
+    /* Read alpha's full config back as JSON */
+    {
+        int sz = 0;
+        EXPECT_RC(TPipe_PumpStation_getPathJson(g_thread, ps, "alpha", NULL, &sz), TPIPE_OK);
+        char* buf = (char*) malloc(sz + 1);
+        if (buf != NULL) {
+            int bufsz = sz;
+            EXPECT_RC(TPipe_PumpStation_getPathJson(g_thread, ps, "alpha", buf, &bufsz), TPIPE_OK);
+            buf[bufsz] = '\0';
+            if (strstr(buf, "\"pathName\":\"alpha\"") != NULL && strstr(buf, "the first path") != NULL) {
+                g_pass++; printf("  PASS  %-50s alpha JSON round-trip\n", "getPathJson");
+            } else { g_fail++; printf("  FAIL  alpha JSON: %s\n", buf); }
+            free(buf);
+        }
+    }
+
+    /* Remove alpha */
+    EXPECT_RC(TPipe_PumpStation_removePath(g_thread, ps, "alpha"), TPIPE_OK);
+    if (TPipe_PumpStation_hasPath(g_thread, ps, "alpha") == 0) {
+        g_pass++; printf("  PASS  %-50s after remove\n", "hasPath(alpha)");
+    } else { g_fail++; printf("  FAIL  alpha still present after remove\n"); }
+    if (TPipe_PumpStation_getPathCount(g_thread, ps) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1 after remove\n", "getPathCount");
+    } else { g_fail++; printf("  FAIL  getPathCount = %d (expected 1)\n", TPipe_PumpStation_getPathCount(g_thread, ps)); }
+
+    /* Remove non-existent path returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_PumpStation_removePath(g_thread, ps, "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* GetPathJson for non-existent path returns INVALID_ARGUMENT */
+    {
+        int sz = 0;
+        EXPECT_RC(TPipe_PumpStation_getPathJson(g_thread, ps, "nonexistent", NULL, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+    }
+
+    /* Add invalid JSON returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_PumpStation_addPathJson(g_thread, ps, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    /* Add JSON missing pathName returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_PumpStation_addPathJson(g_thread, ps, "{\"pathDescription\":\"no name\"}"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Invalid handle */
+    EXPECT_RC(TPipe_PumpStation_addPathJson(g_thread, 0xdeadbeefL, path_alpha_json), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_PumpStation_removePath(g_thread, 0xdeadbeefL, "alpha"), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -6892,6 +6976,7 @@ int main(void) {
     test_pipe_generic_cycle64_lifecycle();
     test_lore_book_setters_cycle66_lifecycle();
     test_pump_station_visible_paths_cycle67_lifecycle();
+    test_pump_station_paths_cycle68_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

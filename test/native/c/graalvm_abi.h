@@ -958,6 +958,22 @@ int TPipe_PumpStation_setPathExecutionShape(graal_isolatethread_t* thread, tpipe
 
 int TPipe_PumpStation_getVisiblePathDescriptorsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*============================================= Per-path add/remove/check/JSON (Cycle 68) ======*/
+/*  5 new exports. The C ABI had no way to add/remove paths    */
+/*  before this cycle; only the station's settings were         */
+/*  accessible. Now the C side can:                              */
+/*    - add a path from a JSON descriptor                        */
+/*    - remove a path by name                                    */
+/*    - check if a path exists                                    */
+/*    - read a path's full config as JSON                         */
+/*    - count the registered paths                                */
+
+int TPipe_PumpStation_addPathJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_PumpStation_removePath(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+int TPipe_PumpStation_hasPath(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+int TPipe_PumpStation_getPathJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, char* buffer, int* buffer_size);
+int TPipe_PumpStation_getPathCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 int TPipe_PumpStation_getMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_setMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 int TPipe_PumpStation_getMaxConcurrentForegroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
