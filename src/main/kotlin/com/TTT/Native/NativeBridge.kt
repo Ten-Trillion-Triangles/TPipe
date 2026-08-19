@@ -1949,6 +1949,13 @@ object NativeBridge {
         return junctionGetBindingHandle(j, "adjusterBinding")
     }
 
+    @JvmName("junctionGetOutputHandle")
+    fun junctionGetOutputHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return 0L
+        val j = junctionFromHandle(handle) ?: return -2
+        return junctionGetBindingHandle(j, "outputBinding")
+    }
+
     //--- Junction strategy + moderator intervention getters (Cycle 78) ---
 
     @JvmName("junctionGetStrategy")

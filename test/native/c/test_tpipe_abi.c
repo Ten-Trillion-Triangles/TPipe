@@ -6245,20 +6245,24 @@ static void test_junction_binding_handles_cycle94_lifecycle(void) {
     tpipe_handle_t j = TPipe_Junction_create(g_thread);
     EXPECT_NONZERO(j);
 
-    /* All 5 binding slots default to NULL handle (0L) on a fresh junction */
+    /* All 6 binding slots default to NULL handle (0L) on a fresh junction.
+     * Cycle 99 added getOutputHandle — the 6th binding slot that was
+     * missed in cycle 94. */
     const char* names[] = {
         "getModeratorHandle",
         "getPlannerHandle",
         "getActorHandle",
         "getVerifierHandle",
-        "getAdjusterHandle"
+        "getAdjusterHandle",
+        "getOutputHandle"
     };
     tpipe_handle_t (*getters[])(graal_isolatethread_t*, tpipe_handle_t) = {
         TPipe_Junction_getModeratorHandle,
         TPipe_Junction_getPlannerHandle,
         TPipe_Junction_getActorHandle,
         TPipe_Junction_getVerifierHandle,
-        TPipe_Junction_getAdjusterHandle
+        TPipe_Junction_getAdjusterHandle,
+        TPipe_Junction_getOutputHandle
     };
     int n = sizeof(names) / sizeof(names[0]);
     for (int i = 0; i < n; i++) {

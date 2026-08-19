@@ -1661,13 +1661,17 @@ tpipe_handle_t TPipe_PumpStation_getPathSafetyAgentHandle(graal_isolatethread_t*
 /*  5 read-only accessors that return 0L (NULL handle) when the
  *  binding slot is unset, or a valid tpipe_handle_t aliasing the
  *  binding's component P2PInterface when set. Mirrors the
- *  set*Handle setters (cycle 49). */
+ *  set*Handle setters (cycle 49).
+ *
+ *  Cycle 99 added getOutputHandle — the 6th and final binding slot
+ *  that was missed in cycle 94. */
 
 tpipe_handle_t TPipe_Junction_getModeratorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_Junction_getPlannerHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_Junction_getActorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_Junction_getVerifierHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_Junction_getAdjusterHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Junction_getOutputHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
 /*============================================= Asymmetric set/get pair getters (Cycle 95) =====================*/
 /*  2 read-only accessors that complete the round-trip with existing

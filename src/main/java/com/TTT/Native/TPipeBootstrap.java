@@ -2173,6 +2173,13 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
+    @CEntryPoint(name = "TPipe_Junction_getOutputHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getOutputHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return NativeBridge.INSTANCE.junctionGetOutputHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     @CEntryPoint(name = "TPipe_Junction_addParticipantHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_addParticipantHandle(IsolateThread thread, long handle, CCharPointer roleName, long componentHandle, double weight, CCharPointer descriptorJson, CCharPointer requirementsJson) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
