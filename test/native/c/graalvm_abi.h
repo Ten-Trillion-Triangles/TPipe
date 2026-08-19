@@ -1171,6 +1171,21 @@ int TPipe_Pipe_setEnableStallDetector(graal_isolatethread_t* thread, tpipe_handl
 int TPipe_Pipe_getStallDetectorConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Pipe_setStallDetectorConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* config_json);
 
+/*============================================= Stall detector per-field (Cycle 72) ===========*/
+/*  10 new exports. Per-field setters/getters for the 5 fields of   */
+/*  StreamingStallConfig:                                            */
+
+int TPipe_Pipe_getStallWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setStallWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+double TPipe_Pipe_getStallStddevMultiplier(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setStallStddevMultiplier(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+long TPipe_Pipe_getStallMinSilenceMs(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setStallMinSilenceMs(graal_isolatethread_t* thread, tpipe_handle_t handle, long value);
+int TPipe_Pipe_getStallMaxRetries(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setStallMaxRetries(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getStallWarmupTokenCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setStallWarmupTokenCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 /*============================================= Pipe getters (Cycle 21) =======================================*/
 /*  Model name, provider enum ordinal, prompt middle/footer, context-window   */
 /*  size, and the context-overflow-protection flag. The full Pipe surface     */

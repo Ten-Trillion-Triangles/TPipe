@@ -5130,6 +5130,98 @@ object NativeBridge {
         } catch (t: Throwable) { -1 }
     }
 
+    //--- Stall detector per-field accessors (Cycle 72) ---
+
+    @JvmName("pipeGetStallWindowSize")
+    fun pipeGetStallWindowSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return pipe.stallDetectorConfig.windowSize
+    }
+
+    @JvmName("pipeSetStallWindowSize")
+    fun pipeSetStallWindowSize(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val cfg = pipe.stallDetectorConfig
+        pipe.stallDetectorConfig = cfg.copy(windowSize = value)
+        return 0
+    }
+
+    @JvmName("pipeGetStallStddevMultiplier")
+    fun pipeGetStallStddevMultiplier(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2.0
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return pipe.stallDetectorConfig.stddevMultiplier
+    }
+
+    @JvmName("pipeSetStallStddevMultiplier")
+    fun pipeSetStallStddevMultiplier(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val cfg = pipe.stallDetectorConfig
+        pipe.stallDetectorConfig = cfg.copy(stddevMultiplier = value)
+        return 0
+    }
+
+    @JvmName("pipeGetStallMinSilenceMs")
+    fun pipeGetStallMinSilenceMs(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2L
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return pipe.stallDetectorConfig.stallMinSilenceMs
+    }
+
+    @JvmName("pipeSetStallMinSilenceMs")
+    fun pipeSetStallMinSilenceMs(handle: TpipeHandle, value: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val cfg = pipe.stallDetectorConfig
+        pipe.stallDetectorConfig = cfg.copy(stallMinSilenceMs = value)
+        return 0
+    }
+
+    @JvmName("pipeGetStallMaxRetries")
+    fun pipeGetStallMaxRetries(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return pipe.stallDetectorConfig.maxStallRetries
+    }
+
+    @JvmName("pipeSetStallMaxRetries")
+    fun pipeSetStallMaxRetries(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val cfg = pipe.stallDetectorConfig
+        pipe.stallDetectorConfig = cfg.copy(maxStallRetries = value)
+        return 0
+    }
+
+    @JvmName("pipeGetStallWarmupTokenCount")
+    fun pipeGetStallWarmupTokenCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return pipe.stallDetectorConfig.warmupTokenCount
+    }
+
+    @JvmName("pipeSetStallWarmupTokenCount")
+    fun pipeSetStallWarmupTokenCount(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        val cfg = pipe.stallDetectorConfig
+        pipe.stallDetectorConfig = cfg.copy(warmupTokenCount = value)
+        return 0
+    }
+
     //============================================= Pipe getters (Cycle 21) =======================================
     //
     // Cycle 21 ships the remaining per-Pipe configuration accessors that

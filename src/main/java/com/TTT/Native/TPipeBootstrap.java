@@ -5504,6 +5504,122 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Stall detector per-field (Cycle 72) ============
+    //
+    // 10 new exports. Per-field setters/getters for the 5 fields of
+    // StreamingStallConfig: windowSize, stddevMultiplier, stallMinSilenceMs,
+    // maxStallRetries, warmupTokenCount.
+
+    @CEntryPoint(name = "TPipe_Pipe_getStallWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getStallWindowSize(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeGetStallWindowSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setStallWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setStallWindowSize(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetStallWindowSize(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getStallStddevMultiplier", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_Pipe_getStallStddevMultiplier(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeGetStallStddevMultiplier(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return (double) ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setStallStddevMultiplier", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setStallStddevMultiplier(IsolateThread thread, long handle, double value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetStallStddevMultiplier(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getStallMinSilenceMs", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Pipe_getStallMinSilenceMs(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeGetStallMinSilenceMs(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return (long) ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setStallMinSilenceMs", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setStallMinSilenceMs(IsolateThread thread, long handle, long value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetStallMinSilenceMs(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getStallMaxRetries", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getStallMaxRetries(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeGetStallMaxRetries(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setStallMaxRetries", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setStallMaxRetries(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetStallMaxRetries(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_getStallWarmupTokenCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getStallWarmupTokenCount(IsolateThread thread, long handle) {
+        try {
+            return NativeBridge.INSTANCE.pipeGetStallWarmupTokenCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle));
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Pipe_setStallWarmupTokenCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setStallWarmupTokenCount(IsolateThread thread, long handle, int value) {
+        try {
+            return NativeBridge.INSTANCE.pipeSetStallWarmupTokenCount(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= Pipe getters (Cycle 21) =======================================
 
     @CEntryPoint(name = "TPipe_Pipe_getModelName", publishAs = CEntryPoint.Publish.SymbolOnly)

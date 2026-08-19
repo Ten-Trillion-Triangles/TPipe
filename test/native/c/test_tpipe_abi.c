@@ -5042,6 +5042,72 @@ static void test_pump_station_internal_agent_cycle71_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Stall detector per-field (Cycle 72) ===========*/
+/*  10 new exports. Per-field setters/getters for the 5 fields of   */
+/*  StreamingStallConfig.                                            */
+
+static void test_pipe_stall_per_field_cycle72_lifecycle(void) {
+    printf("\n[pipe stall detector per-field cycle 72]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    /* --- windowSize (default 50) --- */
+    if (TPipe_Pipe_getStallWindowSize(g_thread, pipe) == 50) {
+        g_pass++; printf("  PASS  %-50s default = 50\n", "getStallWindowSize");
+    } else { g_fail++; printf("  FAIL  windowSize default = %d (expected 50)\n", TPipe_Pipe_getStallWindowSize(g_thread, pipe)); }
+    EXPECT_RC(TPipe_Pipe_setStallWindowSize(g_thread, pipe, 100), TPIPE_OK);
+    if (TPipe_Pipe_getStallWindowSize(g_thread, pipe) == 100) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getStallWindowSize");
+    } else { g_fail++; }
+
+    /* --- stddevMultiplier (default 3.0) --- */
+    double stddev = TPipe_Pipe_getStallStddevMultiplier(g_thread, pipe);
+    if (stddev > 2.99 && stddev < 3.01) {
+        g_pass++; printf("  PASS  %-50s default = 3.0\n", "getStallStddevMultiplier");
+    } else { g_fail++; printf("  FAIL  stddev default = %f (expected 3.0)\n", stddev); }
+    EXPECT_RC(TPipe_Pipe_setStallStddevMultiplier(g_thread, pipe, 2.5), TPIPE_OK);
+    if (TPipe_Pipe_getStallStddevMultiplier(g_thread, pipe) > 2.49 && TPipe_Pipe_getStallStddevMultiplier(g_thread, pipe) < 2.51) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getStallStddevMultiplier");
+    } else { g_fail++; }
+
+    /* --- stallMinSilenceMs (default 10000) --- */
+    long silence = TPipe_Pipe_getStallMinSilenceMs(g_thread, pipe);
+    if (silence == 10000L) {
+        g_pass++; printf("  PASS  %-50s default = 10000\n", "getStallMinSilenceMs");
+    } else { g_fail++; printf("  FAIL  silence default = %ld (expected 10000)\n", silence); }
+    EXPECT_RC(TPipe_Pipe_setStallMinSilenceMs(g_thread, pipe, 5000L), TPIPE_OK);
+    if (TPipe_Pipe_getStallMinSilenceMs(g_thread, pipe) == 5000L) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getStallMinSilenceMs");
+    } else { g_fail++; }
+
+    /* --- maxStallRetries (default 3) --- */
+    if (TPipe_Pipe_getStallMaxRetries(g_thread, pipe) == 3) {
+        g_pass++; printf("  PASS  %-50s default = 3\n", "getStallMaxRetries");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Pipe_setStallMaxRetries(g_thread, pipe, 5), TPIPE_OK);
+    if (TPipe_Pipe_getStallMaxRetries(g_thread, pipe) == 5) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getStallMaxRetries");
+    } else { g_fail++; }
+
+    /* --- warmupTokenCount (default 20) --- */
+    if (TPipe_Pipe_getStallWarmupTokenCount(g_thread, pipe) == 20) {
+        g_pass++; printf("  PASS  %-50s default = 20\n", "getStallWarmupTokenCount");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Pipe_setStallWarmupTokenCount(g_thread, pipe, 50), TPIPE_OK);
+    if (TPipe_Pipe_getStallWarmupTokenCount(g_thread, pipe) == 50) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getStallWarmupTokenCount");
+    } else { g_fail++; }
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_Pipe_getStallWindowSize(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_setStallWindowSize(g_thread, 0xdeadbeefL, 100), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -7223,6 +7289,7 @@ int main(void) {
     test_pcp_registry_options_cycle69_lifecycle();
     test_pump_station_path_fields_cycle70_lifecycle();
     test_pump_station_internal_agent_cycle71_lifecycle();
+    test_pipe_stall_per_field_cycle72_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();
