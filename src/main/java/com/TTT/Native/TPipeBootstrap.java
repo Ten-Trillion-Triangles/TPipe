@@ -1124,6 +1124,157 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= LoreBook setters + new fields (Cycle 66) ============
+    //
+    // 9 new exports: setValue, setWeight, get/set for linkedKeys /
+    // aliasKeys / requiredKeys (JSON arrays), and combineValue.
+
+    @CEntryPoint(name = "TPipe_Context_setLoreBookValue", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_setLoreBookValue(IsolateThread thread, long handle, CCharPointer key, CCharPointer value) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            String v = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.contextSetLoreBookValue(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, v);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_setLoreBookWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_setLoreBookWeight(IsolateThread thread, long handle, CCharPointer key, int weight) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            return NativeBridge.INSTANCE.contextSetLoreBookWeight(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, weight);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_loreBookGetLinkedKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_loreBookGetLinkedKeysJson(IsolateThread thread, long handle, CCharPointer key, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contextLoreBookGetLinkedKeysJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            if (bufferSize.isNonNull()) bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_loreBookSetLinkedKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_loreBookSetLinkedKeysJson(IsolateThread thread, long handle, CCharPointer key, CCharPointer json) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            String j = json.isNull() ? "[]" : CTypeConversion.toJavaString(json);
+            return NativeBridge.INSTANCE.contextLoreBookSetLinkedKeysJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, j);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_loreBookGetAliasKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_loreBookGetAliasKeysJson(IsolateThread thread, long handle, CCharPointer key, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contextLoreBookGetAliasKeysJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            if (bufferSize.isNonNull()) bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_loreBookSetAliasKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_loreBookSetAliasKeysJson(IsolateThread thread, long handle, CCharPointer key, CCharPointer json) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            String j = json.isNull() ? "[]" : CTypeConversion.toJavaString(json);
+            return NativeBridge.INSTANCE.contextLoreBookSetAliasKeysJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, j);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_loreBookGetRequiredKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_loreBookGetRequiredKeysJson(IsolateThread thread, long handle, CCharPointer key, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.contextLoreBookGetRequiredKeysJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            if (bufferSize.isNonNull()) bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_loreBookSetRequiredKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_loreBookSetRequiredKeysJson(IsolateThread thread, long handle, CCharPointer key, CCharPointer json) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            String j = json.isNull() ? "[]" : CTypeConversion.toJavaString(json);
+            return NativeBridge.INSTANCE.contextLoreBookSetRequiredKeysJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, j);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_Context_loreBookCombineValue", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_loreBookCombineValue(IsolateThread thread, long handle, CCharPointer key, CCharPointer otherKey) {
+        try {
+            String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
+            String ok = otherKey.isNull() ? "" : CTypeConversion.toJavaString(otherKey);
+            return NativeBridge.INSTANCE.contextLoreBookCombineValue(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), k, ok);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     //============================================= ConverseHistory (Cycle 3) ================================
 
     @CEntryPoint(name = "TPipe_ConverseHistory_create", publishAs = CEntryPoint.Publish.SymbolOnly)

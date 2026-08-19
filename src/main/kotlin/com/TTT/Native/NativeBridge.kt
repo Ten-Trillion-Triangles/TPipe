@@ -1283,6 +1283,123 @@ object NativeBridge {
         return if (ctx.loreBookKeys.remove(key) != null) 0 else -5
     }
 
+    //============================================= LoreBook setters + new fields (Cycle 66) ============
+    //
+    // The original LoreBook accessors (cycle 4) covered `key`, `value`,
+    // and `weight` (with a getter-only API). Cycle 66 adds:
+    //   - setValue, setWeight (round-trip)
+    //   - linkedKeys / aliasKeys / requiredKeys (3 fields added after
+    //     the cycle 4 API shipped) with JSON-array accessors
+    //   - combineValue (delegates to the existing Kotlin method)
+
+    @JvmName("contextSetLoreBookValue")
+    fun contextSetLoreBookValue(handle: TpipeHandle, key: String, value: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        lb.value = value
+        return 0
+    }
+
+    @JvmName("contextSetLoreBookWeight")
+    fun contextSetLoreBookWeight(handle: TpipeHandle, key: String, weight: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        lb.weight = weight
+        return 0
+    }
+
+    /**
+     * Get the [com.TTT.Context.LoreBook.linkedKeys] list for a lorebook
+     * entry as a JSON array of strings. Returns -5 if the key is not
+     * found in the context window's lorebook.
+     */
+    @JvmName("contextLoreBookGetLinkedKeysJson")
+    fun contextLoreBookGetLinkedKeysJson(handle: TpipeHandle, key: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        val json = com.TTT.Util.serialize(lb.linkedKeys)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("contextLoreBookSetLinkedKeysJson")
+    fun contextLoreBookSetLinkedKeysJson(handle: TpipeHandle, key: String, json: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        val list: List<String>? = com.TTT.Util.deserialize(json)
+        return if (list == null) -5 else {
+            lb.linkedKeys.clear()
+            lb.linkedKeys.addAll(list)
+            0
+        }
+    }
+
+    @JvmName("contextLoreBookGetAliasKeysJson")
+    fun contextLoreBookGetAliasKeysJson(handle: TpipeHandle, key: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        val json = com.TTT.Util.serialize(lb.aliasKeys)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("contextLoreBookSetAliasKeysJson")
+    fun contextLoreBookSetAliasKeysJson(handle: TpipeHandle, key: String, json: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        val list: List<String>? = com.TTT.Util.deserialize(json)
+        return if (list == null) -5 else {
+            lb.aliasKeys.clear()
+            lb.aliasKeys.addAll(list)
+            0
+        }
+    }
+
+    @JvmName("contextLoreBookGetRequiredKeysJson")
+    fun contextLoreBookGetRequiredKeysJson(handle: TpipeHandle, key: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        val json = com.TTT.Util.serialize(lb.requiredKeys)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("contextLoreBookSetRequiredKeysJson")
+    fun contextLoreBookSetRequiredKeysJson(handle: TpipeHandle, key: String, json: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        val list: List<String>? = com.TTT.Util.deserialize(json)
+        return if (list == null) -5 else {
+            lb.requiredKeys.clear()
+            lb.requiredKeys.addAll(list)
+            0
+        }
+    }
+
+    @JvmName("contextLoreBookCombineValue")
+    fun contextLoreBookCombineValue(handle: TpipeHandle, key: String, otherKey: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_WINDOW) ?: return -2
+        val ctx = entry.target as com.TTT.Context.ContextWindow
+        val lb = ctx.loreBookKeys[key] ?: return -5
+        val other = ctx.loreBookKeys[otherKey] ?: return -5
+        lb.combineValue(other)
+        return 0
+    }
+
     //============================================= TruncationSettings (Cycle 6) ===================================
 
     /**

@@ -862,6 +862,23 @@ int TPipe_Context_getLoreBookWeight(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_Context_getLoreBookKeyCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Context_getLoreBookKeyAt(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
 int TPipe_Context_removeLoreBook(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
+
+/*============================================= LoreBook setters + new fields (Cycle 66) =======*/
+/*  9 new exports. The original cycle-4 API had getters for value/  */
+/*  weight but no setters, and the 3 newer fields (linkedKeys,       */
+/*  aliasKeys, requiredKeys) were never exposed. This cycle adds    */
+/*  setValue/setWeight, get/set for the 3 fields as JSON arrays,    */
+/*  and combineValue.                                                */
+
+int TPipe_Context_setLoreBookValue(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, const char* value);
+int TPipe_Context_setLoreBookWeight(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, int weight);
+int TPipe_Context_loreBookGetLinkedKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, char* buffer, int* buffer_size);
+int TPipe_Context_loreBookSetLinkedKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, const char* json);
+int TPipe_Context_loreBookGetAliasKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, char* buffer, int* buffer_size);
+int TPipe_Context_loreBookSetAliasKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, const char* json);
+int TPipe_Context_loreBookGetRequiredKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, char* buffer, int* buffer_size);
+int TPipe_Context_loreBookSetRequiredKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, const char* json);
+int TPipe_Context_loreBookCombineValue(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key, const char* other_key);
 int TPipe_Context_getContextJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Context_canSelectLoreBookKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
 

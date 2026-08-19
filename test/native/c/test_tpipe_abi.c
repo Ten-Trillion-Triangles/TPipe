@@ -457,6 +457,94 @@ static void test_context_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= LoreBook setters + new fields (Cycle 66) =======*/
+/*  9 new exports. The original cycle-4 API had getters for value */
+/*  and weight but no setters, and the 3 newer fields (linkedKeys,  */
+/*  aliasKeys, requiredKeys) were never exposed.                     */
+
+static void test_lore_book_setters_cycle66_lifecycle(void) {
+    printf("\n[lore book setters + new fields cycle 66]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ctx = TPipe_Context_create(g_thread);
+    EXPECT_NONZERO(ctx);
+
+    /* Add 2 lorebook entries — we'll combine the second into the first */
+    EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "alpha", "first value", 10), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "beta", "second value", 20), TPIPE_OK);
+
+    /* --- setValue / setWeight (round-trip) --- */
+    EXPECT_RC(TPipe_Context_setLoreBookValue(g_thread, ctx, "alpha", "updated value"), TPIPE_OK);
+    {
+        char vbuf[64] = {0};
+        int vsz = (int)sizeof(vbuf);
+        EXPECT_RC(TPipe_Context_getLoreBookValue(g_thread, ctx, "alpha", vbuf, &vsz), TPIPE_OK);
+        if (strcmp(vbuf, "updated value") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "setLoreBookValue");
+        } else { g_fail++; printf("  FAIL  setLoreBookValue round-trip: got \"%s\"\n", vbuf); }
+    }
+
+    EXPECT_RC(TPipe_Context_setLoreBookWeight(g_thread, ctx, "alpha", 99), TPIPE_OK);
+    if (TPipe_Context_getLoreBookWeight(g_thread, ctx, "alpha") == 99) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "setLoreBookWeight");
+    } else { g_fail++; printf("  FAIL  setLoreBookWeight round-trip: got %d\n", TPipe_Context_getLoreBookWeight(g_thread, ctx, "alpha")); }
+
+    /* --- linkedKeys / aliasKeys / requiredKeys (JSON array round-trip) --- */
+    EXPECT_RC(TPipe_Context_loreBookSetLinkedKeysJson(g_thread, ctx, "alpha", "[\"link1\",\"link2\"]"), TPIPE_OK);
+    {
+        char jbuf[128] = {0};
+        int jsz = (int)sizeof(jbuf);
+        EXPECT_RC(TPipe_Context_loreBookGetLinkedKeysJson(g_thread, ctx, "alpha", jbuf, &jsz), TPIPE_OK);
+        if (strstr(jbuf, "link1") != NULL && strstr(jbuf, "link2") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "linkedKeys");
+        } else { g_fail++; printf("  FAIL  linkedKeys round-trip: \"%s\"\n", jbuf); }
+    }
+
+    EXPECT_RC(TPipe_Context_loreBookSetAliasKeysJson(g_thread, ctx, "alpha", "[\"alt1\"]"), TPIPE_OK);
+    {
+        char jbuf[128] = {0};
+        int jsz = (int)sizeof(jbuf);
+        EXPECT_RC(TPipe_Context_loreBookGetAliasKeysJson(g_thread, ctx, "alpha", jbuf, &jsz), TPIPE_OK);
+        if (strstr(jbuf, "alt1") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "aliasKeys");
+        } else { g_fail++; printf("  FAIL  aliasKeys round-trip: \"%s\"\n", jbuf); }
+    }
+
+    EXPECT_RC(TPipe_Context_loreBookSetRequiredKeysJson(g_thread, ctx, "alpha", "[\"req1\",\"req2\",\"req3\"]"), TPIPE_OK);
+    {
+        char jbuf[128] = {0};
+        int jsz = (int)sizeof(jbuf);
+        EXPECT_RC(TPipe_Context_loreBookGetRequiredKeysJson(g_thread, ctx, "alpha", jbuf, &jsz), TPIPE_OK);
+        if (strstr(jbuf, "req1") != NULL && strstr(jbuf, "req3") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "requiredKeys");
+        } else { g_fail++; printf("  FAIL  requiredKeys round-trip: \"%s\"\n", jbuf); }
+    }
+
+    /* --- combineValue --- */
+    /* alpha.value is currently "updated value"; combine with beta's "second value"
+     * should produce "updated value second value" */
+    EXPECT_RC(TPipe_Context_loreBookCombineValue(g_thread, ctx, "alpha", "beta"), TPIPE_OK);
+    {
+        char vbuf[128] = {0};
+        int vsz = (int)sizeof(vbuf);
+        EXPECT_RC(TPipe_Context_getLoreBookValue(g_thread, ctx, "alpha", vbuf, &vsz), TPIPE_OK);
+        if (strstr(vbuf, "updated value") != NULL && strstr(vbuf, "second value") != NULL) {
+            g_pass++; printf("  PASS  %-50s value=\"%s\"\n", "combineValue", vbuf);
+        } else { g_fail++; printf("  FAIL  combineValue: \"%s\"\n", vbuf); }
+    }
+
+    /* Negative test: set on non-existent key returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_Context_setLoreBookValue(g_thread, ctx, "nonexistent", "x"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Context_loreBookGetLinkedKeysJson(g_thread, ctx, "nonexistent", NULL, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Context_loreBookCombineValue(g_thread, ctx, "alpha", "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Invalid JSON for setLinkedKeysJson returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_Context_loreBookSetLinkedKeysJson(g_thread, ctx, "alpha", "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_Context_release(g_thread, ctx), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_converse_history_lifecycle(void) {
     printf("\n[converse history]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -6763,6 +6851,7 @@ int main(void) {
     test_pipe_transformation_cycle62_lifecycle();
     test_pipe_p2p_request_cycle63_lifecycle();
     test_pipe_generic_cycle64_lifecycle();
+    test_lore_book_setters_cycle66_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();
