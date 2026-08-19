@@ -3775,6 +3775,24 @@ object NativeBridge {
         return ps.getPathExecutionShape().ordinal
     }
 
+    //--- getVisiblePathDescriptorsForDispatch (Cycle 67) ---
+
+    /**
+     * Get the list of path descriptors visible to the dispatch phase
+     * as a JSON string. This is the same list the harness injects into
+     * the system prompt when [com.TTT.Pipeline.PumpStation.autoInjectPathDataFromPumpStation]
+     * is enabled. Returns -7 if feature disabled, -2 if handle invalid.
+     */
+    @JvmName("pumpStationGetVisiblePathDescriptorsJson")
+    fun pumpStationGetVisiblePathDescriptorsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val list = ps.getVisiblePathDescriptorsForDispatch()
+        val json = com.TTT.Util.serialize(list)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
     @JvmName("pumpStationSetPathExecutionShape")
     fun pumpStationSetPathExecutionShape(handle: TpipeHandle, ordinal: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

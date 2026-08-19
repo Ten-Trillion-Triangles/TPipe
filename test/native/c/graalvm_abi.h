@@ -952,6 +952,12 @@ int TPipe_PumpStation_setSkipJudgeOnFirstTurn(graal_isolatethread_t* thread, tpi
 int TPipe_PumpStation_getPathExecutionShape(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_setPathExecutionShape(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
 
+/*============================================= PumpStation visible path descriptors (Cycle 67) ===*/
+/*  1 new export. The visible path descriptors are the list of       */
+/*  paths the dispatch phase injects into the system prompt.          */
+
+int TPipe_PumpStation_getVisiblePathDescriptorsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 int TPipe_PumpStation_getMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_setMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 int TPipe_PumpStation_getMaxConcurrentForegroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);

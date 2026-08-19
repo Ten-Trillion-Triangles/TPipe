@@ -4676,6 +4676,45 @@ static void check_killswitch_roundtrip(const char* label, tpipe_handle_t handle,
     } else { g_fail++; printf("  FAIL  %s after clear = %s\n", label, buf); }
 }
 
+/*============================================= PumpStation visible path descriptors (Cycle 67) ===*/
+/*  1 new export. The visible path descriptors are the list of   */
+/*  paths the dispatch phase injects into the system prompt.      */
+
+static void test_pump_station_visible_paths_cycle67_lifecycle(void) {
+    printf("\n[pump station visible paths cycle 67]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* Size query first (NULL buffer) */
+    int sz = 0;
+    int rc = TPipe_PumpStation_getVisiblePathDescriptorsJson(g_thread, ps, NULL, &sz);
+    EXPECT_RC(rc, TPIPE_OK);
+    if (sz > 0) {
+        g_pass++; printf("  PASS  %-50s size=%d\n", "getVisiblePathDescriptorsJson size query", sz);
+    } else { g_fail++; printf("  FAIL  size query returned %d\n", sz); }
+
+    /* Actual read with a buffer of the right size */
+    char* buf = (char*) malloc(sz + 1);
+    if (buf != NULL) {
+        int bufsz = sz;
+        EXPECT_RC(TPipe_PumpStation_getVisiblePathDescriptorsJson(g_thread, ps, buf, &bufsz), TPIPE_OK);
+        buf[bufsz] = '\0';
+        /* The JSON should be a path description list object — must start with '{' */
+        if (bufsz > 0 && buf[0] == '{') {
+            g_pass++; printf("  PASS  %-50s starts with '{'\n", "visible paths JSON");
+        } else { g_fail++; printf("  FAIL  visible paths JSON: %s\n", buf); }
+        free(buf);
+    }
+
+    /* Invalid handle */
+    EXPECT_RC(TPipe_PumpStation_getVisiblePathDescriptorsJson(g_thread, 0xdeadbeefL, NULL, &sz), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -6852,6 +6891,7 @@ int main(void) {
     test_pipe_p2p_request_cycle63_lifecycle();
     test_pipe_generic_cycle64_lifecycle();
     test_lore_book_setters_cycle66_lifecycle();
+    test_pump_station_visible_paths_cycle67_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();
