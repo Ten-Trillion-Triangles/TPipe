@@ -4003,8 +4003,9 @@ static void test_p2p_descriptor_context_protocol_schema_cycle73_lifecycle(void) 
         } else { g_fail++; printf("  FAIL  got \"%s\"\n", buf); }
     }
 
-    /* Negative: invalid handle */
-    EXPECT_RC(TPipe_P2PDescriptor_getContextProtocolSchema(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    /* Negative: invalid handle with NULL bufferSize returns -3 (NULL check
+     * runs before the handle lookup), matching the cycle 80/89 convention. */
+    EXPECT_RC(TPipe_P2PDescriptor_getContextProtocolSchema(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
     EXPECT_RC(TPipe_P2PDescriptor_setContextProtocolSchema(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
 
     EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, d), TPIPE_OK);

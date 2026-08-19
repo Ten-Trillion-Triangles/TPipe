@@ -453,13 +453,15 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipe_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pipeGetName(handle, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
@@ -487,13 +489,15 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipe_getSystemPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_getSystemPrompt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pipeGetSystemPrompt(handle, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
@@ -532,13 +536,15 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipe_getResultText", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_getResultText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pipeGetResultText(handle, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
@@ -590,13 +596,15 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipeline_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pipelineGetName(handle, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
@@ -636,13 +644,15 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipeline_getResultText", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getResultText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pipelineGetResultText(handle, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
@@ -674,13 +684,15 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipeline_getDecisionPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getDecisionPipeName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pipelineGetDecisionPipeName(handle, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
@@ -696,13 +708,15 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipeline_getLastDecisionPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getLastDecisionPipeName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pipelineGetLastDecisionPipeName(handle, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
@@ -831,13 +845,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Content_getText", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Content_getText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.contentGetText(
                 TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -959,13 +975,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Content_getBinaryMime", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Content_getBinaryMime(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.contentGetBinaryMime(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -981,13 +999,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Content_getBinaryFilename", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Content_getBinaryFilename(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.contentGetBinaryFilename(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -1014,13 +1034,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Content_getBinaryBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Content_getBinaryBytes(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.contentGetBinaryBytes(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -1143,13 +1165,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Context_getLoreBookKeyAt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_getLoreBookKeyAt(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.contextGetLoreBookKeyAt(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -1411,13 +1435,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_MiniBank_getPageKeyAt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MiniBank_getPageKeyAt(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.miniBankGetPageKeyAt(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -1459,13 +1485,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Context_getContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_getContextJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.contextGetContextJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -2243,13 +2271,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_P2PDescriptor_getAgentName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getAgentName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.p2pDescriptorGetAgentName(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -2277,13 +2307,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_P2PDescriptor_getAgentDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getAgentDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.p2pDescriptorGetAgentDescription(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -2333,13 +2365,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_P2PDescriptor_getInputPromptSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getInputPromptSchema(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.p2pDescriptorGetInputPromptSchema(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -2369,13 +2403,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_P2PDescriptor_getContextProtocolSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getContextProtocolSchema(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.p2pDescriptorGetContextProtocolSchema(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -2448,13 +2484,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_P2PRequest_getAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRequest_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.p2pRequestGetAuthBody(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -2482,13 +2520,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_P2PRequest_getContextExplanationMessage", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRequest_getContextExplanationMessage(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.p2pRequestGetContextExplanationMessage(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -3355,13 +3395,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Manifold_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.manifoldGetName(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -3718,13 +3760,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Manifold_getInitialUserPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getInitialUserPrompt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.manifoldGetInitialUserPrompt(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -4328,13 +4372,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_PumpStation_getVisiblePathDescriptorsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_getVisiblePathDescriptorsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pumpStationGetVisiblePathDescriptorsJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
@@ -5736,13 +5782,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_PcpRegistry_getStdioOptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PcpRegistry_getStdioOptionJson(IsolateThread thread, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pcpRegistryGetStdioOptionJson(index, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
@@ -5757,13 +5805,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_PcpRegistry_getTPipeOptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PcpRegistry_getTPipeOptionJson(IsolateThread thread, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pcpRegistryGetTPipeOptionJson(index, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
@@ -5778,13 +5828,15 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_PcpRegistry_getHttpOptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PcpRegistry_getHttpOptionJson(IsolateThread thread, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+
         try {
-            int[] sizeHolder = new int[1];
-            byte[] bytes = null;
-            if (buffer.isNonNull()) {
-                sizeHolder[0] = bufferSize.read();
-                bytes = new byte[sizeHolder[0]];
-            }
+        int[] sizeHolder = new int[1];
+        byte[] bytes = null;
+        if (buffer.isNonNull()) {
+            sizeHolder[0] = bufferSize.read();
+            bytes = new byte[sizeHolder[0]];
+        }
             int rc = NativeBridge.INSTANCE.pcpRegistryGetHttpOptionJson(index, bytes, sizeHolder);
             if (rc == ErrorCode.OK && bytes != null) {
                 copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
