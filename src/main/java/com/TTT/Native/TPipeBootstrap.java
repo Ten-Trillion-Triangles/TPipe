@@ -3970,6 +3970,170 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= PathObject per-field accessors (Cycle 70) ============
+    //
+    // 10 new exports. The C side previously could only configure a
+    // PathObject via the full JSON descriptor in addPathJson. This
+    // cycle adds per-field setters/getters for the most commonly
+    // tweaked fields: description, schema, dispatchHint, riskLevel,
+    // runsInBackground.
+
+    @CEntryPoint(name = "TPipe_PumpStation_setPathDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setPathDescription(IsolateThread thread, long handle, CCharPointer name, CCharPointer description) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            String d = description.isNull() ? "" : CTypeConversion.toJavaString(description);
+            return NativeBridge.INSTANCE.pumpStationSetPathDescription(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n, d);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getPathDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getPathDescription(IsolateThread thread, long handle, CCharPointer name, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pumpStationGetPathDescription(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            if (bufferSize.isNonNull()) bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_setPathSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setPathSchema(IsolateThread thread, long handle, CCharPointer name, CCharPointer schema) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            String s = schema.isNull() ? "" : CTypeConversion.toJavaString(schema);
+            return NativeBridge.INSTANCE.pumpStationSetPathSchema(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n, s);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getPathSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getPathSchema(IsolateThread thread, long handle, CCharPointer name, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pumpStationGetPathSchema(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            if (bufferSize.isNonNull()) bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_setPathDispatchHint", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setPathDispatchHint(IsolateThread thread, long handle, CCharPointer name, CCharPointer hint) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            String h = hint.isNull() ? "" : CTypeConversion.toJavaString(hint);
+            return NativeBridge.INSTANCE.pumpStationSetPathDispatchHint(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n, h);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getPathDispatchHint", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getPathDispatchHint(IsolateThread thread, long handle, CCharPointer name, CCharPointer buffer, CIntPointer bufferSize) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            int[] sizeHolder = new int[1];
+            byte[] bytes = null;
+            if (buffer.isNonNull()) {
+                sizeHolder[0] = bufferSize.read();
+                bytes = new byte[sizeHolder[0]];
+            }
+            int rc = NativeBridge.INSTANCE.pumpStationGetPathDispatchHint(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n, bytes, sizeHolder);
+            if (rc == ErrorCode.OK && bytes != null) {
+                copyBytesToCBuffer(bytes, sizeHolder[0], buffer);
+            }
+            if (bufferSize.isNonNull()) bufferSize.write(sizeHolder[0]);
+            return rc;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_setPathRiskLevel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setPathRiskLevel(IsolateThread thread, long handle, CCharPointer name, int ordinal) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pumpStationSetPathRiskLevel(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n, ordinal);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getPathRiskLevel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getPathRiskLevel(IsolateThread thread, long handle, CCharPointer name) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pumpStationGetPathRiskLevel(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_setPathRunsInBackground", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setPathRunsInBackground(IsolateThread thread, long handle, CCharPointer name, int value) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pumpStationSetPathRunsInBackground(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n, value);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
+    @CEntryPoint(name = "TPipe_PumpStation_getPathRunsInBackground", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getPathRunsInBackground(IsolateThread thread, long handle, CCharPointer name) {
+        try {
+            String n = name.isNull() ? "" : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pumpStationGetPathRunsInBackground(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), n);
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+
     @CEntryPoint(name = "TPipe_PumpStation_setPathExecutionShape", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_setPathExecutionShape(IsolateThread thread, long handle, int ordinal) {
         try {

@@ -4897,6 +4897,94 @@ static void test_pcp_registry_options_cycle69_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PathObject per-field accessors (Cycle 70) ====*/
+/*  10 new exports. Per-field setters/getters for the most commonly */
+/*  tweaked fields on a PathObject.                                  */
+
+static void test_pump_station_path_fields_cycle70_lifecycle(void) {
+    printf("\n[pump station path fields cycle 70]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* Add a path with minimal config */
+    EXPECT_RC(TPipe_PumpStation_addPathJson(g_thread, ps, "{\"pathName\":\"p\"}"), TPIPE_OK);
+
+    /* --- description round-trip --- */
+    EXPECT_RC(TPipe_PumpStation_setPathDescription(g_thread, ps, "p", "my description"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getPathDescription(g_thread, ps, "p", buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "my description") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "set/getPathDescription");
+        } else { g_fail++; printf("  FAIL  description: %s\n", buf); }
+    }
+
+    /* --- schema round-trip --- */
+    EXPECT_RC(TPipe_PumpStation_setPathSchema(g_thread, ps, "p", "plainText"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getPathSchema(g_thread, ps, "p", buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "plainText") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "set/getPathSchema");
+        } else { g_fail++; printf("  FAIL  schema: %s\n", buf); }
+    }
+
+    /* --- dispatchHint round-trip --- */
+    EXPECT_RC(TPipe_PumpStation_setPathDispatchHint(g_thread, ps, "p", "use this for greetings"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getPathDispatchHint(g_thread, ps, "p", buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "use this for greetings") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "set/getPathDispatchHint");
+        } else { g_fail++; printf("  FAIL  dispatchHint: %s\n", buf); }
+    }
+
+    /* --- riskLevel round-trip (default is Low=0) --- */
+    if (TPipe_PumpStation_getPathRiskLevel(g_thread, ps, "p") == TPIPE_PATH_RISK_LOW) {
+        g_pass++; printf("  PASS  %-50s default = LOW\n", "getPathRiskLevel");
+    } else { g_fail++; printf("  FAIL  default riskLevel = %d\n", TPipe_PumpStation_getPathRiskLevel(g_thread, ps, "p")); }
+    EXPECT_RC(TPipe_PumpStation_setPathRiskLevel(g_thread, ps, "p", TPIPE_PATH_RISK_HIGH), TPIPE_OK);
+    if (TPipe_PumpStation_getPathRiskLevel(g_thread, ps, "p") == TPIPE_PATH_RISK_HIGH) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getPathRiskLevel");
+    } else { g_fail++; printf("  FAIL  riskLevel = %d (expected HIGH=2)\n", TPipe_PumpStation_getPathRiskLevel(g_thread, ps, "p")); }
+    /* Out-of-range ordinal returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_PumpStation_setPathRiskLevel(g_thread, ps, "p", 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- runsInBackground round-trip (default is false=0) --- */
+    if (TPipe_PumpStation_getPathRunsInBackground(g_thread, ps, "p") == 0) {
+        g_pass++; printf("  PASS  %-50s default = 0\n", "getPathRunsInBackground");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_PumpStation_setPathRunsInBackground(g_thread, ps, "p", 1), TPIPE_OK);
+    if (TPipe_PumpStation_getPathRunsInBackground(g_thread, ps, "p") == 1) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "set/getPathRunsInBackground");
+    } else { g_fail++; printf("  FAIL  runsInBackground = %d (expected 1)\n", TPipe_PumpStation_getPathRunsInBackground(g_thread, ps, "p")); }
+    EXPECT_RC(TPipe_PumpStation_setPathRunsInBackground(g_thread, ps, "p", 0), TPIPE_OK);
+
+    /* Negative: all per-field setters/getters on non-existent path return INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_PumpStation_setPathDescription(g_thread, ps, "nonexistent", "x"), TPIPE_ERR_INVALID_ARGUMENT);
+    {
+        int sz = 0;
+        EXPECT_RC(TPipe_PumpStation_getPathDescription(g_thread, ps, "nonexistent", NULL, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+    }
+    EXPECT_RC(TPipe_PumpStation_setPathSchema(g_thread, ps, "nonexistent", "x"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_PumpStation_setPathRiskLevel(g_thread, ps, "nonexistent", 0), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_PumpStation_getPathRiskLevel(g_thread, ps, "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_PumpStation_setPathRunsInBackground(g_thread, ps, "nonexistent", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_PumpStation_getPathRunsInBackground(g_thread, ps, "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Negative: invalid handle */
+    EXPECT_RC(TPipe_PumpStation_setPathDescription(g_thread, 0xdeadbeefL, "p", "x"), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_removePath(g_thread, ps, "p"), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -7076,6 +7164,7 @@ int main(void) {
     test_pump_station_visible_paths_cycle67_lifecycle();
     test_pump_station_paths_cycle68_lifecycle();
     test_pcp_registry_options_cycle69_lifecycle();
+    test_pump_station_path_fields_cycle70_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

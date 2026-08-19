@@ -3890,6 +3890,109 @@ object NativeBridge {
         return ps.getVisiblePathDescriptorsForDispatch().paths.size
     }
 
+    //--- PathObject per-field accessors (Cycle 70) ---
+
+    /**
+     * Set the [pathDescription] of a path. Returns 0 on success, -5 if
+     * the path is not found.
+     */
+    @JvmName("pumpStationSetPathDescription")
+    fun pumpStationSetPathDescription(handle: TpipeHandle, name: String, description: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        path.pathDescription = description
+        return 0
+    }
+
+    @JvmName("pumpStationGetPathDescription")
+    fun pumpStationGetPathDescription(handle: TpipeHandle, name: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        return copyStringOut(path.pathDescription, buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetPathSchema")
+    fun pumpStationSetPathSchema(handle: TpipeHandle, name: String, schema: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        path.pathSchema = schema
+        return 0
+    }
+
+    @JvmName("pumpStationGetPathSchema")
+    fun pumpStationGetPathSchema(handle: TpipeHandle, name: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        return copyStringOut(path.pathSchema, buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetPathDispatchHint")
+    fun pumpStationSetPathDispatchHint(handle: TpipeHandle, name: String, hint: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        path.dispatchHint = hint
+        return 0
+    }
+
+    @JvmName("pumpStationGetPathDispatchHint")
+    fun pumpStationGetPathDispatchHint(handle: TpipeHandle, name: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        return copyStringOut(path.dispatchHint, buffer, bufferSize)
+    }
+
+    @JvmName("pumpStationSetPathRiskLevel")
+    fun pumpStationSetPathRiskLevel(handle: TpipeHandle, name: String, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        val values = com.TTT.Pipeline.PathRiskLevel.values()
+        if (ordinal < 0 || ordinal >= values.size) return -5
+        path.riskLevel = values[ordinal]
+        return 0
+    }
+
+    @JvmName("pumpStationGetPathRiskLevel")
+    fun pumpStationGetPathRiskLevel(handle: TpipeHandle, name: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        return path.riskLevel.ordinal
+    }
+
+    @JvmName("pumpStationSetPathRunsInBackground")
+    fun pumpStationSetPathRunsInBackground(handle: TpipeHandle, name: String, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        path.setRunsInBackground(value != 0)
+        return 0
+    }
+
+    @JvmName("pumpStationGetPathRunsInBackground")
+    fun pumpStationGetPathRunsInBackground(handle: TpipeHandle, name: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as com.TTT.Pipeline.PumpStation
+        val path = ps.getPath(name) ?: return -5
+        return if (path.isRunsInBackground) 1 else 0
+    }
+
     @JvmName("pumpStationSetPathExecutionShape")
     fun pumpStationSetPathExecutionShape(handle: TpipeHandle, ordinal: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

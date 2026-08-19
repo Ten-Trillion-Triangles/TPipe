@@ -974,6 +974,23 @@ int TPipe_PumpStation_hasPath(graal_isolatethread_t* thread, tpipe_handle_t hand
 int TPipe_PumpStation_getPathJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, char* buffer, int* buffer_size);
 int TPipe_PumpStation_getPathCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*============================================= PathObject per-field accessors (Cycle 70) ====*/
+/*  10 new exports. Per-field setters/getters for the most commonly */
+/*  tweaked fields on a PathObject: description, schema,             */
+/*  dispatchHint, riskLevel (enum), runsInBackground (bool).         */
+/*  Returns -5 if the path is not found.                             */
+
+int TPipe_PumpStation_setPathDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, const char* description);
+int TPipe_PumpStation_getPathDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setPathSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, const char* schema);
+int TPipe_PumpStation_getPathSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setPathDispatchHint(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, const char* hint);
+int TPipe_PumpStation_getPathDispatchHint(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, char* buffer, int* buffer_size);
+int TPipe_PumpStation_setPathRiskLevel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, int ordinal);
+int TPipe_PumpStation_getPathRiskLevel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+int TPipe_PumpStation_setPathRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name, int value);
+int TPipe_PumpStation_getPathRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* name);
+
 int TPipe_PumpStation_getMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_setMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 int TPipe_PumpStation_getMaxConcurrentForegroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
