@@ -4799,6 +4799,104 @@ static void test_pump_station_paths_cycle68_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PcpContext option accessors (Cycle 69) ===========*/
+/*  11 new exports. The global PcpContext has 3 option lists         */
+/*  (stdio, tpipe, http). The C side can add / count / get / clear   */
+/*  each list independently.                                          */
+
+static void test_pcp_registry_options_cycle69_lifecycle(void) {
+    printf("\n[pcp registry options cycle 69]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Start from a clean global context */
+    EXPECT_RC(TPipe_PcpRegistry_clearGlobalContext(g_thread), TPIPE_OK);
+    if (TPipe_PcpRegistry_getStdioOptionCount(g_thread) == 0 &&
+        TPipe_PcpRegistry_getTPipeOptionCount(g_thread) == 0 &&
+        TPipe_PcpRegistry_getHttpOptionCount(g_thread) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0/0/0\n", "all counts after clear");
+    } else { g_fail++; printf("  FAIL  counts not 0 after clear: %d/%d/%d\n",
+        TPipe_PcpRegistry_getStdioOptionCount(g_thread),
+        TPipe_PcpRegistry_getTPipeOptionCount(g_thread),
+        TPipe_PcpRegistry_getHttpOptionCount(g_thread)); }
+
+    /* Add a stdio option */
+    const char* stdio_json = "{\"command\":\"ls\",\"args\":[\"-la\"],\"description\":\"list files\"}";
+    EXPECT_RC(TPipe_PcpRegistry_addStdioOptionJson(g_thread, stdio_json), TPIPE_OK);
+    if (TPipe_PcpRegistry_getStdioOptionCount(g_thread) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1\n", "stdio count after add");
+    } else { g_fail++; printf("  FAIL  stdio count = %d\n", TPipe_PcpRegistry_getStdioOptionCount(g_thread)); }
+
+    /* Read it back */
+    {
+        int sz = 0;
+        EXPECT_RC(TPipe_PcpRegistry_getStdioOptionJson(g_thread, 0, NULL, &sz), TPIPE_OK);
+        char* buf = (char*) malloc(sz + 1);
+        if (buf != NULL) {
+            int bufsz = sz;
+            EXPECT_RC(TPipe_PcpRegistry_getStdioOptionJson(g_thread, 0, buf, &bufsz), TPIPE_OK);
+            buf[bufsz] = '\0';
+            /* kotlinx-serialization adds spaces after colons; check for the values */
+            if (strstr(buf, "\"command\"") != NULL && strstr(buf, "\"ls\"") != NULL &&
+                strstr(buf, "\"description\"") != NULL && strstr(buf, "list files") != NULL) {
+                g_pass++; printf("  PASS  %-50s round-trip\n", "stdio JSON");
+            } else { g_fail++; printf("  FAIL  stdio JSON: %s\n", buf); }
+            free(buf);
+        }
+    }
+
+    /* Add a tpipe option */
+    const char* tpipe_json = "{\"functionName\":\"myFunc\",\"description\":\"my function\"}";
+    EXPECT_RC(TPipe_PcpRegistry_addTPipeOptionJson(g_thread, tpipe_json), TPIPE_OK);
+    if (TPipe_PcpRegistry_getTPipeOptionCount(g_thread) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1\n", "tpipe count after add");
+    } else { g_fail++; printf("  FAIL  tpipe count = %d\n", TPipe_PcpRegistry_getTPipeOptionCount(g_thread)); }
+
+    /* Add an http option */
+    const char* http_json = "{\"baseUrl\":\"https://api.example.com\",\"endpoint\":\"/v1\",\"method\":\"GET\"}";
+    EXPECT_RC(TPipe_PcpRegistry_addHttpOptionJson(g_thread, http_json), TPIPE_OK);
+    if (TPipe_PcpRegistry_getHttpOptionCount(g_thread) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1\n", "http count after add");
+    } else { g_fail++; printf("  FAIL  http count = %d\n", TPipe_PcpRegistry_getHttpOptionCount(g_thread)); }
+
+    /* Add a 2nd stdio option, verify list grows */
+    EXPECT_RC(TPipe_PcpRegistry_addStdioOptionJson(g_thread, "{\"command\":\"cat\"}"), TPIPE_OK);
+    if (TPipe_PcpRegistry_getStdioOptionCount(g_thread) == 2) {
+        g_pass++; printf("  PASS  %-50s = 2\n", "stdio count after 2nd add");
+    } else { g_fail++; printf("  FAIL  stdio count = %d (expected 2)\n", TPipe_PcpRegistry_getStdioOptionCount(g_thread)); }
+
+    /* Out-of-range index returns INVALID_ARGUMENT */
+    {
+        int sz = 0;
+        EXPECT_RC(TPipe_PcpRegistry_getStdioOptionJson(g_thread, 99, NULL, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+    }
+
+    /* Invalid JSON returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_PcpRegistry_addStdioOptionJson(g_thread, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Clear stdio (only) — tpipe and http unaffected */
+    EXPECT_RC(TPipe_PcpRegistry_clearStdioOptions(g_thread), TPIPE_OK);
+    if (TPipe_PcpRegistry_getStdioOptionCount(g_thread) == 0 &&
+        TPipe_PcpRegistry_getTPipeOptionCount(g_thread) == 1 &&
+        TPipe_PcpRegistry_getHttpOptionCount(g_thread) == 1) {
+        g_pass++; printf("  PASS  %-50s selective\n", "clearStdio (tpipe+http unaffected)");
+    } else { g_fail++; printf("  FAIL  counts after clear: %d/%d/%d\n",
+        TPipe_PcpRegistry_getStdioOptionCount(g_thread),
+        TPipe_PcpRegistry_getTPipeOptionCount(g_thread),
+        TPipe_PcpRegistry_getHttpOptionCount(g_thread)); }
+
+    /* Clear tpipe and http too, then clear the whole context */
+    EXPECT_RC(TPipe_PcpRegistry_clearTPipeOptions(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpRegistry_clearHttpOptions(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpRegistry_clearGlobalContext(g_thread), TPIPE_OK);
+    if (TPipe_PcpRegistry_getStdioOptionCount(g_thread) == 0 &&
+        TPipe_PcpRegistry_getTPipeOptionCount(g_thread) == 0 &&
+        TPipe_PcpRegistry_getHttpOptionCount(g_thread) == 0) {
+        g_pass++; printf("  PASS  %-50s = 0/0/0\n", "all counts after full clear");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_kill_switch_cycle51_lifecycle(void) {
     printf("\n[kill switch cycle 51]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -6977,6 +7075,7 @@ int main(void) {
     test_lore_book_setters_cycle66_lifecycle();
     test_pump_station_visible_paths_cycle67_lifecycle();
     test_pump_station_paths_cycle68_lifecycle();
+    test_pcp_registry_options_cycle69_lifecycle();
     test_per_container_callbacks_cycle59_lifecycle();
     test_kill_switch_cycle51_lifecycle();
     test_content_json_cycle53_lifecycle();

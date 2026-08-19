@@ -1084,6 +1084,25 @@ int TPipe_PcpRegistry_clearGlobalContext(graal_isolatethread_t* thread);
 int TPipe_PcpRegistry_executeRequestJson(graal_isolatethread_t* thread, const char* request_json, char* buffer, int* buffer_size);
 int TPipe_PcpRegistry_executeRequestsJson(graal_isolatethread_t* thread, const char* requests_json, char* buffer, int* buffer_size);
 
+/*============================================= PcpContext option accessors (Cycle 69) ===========*/
+/*  11 new exports. Adds per-list add / count / get / clear for   */
+/*  the 3 option lists in the global PcpContext (stdioOptions,     */
+/*  tpipeOptions, httpOptions). Lets the C side build up a context */
+/*  incrementally without re-serializing the whole context.        */
+
+int TPipe_PcpRegistry_addStdioOptionJson(graal_isolatethread_t* thread, const char* option_json);
+int TPipe_PcpRegistry_addTPipeOptionJson(graal_isolatethread_t* thread, const char* option_json);
+int TPipe_PcpRegistry_addHttpOptionJson(graal_isolatethread_t* thread, const char* option_json);
+int TPipe_PcpRegistry_getStdioOptionCount(graal_isolatethread_t* thread);
+int TPipe_PcpRegistry_getTPipeOptionCount(graal_isolatethread_t* thread);
+int TPipe_PcpRegistry_getHttpOptionCount(graal_isolatethread_t* thread);
+int TPipe_PcpRegistry_getStdioOptionJson(graal_isolatethread_t* thread, int index, char* buffer, int* buffer_size);
+int TPipe_PcpRegistry_getTPipeOptionJson(graal_isolatethread_t* thread, int index, char* buffer, int* buffer_size);
+int TPipe_PcpRegistry_getHttpOptionJson(graal_isolatethread_t* thread, int index, char* buffer, int* buffer_size);
+int TPipe_PcpRegistry_clearStdioOptions(graal_isolatethread_t* thread);
+int TPipe_PcpRegistry_clearTPipeOptions(graal_isolatethread_t* thread);
+int TPipe_PcpRegistry_clearHttpOptions(graal_isolatethread_t* thread);
+
 /*============================================= PcpThreadPool (Cycle 17) ==============================*/
 
 tpipe_handle_t TPipe_PcpThreadPool_create(graal_isolatethread_t* thread);

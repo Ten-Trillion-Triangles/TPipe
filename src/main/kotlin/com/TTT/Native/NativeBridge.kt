@@ -4589,6 +4589,132 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= PcpContext option accessors (Cycle 69) ==================
+    //
+    // 11 new exports. The PcpContext contains 3 option lists
+    // (stdioOptions, tpipeOptions, httpOptions) which the C side could
+    // previously only manipulate via the full getGlobalContextJson /
+    // setGlobalContextJson round-trip. This cycle adds per-list add /
+    // count / get / clear accessors so the C side can build up a
+    // PcpContext incrementally without re-serializing the full context.
+
+    @JvmName("pcpRegistryAddStdioOptionJson")
+    fun pcpRegistryAddStdioOptionJson(optionJson: String): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val opt = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.StdioContextOptions>(optionJson) ?: return -5
+            kotlinx.coroutines.runBlocking {
+                val ctx = com.TTT.PipeContextProtocol.PcpRegistry.globalContext
+                ctx.stdioOptions.add(opt)
+                com.TTT.PipeContextProtocol.PcpRegistry.updateGlobalContext(ctx)
+            }
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pcpRegistryAddTPipeOptionJson")
+    fun pcpRegistryAddTPipeOptionJson(optionJson: String): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val opt = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.TPipeContextOptions>(optionJson) ?: return -5
+            kotlinx.coroutines.runBlocking {
+                val ctx = com.TTT.PipeContextProtocol.PcpRegistry.globalContext
+                ctx.tpipeOptions.add(opt)
+                com.TTT.PipeContextProtocol.PcpRegistry.updateGlobalContext(ctx)
+            }
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pcpRegistryAddHttpOptionJson")
+    fun pcpRegistryAddHttpOptionJson(optionJson: String): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return try {
+            val opt = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.HttpContextOptions>(optionJson) ?: return -5
+            kotlinx.coroutines.runBlocking {
+                val ctx = com.TTT.PipeContextProtocol.PcpRegistry.globalContext
+                ctx.httpOptions.add(opt)
+                com.TTT.PipeContextProtocol.PcpRegistry.updateGlobalContext(ctx)
+            }
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    @JvmName("pcpRegistryGetStdioOptionCount")
+    fun pcpRegistryGetStdioOptionCount(): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return com.TTT.PipeContextProtocol.PcpRegistry.globalContext.stdioOptions.size
+    }
+
+    @JvmName("pcpRegistryGetTPipeOptionCount")
+    fun pcpRegistryGetTPipeOptionCount(): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return com.TTT.PipeContextProtocol.PcpRegistry.globalContext.tpipeOptions.size
+    }
+
+    @JvmName("pcpRegistryGetHttpOptionCount")
+    fun pcpRegistryGetHttpOptionCount(): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        return com.TTT.PipeContextProtocol.PcpRegistry.globalContext.httpOptions.size
+    }
+
+    @JvmName("pcpRegistryGetStdioOptionJson")
+    fun pcpRegistryGetStdioOptionJson(index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val list = com.TTT.PipeContextProtocol.PcpRegistry.globalContext.stdioOptions
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(com.TTT.Util.serialize(list[index]), buffer, bufferSize)
+    }
+
+    @JvmName("pcpRegistryGetTPipeOptionJson")
+    fun pcpRegistryGetTPipeOptionJson(index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val list = com.TTT.PipeContextProtocol.PcpRegistry.globalContext.tpipeOptions
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(com.TTT.Util.serialize(list[index]), buffer, bufferSize)
+    }
+
+    @JvmName("pcpRegistryGetHttpOptionJson")
+    fun pcpRegistryGetHttpOptionJson(index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val list = com.TTT.PipeContextProtocol.PcpRegistry.globalContext.httpOptions
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(com.TTT.Util.serialize(list[index]), buffer, bufferSize)
+    }
+
+    @JvmName("pcpRegistryClearStdioOptions")
+    fun pcpRegistryClearStdioOptions(): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        kotlinx.coroutines.runBlocking {
+            val ctx = com.TTT.PipeContextProtocol.PcpRegistry.globalContext
+            ctx.stdioOptions.clear()
+            com.TTT.PipeContextProtocol.PcpRegistry.updateGlobalContext(ctx)
+        }
+        return 0
+    }
+
+    @JvmName("pcpRegistryClearTPipeOptions")
+    fun pcpRegistryClearTPipeOptions(): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        kotlinx.coroutines.runBlocking {
+            val ctx = com.TTT.PipeContextProtocol.PcpRegistry.globalContext
+            ctx.tpipeOptions.clear()
+            com.TTT.PipeContextProtocol.PcpRegistry.updateGlobalContext(ctx)
+        }
+        return 0
+    }
+
+    @JvmName("pcpRegistryClearHttpOptions")
+    fun pcpRegistryClearHttpOptions(): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        kotlinx.coroutines.runBlocking {
+            val ctx = com.TTT.PipeContextProtocol.PcpRegistry.globalContext
+            ctx.httpOptions.clear()
+            com.TTT.PipeContextProtocol.PcpRegistry.updateGlobalContext(ctx)
+        }
+        return 0
+    }
+
     @JvmName("pcpRegistryExecuteRequestJson")
     fun pcpRegistryExecuteRequestJson(requestJson: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PCP.not()) return -7
