@@ -21,6 +21,10 @@
           "parameterTypes": []
         },
         {
+          "name": "Junction workflowState fields are reachable through Java reflection for native-image",
+          "parameterTypes": []
+        },
+        {
           "name": "Manifold currentTaskProgress and TaskProgress fields are reachable through Java reflection for native-image",
           "parameterTypes": []
         },
@@ -206,6 +210,9 @@
       "fields": [
         {
           "name": "discussionState"
+        },
+        {
+          "name": "workflowState"
         }
       ]
     },
@@ -214,6 +221,14 @@
       "fields": [
         {
           "name": "currentTaskProgress"
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline.MultiConnector",
+      "fields": [
+        {
+          "name": "executionMode"
         }
       ]
     },
@@ -257,6 +272,9 @@
         },
         {
           "name": "isExecuting"
+        },
+        {
+          "name": "splitterCompleted"
         },
         {
           "name": "totalPipelines"

@@ -1506,6 +1506,27 @@ int TPipe_Junction_setFinalDecision(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_Junction_getModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_setModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*============================================= Junction workflowState field getters (Cycle 98) ===========*/
+/*  Read-only accessors for Junction's private workflowState data class.
+ *  planText, voteText, actText, verifyText, adjustText, outputText are per-phase caches;
+ *  currentCycle/maxCycles track the cycle counter; completed/handoffOnly/repeatRequested/
+ *  verificationPassed are workflow-level booleans (int 0/1); roundLogJson is the
+ *  roundLog list serialized as a JSON array of strings. */
+
+int TPipe_Junction_getWorkflowStateCurrentCycle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getWorkflowStateMaxCycles(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getWorkflowStateCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getWorkflowStateHandoffOnly(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getWorkflowStateRepeatRequested(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getWorkflowStateVerificationPassed(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getWorkflowStatePlanText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getWorkflowStateVoteText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getWorkflowStateActText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getWorkflowStateVerifyText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getWorkflowStateAdjustText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getWorkflowStateOutputText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getWorkflowStateRoundLogJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*============================================= Splitter + MultiConnector runtime state (Cycle 83) ===========*/
 /*  Splitter: isExecuting (bool), totalPipelines (int),
  *  completedPipelines (int from AtomicInteger), splitterCompleted (bool).

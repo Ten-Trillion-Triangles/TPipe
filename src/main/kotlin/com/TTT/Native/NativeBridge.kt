@@ -2036,6 +2036,115 @@ object NativeBridge {
         return ds.consensusThreshold
     }
 
+    //============================================= Junction workflowState field getters (Cycle 98) ==================
+    //
+    // Cycle 98 adds 13 read-only accessors for the
+    // [com.TTT.Pipeline.JunctionWorkflowState] data class fields. The
+    // field is `private var workflowState: JunctionWorkflowState` on
+    // Junction. The bridge uses Java reflection.
+
+    private fun junctionGetWorkflowState(j: com.TTT.Pipeline.Junction): com.TTT.Pipeline.JunctionWorkflowState {
+        val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("workflowState")
+        f.isAccessible = true
+        return f.get(j) as com.TTT.Pipeline.JunctionWorkflowState
+    }
+
+    @JvmName("junctionGetWorkflowStateCurrentCycle")
+    fun junctionGetWorkflowStateCurrentCycle(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).currentCycle
+    }
+
+    @JvmName("junctionGetWorkflowStateMaxCycles")
+    fun junctionGetWorkflowStateMaxCycles(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).maxCycles
+    }
+
+    @JvmName("junctionGetWorkflowStateCompleted")
+    fun junctionGetWorkflowStateCompleted(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return if (junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).completed) 1 else 0
+    }
+
+    @JvmName("junctionGetWorkflowStateHandoffOnly")
+    fun junctionGetWorkflowStateHandoffOnly(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return if (junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).handoffOnly) 1 else 0
+    }
+
+    @JvmName("junctionGetWorkflowStateRepeatRequested")
+    fun junctionGetWorkflowStateRepeatRequested(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return if (junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).repeatRequested) 1 else 0
+    }
+
+    @JvmName("junctionGetWorkflowStateVerificationPassed")
+    fun junctionGetWorkflowStateVerificationPassed(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return if (junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).verificationPassed) 1 else 0
+    }
+
+    @JvmName("junctionGetWorkflowStatePlanText")
+    fun junctionGetWorkflowStatePlanText(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return copyStringOut(junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).planText, buffer, bufferSize)
+    }
+
+    @JvmName("junctionGetWorkflowStateVoteText")
+    fun junctionGetWorkflowStateVoteText(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return copyStringOut(junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).voteText, buffer, bufferSize)
+    }
+
+    @JvmName("junctionGetWorkflowStateActText")
+    fun junctionGetWorkflowStateActText(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return copyStringOut(junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).actText, buffer, bufferSize)
+    }
+
+    @JvmName("junctionGetWorkflowStateVerifyText")
+    fun junctionGetWorkflowStateVerifyText(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return copyStringOut(junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).verifyText, buffer, bufferSize)
+    }
+
+    @JvmName("junctionGetWorkflowStateAdjustText")
+    fun junctionGetWorkflowStateAdjustText(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return copyStringOut(junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).adjustText, buffer, bufferSize)
+    }
+
+    @JvmName("junctionGetWorkflowStateOutputText")
+    fun junctionGetWorkflowStateOutputText(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        return copyStringOut(junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).outputText, buffer, bufferSize)
+    }
+
+    @JvmName("junctionGetWorkflowStateRoundLogJson")
+    fun junctionGetWorkflowStateRoundLogJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val list = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction).roundLog
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val pairs = list.joinToString(",") { s ->
+            "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        }
+        return copyStringOut("[$pairs]", buffer, bufferSize)
+    }
+
     @JvmName("junctionSetTopic")
     fun junctionSetTopic(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

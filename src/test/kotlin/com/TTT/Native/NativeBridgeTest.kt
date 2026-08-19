@@ -480,8 +480,9 @@ class NativeBridgeTest {
             splitterCls.getDeclaredField("isExecuting").apply { isAccessible = true; getBoolean(s) }
             splitterCls.getDeclaredField("totalPipelines").apply { isAccessible = true; getInt(s) }
             // completedPipelines is an AtomicInteger
-            val cp = splitterCls.getDeclaredField("completedPipelines").apply { isAccessible = true; get(s) }
-            (cp as java.util.concurrent.atomic.AtomicInteger).get()
+            val cpField = splitterCls.getDeclaredField("completedPipelines")
+            cpField.isAccessible = true
+            (cpField.get(s) as java.util.concurrent.atomic.AtomicInteger).get()
             splitterCls.getDeclaredField("splitterCompleted").apply { isAccessible = true; getBoolean(s) }
 
             val m = com.TTT.Pipeline.MultiConnector()
@@ -576,6 +577,48 @@ class NativeBridgeTest {
             assertEquals(0, dryRun.size)
             dryRun.add(com.TTT.Pipeline.SafePruneStrategy.DropPureEchoes)
             assertEquals(1, dryRun.size)
+        } finally {
+            TpipeNative.shutdown()
+        }
+    }
+
+    /**
+     * Cycle 98: Junction.workflowState is a `private var workflowState: JunctionWorkflowState`
+     * field on Junction. The 13 read-only bridge getters reach in via Java reflection
+     * to read each field. This test exercises the same reflection path so the AOT
+     * reachability-metadata agent captures every field accessed by the bridge.
+     */
+    @Test
+    fun `Junction workflowState fields are reachable through Java reflection for native-image`() {
+        TpipeNative.init(null)
+        try {
+            val j = com.TTT.Pipeline.Junction()
+            val jCls = com.TTT.Pipeline.Junction::class.java
+            val wsField = jCls.getDeclaredField("workflowState")
+            wsField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val ws = wsField.get(j) as com.TTT.Pipeline.JunctionWorkflowState
+
+            // Scalars
+            assertEquals(0, ws.currentCycle)
+            assertEquals(3, ws.maxCycles)
+            assertEquals(false, ws.completed)
+            assertEquals(false, ws.handoffOnly)
+            assertEquals(false, ws.repeatRequested)
+            assertEquals(true, ws.verificationPassed)
+
+            // Text caches (default empty)
+            assertEquals("", ws.planText)
+            assertEquals("", ws.voteText)
+            assertEquals("", ws.actText)
+            assertEquals("", ws.verifyText)
+            assertEquals("", ws.adjustText)
+            assertEquals("", ws.outputText)
+
+            // roundLog is a MutableList<String> with default empty
+            assertEquals(0, ws.roundLog.size)
+            ws.roundLog.add("cycle 1 started")
+            assertEquals(1, ws.roundLog.size)
         } finally {
             TpipeNative.shutdown()
         }

@@ -6363,6 +6363,96 @@ static void test_asymmetric_getters_cycle95_lifecycle(void) {
         EXPECT_RC(TPipe_AuthRegistry_clear(g_thread), TPIPE_OK);
     }
 
+    /* --- Junction workflowState field getters (cycle 98) --- */
+    {
+        tpipe_handle_t j = TPipe_Junction_create(g_thread);
+        EXPECT_NONZERO(j);
+
+        /* Defaults from a fresh JunctionWorkflowState:
+         *   currentCycle=0, maxCycles=3, completed=false, handoffOnly=false,
+         *   repeatRequested=false, verificationPassed=true
+         *   planText, voteText, actText, verifyText, adjustText, outputText = ""
+         *   roundLog = [] */
+
+        if (TPipe_Junction_getWorkflowStateCurrentCycle(g_thread, j) == 0) {
+            g_pass++; printf("  PASS  %-50s default = 0\n", "junctionGetWorkflowStateCurrentCycle");
+        } else { g_fail++; }
+
+        if (TPipe_Junction_getWorkflowStateMaxCycles(g_thread, j) == 3) {
+            g_pass++; printf("  PASS  %-50s default = 3\n", "junctionGetWorkflowStateMaxCycles");
+        } else { g_fail++; }
+
+        if (TPipe_Junction_getWorkflowStateCompleted(g_thread, j) == 0) {
+            g_pass++; printf("  PASS  %-50s default = 0\n", "junctionGetWorkflowStateCompleted");
+        } else { g_fail++; }
+
+        if (TPipe_Junction_getWorkflowStateHandoffOnly(g_thread, j) == 0) {
+            g_pass++; printf("  PASS  %-50s default = 0\n", "junctionGetWorkflowStateHandoffOnly");
+        } else { g_fail++; }
+
+        if (TPipe_Junction_getWorkflowStateRepeatRequested(g_thread, j) == 0) {
+            g_pass++; printf("  PASS  %-50s default = 0\n", "junctionGetWorkflowStateRepeatRequested");
+        } else { g_fail++; }
+
+        if (TPipe_Junction_getWorkflowStateVerificationPassed(g_thread, j) == 1) {
+            g_pass++; printf("  PASS  %-50s default = 1\n", "junctionGetWorkflowStateVerificationPassed");
+        } else { g_fail++; }
+
+        /* Text fields default to empty string. Use a size query first to get required size. */
+        char tbuf[16] = {0};
+        int tsz = 0;
+        EXPECT_RC(TPipe_Junction_getWorkflowStatePlanText(g_thread, j, NULL, &tsz), TPIPE_OK);
+        if (tsz == 1) {  /* empty string + NUL */
+            g_pass++; printf("  PASS  %-50s size query = 1\n", "junctionGetWorkflowStatePlanText");
+        } else { g_fail++; printf("  FAIL  size query = %d\n", tsz); }
+
+        tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStatePlanText(g_thread, j, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default = \"\"\n", "junctionGetWorkflowStatePlanText");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", tbuf); }
+
+        tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateVoteText(g_thread, j, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default = \"\"\n", "junctionGetWorkflowStateVoteText");
+        } else { g_fail++; }
+
+        tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateActText(g_thread, j, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default = \"\"\n", "junctionGetWorkflowStateActText");
+        } else { g_fail++; }
+
+        tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateVerifyText(g_thread, j, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default = \"\"\n", "junctionGetWorkflowStateVerifyText");
+        } else { g_fail++; }
+
+        tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateAdjustText(g_thread, j, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default = \"\"\n", "junctionGetWorkflowStateAdjustText");
+        } else { g_fail++; }
+
+        tsz = sizeof(tbuf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateOutputText(g_thread, j, tbuf, &tsz), TPIPE_OK);
+        if (strcmp(tbuf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default = \"\"\n", "junctionGetWorkflowStateOutputText");
+        } else { g_fail++; }
+
+        /* roundLog default = [] */
+        char rbuf[16] = {0};
+        int rsz = sizeof(rbuf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateRoundLogJson(g_thread, j, rbuf, &rsz), TPIPE_OK);
+        if (strcmp(rbuf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s default = []\n", "junctionGetWorkflowStateRoundLogJson");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", rbuf); }
+
+        EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    }
+
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
