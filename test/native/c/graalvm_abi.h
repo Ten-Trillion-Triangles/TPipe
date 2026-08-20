@@ -2658,6 +2658,29 @@ tpipe_handle_t TPipe_P2PHostedRegistryMutationResult_getLeaseHandle(graal_isolat
 int TPipe_P2PHostedRegistryMutationResult_setLeaseHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
 
+/*  P2PTransport + 3 more nested handle pairs on P2PDescriptor.
+ *  14 new exports: 8 for P2PTransport (3 fields + 2 lifecycle) and
+ *  6 for 3 nested-field handle pairs (pcpDescriptor, requestTemplate,
+ *  transport). Uses the cycle 114 findOrAllocate pattern. */
+
+tpipe_handle_t TPipe_P2PTransport_create(graal_isolatethread_t* thread);
+int TPipe_P2PTransport_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PTransport_getTransportMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTransport_setTransportMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTransport_getTransportAddress(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTransport_setTransportAddress(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTransport_getTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTransport_setTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PDescriptor_getPcpDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setPcpDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PDescriptor_getRequestTemplateHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setRequestTemplateHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PDescriptor_getTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PDescriptor_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+
 #ifdef __cplusplus
 }
 #endif

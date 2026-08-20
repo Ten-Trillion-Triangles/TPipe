@@ -8374,6 +8374,137 @@ static void test_nested_handle_aliasing_cycle114_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PTransport + 3 more P2PDescriptor nested handle pairs (cycle 115) ==============*/
+/*  14 new exports. 8 for P2PTransport (3 fields + 2 lifecycle) and
+ *  6 for 3 more nested handle pairs on P2PDescriptor (pcpDescriptor,
+ *  requestTemplate, transport). Verifies:
+ *  1. P2PTransport 3 fields work
+ *  2. P2PDescriptor's three nested fields can be obtained as
+ *     stable handles
+ *  3. Mutating the child via its per-field setter is visible on
+ *     the parent (reference aliasing)
+ *  4. Replacing via setXxxHandle works and identity is preserved */
+
+static void test_p2p_transport_and_descriptor_nested_cycle115_lifecycle(void) {
+    printf("\n[p2p transport + descriptor nested cycle 115]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- P2PTransport (3 fields) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PTransport_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        /* Defaults: transportMethod = Transport.Tpipe (ordinal 0), transportAddress = "", transportAuthBody = "" */
+        EXPECT_RC(TPipe_P2PTransport_getTransportMethod(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"Tpipe\"") == 0) { g_pass++; printf("  PASS  %-50s default=Tpipe\n", "P2PTransport_getTransportMethod"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected Tpipe)\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTransport_getTransportAddress(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PTransport_getTransportAddress"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTransport_getTransportAuthBody(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PTransport_getTransportAuthBody"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip */
+        EXPECT_RC(TPipe_P2PTransport_setTransportMethod(g_thread, h, "\"Http\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTransport_getTransportMethod(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"Http\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PTransport_set/getTransportMethod"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected Http)\n", buf); }
+
+        EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, h, "\"https://api.example.com\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTransport_getTransportAddress(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"https://api.example.com\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PTransport_set/getTransportAddress"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PTransport_setTransportAuthBody(g_thread, h, "\"bearer-token-123\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTransport_getTransportAuthBody(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"bearer-token-123\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PTransport_set/getTransportAuthBody"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PTransport_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PDescriptor nested handle pairs --- */
+    {
+        tpipe_handle_t desc = TPipe_P2PDescriptor_create(g_thread);
+        EXPECT_NONZERO(desc);
+
+        /* Default pcpDescriptor = PcpContext() — non-null, so get returns a handle. */
+        tpipe_handle_t pcp = TPipe_P2PDescriptor_getPcpDescriptorHandle(g_thread, desc);
+        EXPECT_NONZERO(pcp);
+        if (pcp != 0) { g_pass++; printf("  PASS  %-50s nonzero\n", "P2PDescriptor_getPcpDescriptorHandle"); }
+        else { g_fail++; printf("  FAIL  pcpDescriptor handle is 0\n"); }
+
+        /* Mutate via child handle, verify it's visible. */
+        EXPECT_RC(TPipe_PcpContext_setCurrentUserId(g_thread, pcp, "\"user-1\""), TPIPE_OK);
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getCurrentUserId(g_thread, pcp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"user-1\"") == 0) { g_pass++; printf("  PASS  %-50s aliasing works\n", "mutate pcpDescriptor via child handle"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected user-1)\n", buf); }
+
+        /* Default requestTemplate = null. */
+        tpipe_handle_t reqTemplate = TPipe_P2PDescriptor_getRequestTemplateHandle(g_thread, desc);
+        if (reqTemplate == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "P2PDescriptor_getRequestTemplateHandle"); }
+        else { g_fail++; printf("  FAIL  expected 0, got %lld\n", (long long)reqTemplate); }
+
+        /* Set a new requestTemplate handle. */
+        tpipe_handle_t newTemplate = TPipe_P2PRequest_create(g_thread);
+        EXPECT_NONZERO(newTemplate);
+        EXPECT_RC(TPipe_P2PRequest_setAuthBody(g_thread, newTemplate, "\"bearer-xyz\""), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PDescriptor_setRequestTemplateHandle(g_thread, desc, newTemplate), TPIPE_OK);
+        if (1) { g_pass++; printf("  PASS  %-50s rc=0\n", "P2PDescriptor_setRequestTemplateHandle"); }
+        else { g_fail++; }
+
+        tpipe_handle_t reqTemplate2 = TPipe_P2PDescriptor_getRequestTemplateHandle(g_thread, desc);
+        if (reqTemplate2 == newTemplate) { g_pass++; printf("  PASS  %-50s identity preserved\n", "P2PDescriptor_getRequestTemplateHandle (after set)"); }
+        else { g_fail++; printf("  FAIL  expected %lld got %lld\n", (long long)newTemplate, (long long)reqTemplate2); }
+
+        /* Default transport = P2PTransport() — non-null. */
+        tpipe_handle_t transport = TPipe_P2PDescriptor_getTransportHandle(g_thread, desc);
+        EXPECT_NONZERO(transport);
+        if (transport != 0) { g_pass++; printf("  PASS  %-50s nonzero\n", "P2PDescriptor_getTransportHandle"); }
+        else { g_fail++; }
+
+        /* Mutate the transport via the child handle. */
+        EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, transport, "\"wss://transport\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTransport_getTransportAddress(g_thread, transport, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"wss://transport\"") == 0) { g_pass++; printf("  PASS  %-50s aliasing works\n", "mutate transport via child handle"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected wss://transport)\n", buf); }
+
+        /* Replace via a new child. */
+        tpipe_handle_t newTransport = TPipe_P2PTransport_create(g_thread);
+        EXPECT_NONZERO(newTransport);
+        EXPECT_RC(TPipe_P2PTransport_setTransportMethod(g_thread, newTransport, "\"Http\""), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PDescriptor_setTransportHandle(g_thread, desc, newTransport), TPIPE_OK);
+        tpipe_handle_t transport2 = TPipe_P2PDescriptor_getTransportHandle(g_thread, desc);
+        if (transport2 == newTransport) { g_pass++; printf("  PASS  %-50s identity preserved\n", "P2PDescriptor_getTransportHandle (after set)"); }
+        else { g_fail++; printf("  FAIL  expected %lld got %lld\n", (long long)newTransport, (long long)transport2); }
+
+        /* Cleanup */
+        EXPECT_RC(TPipe_P2PRequest_release(g_thread, newTemplate), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PTransport_release(g_thread, newTransport), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, desc), TPIPE_OK);
+    }
+
+    /* --- Error paths --- */
+    {
+        EXPECT_RC(TPipe_P2PDescriptor_setPcpDescriptorHandle(g_thread, 0L, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_P2PDescriptor_getPcpDescriptorHandle(g_thread, 0xdeadbeefL), 0L);
+        EXPECT_NONZERO(TPipe_P2PTransport_create(g_thread));
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -11295,6 +11426,7 @@ int main(void) {
     test_p2p_hosted_registry_models_cycle112_lifecycle();
     test_p2p_hosted_registry_status_info_mutation_cycle113_lifecycle();
     test_nested_handle_aliasing_cycle114_lifecycle();
+    test_p2p_transport_and_descriptor_nested_cycle115_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

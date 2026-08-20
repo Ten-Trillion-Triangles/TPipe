@@ -5694,6 +5694,110 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= P2PTransport + more nested handle pairs (cycle 115) ==
+    //
+    // 14 new TPipe_* exports. 8 for P2PTransport (3 fields + 2
+    // lifecycle) and 6 for 3 more nested-field handle pairs on
+    // P2PDescriptor (pcpDescriptor, requestTemplate, transport).
+
+    // --- P2PTransport (3 fields) ---
+    @CEntryPoint(name = "TPipe_P2PTransport_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PTransport_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createP2PTransport(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTransport_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTransport_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseP2PTransport(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTransport_getTransportMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTransport_getTransportMethod(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.p2pTransportGetTransportMethod(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTransport_setTransportMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTransport_setTransportMethod(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.p2pTransportSetTransportMethod(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTransport_getTransportAddress", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTransport_getTransportAddress(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.p2pTransportGetTransportAddress(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTransport_setTransportAddress", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTransport_setTransportAddress(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.p2pTransportSetTransportAddress(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTransport_getTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTransport_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.p2pTransportGetTransportAuthBody(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTransport_setTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTransport_setTransportAuthBody(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.p2pTransportSetTransportAuthBody(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // --- 3 more nested handle pairs on P2PDescriptor ---
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getPcpDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PDescriptor_getPcpDescriptorHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetPcpDescriptorHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setPcpDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setPcpDescriptorHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetPcpDescriptorHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getRequestTemplateHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PDescriptor_getRequestTemplateHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetRequestTemplateHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setRequestTemplateHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setRequestTemplateHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetRequestTemplateHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PDescriptor_getTransportHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetTransportHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_setTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PDescriptor_setTransportHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.p2pDescriptorSetTransportHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TokenBudgetSettings (Cycle 9) ==============================
 
     @CEntryPoint(name = "TPipe_TokenBudgetSettings_create", publishAs = CEntryPoint.Publish.SymbolOnly)

@@ -13448,6 +13448,64 @@ object NativeBridge {
     fun hostedMutResultSetLeaseHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "lease", childHandle)
 
+    //============================================= P2PTransport + more nested handle pairs (cycle 115) =
+    //
+    // 14 new exports. Applies the cycle 114 handle-aliasing pattern to
+    // P2PDescriptor's three nested data class fields:
+    //   - pcpDescriptor: PcpContext (already exposed as PCP_CONTEXT)
+    //   - requestTemplate: P2PRequest? (already exposed as PCP_REQUEST)
+    //   - transport: P2PTransport (new HandleKind this cycle, 3 simple
+    //     fields: Transport enum, String, String)
+    //
+    // Symbol count:
+    //   - P2PTransport: 3 get + 3 set + 2 lifecycle = 8
+    //   - 3 nested handle pairs (pcpDescriptor, requestTemplate, transport): 6
+    //   Total: 14 new exports.
+
+    // --- P2PTransport (3 fields: enum + 2 String) ---
+    fun createP2PTransport(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PTransport()
+            HandleRegistry.allocate(HandleKind.P2P_TRANSPORT, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PTransport(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_TRANSPORT)
+    fun p2pTransportGetTransportMethod(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRANSPORT, "transportMethod", buffer, bufferSize)
+    fun p2pTransportSetTransportMethod(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRANSPORT, "transportMethod", value)
+    fun p2pTransportGetTransportAddress(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRANSPORT, "transportAddress", buffer, bufferSize)
+    fun p2pTransportSetTransportAddress(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRANSPORT, "transportAddress", value)
+    fun p2pTransportGetTransportAuthBody(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRANSPORT, "transportAuthBody", buffer, bufferSize)
+    fun p2pTransportSetTransportAuthBody(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRANSPORT, "transportAuthBody", value)
+
+    // --- 3 more nested handle pairs on P2PDescriptor ---
+    // P2PDescriptor.pcpDescriptor → PcpContext
+    fun p2pDescriptorGetPcpDescriptorHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_DESCRIPTOR, "pcpDescriptor", HandleKind.PCP_CONTEXT)
+    fun p2pDescriptorSetPcpDescriptorHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_DESCRIPTOR, "pcpDescriptor", childHandle)
+
+    // P2PDescriptor.requestTemplate → P2PRequest (nullable)
+    fun p2pDescriptorGetRequestTemplateHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_DESCRIPTOR, "requestTemplate", HandleKind.PCP_REQUEST)
+    fun p2pDescriptorSetRequestTemplateHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_DESCRIPTOR, "requestTemplate", childHandle)
+
+    // P2PDescriptor.transport → P2PTransport
+    fun p2pDescriptorGetTransportHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_DESCRIPTOR, "transport", HandleKind.P2P_TRANSPORT)
+    fun p2pDescriptorSetTransportHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_DESCRIPTOR, "transport", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

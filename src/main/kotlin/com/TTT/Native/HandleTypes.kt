@@ -246,4 +246,7 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridProtocolVersion] instance. Added in cycle 114. */
     DISTRIBUTION_GRID_PROTOCOL_VERSION,
+
+    /** A [com.TTT.P2P.P2PTransport] instance. Added in cycle 115. */
+    P2P_TRANSPORT,
 }
