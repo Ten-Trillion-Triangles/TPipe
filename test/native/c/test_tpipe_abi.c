@@ -12019,6 +12019,363 @@ static void test_remaining_grid_types_cycle134_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid Outcome/Failure/Directive (cycle 135) =====*/
+/*  50 new exports. 3 new HandleKinds:
+ *  - DistributionGridFailure (8 fields: 7 simple + 1 enum kind)
+ *  - DistributionGridOutcome (8 fields: 6 simple + 2 enums + 1 NESTED
+ *    NULLABLE terminalFailure)
+ *  - DistributionGridDirective (7 fields: 5 simple + 1 enum + 1 NESTED
+ *    NULLABLE targetTransport + 1 List<String> alternatePeerIds) */
+
+static void test_distribution_grid_outcome_failure_directive_cycle135_lifecycle(void) {
+    printf("\n[distribution grid outcome/failure/directive cycle 135]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridFailure --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridFailure_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: kind=UNKNOWN, all strings empty, retryable=false,
+         * transportMethod=Tpipe */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"UNKNOWN\"") == 0) { g_pass++; printf("  PASS  %-50s default=UNKNOWN\n", "Failure_getKind"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getSourceNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Failure_getSourceNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getTargetNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Failure_getTargetNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getTransportMethod(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"Tpipe\"") == 0) { g_pass++; printf("  PASS  %-50s default=Tpipe\n", "Failure_getTransportMethod"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getTransportAddress(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Failure_getTransportAddress"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Failure_getReason"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getPolicyCause(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Failure_getPolicyCause"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getRetryable(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "Failure_getRetryable"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridFailure_setKind(g_thread, h, "\"HANDSHAKE_REJECTED\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"HANDSHAKE_REJECTED\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Failure_set/getKind"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridFailure_setKind(g_thread, h, "\"WORKER_FAILURE\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"WORKER_FAILURE\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip WORKER_FAILURE\n", "Failure_set/getKind"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridFailure_setSourceNodeId(g_thread, h, "\"src-node\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getSourceNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"src-node\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Failure_set/getSourceNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridFailure_setTargetNodeId(g_thread, h, "\"tgt-node\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getTargetNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"tgt-node\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Failure_set/getTargetNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridFailure_setTransportMethod(g_thread, h, "\"Http\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getTransportMethod(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"Http\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Failure_set/getTransportMethod"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridFailure_setTransportAddress(g_thread, h, "\"https://x.example\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getTransportAddress(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"https://x.example\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Failure_set/getTransportAddress"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridFailure_setReason(g_thread, h, "\"timeout\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"timeout\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Failure_set/getReason"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridFailure_setPolicyCause(g_thread, h, "\"rate-limit\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getPolicyCause(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"rate-limit\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Failure_set/getPolicyCause"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridFailure_setRetryable(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridFailure_getRetryable(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Failure_set/getRetryable"); }
+        else { g_fail++; }
+
+        /* Invalid enum rejected */
+        EXPECT_RC(TPipe_DistributionGridFailure_setKind(g_thread, h, "BOGUS_KIND"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_DistributionGridFailure_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridOutcome --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridOutcome_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: status=SUCCESS, returnMode=RETURN_TO_SENDER, all
+         * strings empty, hopCount=0, terminalFailure=null */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getStatus(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"SUCCESS\"") == 0) { g_pass++; printf("  PASS  %-50s default=SUCCESS\n", "Outcome_getStatus"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getReturnMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"RETURN_TO_SENDER\"") == 0) { g_pass++; printf("  PASS  %-50s default=RETURN_TO_SENDER\n", "Outcome_getReturnMode"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getTaskId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Outcome_getTaskId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getCompletionNotes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Outcome_getCompletionNotes"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getHopCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "Outcome_getHopCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getFinalNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Outcome_getFinalNodeId"); }
+        else { g_fail++; }
+
+        /* NESTED NULLABLE terminalFailure default = 0L */
+        tpipe_handle_t tf_default = TPipe_DistributionGridOutcome_getTerminalFailureHandle(g_thread, h);
+        if (tf_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "Outcome_getTerminalFailureHandle"); }
+        else { g_fail++; printf("  FAIL  got %ld\n", (long)tf_default); }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridOutcome_setStatus(g_thread, h, "\"FAILURE\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getStatus(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"FAILURE\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Outcome_set/getStatus"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridOutcome_setStatus(g_thread, h, "\"REJECTED\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getStatus(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"REJECTED\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip REJECTED\n", "Outcome_set/getStatus"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridOutcome_setReturnMode(g_thread, h, "\"RETURN_TO_ORIGIN\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getReturnMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"RETURN_TO_ORIGIN\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Outcome_set/getReturnMode"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridOutcome_setReturnMode(g_thread, h, "\"RETURN_FAILURE_UPSTREAM\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getReturnMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"RETURN_FAILURE_UPSTREAM\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Outcome_set/getReturnMode"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridOutcome_setTaskId(g_thread, h, "\"task-7\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getTaskId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"task-7\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Outcome_set/getTaskId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridOutcome_setCompletionNotes(g_thread, h, "\"ok\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getCompletionNotes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"ok\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Outcome_set/getCompletionNotes"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridOutcome_setHopCount(g_thread, h, "3"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getHopCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Outcome_set/getHopCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridOutcome_setFinalNodeId(g_thread, h, "\"n-final\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getFinalNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"n-final\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Outcome_set/getFinalNodeId"); }
+        else { g_fail++; }
+
+        /* NESTED NULLABLE terminalFailure: set then unset */
+        tpipe_handle_t new_tf = TPipe_DistributionGridFailure_create(g_thread);
+        EXPECT_NONZERO(new_tf);
+        EXPECT_RC(TPipe_DistributionGridOutcome_setTerminalFailureHandle(g_thread, h, new_tf), TPIPE_OK);
+        tpipe_handle_t fetched_tf = TPipe_DistributionGridOutcome_getTerminalFailureHandle(g_thread, h);
+        if (fetched_tf == new_tf) { g_pass++; printf("  PASS  %-50s set non-null then get\n", "Outcome_set/getTerminalFailureHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridOutcome_setTerminalFailureHandle(g_thread, h, 0L), TPIPE_OK);
+        tpipe_handle_t null_tf = TPipe_DistributionGridOutcome_getTerminalFailureHandle(g_thread, h);
+        if (null_tf == 0L) { g_pass++; printf("  PASS  %-50s set null (0L) then get\n", "Outcome_set/getTerminalFailureHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridFailure_release(g_thread, new_tf), TPIPE_OK);
+
+        /* Invalid enum rejected */
+        EXPECT_RC(TPipe_DistributionGridOutcome_setStatus(g_thread, h, "BOGUS_STATUS"), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridOutcome_setReturnMode(g_thread, h, "BOGUS_MODE"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_DistributionGridOutcome_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridDirective --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridDirective_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: kind=RUN_LOCAL_WORKER, all strings empty,
+         * alternatePeerIds=[], targetTransport=null */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"RUN_LOCAL_WORKER\"") == 0) { g_pass++; printf("  PASS  %-50s default=RUN_LOCAL_WORKER\n", "Directive_getKind"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getTargetNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Directive_getTargetNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getTargetPeerId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Directive_getTargetPeerId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getAlternatePeerIds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Directive_getAlternatePeerIds"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getNotes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Directive_getNotes"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getRejectReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Directive_getRejectReason"); }
+        else { g_fail++; }
+
+        /* NESTED NULLABLE targetTransport default = 0L */
+        tpipe_handle_t tt_default = TPipe_DistributionGridDirective_getTargetTransportHandle(g_thread, h);
+        if (tt_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "Directive_getTargetTransportHandle"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridDirective_setKind(g_thread, h, "\"HAND_OFF_TO_PEER\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"HAND_OFF_TO_PEER\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Directive_set/getKind"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDirective_setKind(g_thread, h, "\"REJECT\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"REJECT\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip REJECT\n", "Directive_set/getKind"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDirective_setTargetNodeId(g_thread, h, "\"peer-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getTargetNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"peer-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Directive_set/getTargetNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDirective_setTargetPeerId(g_thread, h, "\"peer-2\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getTargetPeerId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"peer-2\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Directive_set/getTargetPeerId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDirective_setNotes(g_thread, h, "\"routing decision\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getNotes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"routing decision\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Directive_set/getNotes"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDirective_setAlternatePeerIds(g_thread, h, "[\"p-a\",\"p-b\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getAlternatePeerIds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "p-a") != NULL && strstr(buf, "p-b") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "Directive_set/getAlternatePeerIds");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_DistributionGridDirective_setRejectReason(g_thread, h, "\"unsupported\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDirective_getRejectReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"unsupported\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Directive_set/getRejectReason"); }
+        else { g_fail++; }
+
+        /* NESTED NULLABLE targetTransport: set then unset */
+        tpipe_handle_t new_tt = TPipe_P2PTransport_create(g_thread);
+        EXPECT_NONZERO(new_tt);
+        EXPECT_RC(TPipe_DistributionGridDirective_setTargetTransportHandle(g_thread, h, new_tt), TPIPE_OK);
+        tpipe_handle_t fetched_tt = TPipe_DistributionGridDirective_getTargetTransportHandle(g_thread, h);
+        if (fetched_tt == new_tt) { g_pass++; printf("  PASS  %-50s set non-null then get\n", "Directive_set/getTargetTransportHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDirective_setTargetTransportHandle(g_thread, h, 0L), TPIPE_OK);
+        tpipe_handle_t null_tt = TPipe_DistributionGridDirective_getTargetTransportHandle(g_thread, h);
+        if (null_tt == 0L) { g_pass++; printf("  PASS  %-50s set null (0L) then get\n", "Directive_set/getTargetTransportHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PTransport_release(g_thread, new_tt), TPIPE_OK);
+
+        /* Invalid enum rejected */
+        EXPECT_RC(TPipe_DistributionGridDirective_setKind(g_thread, h, "BOGUS_DIRECTIVE"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_DistributionGridDirective_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridFailure_setKind(g_thread, 0L, "\"X\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridFailure_getKind(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridOutcome_setStatus(g_thread, 0L, "\"X\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridOutcome_getStatus(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridDirective_setKind(g_thread, 0L, "\"X\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridDirective_getKind(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -14960,6 +15317,7 @@ int main(void) {
     test_p2p_hosted_registry_listing_stats_status_rpc_message_cycle132_lifecycle();
     test_listing_snapshot_serializer_query_result_results_cycle133_lifecycle();
     test_remaining_grid_types_cycle134_lifecycle();
+    test_distribution_grid_outcome_failure_directive_cycle135_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

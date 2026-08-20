@@ -15800,6 +15800,135 @@ object NativeBridge {
     fun bootstrapStatusSetTrustRejectedCount(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "trustRejectedCount", value)
 
+    //============================================= DistributionGrid Outcome/Failure/Directive (cycle 135) =====
+    //
+    // 52 new exports. 3 new HandleKinds:
+    //   - DistributionGridFailure (8 fields: 7 simple + 1 enum kind)
+    //   - DistributionGridOutcome (8 fields: 5 simple + 2 enum + 1 NESTED
+    //     NULLABLE terminalFailure)
+    //   - DistributionGridDirective (7 fields: 4 simple + 1 enum kind + 1
+    //     NESTED NULLABLE targetTransport + 1 List<String>
+    //     alternatePeerIds)
+    //
+    // Symbol count:
+    //   - Failure: 2 lifecycle + 8 × 2 = 18
+    //   - Outcome: 2 lifecycle + 7 × 2 + 1 × 2 (nested) = 18
+    //   - Directive: 2 lifecycle + 4 × 2 + 1 × 2 (enum) + 1 × 2 (List) + 1
+    //     × 2 (NESTED NULLABLE) = 16
+    //   Total: 18 + 18 + 16 = 52
+
+    // --- DistributionGridFailure (8 fields) ---
+    fun createDistributionGridFailure(): Long {
+        val o = com.TTT.Pipeline.DistributionGridFailure()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_FAILURE, o).raw
+    }
+    fun releaseDistributionGridFailure(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_FAILURE)
+    fun failureGetKind(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "kind", buffer, bufferSize)
+    fun failureSetKind(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "kind", value)
+    fun failureGetSourceNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "sourceNodeId", buffer, bufferSize)
+    fun failureSetSourceNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "sourceNodeId", value)
+    fun failureGetTargetNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "targetNodeId", buffer, bufferSize)
+    fun failureSetTargetNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "targetNodeId", value)
+    fun failureGetTransportMethod(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "transportMethod", buffer, bufferSize)
+    fun failureSetTransportMethod(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "transportMethod", value)
+    fun failureGetTransportAddress(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "transportAddress", buffer, bufferSize)
+    fun failureSetTransportAddress(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "transportAddress", value)
+    fun failureGetReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "reason", buffer, bufferSize)
+    fun failureSetReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "reason", value)
+    fun failureGetPolicyCause(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "policyCause", buffer, bufferSize)
+    fun failureSetPolicyCause(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "policyCause", value)
+    fun failureGetRetryable(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "retryable", buffer, bufferSize)
+    fun failureSetRetryable(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_FAILURE, "retryable", value)
+
+    // --- DistributionGridOutcome (8 fields) ---
+    fun createDistributionGridOutcome(): Long {
+        val o = com.TTT.Pipeline.DistributionGridOutcome()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_OUTCOME, o).raw
+    }
+    fun releaseDistributionGridOutcome(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME)
+    fun outcomeGetStatus(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "status", buffer, bufferSize)
+    fun outcomeSetStatus(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "status", value)
+    fun outcomeGetReturnMode(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "returnMode", buffer, bufferSize)
+    fun outcomeSetReturnMode(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "returnMode", value)
+    fun outcomeGetTaskId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "taskId", buffer, bufferSize)
+    fun outcomeSetTaskId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "taskId", value)
+    fun outcomeGetCompletionNotes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "completionNotes", buffer, bufferSize)
+    fun outcomeSetCompletionNotes(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "completionNotes", value)
+    fun outcomeGetHopCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "hopCount", buffer, bufferSize)
+    fun outcomeSetHopCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "hopCount", value)
+    fun outcomeGetFinalNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "finalNodeId", buffer, bufferSize)
+    fun outcomeSetFinalNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "finalNodeId", value)
+    fun outcomeGetTerminalFailureHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "terminalFailure", HandleKind.DISTRIBUTION_GRID_FAILURE)
+    fun outcomeSetTerminalFailureHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_OUTCOME, "terminalFailure", childHandle)
+
+    // --- DistributionGridDirective (7 fields) ---
+    fun createDistributionGridDirective(): Long {
+        val o = com.TTT.Pipeline.DistributionGridDirective()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_DIRECTIVE, o).raw
+    }
+    fun releaseDistributionGridDirective(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE)
+    fun directiveGetKind(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "kind", buffer, bufferSize)
+    fun directiveSetKind(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "kind", value)
+    fun directiveGetTargetNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "targetNodeId", buffer, bufferSize)
+    fun directiveSetTargetNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "targetNodeId", value)
+    fun directiveGetTargetPeerId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "targetPeerId", buffer, bufferSize)
+    fun directiveSetTargetPeerId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "targetPeerId", value)
+    fun directiveGetTargetTransportHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "targetTransport", HandleKind.P2P_TRANSPORT)
+    fun directiveSetTargetTransportHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "targetTransport", childHandle)
+    fun directiveGetNotes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "notes", buffer, bufferSize)
+    fun directiveSetNotes(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "notes", value)
+    fun directiveGetAlternatePeerIds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "alternatePeerIds", buffer, bufferSize)
+    fun directiveSetAlternatePeerIds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "alternatePeerIds", value)
+    fun directiveGetRejectReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "rejectReason", buffer, bufferSize)
+    fun directiveSetRejectReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "rejectReason", value)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

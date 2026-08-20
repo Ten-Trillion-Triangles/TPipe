@@ -1163,6 +1163,21 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.Pipeline.DistributionGridFailure",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridOutcome",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridDirective",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridMemoryPolicy",
       "allDeclaredFields": true,
       "allDeclaredMethods": true

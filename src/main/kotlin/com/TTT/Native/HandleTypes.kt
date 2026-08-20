@@ -375,4 +375,13 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridBootstrapCatalogSourceStatus] instance. Added in cycle 134. */
     DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS,
+
+    /** A [com.TTT.Pipeline.DistributionGridFailure] instance. Added in cycle 135. */
+    DISTRIBUTION_GRID_FAILURE,
+
+    /** A [com.TTT.Pipeline.DistributionGridOutcome] instance. Added in cycle 135. */
+    DISTRIBUTION_GRID_OUTCOME,
+
+    /** A [com.TTT.Pipeline.DistributionGridDirective] instance. Added in cycle 135. */
+    DISTRIBUTION_GRID_DIRECTIVE,
 }
