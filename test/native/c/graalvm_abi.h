@@ -3472,6 +3472,31 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Adds 1 new HandleKind: DistributionGridDurableState (8 fields:
+ *  6 simple + 1 nested non-nullable envelope: DistributionGridEnvelope
+ *  + 1 NESTED NULLABLE sessionRef: DistributionGridSessionRef).
+ *  18 new exports total. CLOSES the entire DistributionGrid
+ *  value-type family (all 9 types now exposed via ABI). */
+
+tpipe_handle_t TPipe_DistributionGridDurableState_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridDurableState_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDurableState_getTaskId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridDurableState_setTaskId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridDurableState_getStateVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridDurableState_setStateVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridDurableState_getCheckpointReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridDurableState_setCheckpointReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridDurableState_getCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridDurableState_setCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridDurableState_getUpdatedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridDurableState_setUpdatedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridDurableState_getArchived(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridDurableState_setArchived(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_DistributionGridDurableState_getEnvelopeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDurableState_setEnvelopeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridDurableState_getSessionRefHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDurableState_setSessionRefHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
 /*  Adds 1 new HandleKind: DistributionGridEnvelope (21 fields:
  *  7 simple strings + 1 Boolean + 3 nested non-nullable P2PTransport
  *  + 1 nested non-nullable MultimodalContent + 3 nested non-nullable

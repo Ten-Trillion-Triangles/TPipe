@@ -16304,6 +16304,68 @@ object NativeBridge {
     fun envelopeSetAttributes(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "attributes", value)
 
+    //============================================= DistributionGrid DurableState (cycle 139) =================
+    //
+    // 18 new exports. 1 new HandleKind.
+    //   - DistributionGridDurableState (8 fields: 6 simple + 1 nested
+    //     non-nullable envelope: DistributionGridEnvelope + 1 NESTED
+    //     NULLABLE sessionRef: DistributionGridSessionRef?)
+    //
+    // Symbol count:
+    //   - Lifecycle: 2
+    //   - Simple (6): taskId, stateVersion, checkpointReason, completed,
+    //     updatedAtEpochMillis, archived = 12
+    //   - Nested non-nullable envelope: 2
+    //   - NESTED NULLABLE sessionRef: 2
+    //   Total: 2 + 12 + 2 + 2 = 18
+    //
+    // Cycle 139 closes the entire DistributionGrid value-type family.
+
+    fun createDistributionGridDurableState(): Long {
+        val o = com.TTT.Pipeline.DistributionGridDurableState()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, o).raw
+    }
+    fun releaseDistributionGridDurableState(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE)
+
+    // Simple fields (6)
+    fun durableStateGetTaskId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "taskId", buffer, bufferSize)
+    fun durableStateSetTaskId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "taskId", value)
+    fun durableStateGetStateVersion(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "stateVersion", buffer, bufferSize)
+    fun durableStateSetStateVersion(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "stateVersion", value)
+    fun durableStateGetCheckpointReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "checkpointReason", buffer, bufferSize)
+    fun durableStateSetCheckpointReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "checkpointReason", value)
+    fun durableStateGetCompleted(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "completed", buffer, bufferSize)
+    fun durableStateSetCompleted(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "completed", value)
+    fun durableStateGetUpdatedAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "updatedAtEpochMillis", buffer, bufferSize)
+    fun durableStateSetUpdatedAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "updatedAtEpochMillis", value)
+    fun durableStateGetArchived(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "archived", buffer, bufferSize)
+    fun durableStateSetArchived(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "archived", value)
+
+    // Nested non-nullable envelope
+    fun durableStateGetEnvelopeHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "envelope", HandleKind.DISTRIBUTION_GRID_ENVELOPE)
+    fun durableStateSetEnvelopeHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "envelope", childHandle)
+
+    // NESTED NULLABLE sessionRef
+    fun durableStateGetSessionRefHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "sessionRef", HandleKind.DISTRIBUTION_GRID_SESSION_REF)
+    fun durableStateSetSessionRefHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "sessionRef", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

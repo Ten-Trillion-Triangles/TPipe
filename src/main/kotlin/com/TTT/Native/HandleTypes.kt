@@ -399,4 +399,7 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridEnvelope] instance. Added in cycle 138. */
     DISTRIBUTION_GRID_ENVELOPE,
+
+    /** A [com.TTT.Pipeline.DistributionGridDurableState] instance. Added in cycle 139. Closes the DistributionGrid value-type family. */
+    DISTRIBUTION_GRID_DURABLE_STATE,
 }

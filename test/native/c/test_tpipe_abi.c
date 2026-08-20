@@ -13042,6 +13042,147 @@ static void test_distribution_grid_envelope_cycle138_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid DurableState (cycle 139) ==============*/
+/*  18 new exports. 1 new HandleKind.
+ *  DistributionGridDurableState (8 fields: 6 simple + 1 nested
+ *  non-nullable envelope: DistributionGridEnvelope + 1 NESTED NULLABLE
+ *  sessionRef: DistributionGridSessionRef).
+ *
+ *  CYCLE 139 CLOSES THE ENTIRE DISTRIBUTIONGRID VALUE-TYPE FAMILY.
+ *  All 9 DistributionGrid value types (CredentialPolicy, MemoryPolicy,
+ *  NodeMetadata, RegistryMetadata, ProtocolVersion, NodeAdvertisement,
+ *  RegistryAdvertisement, BootstrapCatalogSource, PublicListingOptions,
+ *  RoutingPolicy, TracePolicy, HandshakeRequest, HandshakeResponse,
+ *  SessionRef, RpcMessage, RegistryQuery, SessionRecord, RegistryQueryResult,
+ *  RegistrationRequest, PublicListingAutoRenewStatus,
+ *  BootstrapCatalogSourceStatus, Failure, Outcome, Directive,
+ *  MemorySection, HopRecord, MemoryEnvelope, SummarizerContext, Envelope,
+ *  DurableState) are now exposed via ABI. */
+
+static void test_distribution_grid_durable_state_cycle139_lifecycle(void) {
+    printf("\n[distribution grid durable state cycle 139 — CLOSES THE GRID]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    {
+        tpipe_handle_t h = TPipe_DistributionGridDurableState_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: taskId="", stateVersion=1, checkpointReason="",
+         * completed=false, updatedAtEpochMillis=0, archived=false,
+         * envelope=<new instance>, sessionRef=null */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getTaskId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "DurableState_getTaskId"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getStateVersion(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1") == 0) { g_pass++; printf("  PASS  %-50s default=1\n", "DurableState_getStateVersion"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getCheckpointReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "DurableState_getCheckpointReason"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getCompleted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "DurableState_getCompleted"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getUpdatedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "DurableState_getUpdatedAtEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getArchived(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "DurableState_getArchived"); }
+        else { g_fail++; }
+
+        /* Nested non-nullable envelope default is non-zero */
+        tpipe_handle_t env_default = TPipe_DistributionGridDurableState_getEnvelopeHandle(g_thread, h);
+        EXPECT_NONZERO(env_default);
+
+        /* NESTED NULLABLE sessionRef default is 0L */
+        tpipe_handle_t sr_default = TPipe_DistributionGridDurableState_getSessionRefHandle(g_thread, h);
+        if (sr_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "DurableState_getSessionRefHandle"); }
+        else { g_fail++; printf("  FAIL  got %ld\n", (long)sr_default); }
+
+        /* Round-trips for simple fields */
+        EXPECT_RC(TPipe_DistributionGridDurableState_setTaskId(g_thread, h, "\"task-X\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getTaskId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"task-X\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DurableState_set/getTaskId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDurableState_setStateVersion(g_thread, h, "5"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getStateVersion(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "5") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DurableState_set/getStateVersion"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDurableState_setCheckpointReason(g_thread, h, "\"partial\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getCheckpointReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"partial\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DurableState_set/getCheckpointReason"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDurableState_setCompleted(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getCompleted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DurableState_set/getCompleted"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDurableState_setUpdatedAtEpochMillis(g_thread, h, "1700010000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getUpdatedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700010000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DurableState_set/getUpdatedAtEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDurableState_setArchived(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getArchived(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DurableState_set/getArchived"); }
+        else { g_fail++; }
+
+        /* Replace envelope with a new instance, verify identity */
+        tpipe_handle_t new_env = TPipe_DistributionGridEnvelope_create(g_thread);
+        EXPECT_NONZERO(new_env);
+        EXPECT_RC(TPipe_DistributionGridDurableState_setEnvelopeHandle(g_thread, h, new_env), TPIPE_OK);
+        tpipe_handle_t fetched_env = TPipe_DistributionGridDurableState_getEnvelopeHandle(g_thread, h);
+        if (fetched_env == new_env) { g_pass++; printf("  PASS  %-50s set then get\n", "DurableState_set/getEnvelopeHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridEnvelope_release(g_thread, new_env), TPIPE_OK);
+
+        /* NESTED NULLABLE sessionRef: set to a new instance, then back to null */
+        tpipe_handle_t new_sr = TPipe_DistributionGridSessionRef_create(g_thread);
+        EXPECT_NONZERO(new_sr);
+        EXPECT_RC(TPipe_DistributionGridDurableState_setSessionRefHandle(g_thread, h, new_sr), TPIPE_OK);
+        tpipe_handle_t fetched_sr = TPipe_DistributionGridDurableState_getSessionRefHandle(g_thread, h);
+        if (fetched_sr == new_sr) { g_pass++; printf("  PASS  %-50s set non-null then get\n", "DurableState_set/getSessionRefHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridDurableState_setSessionRefHandle(g_thread, h, 0L), TPIPE_OK);
+        tpipe_handle_t null_sr = TPipe_DistributionGridDurableState_getSessionRefHandle(g_thread, h);
+        if (null_sr == 0L) { g_pass++; printf("  PASS  %-50s set null (0L) then get\n", "DurableState_set/getSessionRefHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridSessionRef_release(g_thread, new_sr), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGridDurableState_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridDurableState_setTaskId(g_thread, 0L, "\"x\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridDurableState_getTaskId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -15987,6 +16128,7 @@ int main(void) {
     test_distribution_grid_memory_section_hop_record_cycle136_lifecycle();
     test_distribution_grid_memory_envelope_summarizer_cycle137_lifecycle();
     test_distribution_grid_envelope_cycle138_lifecycle();
+    test_distribution_grid_durable_state_cycle139_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
