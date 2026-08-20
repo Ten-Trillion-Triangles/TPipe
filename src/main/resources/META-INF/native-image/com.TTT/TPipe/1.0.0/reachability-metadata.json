@@ -1198,6 +1198,11 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.Pipeline.DistributionGridEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridMemoryPolicy",
       "allDeclaredFields": true,
       "allDeclaredMethods": true

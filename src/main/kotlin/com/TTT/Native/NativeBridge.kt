@@ -12412,6 +12412,25 @@ object NativeBridge {
                                     "\"tokenCount\":" + s.tokenCount +
                                 "}"
                             }
+                            // Cycle 138: AOT may strip
+                            // DistributionGridHopRecord $$serializer (cycle
+                            // 136 was added in same AOT pass). Hand-build
+                            // the JSON. 7 simple strings + 2 enums + 2
+                            // Longs. Enums use bare name (no quotes inside).
+                            item is com.TTT.Pipeline.DistributionGridHopRecord -> {
+                                val h = item as com.TTT.Pipeline.DistributionGridHopRecord
+                                "{" +
+                                    "\"sourceNodeId\":\"" + h.sourceNodeId.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"destinationNodeId\":\"" + h.destinationNodeId.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"transportMethod\":\"" + h.transportMethod.name + "\"," +
+                                    "\"transportAddress\":\"" + h.transportAddress.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"routerAction\":\"" + h.routerAction.name + "\"," +
+                                    "\"privacyDecision\":\"" + h.privacyDecision.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"resultSummary\":\"" + h.resultSummary.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"startedAtEpochMillis\":" + h.startedAtEpochMillis + "," +
+                                    "\"completedAtEpochMillis\":" + h.completedAtEpochMillis +
+                                "}"
+                            }
                             else -> com.TTT.Util.serialize(item)
                         }
                     } + "]"
@@ -12845,6 +12864,17 @@ object NativeBridge {
                     // path uses the inline static call site to keep
                     // MemorySection's $$serializer reachable.
                     return com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.DistributionGridMemorySection>>(text) as Any?
+                }
+                return com.TTT.Util.deserialize<MutableList<String>>(text)
+            }
+            "hopHistory" -> {
+                if (kind == HandleKind.DISTRIBUTION_GRID_ENVELOPE) {
+                    // Cycle 138: DistributionGridEnvelope.hopHistory
+                    // (List<DistributionGridHopRecord>). Get path uses a
+                    // hand-built JSON for HopRecord. Set path uses the
+                    // inline static call site to keep the serializer
+                    // reachable.
+                    return com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.DistributionGridHopRecord>>(text) as Any?
                 }
                 return com.TTT.Util.deserialize<MutableList<String>>(text)
             }
@@ -16143,6 +16173,136 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "summaryBudget", buffer, bufferSize)
     fun summarizerContextGetSummarySeed(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
         optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "summarySeed", buffer, bufferSize)
+
+    //============================================= DistributionGrid Envelope (cycle 138) ==================
+    //
+    // 44 new exports. 1 new HandleKind:
+    //   - DistributionGridEnvelope (21 fields: 7 simple strings + 1
+    //     Boolean + 3 P2PTransport (nested non-nullable) + 1
+    //     MultimodalContent (nested non-nullable) + 3 policy HandleKinds
+    //     (routingPolicy, tracePolicy, credentialPolicy nested
+    //     non-nullable) + 1 List<String> executionNotes + 1
+    //     List<DistributionGridHopRecord> hopHistory + 3 NESTED
+    //     NULLABLE HandleKinds (latestOutcome, latestFailure,
+    //     sessionRef) + 1 Map<String, String> attributes + 1 simple
+    //     String durableStateKey)
+    //
+    // Symbol count:
+    //   - Lifecycle: 2
+    //   - Simple (8): taskId, originNodeId, senderNodeId, currentNodeId,
+    //     taskIntent, currentObjective, durableStateKey, completed = 16
+    //   - Nested non-nullable (7): originTransport, senderTransport,
+    //     currentTransport, content, routingPolicy, tracePolicy,
+    //     credentialPolicy = 14
+    //   - NESTED NULLABLE (3): latestOutcome, latestFailure, sessionRef
+    //     = 6
+    //   - List<String> executionNotes = 2
+    //   - List<HopRecord> hopHistory = 2 (hand-built in get path)
+    //   - Map<String, String> attributes = 2
+    //   Total: 2 + 16 + 14 + 6 + 2 + 2 + 2 = 44
+
+    fun createDistributionGridEnvelope(): Long {
+        val o = com.TTT.Pipeline.DistributionGridEnvelope()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_ENVELOPE, o).raw
+    }
+    fun releaseDistributionGridEnvelope(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE)
+
+    // Simple string fields (7)
+    fun envelopeGetTaskId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "taskId", buffer, bufferSize)
+    fun envelopeSetTaskId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "taskId", value)
+    fun envelopeGetOriginNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "originNodeId", buffer, bufferSize)
+    fun envelopeSetOriginNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "originNodeId", value)
+    fun envelopeGetSenderNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "senderNodeId", buffer, bufferSize)
+    fun envelopeSetSenderNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "senderNodeId", value)
+    fun envelopeGetCurrentNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "currentNodeId", buffer, bufferSize)
+    fun envelopeSetCurrentNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "currentNodeId", value)
+    fun envelopeGetTaskIntent(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "taskIntent", buffer, bufferSize)
+    fun envelopeSetTaskIntent(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "taskIntent", value)
+    fun envelopeGetCurrentObjective(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "currentObjective", buffer, bufferSize)
+    fun envelopeSetCurrentObjective(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "currentObjective", value)
+    fun envelopeGetDurableStateKey(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "durableStateKey", buffer, bufferSize)
+    fun envelopeSetDurableStateKey(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "durableStateKey", value)
+    fun envelopeGetCompleted(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "completed", buffer, bufferSize)
+    fun envelopeSetCompleted(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "completed", value)
+
+    // Nested non-nullable HandleKinds (7)
+    fun envelopeGetOriginTransportHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "originTransport", HandleKind.P2P_TRANSPORT)
+    fun envelopeSetOriginTransportHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "originTransport", childHandle)
+    fun envelopeGetSenderTransportHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "senderTransport", HandleKind.P2P_TRANSPORT)
+    fun envelopeSetSenderTransportHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "senderTransport", childHandle)
+    fun envelopeGetCurrentTransportHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "currentTransport", HandleKind.P2P_TRANSPORT)
+    fun envelopeSetCurrentTransportHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "currentTransport", childHandle)
+    fun envelopeGetContentHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "content", HandleKind.CONTENT)
+    fun envelopeSetContentHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "content", childHandle)
+    fun envelopeGetRoutingPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "routingPolicy", HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY)
+    fun envelopeSetRoutingPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "routingPolicy", childHandle)
+    fun envelopeGetTracePolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "tracePolicy", HandleKind.DISTRIBUTION_GRID_TRACE_POLICY)
+    fun envelopeSetTracePolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "tracePolicy", childHandle)
+    fun envelopeGetCredentialPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "credentialPolicy", HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY)
+    fun envelopeSetCredentialPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "credentialPolicy", childHandle)
+
+    // NESTED NULLABLE HandleKinds (3)
+    fun envelopeGetLatestOutcomeHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "latestOutcome", HandleKind.DISTRIBUTION_GRID_OUTCOME)
+    fun envelopeSetLatestOutcomeHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "latestOutcome", childHandle)
+    fun envelopeGetLatestFailureHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "latestFailure", HandleKind.DISTRIBUTION_GRID_FAILURE)
+    fun envelopeSetLatestFailureHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "latestFailure", childHandle)
+    fun envelopeGetSessionRefHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "sessionRef", HandleKind.DISTRIBUTION_GRID_SESSION_REF)
+    fun envelopeSetSessionRefHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "sessionRef", childHandle)
+
+    // List<String> executionNotes
+    fun envelopeGetExecutionNotes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "executionNotes", buffer, bufferSize)
+    fun envelopeSetExecutionNotes(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "executionNotes", value)
+
+    // List<DistributionGridHopRecord> hopHistory (hand-built in get path)
+    fun envelopeGetHopHistory(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "hopHistory", buffer, bufferSize)
+    fun envelopeSetHopHistory(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "hopHistory", value)
+
+    // Map<String, String> attributes
+    fun envelopeGetAttributes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "attributes", buffer, bufferSize)
+    fun envelopeSetAttributes(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ENVELOPE, "attributes", value)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

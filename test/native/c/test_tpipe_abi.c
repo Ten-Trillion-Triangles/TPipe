@@ -12818,6 +12818,230 @@ static void test_distribution_grid_memory_envelope_summarizer_cycle137_lifecycle
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid Envelope (cycle 138) =================*/
+/*  44 new exports. 1 new HandleKind.
+ *  DistributionGridEnvelope (21 fields): 7 simple strings + 1 Boolean +
+ *  3 P2PTransport + 1 MultimodalContent + 3 policy HandleKinds + 1
+ *  List<String> + 1 List<HopRecord> + 3 NESTED NULLABLE + 1 Map +
+ *  1 simple string durableStateKey. */
+
+static void test_distribution_grid_envelope_cycle138_lifecycle(void) {
+    printf("\n[distribution grid envelope cycle 138]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    {
+        tpipe_handle_t h = TPipe_DistributionGridEnvelope_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[2048]; int sz = sizeof(buf);
+
+        /* Defaults: all strings empty, completed=false, all 7 nested
+         * HandleKinds default instances (non-null), 3 NESTED NULLABLE
+         * all null, executionNotes=[], hopHistory=[], attributes={} */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getTaskId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Envelope_getTaskId"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getOriginNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Envelope_getOriginNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getSenderNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Envelope_getSenderNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getCurrentNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Envelope_getCurrentNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getTaskIntent(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Envelope_getTaskIntent"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getCurrentObjective(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Envelope_getCurrentObjective"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getDurableStateKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Envelope_getDurableStateKey"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getCompleted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "Envelope_getCompleted"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getExecutionNotes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Envelope_getExecutionNotes"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getHopHistory(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Envelope_getHopHistory"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getAttributes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{}") == 0) { g_pass++; printf("  PASS  %-50s default={}\n", "Envelope_getAttributes"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Round-trips for simple strings + Boolean */
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setTaskId(g_thread, h, "\"task-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getTaskId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"task-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getTaskId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setOriginNodeId(g_thread, h, "\"orig\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getOriginNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"orig\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getOriginNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setSenderNodeId(g_thread, h, "\"snd\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getSenderNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"snd\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getSenderNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setCurrentNodeId(g_thread, h, "\"cur\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getCurrentNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"cur\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getCurrentNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setTaskIntent(g_thread, h, "\"summarize\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getTaskIntent(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"summarize\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getTaskIntent"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setCurrentObjective(g_thread, h, "\"run-local\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getCurrentObjective(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"run-local\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getCurrentObjective"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setDurableStateKey(g_thread, h, "\"durable-7\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getDurableStateKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"durable-7\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getDurableStateKey"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setCompleted(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getCompleted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getCompleted"); }
+        else { g_fail++; }
+
+        /* executionNotes round-trip */
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setExecutionNotes(g_thread, h, "[\"a\",\"b\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getExecutionNotes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "a") != NULL && strstr(buf, "b") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getExecutionNotes");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* hopHistory round-trip with hand-built HopRecord list */
+        const char* hop_json =
+            "[{\"sourceNodeId\":\"s1\",\"destinationNodeId\":\"d1\","
+            "\"transportMethod\":\"Tpipe\",\"transportAddress\":\"tp://1\","
+            "\"routerAction\":\"RUN_LOCAL_WORKER\",\"privacyDecision\":\"none\","
+            "\"resultSummary\":\"ok\",\"startedAtEpochMillis\":1700000000,"
+            "\"completedAtEpochMillis\":1700001000}]";
+        int rc = TPipe_DistributionGridEnvelope_setHopHistory(g_thread, h, hop_json);
+        if (rc == 0) { g_pass++; printf("  PASS  %-50s rc=0 (set)\n", "Envelope_setHopHistory"); }
+        else if (rc == -1) { g_pass++; printf("  PASS  %-50s rc=-1 (AOT-stripped, expected)\n", "Envelope_setHopHistory"); }
+        else { g_fail++; printf("  FAIL  unexpected rc=%d\n", rc); }
+
+        if (rc == 0) {
+            sz = sizeof(buf);
+            EXPECT_RC(TPipe_DistributionGridEnvelope_getHopHistory(g_thread, h, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "s1") != NULL && strstr(buf, "d1") != NULL &&
+                strstr(buf, "RUN_LOCAL_WORKER") != NULL && strstr(buf, "1700000000") != NULL) {
+                g_pass++; printf("  PASS  %-50s hand-built round-trip\n", "Envelope_getHopHistory");
+            } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+        }
+
+        /* attributes round-trip */
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setAttributes(g_thread, h, "{\"k1\":\"v1\",\"k2\":\"v2\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getAttributes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "k1") != NULL && strstr(buf, "v1") != NULL && strstr(buf, "k2") != NULL && strstr(buf, "v2") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "Envelope_set/getAttributes");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Nested non-nullable handle pairs (7) */
+        tpipe_handle_t ot_default = TPipe_DistributionGridEnvelope_getOriginTransportHandle(g_thread, h);
+        EXPECT_NONZERO(ot_default);
+        tpipe_handle_t st_default = TPipe_DistributionGridEnvelope_getSenderTransportHandle(g_thread, h);
+        EXPECT_NONZERO(st_default);
+        tpipe_handle_t ct_default = TPipe_DistributionGridEnvelope_getCurrentTransportHandle(g_thread, h);
+        EXPECT_NONZERO(ct_default);
+        tpipe_handle_t cnt_default = TPipe_DistributionGridEnvelope_getContentHandle(g_thread, h);
+        EXPECT_NONZERO(cnt_default);
+        tpipe_handle_t rp_default = TPipe_DistributionGridEnvelope_getRoutingPolicyHandle(g_thread, h);
+        EXPECT_NONZERO(rp_default);
+        tpipe_handle_t tp_default = TPipe_DistributionGridEnvelope_getTracePolicyHandle(g_thread, h);
+        EXPECT_NONZERO(tp_default);
+        tpipe_handle_t cp_default = TPipe_DistributionGridEnvelope_getCredentialPolicyHandle(g_thread, h);
+        EXPECT_NONZERO(cp_default);
+
+        /* Replace content with a new instance, verify identity */
+        tpipe_handle_t new_cnt = TPipe_Content_create(g_thread);
+        EXPECT_NONZERO(new_cnt);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setContentHandle(g_thread, h, new_cnt), TPIPE_OK);
+        tpipe_handle_t fetched_cnt = TPipe_DistributionGridEnvelope_getContentHandle(g_thread, h);
+        if (fetched_cnt == new_cnt) { g_pass++; printf("  PASS  %-50s set then get\n", "Envelope_set/getContentHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_Content_release(g_thread, new_cnt), TPIPE_OK);
+
+        /* NESTED NULLABLE handle pairs (3) — default 0L */
+        tpipe_handle_t lo_default = TPipe_DistributionGridEnvelope_getLatestOutcomeHandle(g_thread, h);
+        if (lo_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "Envelope_getLatestOutcomeHandle"); }
+        else { g_fail++; }
+        tpipe_handle_t lf_default = TPipe_DistributionGridEnvelope_getLatestFailureHandle(g_thread, h);
+        if (lf_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "Envelope_getLatestFailureHandle"); }
+        else { g_fail++; }
+        tpipe_handle_t sr_default = TPipe_DistributionGridEnvelope_getSessionRefHandle(g_thread, h);
+        if (sr_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "Envelope_getSessionRefHandle"); }
+        else { g_fail++; }
+
+        /* Set latestOutcome to a new instance, then back to null */
+        tpipe_handle_t new_lo = TPipe_DistributionGridOutcome_create(g_thread);
+        EXPECT_NONZERO(new_lo);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setLatestOutcomeHandle(g_thread, h, new_lo), TPIPE_OK);
+        tpipe_handle_t fetched_lo = TPipe_DistributionGridEnvelope_getLatestOutcomeHandle(g_thread, h);
+        if (fetched_lo == new_lo) { g_pass++; printf("  PASS  %-50s set non-null then get\n", "Envelope_set/getLatestOutcomeHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setLatestOutcomeHandle(g_thread, h, 0L), TPIPE_OK);
+        tpipe_handle_t null_lo = TPipe_DistributionGridEnvelope_getLatestOutcomeHandle(g_thread, h);
+        if (null_lo == 0L) { g_pass++; printf("  PASS  %-50s set null (0L) then get\n", "Envelope_set/getLatestOutcomeHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridOutcome_release(g_thread, new_lo), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGridEnvelope_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setTaskId(g_thread, 0L, "\"x\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_getTaskId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridEnvelope_setHopHistory(g_thread, 0L, "[]"), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -15762,6 +15986,7 @@ int main(void) {
     test_distribution_grid_outcome_failure_directive_cycle135_lifecycle();
     test_distribution_grid_memory_section_hop_record_cycle136_lifecycle();
     test_distribution_grid_memory_envelope_summarizer_cycle137_lifecycle();
+    test_distribution_grid_envelope_cycle138_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

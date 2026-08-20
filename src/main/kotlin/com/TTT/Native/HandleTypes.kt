@@ -396,4 +396,7 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridSummarizerContext] instance. Added in cycle 137. */
     DISTRIBUTION_GRID_SUMMARIZER_CONTEXT,
+
+    /** A [com.TTT.Pipeline.DistributionGridEnvelope] instance. Added in cycle 138. */
+    DISTRIBUTION_GRID_ENVELOPE,
 }

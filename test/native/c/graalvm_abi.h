@@ -3472,6 +3472,58 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Adds 1 new HandleKind: DistributionGridEnvelope (21 fields:
+ *  7 simple strings + 1 Boolean + 3 nested non-nullable P2PTransport
+ *  + 1 nested non-nullable MultimodalContent + 3 nested non-nullable
+ *  policy HandleKinds + 1 List<String> executionNotes + 1 List<HopRecord>
+ *  hopHistory + 3 NESTED NULLABLE HandleKinds + 1 Map<String, String>
+ *  attributes + 1 simple String durableStateKey). 44 new exports total. */
+
+tpipe_handle_t TPipe_DistributionGridEnvelope_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridEnvelope_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_getTaskId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setTaskId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridEnvelope_getOriginNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setOriginNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridEnvelope_getSenderNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setSenderNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridEnvelope_getCurrentNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setCurrentNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridEnvelope_getTaskIntent(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setTaskIntent(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridEnvelope_getCurrentObjective(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setCurrentObjective(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridEnvelope_getDurableStateKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setDurableStateKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridEnvelope_getCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getOriginTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setOriginTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getSenderTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setSenderTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getCurrentTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setCurrentTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getContentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setContentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getTracePolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setTracePolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getCredentialPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setCredentialPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getLatestOutcomeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setLatestOutcomeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getLatestFailureHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setLatestFailureHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridEnvelope_getSessionRefHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridEnvelope_setSessionRefHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+int TPipe_DistributionGridEnvelope_getExecutionNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setExecutionNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridEnvelope_getHopHistory(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setHopHistory(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridEnvelope_getAttributes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridEnvelope_setAttributes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 /*  Adds 2 new HandleKinds: DistributionGridMemoryEnvelope (13 fields:
  *  10 simple + 1 List<DistributionGridMemorySection> + 2 nested
  *  HandleKinds contextWindow: ContextWindow, miniBank: MiniBank),
