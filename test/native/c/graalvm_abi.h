@@ -3142,6 +3142,50 @@ int TPipe_DistributionGridMemoryPolicy_setRedactTraceMetadata(graal_isolatethrea
 
 tpipe_handle_t TPipe_DistributionGridMemoryPolicy_getTruncationSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_DistributionGridMemoryPolicy_setTruncationSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+/*  Adds 2 new HandleKinds:
+ *  DistributionGridRegistryQuery (7 fields: 5 simple + 2 List types)
+ *  and DistributionGridSessionRecord (8 fields: 6 simple + 2
+ *  nested HandleKinds). 34 new exports total. */
+
+tpipe_handle_t TPipe_DistributionGridRegistryQuery_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridRegistryQuery_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRegistryQuery_getRequiredCapabilities(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQuery_setRequiredCapabilities(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryQuery_getAcceptedTransports(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQuery_setAcceptedTransports(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryQuery_getRegistryIds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQuery_setRegistryIds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryQuery_getTrustDomainIds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQuery_setTrustDomainIds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryQuery_getRequireHealthy(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQuery_setRequireHealthy(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryQuery_getFreshnessWindowSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQuery_setFreshnessWindowSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryQuery_getPolicyCompatibilityNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQuery_setPolicyCompatibilityNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridSessionRecord_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridSessionRecord_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridSessionRecord_getSessionId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRecord_setSessionId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRecord_getRequesterNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRecord_setRequesterNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRecord_getResponderNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRecord_setResponderNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRecord_getRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRecord_setRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRecord_getExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRecord_setExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRecord_getInvalidated(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRecord_setInvalidated(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRecord_getInvalidationReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRecord_setInvalidationReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridSessionRecord_getNegotiatedProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridSessionRecord_setNegotiatedProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridSessionRecord_getNegotiatedPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridSessionRecord_setNegotiatedPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 /*  Adds 5 new HandleKinds for the remaining grid protocol types:
  *  DistributionGridCredentialPolicy (5 simple fields incl. 1 map),
  *  DistributionGridNegotiatedPolicy (1 list + 4 nested HandleKinds),

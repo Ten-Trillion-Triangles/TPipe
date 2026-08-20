@@ -333,4 +333,10 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridMemoryPolicy] instance. Added in cycle 127. */
     DISTRIBUTION_GRID_MEMORY_POLICY,
+
+    /** A [com.TTT.Pipeline.DistributionGridRegistryQuery] instance. Added in cycle 128. */
+    DISTRIBUTION_GRID_REGISTRY_QUERY,
+
+    /** A [com.TTT.Pipeline.DistributionGridSessionRecord] instance. Added in cycle 128. */
+    DISTRIBUTION_GRID_SESSION_RECORD,
 }

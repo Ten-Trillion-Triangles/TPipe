@@ -10818,6 +10818,159 @@ static void test_distribution_grid_memory_policy_cycle127_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGridRegistryQuery + SessionRecord (cycle 128) ====*/
+/*  34 new exports. 2 new HandleKinds.
+ *  Tests defaults, round-trips, and List<enum>/List<String> handling. */
+
+static void test_distribution_grid_registry_query_session_record_cycle128_lifecycle(void) {
+    printf("\n[distribution grid registry query + session record cycle 128]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridRegistryQuery --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridRegistryQuery_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[2048]; int sz = sizeof(buf);
+
+        /* Defaults: requiredCapabilities=[], acceptedTransports=[],
+         * registryIds=[], trustDomainIds=[], requireHealthy=true,
+         * freshnessWindowSeconds=0, policyCompatibilityNotes=[] */
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getRequiredCapabilities(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "RegistryQuery_getRequiredCapabilities"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getAcceptedTransports(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "RegistryQuery_getAcceptedTransports"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getRegistryIds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "RegistryQuery_getRegistryIds"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getTrustDomainIds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "RegistryQuery_getTrustDomainIds"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getRequireHealthy(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "RegistryQuery_getRequireHealthy"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getFreshnessWindowSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "RegistryQuery_getFreshnessWindowSeconds"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getPolicyCompatibilityNotes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "RegistryQuery_getPolicyCompatibilityNotes"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_setRegistryIds(g_thread, h, "[\"r1\",\"r2\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getRegistryIds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "r1") != NULL && strstr(buf, "r2") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "RegistryQuery_set/getRegistryIds");
+        }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_setAcceptedTransports(g_thread, h, "[\"Tpipe\",\"Http\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getAcceptedTransports(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "Tpipe") != NULL && strstr(buf, "Http") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "RegistryQuery_set/getAcceptedTransports");
+        }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_setRequireHealthy(g_thread, h, "false"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getRequireHealthy(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "RegistryQuery_set/getRequireHealthy"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_setFreshnessWindowSeconds(g_thread, h, "60"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getFreshnessWindowSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "60") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "RegistryQuery_set/getFreshnessWindowSeconds"); }
+        else { g_fail++; }
+
+        /* Invalid enum returns -5 */
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_setAcceptedTransports(g_thread, h, "[\"BOGUS\"]"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridSessionRecord --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridSessionRecord_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: all strings empty, expiresAtEpochMillis=0, invalidated=false,
+         * invalidationReason="" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_getSessionId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "SessionRecord_getSessionId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_getExpiresAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "SessionRecord_getExpiresAtEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_getInvalidated(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "SessionRecord_getInvalidated"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_setSessionId(g_thread, h, "\"sess-xyz\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_getSessionId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"sess-xyz\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "SessionRecord_set/getSessionId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_setInvalidated(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_getInvalidated(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "SessionRecord_set/getInvalidated"); }
+        else { g_fail++; }
+
+        /* Nested handle pairs */
+        tpipe_handle_t npv = TPipe_DistributionGridSessionRecord_getNegotiatedProtocolVersionHandle(g_thread, h);
+        EXPECT_NONZERO(npv);
+        tpipe_handle_t np = TPipe_DistributionGridSessionRecord_getNegotiatedPolicyHandle(g_thread, h);
+        EXPECT_NONZERO(np);
+
+        /* Set negotiatedPolicy to a new instance */
+        tpipe_handle_t new_np = TPipe_DistributionGridNegotiatedPolicy_create(g_thread);
+        EXPECT_NONZERO(new_np);
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_setNegotiatedPolicyHandle(g_thread, h, new_np), TPIPE_OK);
+        tpipe_handle_t fetched_np = TPipe_DistributionGridSessionRecord_getNegotiatedPolicyHandle(g_thread, h);
+        if (fetched_np == new_np) { g_pass++; printf("  PASS  %-50s set then get\n", "SessionRecord_set/getNegotiatedPolicyHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridNegotiatedPolicy_release(g_thread, new_np), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_setRequireHealthy(g_thread, 0L, "true"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridRegistryQuery_getRequireHealthy(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -13752,6 +13905,7 @@ int main(void) {
     test_p2p_hosted_registry_info_query_result_cycle125_lifecycle();
     test_distribution_grid_credential_policy_cycle126_lifecycle();
     test_distribution_grid_memory_policy_cycle127_lifecycle();
+    test_distribution_grid_registry_query_session_record_cycle128_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

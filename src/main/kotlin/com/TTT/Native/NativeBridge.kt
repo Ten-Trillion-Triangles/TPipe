@@ -12552,6 +12552,27 @@ object NativeBridge {
                     return result
                 }
             }
+            "acceptedTransports" -> {
+                // List<Transport> on P2PHostedRegistryQuery (cycle 128).
+                // The existing "supportedTransports" case is for
+                // DistributionGridNodeMetadata. Both are List<Transport>.
+                val raw = text.trim().removePrefix("[").removeSuffix("]")
+                if (raw.isBlank()) {
+                    return mutableListOf<com.TTT.PipeContextProtocol.Transport>() as Any?
+                } else {
+                    val result = mutableListOf<com.TTT.PipeContextProtocol.Transport>()
+                    for (item in raw.split(",")) {
+                        val name = item.trim().removeSurrounding("\"")
+                        try {
+                            result.add(com.TTT.PipeContextProtocol.Transport.valueOf(name))
+                        } catch (e: IllegalArgumentException) {
+                            TpipeNative.setLastError(-5, "Invalid Transport value: '$name'")
+                            return -5
+                        }
+                    }
+                    return result as Any?
+                }
+            }
             "supportedTransports" -> {
                 val raw = text.trim().removePrefix("[").removeSuffix("]")
                 if (raw.isBlank()) {
@@ -15003,6 +15024,111 @@ object NativeBridge {
         getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "truncationSettings", HandleKind.TRUNCATION_SETTINGS)
     fun memoryPolicySetTruncationSettingsHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "truncationSettings", childHandle)
+
+    //============================================= DistributionGridRegistryQuery + SessionRecord (cycle 128) =
+    //
+    // 34 new exports. 2 new HandleKinds:
+    //   - DistributionGridRegistryQuery (7 fields: 5 simple + 2 List<enum>?
+    //     — actually 1 List<enum> + 4 List<String>; acceptedTransports is
+    //     the only enum list)
+    //   - DistributionGridSessionRecord (8 fields: 6 simple + 2 nested
+    //     HandleKinds: protocolVersion + negotiatedPolicy)
+    //
+    // Symbol count:
+    //   - RegistryQuery: 2 lifecycle + 7 fields × 2 = 16
+    //   - SessionRecord: 2 lifecycle + 6 simple × 2 + 2 nested pairs = 18
+    //   Total: 34
+    //
+    // Deferred (separate cycles):
+    //   - DistributionGridRegistryQueryResult (4 fields, candidates is
+    //     List<DistributionGridNodeAdvertisement> — AOT-stripped
+    //     serializer, needs hand-build in get path)
+    //   - DistributionGridHandshakeRequest (8 fields, 4 nested HandleKinds
+    //     including DistributionGridNodeMetadata)
+    //   - DistributionGridHandshakeResponse (5 fields, 3 NESTED NULLABLE
+    //     HandleKinds — requires new setNullableNestedHandle helper)
+    //   - DistributionGridRpcMessage (7 fields, 1 nested + 1 NESTED NULLABLE)
+
+    // --- DistributionGridRegistryQuery (7 fields) ---
+    fun createDistributionGridRegistryQuery(): Long {
+        val o = com.TTT.Pipeline.DistributionGridRegistryQuery()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, o).raw
+    }
+    fun releaseDistributionGridRegistryQuery(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY)
+    fun registryQueryGetRequiredCapabilities(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "requiredCapabilities", buffer, bufferSize)
+    fun registryQuerySetRequiredCapabilities(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "requiredCapabilities", value)
+    fun registryQueryGetAcceptedTransports(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "acceptedTransports", buffer, bufferSize)
+    fun registryQuerySetAcceptedTransports(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "acceptedTransports", value)
+    fun registryQueryGetRegistryIds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "registryIds", buffer, bufferSize)
+    fun registryQuerySetRegistryIds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "registryIds", value)
+    fun registryQueryGetTrustDomainIds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "trustDomainIds", buffer, bufferSize)
+    fun registryQuerySetTrustDomainIds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "trustDomainIds", value)
+    fun registryQueryGetRequireHealthy(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "requireHealthy", buffer, bufferSize)
+    fun registryQuerySetRequireHealthy(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "requireHealthy", value)
+    fun registryQueryGetFreshnessWindowSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "freshnessWindowSeconds", buffer, bufferSize)
+    fun registryQuerySetFreshnessWindowSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "freshnessWindowSeconds", value)
+    fun registryQueryGetPolicyCompatibilityNotes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "policyCompatibilityNotes", buffer, bufferSize)
+    fun registryQuerySetPolicyCompatibilityNotes(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY, "policyCompatibilityNotes", value)
+
+    // --- DistributionGridSessionRecord (8 fields: 6 simple + 2 nested) ---
+    fun createDistributionGridSessionRecord(): Long {
+        val o = com.TTT.Pipeline.DistributionGridSessionRecord()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, o).raw
+    }
+    fun releaseDistributionGridSessionRecord(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD)
+    fun sessionRecordGetSessionId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "sessionId", buffer, bufferSize)
+    fun sessionRecordSetSessionId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "sessionId", value)
+    fun sessionRecordGetRequesterNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "requesterNodeId", buffer, bufferSize)
+    fun sessionRecordSetRequesterNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "requesterNodeId", value)
+    fun sessionRecordGetResponderNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "responderNodeId", buffer, bufferSize)
+    fun sessionRecordSetResponderNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "responderNodeId", value)
+    fun sessionRecordGetRegistryId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "registryId", buffer, bufferSize)
+    fun sessionRecordSetRegistryId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "registryId", value)
+    fun sessionRecordGetExpiresAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "expiresAtEpochMillis", buffer, bufferSize)
+    fun sessionRecordSetExpiresAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "expiresAtEpochMillis", value)
+    fun sessionRecordGetInvalidated(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "invalidated", buffer, bufferSize)
+    fun sessionRecordSetInvalidated(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "invalidated", value)
+    fun sessionRecordGetInvalidationReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "invalidationReason", buffer, bufferSize)
+    fun sessionRecordSetInvalidationReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "invalidationReason", value)
+    // Nested handle pairs
+    fun sessionRecordGetNegotiatedProtocolVersionHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "negotiatedProtocolVersion", HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION)
+    fun sessionRecordSetNegotiatedProtocolVersionHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "negotiatedProtocolVersion", childHandle)
+    fun sessionRecordGetNegotiatedPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "negotiatedPolicy", HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY)
+    fun sessionRecordSetNegotiatedPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "negotiatedPolicy", childHandle)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
