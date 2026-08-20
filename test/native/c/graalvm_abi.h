@@ -2915,6 +2915,30 @@ tpipe_handle_t TPipe_DistributionGridNodeMetadata_getDefaultRoutingPolicyHandle(
 int TPipe_DistributionGridNodeMetadata_setDefaultRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
 
+/*  Adds per-field accessors for the 7 MutableList<X> fields that
+ *  were deferred in cycles 119/120/121. The List dispatch in
+ *  optionFieldSetJson got 2 new cases this cycle (List<Transport>
+ *  via hand-parse, List<DistributionGridProtocolVersion> via
+ *  Util.deserialize inline static call site). 14 new exports. */
+
+int TPipe_DistributionGridNodeMetadata_getSupportedProtocolVersions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeMetadata_setSupportedProtocolVersions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridNodeMetadata_getRoleCapabilities(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeMetadata_setRoleCapabilities(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridNodeMetadata_getRegistryMemberships(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeMetadata_setRegistryMemberships(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridNodeMetadata_getSupportedTransports(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeMetadata_setSupportedTransports(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+int TPipe_DistributionGridRegistryMetadata_getSupportedProtocolVersions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryMetadata_setSupportedProtocolVersions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+int TPipe_DistributionGridTracePolicy_getAllowedStorageClasses(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridTracePolicy_setAllowedStorageClasses(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridTracePolicy_getDisallowedStorageClasses(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridTracePolicy_setDisallowedStorageClasses(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+
 #ifdef __cplusplus
 }
 #endif

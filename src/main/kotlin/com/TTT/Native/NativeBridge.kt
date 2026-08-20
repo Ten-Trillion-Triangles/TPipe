@@ -12430,6 +12430,32 @@ object NativeBridge {
                                 result
                             }
                         }
+                        "supportedTransports" -> {
+                            // List<Transport> (enum elements). Same hand-parse
+                            // pattern as supportedListingKinds.
+                            val raw = text.trim().removePrefix("[").removeSuffix("]")
+                            if (raw.isBlank()) {
+                                mutableListOf<com.TTT.PipeContextProtocol.Transport>() as Any?
+                            } else {
+                                val result = mutableListOf<com.TTT.PipeContextProtocol.Transport>()
+                                for (item in raw.split(",")) {
+                                    val name = item.trim().removeSurrounding("\"")
+                                    try {
+                                        result.add(com.TTT.PipeContextProtocol.Transport.valueOf(name))
+                                    } catch (e: IllegalArgumentException) {
+                                        return -5.also { TpipeNative.setLastError(-5, "Invalid Transport value: '$name'") }
+                                    }
+                                }
+                                result as Any?
+                            }
+                        }
+                        "supportedProtocolVersions" -> {
+                            // List<DistributionGridProtocolVersion> (data class elements).
+                            // Use the inline static call site so AOT keeps the
+                            // $$serializer companion reachable. Falls back to null
+                            // if AOT strips the serializer (returns -1).
+                            com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.DistributionGridProtocolVersion>>(text) as Any?
+                        }
                         else -> com.TTT.Util.deserialize<MutableList<String>>(text)
                     }
                 }
@@ -14082,6 +14108,63 @@ object NativeBridge {
         getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "defaultRoutingPolicy", HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY)
     fun nodeMetaSetDefaultRoutingPolicyHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "defaultRoutingPolicy", childHandle)
+
+    //============================================= 7 List<X> fields on grid types (cycle 122) ============
+    //
+    // 14 new exports. Adds per-field accessors for the 7
+    // MutableList<X> fields that were skipped in cycles 119/120/121
+    // because the optionFieldSetJson List dispatch didn't support
+    // all the element types needed.
+    //
+    // This cycle adds 2 new dispatch cases to optionFieldSetJson
+    // for the non-String element types:
+    //   - "supportedTransports" → List<Transport> (enum, hand-parse)
+    //   - "supportedProtocolVersions" → List<DistributionGridProtocolVersion>
+    //     (data class, Util.deserialize via inline static call site)
+    // The remaining 5 fields use the default String List dispatch.
+    //
+    // Symbol count (all 7 fields are simple get+set):
+    //   - nodeMeta: 4 fields × 2 = 8 (supportedProtocolVersions, roleCapabilities,
+    //     registryMemberships, supportedTransports)
+    //   - regMeta: 1 field × 2 = 2 (supportedProtocolVersions)
+    //   - tracePolicy: 2 fields × 2 = 4 (allowedStorageClasses, disallowedStorageClasses)
+    //   Total: 14 new exports.
+    // No new lifecycle symbols: nodeMeta, regMeta, tracePolicy already
+    // have lifecycle from cycles 120/121.
+
+    // --- DistributionGridNodeMetadata List fields (4) ---
+    fun nodeMetaGetSupportedProtocolVersions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "supportedProtocolVersions", buffer, bufferSize)
+    fun nodeMetaSetSupportedProtocolVersions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "supportedProtocolVersions", value)
+    fun nodeMetaGetRoleCapabilities(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "roleCapabilities", buffer, bufferSize)
+    fun nodeMetaSetRoleCapabilities(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "roleCapabilities", value)
+    fun nodeMetaGetRegistryMemberships(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "registryMemberships", buffer, bufferSize)
+    fun nodeMetaSetRegistryMemberships(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "registryMemberships", value)
+    fun nodeMetaGetSupportedTransports(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "supportedTransports", buffer, bufferSize)
+    fun nodeMetaSetSupportedTransports(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "supportedTransports", value)
+
+    // --- DistributionGridRegistryMetadata List fields (1) ---
+    fun regMetaGetSupportedProtocolVersions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "supportedProtocolVersions", buffer, bufferSize)
+    fun regMetaSetSupportedProtocolVersions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "supportedProtocolVersions", value)
+
+    // --- DistributionGridTracePolicy List fields (2) ---
+    fun tracePolicyGetAllowedStorageClasses(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "allowedStorageClasses", buffer, bufferSize)
+    fun tracePolicySetAllowedStorageClasses(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "allowedStorageClasses", value)
+    fun tracePolicyGetDisallowedStorageClasses(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "disallowedStorageClasses", buffer, bufferSize)
+    fun tracePolicySetDisallowedStorageClasses(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "disallowedStorageClasses", value)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

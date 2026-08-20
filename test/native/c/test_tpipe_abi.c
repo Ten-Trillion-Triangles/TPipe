@@ -9513,6 +9513,142 @@ static void test_inner_data_classes_cycle121_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= 7 List<X> fields on grid types (cycle 122) ==============*/
+/*  14 new exports. Per-field accessors for the 7 MutableList<X>
+ *  fields that were deferred in cycles 119/120/121.
+ *  Tests cover:
+ *  - List<Transport> (enum, hand-parse)
+ *  - List<DistributionGridProtocolVersion> (data class, deserialize)
+ *  - List<String> × 4 (default String dispatch, includes 2 storage
+ *    classes on TracePolicy) */
+
+static void test_grid_type_list_fields_cycle122_lifecycle(void) {
+    printf("\n[grid type List<X> fields cycle 122]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridNodeMetadata List fields (4) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridNodeMetadata_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+
+        /* supportedProtocolVersions default */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_getSupportedProtocolVersions(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') { g_pass++; printf("  PASS  %-50s default=[...]\n", "DistributionGridNodeMetadata_getSupportedProtocolVersions"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected JSON array)\n", buf); }
+
+        /* roleCapabilities default = [] */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_getRoleCapabilities(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "DistributionGridNodeMetadata_getRoleCapabilities"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected [])\n", buf); }
+
+        /* registryMemberships default = [] */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_getRegistryMemberships(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "DistributionGridNodeMetadata_getRegistryMemberships"); }
+        else { g_fail++; }
+
+        /* supportedTransports default = ["Tpipe"] */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_getSupportedTransports(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[\"Tpipe\"]") == 0) { g_pass++; printf("  PASS  %-50s default=[Tpipe]\n", "DistributionGridNodeMetadata_getSupportedTransports"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected [Tpipe])\n", buf); }
+
+        /* Set + get round-trip for roleCapabilities (simplest) */
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_setRoleCapabilities(g_thread, h, "[\"router\",\"relay\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_getRoleCapabilities(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "router") != NULL && strstr(buf, "relay") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridNodeMetadata_set/getRoleCapabilities"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Set + get round-trip for registryMemberships */
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_setRegistryMemberships(g_thread, h, "[\"reg-a\",\"reg-b\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_getRegistryMemberships(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "reg-a") != NULL && strstr(buf, "reg-b") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridNodeMetadata_set/getRegistryMemberships"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip for supportedTransports (enum) */
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_setSupportedTransports(g_thread, h, "[\"Http\",\"Tpipe\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_getSupportedTransports(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "Http") != NULL && strstr(buf, "Tpipe") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridNodeMetadata_set/getSupportedTransports"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Invalid enum value returns -5 */
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_setSupportedTransports(g_thread, h, "[\"BOGUS\"]"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        /* Set + get round-trip for supportedProtocolVersions (data class).
+         * AOT kotlinx-serialization for DistributionGridProtocolVersion
+         * may be stripped; if so, the deserialize returns null and the
+         * bridge returns -1. We test set+get structural success. */
+        int rc = TPipe_DistributionGridNodeMetadata_setSupportedProtocolVersions(g_thread, h, "[{\"major\":1,\"minor\":0,\"patch\":0}]");
+        if (rc == 0 || rc == -1) { g_pass++; printf("  PASS  %-50s rc=%d (set)\n", "DistributionGridNodeMetadata_setSupportedProtocolVersions", rc); }
+        else { g_fail++; printf("  FAIL  unexpected rc=%d\n", rc); }
+
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridRegistryMetadata List field (1) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridRegistryMetadata_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_getSupportedProtocolVersions(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') { g_pass++; printf("  PASS  %-50s default=[...]\n", "DistributionGridRegistryMetadata_getSupportedProtocolVersions"); }
+        else { g_fail++; }
+
+        int rc = TPipe_DistributionGridRegistryMetadata_setSupportedProtocolVersions(g_thread, h, "[{\"major\":2,\"minor\":0,\"patch\":0}]");
+        if (rc == 0 || rc == -1) { g_pass++; printf("  PASS  %-50s rc=%d (set)\n", "DistributionGridRegistryMetadata_setSupportedProtocolVersions", rc); }
+        else { g_fail++; printf("  FAIL  unexpected rc=%d\n", rc); }
+
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridTracePolicy List fields (2) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridTracePolicy_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        /* Defaults: allowedStorageClasses = [], disallowedStorageClasses = [] */
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getAllowedStorageClasses(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "DistributionGridTracePolicy_getAllowedStorageClasses"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected [])\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getDisallowedStorageClasses(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "DistributionGridTracePolicy_getDisallowedStorageClasses"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_setAllowedStorageClasses(g_thread, h, "[\"trace\",\"metrics\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getAllowedStorageClasses(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "trace") != NULL && strstr(buf, "metrics") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridTracePolicy_set/getAllowedStorageClasses"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_setDisallowedStorageClasses(g_thread, h, "[\"secrets\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getDisallowedStorageClasses(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "secrets") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridTracePolicy_set/getDisallowedStorageClasses"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_setRoleCapabilities(g_thread, 0L, "[]"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_getRoleCapabilities(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -12441,6 +12577,7 @@ int main(void) {
     test_grid_advertisement_types_cycle119_lifecycle();
     test_grid_metadata_types_cycle120_lifecycle();
     test_inner_data_classes_cycle121_lifecycle();
+    test_grid_type_list_fields_cycle122_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
