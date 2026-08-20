@@ -15272,6 +15272,96 @@ object NativeBridge {
     fun rpcMessageSetSessionRefHandle(handle: Long, childHandle: Long): Int =
         setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "sessionRef", childHandle)
 
+    //============================================= DistributionGridHandshakeRequest + Response (cycle 130) =====
+    //
+    // 34 new exports. 2 new HandleKinds:
+    //   - DistributionGridHandshakeRequest (8 fields: 4 simple + 2 List + 4
+    //     nested HandleKinds including NodeMetadata, TracePolicy,
+    //     CredentialPolicy, RoutingPolicy)
+    //   - DistributionGridHandshakeResponse (5 fields: 2 simple + 3 NESTED
+    //     NULLABLE — uses the setNullableNestedHandle helper from cycle 129)
+    //
+    // Symbol count:
+    //   - HandshakeRequest: 2 lifecycle + 4 simple × 2 + 2 List × 2 +
+    //     4 nested pairs = 22
+    //   - HandshakeResponse: 2 lifecycle + 2 simple × 2 + 3 nullable
+    //     nested pairs = 12
+    //   Total: 34
+
+    // --- DistributionGridHandshakeRequest (8 fields: 4 simple + 2 List + 4 nested) ---
+    fun createDistributionGridHandshakeRequest(): Long {
+        val o = com.TTT.Pipeline.DistributionGridHandshakeRequest()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, o).raw
+    }
+    fun releaseDistributionGridHandshakeRequest(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST)
+    fun handshakeRequestGetRequesterNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "requesterNodeId", buffer, bufferSize)
+    fun handshakeRequestSetRequesterNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "requesterNodeId", value)
+    fun handshakeRequestGetRegistryId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "registryId", buffer, bufferSize)
+    fun handshakeRequestSetRegistryId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "registryId", value)
+    fun handshakeRequestGetSupportedProtocolVersions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "supportedProtocolVersions", buffer, bufferSize)
+    fun handshakeRequestSetSupportedProtocolVersions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "supportedProtocolVersions", value)
+    fun handshakeRequestGetAcceptedTransports(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "acceptedTransports", buffer, bufferSize)
+    fun handshakeRequestSetAcceptedTransports(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "acceptedTransports", value)
+    fun handshakeRequestGetRequestedSessionDurationSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "requestedSessionDurationSeconds", buffer, bufferSize)
+    fun handshakeRequestSetRequestedSessionDurationSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "requestedSessionDurationSeconds", value)
+    // Nested handle pairs
+    fun handshakeRequestGetRequesterMetadataHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "requesterMetadata", HandleKind.DISTRIBUTION_GRID_NODE_METADATA)
+    fun handshakeRequestSetRequesterMetadataHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "requesterMetadata", childHandle)
+    fun handshakeRequestGetTracePolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "tracePolicy", HandleKind.DISTRIBUTION_GRID_TRACE_POLICY)
+    fun handshakeRequestSetTracePolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "tracePolicy", childHandle)
+    fun handshakeRequestGetCredentialPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "credentialPolicy", HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY)
+    fun handshakeRequestSetCredentialPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "credentialPolicy", childHandle)
+    fun handshakeRequestGetAcceptedRoutingPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "acceptedRoutingPolicy", HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY)
+    fun handshakeRequestSetAcceptedRoutingPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_REQUEST, "acceptedRoutingPolicy", childHandle)
+
+    // --- DistributionGridHandshakeResponse (5 fields: 2 simple + 3 NESTED NULLABLE) ---
+    fun createDistributionGridHandshakeResponse(): Long {
+        val o = com.TTT.Pipeline.DistributionGridHandshakeResponse()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, o).raw
+    }
+    fun releaseDistributionGridHandshakeResponse(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE)
+    fun handshakeResponseGetAccepted(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "accepted", buffer, bufferSize)
+    fun handshakeResponseSetAccepted(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "accepted", value)
+    fun handshakeResponseGetRejectionReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "rejectionReason", buffer, bufferSize)
+    fun handshakeResponseSetRejectionReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "rejectionReason", value)
+    // 3 NESTED NULLABLE handle pairs (uses setNullableNestedHandle)
+    fun handshakeResponseGetNegotiatedProtocolVersionHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "negotiatedProtocolVersion", HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION)
+    fun handshakeResponseSetNegotiatedProtocolVersionHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "negotiatedProtocolVersion", childHandle)
+    fun handshakeResponseGetNegotiatedPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "negotiatedPolicy", HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY)
+    fun handshakeResponseSetNegotiatedPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "negotiatedPolicy", childHandle)
+    fun handshakeResponseGetSessionRecordHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "sessionRecord", HandleKind.DISTRIBUTION_GRID_SESSION_RECORD)
+    fun handshakeResponseSetSessionRecordHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "sessionRecord", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

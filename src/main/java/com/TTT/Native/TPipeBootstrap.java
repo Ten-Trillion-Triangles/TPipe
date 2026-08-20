@@ -8090,6 +8090,179 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= DistributionGridHandshakeRequest + Response (cycle 130) =================
+    // 34 new TPipe_* exports. 2 new HandleKinds.
+
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridHandshakeRequest_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createDistributionGridHandshakeRequest(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseDistributionGridHandshakeRequest(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getRequesterNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_getRequesterNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetRequesterNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setRequesterNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_setRequesterNodeId(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.handshakeRequestSetRequesterNodeId(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_getRegistryId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetRegistryId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_setRegistryId(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.handshakeRequestSetRegistryId(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getSupportedProtocolVersions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_getSupportedProtocolVersions(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetSupportedProtocolVersions(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setSupportedProtocolVersions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_setSupportedProtocolVersions(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.handshakeRequestSetSupportedProtocolVersions(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getAcceptedTransports", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_getAcceptedTransports(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetAcceptedTransports(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setAcceptedTransports", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_setAcceptedTransports(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.handshakeRequestSetAcceptedTransports(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getRequestedSessionDurationSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_getRequestedSessionDurationSeconds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetRequestedSessionDurationSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setRequestedSessionDurationSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_setRequestedSessionDurationSeconds(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.handshakeRequestSetRequestedSessionDurationSeconds(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getRequesterMetadataHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridHandshakeRequest_getRequesterMetadataHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.handshakeRequestGetRequesterMetadataHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setRequesterMetadataHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_setRequesterMetadataHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.handshakeRequestSetRequesterMetadataHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getTracePolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridHandshakeRequest_getTracePolicyHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.handshakeRequestGetTracePolicyHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setTracePolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_setTracePolicyHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.handshakeRequestSetTracePolicyHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getCredentialPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridHandshakeRequest_getCredentialPolicyHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.handshakeRequestGetCredentialPolicyHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setCredentialPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_setCredentialPolicyHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.handshakeRequestSetCredentialPolicyHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getAcceptedRoutingPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridHandshakeRequest_getAcceptedRoutingPolicyHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.handshakeRequestGetAcceptedRoutingPolicyHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setAcceptedRoutingPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeRequest_setAcceptedRoutingPolicyHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.handshakeRequestSetAcceptedRoutingPolicyHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridHandshakeResponse_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createDistributionGridHandshakeResponse(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeResponse_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseDistributionGridHandshakeResponse(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_getAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeResponse_getAccepted(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeResponseGetAccepted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_setAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeResponse_setAccepted(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.handshakeResponseSetAccepted(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_getRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeResponse_getRejectionReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeResponseGetRejectionReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_setRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeResponse_setRejectionReason(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.handshakeResponseSetRejectionReason(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_getNegotiatedProtocolVersionHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridHandshakeResponse_getNegotiatedProtocolVersionHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.handshakeResponseGetNegotiatedProtocolVersionHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_setNegotiatedProtocolVersionHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeResponse_setNegotiatedProtocolVersionHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.handshakeResponseSetNegotiatedProtocolVersionHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_getNegotiatedPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridHandshakeResponse_getNegotiatedPolicyHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.handshakeResponseGetNegotiatedPolicyHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_setNegotiatedPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeResponse_setNegotiatedPolicyHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.handshakeResponseSetNegotiatedPolicyHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_getSessionRecordHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridHandshakeResponse_getSessionRecordHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.handshakeResponseGetSessionRecordHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_setSessionRecordHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridHandshakeResponse_setSessionRecordHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.handshakeResponseSetSessionRecordHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     //============================================= DistributionGridRegistryQueryResult + RpcMessage (cycle 129) =================
     // 30 new TPipe_* exports. 2 new HandleKinds.
 

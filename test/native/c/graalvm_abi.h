@@ -3110,6 +3110,47 @@ tpipe_handle_t TPipe_P2PHostedRegistryFacetRequest_getQueryHandle(graal_isolatet
 int TPipe_P2PHostedRegistryFacetRequest_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
 /*  Adds 2 new HandleKinds:
+ *  DistributionGridHandshakeRequest (8 fields: 4 simple + 2 List +
+ *  4 nested HandleKinds) and DistributionGridHandshakeResponse
+ *  (5 fields: 2 simple + 3 NESTED NULLABLE — uses
+ *  setNullableNestedHandle from cycle 129). 34 new exports. */
+
+tpipe_handle_t TPipe_DistributionGridHandshakeRequest_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridHandshakeRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridHandshakeRequest_getRequesterNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridHandshakeRequest_setRequesterNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridHandshakeRequest_getRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridHandshakeRequest_setRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridHandshakeRequest_getSupportedProtocolVersions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridHandshakeRequest_setSupportedProtocolVersions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridHandshakeRequest_getAcceptedTransports(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridHandshakeRequest_setAcceptedTransports(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridHandshakeRequest_getRequestedSessionDurationSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridHandshakeRequest_setRequestedSessionDurationSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridHandshakeRequest_getRequesterMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridHandshakeRequest_setRequesterMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridHandshakeRequest_getTracePolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridHandshakeRequest_setTracePolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridHandshakeRequest_getCredentialPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridHandshakeRequest_setCredentialPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridHandshakeRequest_getAcceptedRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridHandshakeRequest_setAcceptedRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+tpipe_handle_t TPipe_DistributionGridHandshakeResponse_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridHandshakeResponse_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridHandshakeResponse_getAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridHandshakeResponse_setAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridHandshakeResponse_getRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridHandshakeResponse_setRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridHandshakeResponse_getNegotiatedProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridHandshakeResponse_setNegotiatedProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridHandshakeResponse_getNegotiatedPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridHandshakeResponse_setNegotiatedPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridHandshakeResponse_getSessionRecordHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridHandshakeResponse_setSessionRecordHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+/*  Adds 2 new HandleKinds:
  *  DistributionGridRegistryQueryResult (4 fields: 3 simple + 1
  *  List<DistributionGridNodeAdvertisement> — AOT-stripped
  *  serializer, hand-built in get path) and

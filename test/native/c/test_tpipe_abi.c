@@ -11140,6 +11140,163 @@ static void test_distribution_grid_registry_query_result_rpc_message_cycle129_li
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGridHandshakeRequest + Response (cycle 130) ===*/
+/*  34 new exports. 2 new HandleKinds.
+ *  - HandshakeRequest (8 fields: 4 simple + 2 List + 4 nested HandleKinds)
+ *  - HandshakeResponse (5 fields: 2 simple + 3 NESTED NULLABLE HandleKinds) */
+
+static void test_distribution_grid_handshake_request_response_cycle130_lifecycle(void) {
+    printf("\n[distribution grid handshake request + response cycle 130]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridHandshakeRequest --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridHandshakeRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: requesterNodeId="", registryId="", supportedProtocolVersions=[],
+         * acceptedTransports=[Transport.Tpipe], requestedSessionDurationSeconds=3600 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_getRequesterNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "HandshakeRequest_getRequesterNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_getRegistryId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "HandshakeRequest_getRegistryId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_getSupportedProtocolVersions(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') { g_pass++; printf("  PASS  %-50s default=[...]\n", "HandshakeRequest_getSupportedProtocolVersions"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_getAcceptedTransports(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "Tpipe") != NULL) { g_pass++; printf("  PASS  %-50s default=[Tpipe]\n", "HandshakeRequest_getAcceptedTransports"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_getRequestedSessionDurationSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3600") == 0) { g_pass++; printf("  PASS  %-50s default=3600\n", "HandshakeRequest_getRequestedSessionDurationSeconds"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_setRequesterNodeId(g_thread, h, "\"node-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_getRequesterNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"node-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HandshakeRequest_set/getRequesterNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_setRegistryId(g_thread, h, "\"reg-42\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_getRegistryId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"reg-42\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HandshakeRequest_set/getRegistryId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_setRequestedSessionDurationSeconds(g_thread, h, "7200"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_getRequestedSessionDurationSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "7200") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HandshakeRequest_set/getRequestedSessionDurationSeconds"); }
+        else { g_fail++; }
+
+        /* 4 nested handle pairs */
+        tpipe_handle_t rm = TPipe_DistributionGridHandshakeRequest_getRequesterMetadataHandle(g_thread, h);
+        EXPECT_NONZERO(rm);
+        tpipe_handle_t tp = TPipe_DistributionGridHandshakeRequest_getTracePolicyHandle(g_thread, h);
+        EXPECT_NONZERO(tp);
+        tpipe_handle_t cp = TPipe_DistributionGridHandshakeRequest_getCredentialPolicyHandle(g_thread, h);
+        EXPECT_NONZERO(cp);
+        tpipe_handle_t rp = TPipe_DistributionGridHandshakeRequest_getAcceptedRoutingPolicyHandle(g_thread, h);
+        EXPECT_NONZERO(rp);
+
+        /* Set trace policy to a new instance and verify identity */
+        tpipe_handle_t new_tp = TPipe_DistributionGridTracePolicy_create(g_thread);
+        EXPECT_NONZERO(new_tp);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_setTracePolicyHandle(g_thread, h, new_tp), TPIPE_OK);
+        tpipe_handle_t fetched_tp = TPipe_DistributionGridHandshakeRequest_getTracePolicyHandle(g_thread, h);
+        if (fetched_tp == new_tp) { g_pass++; printf("  PASS  %-50s set then get\n", "HandshakeRequest_set/getTracePolicyHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_release(g_thread, new_tp), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridHandshakeResponse --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridHandshakeResponse_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: accepted=false, rejectionReason="" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeResponse_getAccepted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "HandshakeResponse_getAccepted"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeResponse_getRejectionReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "HandshakeResponse_getRejectionReason"); }
+        else { g_fail++; }
+
+        /* 3 NESTED NULLABLE handle pairs: all default to null (0L) */
+        tpipe_handle_t default_npv = TPipe_DistributionGridHandshakeResponse_getNegotiatedProtocolVersionHandle(g_thread, h);
+        if (default_npv == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "HandshakeResponse_getNegotiatedProtocolVersionHandle"); }
+        else { g_fail++; }
+        tpipe_handle_t default_np = TPipe_DistributionGridHandshakeResponse_getNegotiatedPolicyHandle(g_thread, h);
+        if (default_np == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "HandshakeResponse_getNegotiatedPolicyHandle"); }
+        else { g_fail++; }
+        tpipe_handle_t default_sr = TPipe_DistributionGridHandshakeResponse_getSessionRecordHandle(g_thread, h);
+        if (default_sr == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "HandshakeResponse_getSessionRecordHandle"); }
+        else { g_fail++; }
+
+        /* Round-trip accepted */
+        EXPECT_RC(TPipe_DistributionGridHandshakeResponse_setAccepted(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHandshakeResponse_getAccepted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HandshakeResponse_set/getAccepted"); }
+        else { g_fail++; }
+
+        /* Set negotiatedPolicy to a new instance, then back to null */
+        tpipe_handle_t new_np = TPipe_DistributionGridNegotiatedPolicy_create(g_thread);
+        EXPECT_NONZERO(new_np);
+        EXPECT_RC(TPipe_DistributionGridHandshakeResponse_setNegotiatedPolicyHandle(g_thread, h, new_np), TPIPE_OK);
+        tpipe_handle_t fetched_np = TPipe_DistributionGridHandshakeResponse_getNegotiatedPolicyHandle(g_thread, h);
+        if (fetched_np == new_np) { g_pass++; printf("  PASS  %-50s set non-null then get\n", "HandshakeResponse_set/getNegotiatedPolicyHandle"); }
+        else { g_fail++; }
+
+        /* Set to null using childHandle=0L (the new nullable helper) */
+        EXPECT_RC(TPipe_DistributionGridHandshakeResponse_setNegotiatedPolicyHandle(g_thread, h, 0L), TPIPE_OK);
+        tpipe_handle_t null_np = TPipe_DistributionGridHandshakeResponse_getNegotiatedPolicyHandle(g_thread, h);
+        if (null_np == 0L) { g_pass++; printf("  PASS  %-50s set null (0L) then get\n", "HandshakeResponse_set/getNegotiatedPolicyHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridNegotiatedPolicy_release(g_thread, new_np), TPIPE_OK);
+
+        /* Same for sessionRecord */
+        tpipe_handle_t new_sr = TPipe_DistributionGridSessionRecord_create(g_thread);
+        EXPECT_NONZERO(new_sr);
+        EXPECT_RC(TPipe_DistributionGridHandshakeResponse_setSessionRecordHandle(g_thread, h, new_sr), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridHandshakeResponse_setSessionRecordHandle(g_thread, h, 0L), TPIPE_OK);
+        tpipe_handle_t null_sr = TPipe_DistributionGridHandshakeResponse_getSessionRecordHandle(g_thread, h);
+        if (null_sr == 0L) { g_pass++; printf("  PASS  %-50s set null (0L) then get\n", "HandshakeResponse_set/getSessionRecordHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridSessionRecord_release(g_thread, new_sr), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGridHandshakeResponse_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_setRequesterNodeId(g_thread, 0L, "x"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridHandshakeRequest_getRequesterNodeId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -14076,6 +14233,7 @@ int main(void) {
     test_distribution_grid_memory_policy_cycle127_lifecycle();
     test_distribution_grid_registry_query_session_record_cycle128_lifecycle();
     test_distribution_grid_registry_query_result_rpc_message_cycle129_lifecycle();
+    test_distribution_grid_handshake_request_response_cycle130_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

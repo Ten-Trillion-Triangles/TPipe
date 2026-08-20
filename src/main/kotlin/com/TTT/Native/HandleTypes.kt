@@ -345,4 +345,10 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridRpcMessage] instance. Added in cycle 129. */
     DISTRIBUTION_GRID_RPC_MESSAGE,
+
+    /** A [com.TTT.Pipeline.DistributionGridHandshakeRequest] instance. Added in cycle 130. */
+    DISTRIBUTION_GRID_HANDSHAKE_REQUEST,
+
+    /** A [com.TTT.Pipeline.DistributionGridHandshakeResponse] instance. Added in cycle 130. */
+    DISTRIBUTION_GRID_HANDSHAKE_RESPONSE,
 }
