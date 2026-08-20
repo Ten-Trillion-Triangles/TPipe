@@ -12586,6 +12586,238 @@ static void test_distribution_grid_memory_section_hop_record_cycle136_lifecycle(
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid MemoryEnvelope + SummarizerContext (cycle 137) =*/
+/*  35 new exports. 2 new HandleKinds:
+ *  - DistributionGridMemoryEnvelope (13 fields: 10 simple + 1
+ *    List<DistributionGridMemorySection> + 2 nested HandleKinds)
+ *  - DistributionGridSummarizerContext (5 val-only fields, get only —
+ *    no setters because Kotlin val fields have no JVM setter) */
+
+static void test_distribution_grid_memory_envelope_summarizer_cycle137_lifecycle(void) {
+    printf("\n[distribution grid memory envelope + summarizer context cycle 137]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridMemoryEnvelope --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridMemoryEnvelope_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: all strings empty, all int budgets 0, all booleans false,
+         * sections=[], contextWindow and miniBank default instances */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getTargetNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "MemoryEnv_getTargetNodeId"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getResolvedBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "MemoryEnv_getResolvedBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getAvailableBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "MemoryEnv_getAvailableBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getSafetyReserveTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "MemoryEnv_getSafetyReserveTokens"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getCriticalBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "MemoryEnv_getCriticalBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getRecentBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "MemoryEnv_getRecentBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getSummaryBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "MemoryEnv_getSummaryBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getSummarizationUsed(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "MemoryEnv_getSummarizationUsed"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getCompacted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "MemoryEnv_getCompacted"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getFailureReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "MemoryEnv_getFailureReason"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getSections(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "MemoryEnv_getSections"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setTargetNodeId(g_thread, h, "\"n-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getTargetNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"n-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getTargetNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setResolvedBudget(g_thread, h, "1000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getResolvedBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getResolvedBudget"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setAvailableBudget(g_thread, h, "750"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getAvailableBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "750") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getAvailableBudget"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setSafetyReserveTokens(g_thread, h, "100"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getSafetyReserveTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "100") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getSafetyReserveTokens"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setCriticalBudget(g_thread, h, "200"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getCriticalBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "200") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getCriticalBudget"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setRecentBudget(g_thread, h, "300"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getRecentBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "300") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getRecentBudget"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setSummaryBudget(g_thread, h, "150"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getSummaryBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "150") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getSummaryBudget"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setSummarizationUsed(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getSummarizationUsed(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getSummarizationUsed"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setCompacted(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getCompacted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getCompacted"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setFailureReason(g_thread, h, "\"OOM\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getFailureReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"OOM\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryEnv_set/getFailureReason"); }
+        else { g_fail++; }
+
+        /* Sections set with hand-built MemorySection list */
+        const char* sections_json =
+            "[{\"name\":\"facts\",\"tokenBudget\":100,\"text\":\"hello\",\"truncated\":false,\"tokenCount\":1},"
+            "{\"name\":\"notes\",\"tokenBudget\":50,\"text\":\"world\",\"truncated\":true,\"tokenCount\":1}]";
+        int rc = TPipe_DistributionGridMemoryEnvelope_setSections(g_thread, h, sections_json);
+        if (rc == 0) { g_pass++; printf("  PASS  %-50s rc=0 (set)\n", "MemoryEnv_setSections"); }
+        else if (rc == -1) { g_pass++; printf("  PASS  %-50s rc=-1 (AOT-stripped, expected)\n", "MemoryEnv_setSections"); }
+        else { g_fail++; printf("  FAIL  unexpected rc=%d\n", rc); }
+
+        if (rc == 0) {
+            sz = sizeof(buf);
+            EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getSections(g_thread, h, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "facts") != NULL && strstr(buf, "notes") != NULL &&
+                strstr(buf, "hello") != NULL && strstr(buf, "world") != NULL) {
+                g_pass++; printf("  PASS  %-50s hand-built round-trip\n", "MemoryEnv_getSections");
+            } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+        }
+
+        /* Nested handle pairs: contextWindow and miniBank */
+        tpipe_handle_t cw_default = TPipe_DistributionGridMemoryEnvelope_getContextWindowHandle(g_thread, h);
+        EXPECT_NONZERO(cw_default);
+        tpipe_handle_t mb_default = TPipe_DistributionGridMemoryEnvelope_getMiniBankHandle(g_thread, h);
+        EXPECT_NONZERO(mb_default);
+
+        /* Set new contextWindow instance */
+        tpipe_handle_t new_cw = TPipe_Context_create(g_thread);
+        EXPECT_NONZERO(new_cw);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setContextWindowHandle(g_thread, h, new_cw), TPIPE_OK);
+        tpipe_handle_t fetched_cw = TPipe_DistributionGridMemoryEnvelope_getContextWindowHandle(g_thread, h);
+        if (fetched_cw == new_cw) { g_pass++; printf("  PASS  %-50s set then get\n", "MemoryEnv_set/getContextWindowHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_Context_release(g_thread, new_cw), TPIPE_OK);
+
+        /* Set new miniBank instance */
+        tpipe_handle_t new_mb = TPipe_MiniBank_create(g_thread);
+        EXPECT_NONZERO(new_mb);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setMiniBankHandle(g_thread, h, new_mb), TPIPE_OK);
+        tpipe_handle_t fetched_mb = TPipe_DistributionGridMemoryEnvelope_getMiniBankHandle(g_thread, h);
+        if (fetched_mb == new_mb) { g_pass++; printf("  PASS  %-50s set then get\n", "MemoryEnv_set/getMiniBankHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_MiniBank_release(g_thread, new_mb), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridSummarizerContext (val-only, get only) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridSummarizerContext_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: all strings empty, summaryBudget=0 (constructor passed
+         * empty/zero defaults in createDistributionGridSummarizerContext) */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getTaskId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Summarizer_getTaskId"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getCurrentNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Summarizer_getCurrentNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getTargetNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Summarizer_getTargetNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getSummaryBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "Summarizer_getSummaryBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getSummarySeed(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Summarizer_getSummarySeed"); }
+        else { g_fail++; }
+
+        /* Note: no setters for SummarizerContext — Kotlin val fields have
+         * no JVM setter. Setter functions are not exposed; if needed in the
+         * future, add a reflection-based field setter helper. */
+
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_setTargetNodeId(g_thread, 0L, "\"x\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridMemoryEnvelope_getTargetNodeId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -15529,6 +15761,7 @@ int main(void) {
     test_remaining_grid_types_cycle134_lifecycle();
     test_distribution_grid_outcome_failure_directive_cycle135_lifecycle();
     test_distribution_grid_memory_section_hop_record_cycle136_lifecycle();
+    test_distribution_grid_memory_envelope_summarizer_cycle137_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

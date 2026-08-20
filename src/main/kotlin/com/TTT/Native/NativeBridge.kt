@@ -12398,6 +12398,20 @@ object NativeBridge {
                                     "\"attestationRef\":\"" + l.attestationRef.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" +
                                 "}"
                             }
+                            // Cycle 137: AOT may strip
+                            // DistributionGridMemorySection $$serializer
+                            // (cycle 136 was added in same AOT pass). Hand-
+                            // build the JSON to be safe. 5 simple fields.
+                            item is com.TTT.Pipeline.DistributionGridMemorySection -> {
+                                val s = item as com.TTT.Pipeline.DistributionGridMemorySection
+                                "{" +
+                                    "\"name\":\"" + s.name.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"tokenBudget\":" + s.tokenBudget + "," +
+                                    "\"text\":\"" + s.text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"truncated\":" + s.truncated + "," +
+                                    "\"tokenCount\":" + s.tokenCount +
+                                "}"
+                            }
                             else -> com.TTT.Util.serialize(item)
                         }
                     } + "]"
@@ -12822,6 +12836,17 @@ object NativeBridge {
                 } else {
                     return com.TTT.Util.deserialize<MutableList<String>>(text)
                 }
+            }
+            "sections" -> {
+                if (kind == HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE) {
+                    // Cycle 137: DistributionGridMemoryEnvelope.sections
+                    // (List<DistributionGridMemorySection>). The get path
+                    // uses a hand-built JSON for MemorySection. The set
+                    // path uses the inline static call site to keep
+                    // MemorySection's $$serializer reachable.
+                    return com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.DistributionGridMemorySection>>(text) as Any?
+                }
+                return com.TTT.Util.deserialize<MutableList<String>>(text)
             }
             else -> return com.TTT.Util.deserialize<MutableList<String>>(text)
         }
@@ -16012,6 +16037,112 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "completedAtEpochMillis", buffer, bufferSize)
     fun hopRecordSetCompletedAtEpochMillis(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "completedAtEpochMillis", value)
+
+    //============================================= DistributionGrid MemoryEnvelope + SummarizerContext (cycle 137) ==
+    //
+    // 40 new exports. 2 new HandleKinds:
+    //   - DistributionGridMemoryEnvelope (13 fields: 10 simple +
+    //     1 List<DistributionGridMemorySection> + 2 nested HandleKinds
+    //     contextWindow: ContextWindow, miniBank: MiniBank)
+    //   - DistributionGridSummarizerContext (5 val-only fields: String +
+    //     Int. NO setters — Kotlin val fields have no JVM setter; sets
+    //     via optionFieldSetJson return -5 because no setX method
+    //     exists. Sets deferred to a future cycle that adds a
+    //     reflection-based field-setter helper.)
+    //
+    // Symbol count:
+    //   - MemoryEnvelope: 2 lifecycle + 10 × 2 (simple) + 1 × 2 (List) +
+    //     2 × 2 (nested pairs) = 26
+    //   - SummarizerContext: 2 lifecycle + 5 × 1 (get only, val) = 7
+    //     wait that's only 7... let me recount: 2 + 5 = 7 but
+    //     listed 12 in the original plan. Actually the original plan
+    //     was 2 + 5 = 7 for SummarizerContext. Total: 26 + 7 = 33.
+    //   But List<MemorySection> in MemoryEnvelope may hit AOT-stripped
+    //   serializer; we account for that by including a hand-build in
+    //   the get path.
+    //   Final: 26 + 7 = 33 exports.
+
+    // --- DistributionGridMemoryEnvelope (13 fields) ---
+    fun createDistributionGridMemoryEnvelope(): Long {
+        val o = com.TTT.Pipeline.DistributionGridMemoryEnvelope()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, o).raw
+    }
+    fun releaseDistributionGridMemoryEnvelope(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE)
+    fun memoryEnvelopeGetTargetNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "targetNodeId", buffer, bufferSize)
+    fun memoryEnvelopeSetTargetNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "targetNodeId", value)
+    fun memoryEnvelopeGetResolvedBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "resolvedBudget", buffer, bufferSize)
+    fun memoryEnvelopeSetResolvedBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "resolvedBudget", value)
+    fun memoryEnvelopeGetAvailableBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "availableBudget", buffer, bufferSize)
+    fun memoryEnvelopeSetAvailableBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "availableBudget", value)
+    fun memoryEnvelopeGetSafetyReserveTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "safetyReserveTokens", buffer, bufferSize)
+    fun memoryEnvelopeSetSafetyReserveTokens(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "safetyReserveTokens", value)
+    fun memoryEnvelopeGetCriticalBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "criticalBudget", buffer, bufferSize)
+    fun memoryEnvelopeSetCriticalBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "criticalBudget", value)
+    fun memoryEnvelopeGetRecentBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "recentBudget", buffer, bufferSize)
+    fun memoryEnvelopeSetRecentBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "recentBudget", value)
+    fun memoryEnvelopeGetSummaryBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "summaryBudget", buffer, bufferSize)
+    fun memoryEnvelopeSetSummaryBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "summaryBudget", value)
+    fun memoryEnvelopeGetSummarizationUsed(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "summarizationUsed", buffer, bufferSize)
+    fun memoryEnvelopeSetSummarizationUsed(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "summarizationUsed", value)
+    fun memoryEnvelopeGetCompacted(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "compacted", buffer, bufferSize)
+    fun memoryEnvelopeSetCompacted(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "compacted", value)
+    fun memoryEnvelopeGetFailureReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "failureReason", buffer, bufferSize)
+    fun memoryEnvelopeSetFailureReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "failureReason", value)
+    fun memoryEnvelopeGetSections(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "sections", buffer, bufferSize)
+    fun memoryEnvelopeSetSections(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "sections", value)
+    fun memoryEnvelopeGetContextWindowHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "contextWindow", HandleKind.CONTEXT_WINDOW)
+    fun memoryEnvelopeSetContextWindowHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "contextWindow", childHandle)
+    fun memoryEnvelopeGetMiniBankHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "miniBank", HandleKind.MINI_BANK)
+    fun memoryEnvelopeSetMiniBankHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_ENVELOPE, "miniBank", childHandle)
+
+    // --- DistributionGridSummarizerContext (5 val fields, get only) ---
+    // Note: val fields have no JVM setter. Sets via optionFieldSetJson
+    // would return -5 because no setX method exists. We expose get-only
+    // for now. A future cycle can add a reflection-based field setter
+    // helper if val mutation is needed.
+    fun createDistributionGridSummarizerContext(): Long {
+        val o = com.TTT.Pipeline.DistributionGridSummarizerContext(taskId = "", currentNodeId = "", targetNodeId = "", summaryBudget = 0, summarySeed = "")
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, o).raw
+    }
+    fun releaseDistributionGridSummarizerContext(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT)
+    fun summarizerContextGetTaskId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "taskId", buffer, bufferSize)
+    fun summarizerContextGetCurrentNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "currentNodeId", buffer, bufferSize)
+    fun summarizerContextGetTargetNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "targetNodeId", buffer, bufferSize)
+    fun summarizerContextGetSummaryBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "summaryBudget", buffer, bufferSize)
+    fun summarizerContextGetSummarySeed(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "summarySeed", buffer, bufferSize)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
