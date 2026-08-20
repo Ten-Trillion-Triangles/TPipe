@@ -6284,6 +6284,183 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Grid advertisement types + 2 deferred fields (cycle 119) ==
+    //
+    // 22 new TPipe_* exports. See NativeBridge.kt for the per-class
+    // and nested-pair mapping.
+
+    // --- DistributionGridNodeAdvertisement (4 simple fields) ---
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridNodeAdvertisement_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createDistributionGridNodeAdvertisement(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridNodeAdvertisement_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseDistributionGridNodeAdvertisement(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_getRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridNodeAdvertisement_getRegistryId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.nodeAdGetRegistryId(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_setRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridNodeAdvertisement_setRegistryId(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.nodeAdSetRegistryId(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_getAttestationRef", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridNodeAdvertisement_getAttestationRef(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.nodeAdGetAttestationRef(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_setAttestationRef", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridNodeAdvertisement_setAttestationRef(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.nodeAdSetAttestationRef(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_getDiscoveredAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridNodeAdvertisement_getDiscoveredAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.nodeAdGetDiscoveredAtEpochMillis(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_setDiscoveredAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridNodeAdvertisement_setDiscoveredAtEpochMillis(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.nodeAdSetDiscoveredAtEpochMillis(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_getExpiresAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridNodeAdvertisement_getExpiresAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.nodeAdGetExpiresAtEpochMillis(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridNodeAdvertisement_setExpiresAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridNodeAdvertisement_setExpiresAtEpochMillis(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.nodeAdSetExpiresAtEpochMillis(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // --- DistributionGridRegistryAdvertisement (3 simple fields) ---
+    @CEntryPoint(name = "TPipe_DistributionGridRegistryAdvertisement_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridRegistryAdvertisement_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createDistributionGridRegistryAdvertisement(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRegistryAdvertisement_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRegistryAdvertisement_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseDistributionGridRegistryAdvertisement(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRegistryAdvertisement_getAttestationRef", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRegistryAdvertisement_getAttestationRef(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.registryAdGetAttestationRef(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRegistryAdvertisement_setAttestationRef", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRegistryAdvertisement_setAttestationRef(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.registryAdSetAttestationRef(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRegistryAdvertisement_getDiscoveredAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRegistryAdvertisement_getDiscoveredAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.registryAdGetDiscoveredAtEpochMillis(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRegistryAdvertisement_setDiscoveredAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRegistryAdvertisement_setDiscoveredAtEpochMillis(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.registryAdSetDiscoveredAtEpochMillis(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRegistryAdvertisement_getExpiresAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRegistryAdvertisement_getExpiresAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.registryAdGetExpiresAtEpochMillis(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRegistryAdvertisement_setExpiresAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRegistryAdvertisement_setExpiresAtEpochMillis(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.registryAdSetExpiresAtEpochMillis(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // --- 2 nested handle pairs on P2PHostedRegistryListing (closes cycle 117 deferred) ---
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryListing_getGridNodeAdvertisementHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryListing_getGridNodeAdvertisementHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.listingGetGridNodeAdvertisementHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryListing_setGridNodeAdvertisementHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryListing_setGridNodeAdvertisementHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.listingSetGridNodeAdvertisementHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryListing_getGridRegistryAdvertisementHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryListing_getGridRegistryAdvertisementHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.listingGetGridRegistryAdvertisementHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryListing_setGridRegistryAdvertisementHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryListing_setGridRegistryAdvertisementHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.listingSetGridRegistryAdvertisementHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TokenBudgetSettings (Cycle 9) ==============================
 
     @CEntryPoint(name = "TPipe_TokenBudgetSettings_create", publishAs = CEntryPoint.Publish.SymbolOnly)

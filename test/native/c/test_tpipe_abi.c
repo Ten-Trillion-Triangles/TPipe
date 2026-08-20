@@ -8921,6 +8921,163 @@ static void test_close_deferred_listing_cycle118_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Grid advertisement types + 2 deferred fields (cycle 119) ==============*/
+/*  22 new exports. Exposes 2 grid advertisement types
+ *  (DistributionGridNodeAdvertisement, DistributionGridRegistryAdvertisement)
+ *  and uses them to close the 2 cycle 117 deferred grid advertisement
+ *  fields on P2PHostedRegistryListing. The nested fields WITHIN
+ *  the grid types are still skipped. */
+
+static void test_grid_advertisement_types_cycle119_lifecycle(void) {
+    printf("\n[grid advertisement types + deferred fields cycle 119]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridNodeAdvertisement (4 simple fields) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridNodeAdvertisement_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getRegistryId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "DistributionGridNodeAdvertisement_getRegistryId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getAttestationRef(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "DistributionGridNodeAdvertisement_getAttestationRef"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getDiscoveredAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "DistributionGridNodeAdvertisement_getDiscoveredAtEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getExpiresAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "DistributionGridNodeAdvertisement_getExpiresAtEpochMillis"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip */
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_setRegistryId(g_thread, h, "\"reg-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getRegistryId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"reg-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridNodeAdvertisement_set/getRegistryId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_setAttestationRef(g_thread, h, "\"attest-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getAttestationRef(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"attest-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridNodeAdvertisement_set/getAttestationRef"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_setDiscoveredAtEpochMillis(g_thread, h, "1700000000000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getDiscoveredAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700000000000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridNodeAdvertisement_set/getDiscoveredAtEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_setExpiresAtEpochMillis(g_thread, h, "1800000000000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getExpiresAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1800000000000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridNodeAdvertisement_set/getExpiresAtEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridRegistryAdvertisement (3 simple fields) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridRegistryAdvertisement_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_getAttestationRef(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "DistributionGridRegistryAdvertisement_getAttestationRef"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_getDiscoveredAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "DistributionGridRegistryAdvertisement_getDiscoveredAtEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_getExpiresAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "DistributionGridRegistryAdvertisement_getExpiresAtEpochMillis"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip */
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_setAttestationRef(g_thread, h, "\"reg-attest\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_getAttestationRef(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"reg-attest\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridRegistryAdvertisement_set/getAttestationRef"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_setDiscoveredAtEpochMillis(g_thread, h, "1700000000000"), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_setExpiresAtEpochMillis(g_thread, h, "1800000000000"), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- 2 nested handle pairs on P2PHostedRegistryListing (closes cycle 117 deferred) --- */
+    {
+        tpipe_handle_t listing = TPipe_P2PHostedRegistryListing_create(g_thread);
+        EXPECT_NONZERO(listing);
+
+        /* gridNodeAdvertisement = null default. */
+        tpipe_handle_t nodeAd = TPipe_P2PHostedRegistryListing_getGridNodeAdvertisementHandle(g_thread, listing);
+        if (nodeAd == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "P2PHostedRegistryListing_getGridNodeAdvertisementHandle"); }
+        else { g_fail++; printf("  FAIL  expected 0, got %lld\n", (long long)nodeAd); }
+
+        /* Set a new nodeAd handle. */
+        tpipe_handle_t newNodeAd = TPipe_DistributionGridNodeAdvertisement_create(g_thread);
+        EXPECT_NONZERO(newNodeAd);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_setRegistryId(g_thread, newNodeAd, "\"reg-via-listing\""), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryListing_setGridNodeAdvertisementHandle(g_thread, listing, newNodeAd), TPIPE_OK);
+        tpipe_handle_t nodeAd2 = TPipe_P2PHostedRegistryListing_getGridNodeAdvertisementHandle(g_thread, listing);
+        if (nodeAd2 == newNodeAd) { g_pass++; printf("  PASS  %-50s identity preserved\n", "P2PHostedRegistryListing_getGridNodeAdvertisementHandle (after set)"); }
+        else { g_fail++; printf("  FAIL  expected %lld got %lld\n", (long long)newNodeAd, (long long)nodeAd2); }
+
+        /* gridRegistryAdvertisement = null default. */
+        tpipe_handle_t regAd = TPipe_P2PHostedRegistryListing_getGridRegistryAdvertisementHandle(g_thread, listing);
+        if (regAd == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "P2PHostedRegistryListing_getGridRegistryAdvertisementHandle"); }
+        else { g_fail++; }
+
+        /* Set a new regAd handle. */
+        tpipe_handle_t newRegAd = TPipe_DistributionGridRegistryAdvertisement_create(g_thread);
+        EXPECT_NONZERO(newRegAd);
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_setAttestationRef(g_thread, newRegAd, "\"reg-ad-attest\""), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryListing_setGridRegistryAdvertisementHandle(g_thread, listing, newRegAd), TPIPE_OK);
+        tpipe_handle_t regAd2 = TPipe_P2PHostedRegistryListing_getGridRegistryAdvertisementHandle(g_thread, listing);
+        if (regAd2 == newRegAd) { g_pass++; printf("  PASS  %-50s identity preserved\n", "P2PHostedRegistryListing_getGridRegistryAdvertisementHandle (after set)"); }
+        else { g_fail++; }
+
+        /* Reference aliasing: mutating newNodeAd via per-field setter is visible via listing's handle. */
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_setAttestationRef(g_thread, newNodeAd, "\"alias-test\""), TPIPE_OK);
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getAttestationRef(g_thread, nodeAd2, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"alias-test\"") == 0) { g_pass++; printf("  PASS  %-50s aliasing works\n", "mutate nodeAd via listing handle->visible via same handle"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected alias-test)\n", buf); }
+
+        /* Cleanup */
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_release(g_thread, newNodeAd), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_release(g_thread, newRegAd), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryListing_release(g_thread, listing), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        /* Per-field setters go through optionFieldSetJson which returns
+         * -2 (INVALID_HANDLE) for null/invalid handle, not -3.
+         * The -3 (NULL_ARGUMENT) return is for the lifecycle release
+         * functions and the cycle 114 nested handle setters. */
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_setRegistryId(g_thread, 0L, "\"x\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridNodeAdvertisement_getRegistryId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_NONZERO(TPipe_DistributionGridRegistryAdvertisement_create(g_thread));
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -11846,6 +12003,7 @@ int main(void) {
     test_p2p_hosted_registry_request_envelopes_cycle116_lifecycle();
     test_p2p_hosted_registry_listing_cycle117_lifecycle();
     test_close_deferred_listing_cycle118_lifecycle();
+    test_grid_advertisement_types_cycle119_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

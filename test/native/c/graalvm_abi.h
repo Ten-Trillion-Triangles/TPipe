@@ -2774,6 +2774,40 @@ tpipe_handle_t TPipe_P2PHostedRegistryUpdateRequest_getListingHandle(graal_isola
 int TPipe_P2PHostedRegistryUpdateRequest_setListingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
 
+/*  Exposes the 2 grid advertisement data classes
+ *  (DistributionGridNodeAdvertisement, DistributionGridRegistryAdvertisement)
+ *  and uses them to close the 2 cycle 117 deferred grid advertisement
+ *  fields on P2PHostedRegistryListing. 22 new exports. The nested
+ *  fields within the grid types are still skipped (deferred). */
+
+tpipe_handle_t TPipe_DistributionGridNodeAdvertisement_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridNodeAdvertisement_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_DistributionGridNodeAdvertisement_getRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeAdvertisement_setRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridNodeAdvertisement_getAttestationRef(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeAdvertisement_setAttestationRef(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridNodeAdvertisement_getDiscoveredAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeAdvertisement_setDiscoveredAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridNodeAdvertisement_getExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeAdvertisement_setExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridRegistryAdvertisement_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridRegistryAdvertisement_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_DistributionGridRegistryAdvertisement_getAttestationRef(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryAdvertisement_setAttestationRef(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryAdvertisement_getDiscoveredAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryAdvertisement_setDiscoveredAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryAdvertisement_getExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryAdvertisement_setExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryListing_getGridNodeAdvertisementHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryListing_setGridNodeAdvertisementHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PHostedRegistryListing_getGridRegistryAdvertisementHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryListing_setGridRegistryAdvertisementHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+
 #ifdef __cplusplus
 }
 #endif

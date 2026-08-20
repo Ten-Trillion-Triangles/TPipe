@@ -1031,6 +1031,16 @@
       "type": "com.TTT.P2P.P2PHostedRegistryListing",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridNodeAdvertisement",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRegistryAdvertisement",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

@@ -13746,6 +13746,89 @@ object NativeBridge {
     fun updateReqSetListingHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, "listing", childHandle)
 
+    //============================================= Grid advertisement types + 2 deferred fields (cycle 119) =
+    //
+    // 22 new exports. Exposes the 2 grid advertisement data classes
+    // (DistributionGridNodeAdvertisement, DistributionGridRegistryAdvertisement)
+    // and uses them to close the 2 deferred grid advertisement fields
+    // from cycle 117 (P2PHostedRegistryListing.gridNodeAdvertisement,
+    // P2PHostedRegistryListing.gridRegistryAdvertisement).
+    //
+    // The nested fields WITHIN the grid types (descriptor, metadata,
+    // lease, transport) are still skipped — their types need their
+    // own cycles to be exposed as HandleKinds first. Tracked as
+    // follow-up.
+    //
+    // Symbol count:
+    //   - DistributionGridNodeAdvertisement: 4 get + 4 set + 2 lifecycle = 10
+    //   - DistributionGridRegistryAdvertisement: 3 get + 3 set + 2 lifecycle = 8
+    //   - 2 nested handle pairs on P2PHostedRegistryListing: 2 × 2 = 4
+    //   Total: 10 + 8 + 4 = 22 new exports.
+
+    // --- DistributionGridNodeAdvertisement (4 simple fields) ---
+    fun createDistributionGridNodeAdvertisement(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipeline.DistributionGridNodeAdvertisement()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseDistributionGridNodeAdvertisement(handle: Long): Int = releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT)
+    fun nodeAdGetRegistryId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "registryId", buffer, bufferSize)
+    fun nodeAdSetRegistryId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "registryId", value)
+    fun nodeAdGetAttestationRef(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "attestationRef", buffer, bufferSize)
+    fun nodeAdSetAttestationRef(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "attestationRef", value)
+    fun nodeAdGetDiscoveredAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "discoveredAtEpochMillis", buffer, bufferSize)
+    fun nodeAdSetDiscoveredAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "discoveredAtEpochMillis", value)
+    fun nodeAdGetExpiresAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "expiresAtEpochMillis", buffer, bufferSize)
+    fun nodeAdSetExpiresAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "expiresAtEpochMillis", value)
+
+    // --- DistributionGridRegistryAdvertisement (3 simple fields) ---
+    fun createDistributionGridRegistryAdvertisement(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipeline.DistributionGridRegistryAdvertisement()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseDistributionGridRegistryAdvertisement(handle: Long): Int = releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT)
+    fun registryAdGetAttestationRef(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "attestationRef", buffer, bufferSize)
+    fun registryAdSetAttestationRef(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "attestationRef", value)
+    fun registryAdGetDiscoveredAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "discoveredAtEpochMillis", buffer, bufferSize)
+    fun registryAdSetDiscoveredAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "discoveredAtEpochMillis", value)
+    fun registryAdGetExpiresAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "expiresAtEpochMillis", buffer, bufferSize)
+    fun registryAdSetExpiresAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "expiresAtEpochMillis", value)
+
+    // --- 2 nested handle pairs on P2PHostedRegistryListing (closes cycle 117 deferred) ---
+    fun listingGetGridNodeAdvertisementHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "gridNodeAdvertisement", HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT)
+    fun listingSetGridNodeAdvertisementHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "gridNodeAdvertisement", childHandle)
+    fun listingGetGridRegistryAdvertisementHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "gridRegistryAdvertisement", HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT)
+    fun listingSetGridRegistryAdvertisementHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "gridRegistryAdvertisement", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

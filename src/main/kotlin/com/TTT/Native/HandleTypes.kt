@@ -270,4 +270,10 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PHostedRegistryListing] instance. Added in cycle 117. */
     P2P_HOSTED_REGISTRY_LISTING,
+
+    /** A [com.TTT.Pipeline.DistributionGridNodeAdvertisement] instance. Added in cycle 119. */
+    DISTRIBUTION_GRID_NODE_ADVERTISEMENT,
+
+    /** A [com.TTT.Pipeline.DistributionGridRegistryAdvertisement] instance. Added in cycle 119. */
+    DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT,
 }
