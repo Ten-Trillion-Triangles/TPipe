@@ -6474,6 +6474,113 @@ static void test_kill_switch_cycle104_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Test: TPipeConfig (cycle 106) ====================================*/
+
+static void test_tpipe_config_cycle106_lifecycle(void) {
+    printf("\n[tpipe config cycle 106]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Snapshot defaults — we'll restore at the end so the test is idempotent. */
+    char savedConfigDir[256] = {0};
+    char savedInstanceID[256] = {0};
+    int sz;
+    sz = sizeof(savedConfigDir);
+    EXPECT_RC(TPipe_TPipeConfig_getConfigDir(g_thread, savedConfigDir, &sz), TPIPE_OK);
+    sz = sizeof(savedInstanceID);
+    EXPECT_RC(TPipe_TPipeConfig_getInstanceID(g_thread, savedInstanceID, &sz), TPIPE_OK);
+    int savedRMEnabled = TPipe_TPipeConfig_isRemoteMemoryEnabled(g_thread);
+    char savedRMUrl[256] = {0};
+    sz = sizeof(savedRMUrl);
+    EXPECT_RC(TPipe_TPipeConfig_getRemoteMemoryUrl(g_thread, savedRMUrl, &sz), TPIPE_OK);
+    int savedUseGlobal = TPipe_TPipeConfig_isUseRemoteMemoryGlobally(g_thread);
+    int savedEnforce = TPipe_TPipeConfig_isEnforceMemoryVersioning(g_thread);
+
+    /* Defaults: cannot assert specific values because earlier cycles
+     * may have set these. We just verify the saved values are non-empty
+     * so the round-trip test below is meaningful. */
+    {
+        if (strlen(savedConfigDir) > 0) { g_pass++; printf("  PASS  %-50s non-empty\n", "TPipeConfig_getConfigDir snapshot"); }
+        else { g_fail++; }
+        if (strlen(savedInstanceID) > 0) { g_pass++; printf("  PASS  %-50s non-empty\n", "TPipeConfig_getInstanceID snapshot"); }
+        else { g_fail++; }
+    }
+
+    /* Round-trip: setConfigDir, getConfigDir */
+    EXPECT_RC(TPipe_TPipeConfig_setConfigDir(g_thread, "/tmp/tpipe-test"), TPIPE_OK);
+    {
+        char buf[256] = {0};
+        int sz2 = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getConfigDir(g_thread, buf, &sz2), TPIPE_OK);
+        if (strcmp(buf, "/tmp/tpipe-test") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipeConfig_set/getConfigDir"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* Round-trip: setInstanceID, getInstanceID */
+    EXPECT_RC(TPipe_TPipeConfig_setInstanceID(g_thread, "TestInstance"), TPIPE_OK);
+    {
+        char buf[256] = {0};
+        int sz2 = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getInstanceID(g_thread, buf, &sz2), TPIPE_OK);
+        if (strcmp(buf, "TestInstance") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipeConfig_set/getInstanceID"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* getTPipeConfigDir reflects the combined configDir/instanceID */
+    {
+        char buf[256] = {0};
+        int sz2 = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getTPipeConfigDir(g_thread, buf, &sz2), TPIPE_OK);
+        if (strcmp(buf, "/tmp/tpipe-test/TestInstance") == 0) { g_pass++; printf("  PASS  %-50s combined\n", "TPipeConfig_getTPipeConfigDir"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* getMemoryDir has /memory suffix */
+    {
+        char buf[256] = {0};
+        int sz2 = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getMemoryDir(g_thread, buf, &sz2), TPIPE_OK);
+        if (strcmp(buf, "/tmp/tpipe-test/TestInstance/memory") == 0) { g_pass++; printf("  PASS  %-50s /memory suffix\n", "TPipeConfig_getMemoryDir"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* Round-trip the bools */
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryEnabled(g_thread, 1), TPIPE_OK);
+    if (TPipe_TPipeConfig_isRemoteMemoryEnabled(g_thread) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipeConfig_set/isRemoteMemoryEnabled"); }
+    else { g_fail++; }
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryUrl(g_thread, "http://example.com:9000"), TPIPE_OK);
+    {
+        char buf[256] = {0};
+        int sz2 = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getRemoteMemoryUrl(g_thread, buf, &sz2), TPIPE_OK);
+        if (strcmp(buf, "http://example.com:9000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipeConfig_set/getRemoteMemoryUrl"); }
+        else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryAuthToken(g_thread, "test-token-123"), TPIPE_OK);
+    {
+        char buf[256] = {0};
+        int sz2 = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeConfig_getRemoteMemoryAuthToken(g_thread, buf, &sz2), TPIPE_OK);
+        if (strcmp(buf, "test-token-123") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipeConfig_set/getRemoteMemoryAuthToken"); }
+        else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_TPipeConfig_setUseRemoteMemoryGlobally(g_thread, 1), TPIPE_OK);
+    if (TPipe_TPipeConfig_isUseRemoteMemoryGlobally(g_thread) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipeConfig_set/isUseRemoteMemoryGlobally"); }
+    else { g_fail++; }
+    EXPECT_RC(TPipe_TPipeConfig_setEnforceMemoryVersioning(g_thread, 1), TPIPE_OK);
+    if (TPipe_TPipeConfig_isEnforceMemoryVersioning(g_thread) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipeConfig_set/isEnforceMemoryVersioning"); }
+    else { g_fail++; }
+
+    /* Restore the original values so subsequent tests aren't affected. */
+    EXPECT_RC(TPipe_TPipeConfig_setConfigDir(g_thread, savedConfigDir), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setInstanceID(g_thread, savedInstanceID), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryEnabled(g_thread, savedRMEnabled), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryUrl(g_thread, savedRMUrl), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setUseRemoteMemoryGlobally(g_thread, savedUseGlobal), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setEnforceMemoryVersioning(g_thread, savedEnforce), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -9386,6 +9493,7 @@ int main(void) {
     test_p2p_requirements_cycle103_lifecycle();
     test_kill_switch_cycle104_lifecycle();
     test_pump_station_scalar_batch4_cycle105_lifecycle();
+    test_tpipe_config_cycle106_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

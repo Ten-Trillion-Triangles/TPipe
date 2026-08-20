@@ -2230,6 +2230,7 @@ int TPipe_KillSwitch_setInputTokenLimit(graal_isolatethread_t* thread, tpipe_han
 int TPipe_KillSwitch_getOutputTokenLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
 int TPipe_KillSwitch_setOutputTokenLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 
+
 #ifdef __cplusplus
 }
 #endif
