@@ -1061,6 +1061,21 @@
       "type": "com.TTT.Pipeline.DistributionGridRegistryMode",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridTracePolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridRoutingPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridReturnMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

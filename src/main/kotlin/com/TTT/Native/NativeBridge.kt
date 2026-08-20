@@ -13974,6 +13974,115 @@ object NativeBridge {
     fun regAdSetMetadataHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "metadata", childHandle)
 
+    //============================================= 2 inner data classes + 2 nested pairs (cycle 121) =======
+    //
+    // 38 new exports. Exposes the 2 inner data classes (TracePolicy,
+    // RoutingPolicy) referenced by DistributionGridNodeMetadata, and
+    // uses them to close the cycle 120 deferred defaultTracePolicy and
+    // defaultRoutingPolicy fields. List<String> fields on
+    // DistributionGridTracePolicy are still skipped.
+    //
+    // Symbol count:
+    //   - DistributionGridTracePolicy: 5 simple × 2 + 2 lifecycle = 12
+    //     (skip 2 List<String> fields: allowedStorageClasses,
+    //     disallowedStorageClasses)
+    //   - DistributionGridRoutingPolicy: 7 simple × 2 + 2 lifecycle + 1 enum
+    //     + 1 nested handle = 22
+    //     (skip explicitReturnTransport's nested handle pair, included)
+    //   - 2 nested handle pairs on DistributionGridNodeMetadata
+    //     (defaultTracePolicy, defaultRoutingPolicy): 2 × 2 = 4
+    //   Total: 12 + 22 + 4 = 38 new exports.
+
+    // --- DistributionGridTracePolicy (5 simple fields, skip 2 List<String>) ---
+    fun createDistributionGridTracePolicy(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipeline.DistributionGridTracePolicy()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseDistributionGridTracePolicy(handle: Long): Int = releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY)
+    fun tracePolicyGetAllowTracing(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "allowTracing", buffer, bufferSize)
+    fun tracePolicySetAllowTracing(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "allowTracing", value)
+    fun tracePolicyGetAllowTracePersistence(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "allowTracePersistence", buffer, bufferSize)
+    fun tracePolicySetAllowTracePersistence(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "allowTracePersistence", value)
+    fun tracePolicyGetRequireRedaction(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "requireRedaction", buffer, bufferSize)
+    fun tracePolicySetRequireRedaction(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "requireRedaction", value)
+    fun tracePolicyGetRejectNonCompliantNodes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "rejectNonCompliantNodes", buffer, bufferSize)
+    fun tracePolicySetRejectNonCompliantNodes(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "rejectNonCompliantNodes", value)
+
+    // --- DistributionGridRoutingPolicy (9 fields: 7 simple + 1 enum + 1 nested) ---
+    fun createDistributionGridRoutingPolicy(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipeline.DistributionGridRoutingPolicy()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseDistributionGridRoutingPolicy(handle: Long): Int = releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY)
+    fun routingPolicyGetCompletionReturnMode(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "completionReturnMode", buffer, bufferSize)
+    fun routingPolicySetCompletionReturnMode(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "completionReturnMode", value)
+    fun routingPolicyGetFailureReturnMode(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "failureReturnMode", buffer, bufferSize)
+    fun routingPolicySetFailureReturnMode(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "failureReturnMode", value)
+    fun routingPolicyGetReturnAfterFirstLocalWork(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "returnAfterFirstLocalWork", buffer, bufferSize)
+    fun routingPolicySetReturnAfterFirstLocalWork(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "returnAfterFirstLocalWork", value)
+    fun routingPolicyGetAllowRetrySamePeer(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "allowRetrySamePeer", buffer, bufferSize)
+    fun routingPolicySetAllowRetrySamePeer(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "allowRetrySamePeer", value)
+    fun routingPolicyGetMaxRetryCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "maxRetryCount", buffer, bufferSize)
+    fun routingPolicySetMaxRetryCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "maxRetryCount", value)
+    fun routingPolicyGetAllowAlternatePeers(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "allowAlternatePeers", buffer, bufferSize)
+    fun routingPolicySetAllowAlternatePeers(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "allowAlternatePeers", value)
+    fun routingPolicyGetMaxHopCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "maxHopCount", buffer, bufferSize)
+    fun routingPolicySetMaxHopCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "maxHopCount", value)
+    fun routingPolicyGetAllowRemotePcpForwarding(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "allowRemotePcpForwarding", buffer, bufferSize)
+    fun routingPolicySetAllowRemotePcpForwarding(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "allowRemotePcpForwarding", value)
+
+    // Nested handle pair on RoutingPolicy: explicitReturnTransport → P2PTransport
+    fun routingPolicyGetExplicitReturnTransportHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "explicitReturnTransport", HandleKind.P2P_TRANSPORT)
+    fun routingPolicySetExplicitReturnTransportHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, "explicitReturnTransport", childHandle)
+
+    // --- 2 nested handle pairs on DistributionGridNodeMetadata (closes cycle 120 deferred) ---
+    fun nodeMetaGetDefaultTracePolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "defaultTracePolicy", HandleKind.DISTRIBUTION_GRID_TRACE_POLICY)
+    fun nodeMetaSetDefaultTracePolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "defaultTracePolicy", childHandle)
+    fun nodeMetaGetDefaultRoutingPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "defaultRoutingPolicy", HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY)
+    fun nodeMetaSetDefaultRoutingPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "defaultRoutingPolicy", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

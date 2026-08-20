@@ -2869,6 +2869,52 @@ tpipe_handle_t TPipe_DistributionGridRegistryAdvertisement_getMetadataHandle(gra
 int TPipe_DistributionGridRegistryAdvertisement_setMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
 
+/*  Exposes 2 inner data classes (DistributionGridTracePolicy,
+ *  DistributionGridRoutingPolicy) and uses them to close the 2 cycle
+ *  120 deferred defaultTracePolicy and defaultRoutingPolicy fields
+ *  on DistributionGridNodeMetadata. 38 new exports. List<String>
+ *  fields on DistributionGridTracePolicy are still skipped. */
+
+tpipe_handle_t TPipe_DistributionGridTracePolicy_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridTracePolicy_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_DistributionGridTracePolicy_getAllowTracing(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridTracePolicy_setAllowTracing(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridTracePolicy_getAllowTracePersistence(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridTracePolicy_setAllowTracePersistence(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridTracePolicy_getRequireRedaction(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridTracePolicy_setRequireRedaction(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridTracePolicy_getRejectNonCompliantNodes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridTracePolicy_setRejectNonCompliantNodes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridRoutingPolicy_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridRoutingPolicy_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_DistributionGridRoutingPolicy_getCompletionReturnMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRoutingPolicy_setCompletionReturnMode(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRoutingPolicy_getFailureReturnMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRoutingPolicy_setFailureReturnMode(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRoutingPolicy_getReturnAfterFirstLocalWork(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRoutingPolicy_setReturnAfterFirstLocalWork(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRoutingPolicy_getAllowRetrySamePeer(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRoutingPolicy_setAllowRetrySamePeer(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRoutingPolicy_getMaxRetryCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRoutingPolicy_setMaxRetryCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRoutingPolicy_getAllowAlternatePeers(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRoutingPolicy_setAllowAlternatePeers(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRoutingPolicy_getMaxHopCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRoutingPolicy_setMaxHopCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRoutingPolicy_getAllowRemotePcpForwarding(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRoutingPolicy_setAllowRemotePcpForwarding(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_DistributionGridRoutingPolicy_getExplicitReturnTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRoutingPolicy_setExplicitReturnTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+tpipe_handle_t TPipe_DistributionGridNodeMetadata_getDefaultTracePolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNodeMetadata_setDefaultTracePolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridNodeMetadata_getDefaultRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNodeMetadata_setDefaultRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+
 #ifdef __cplusplus
 }
 #endif

@@ -9327,6 +9327,192 @@ static void test_grid_metadata_types_cycle120_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= 2 inner data classes + 2 nested pairs (cycle 121) ==============*/
+/*  38 new exports. Exposes 2 inner data classes
+ *  (DistributionGridTracePolicy, DistributionGridRoutingPolicy)
+ *  and uses them to close the 2 cycle 120 deferred
+ *  defaultTracePolicy and defaultRoutingPolicy fields on
+ *  DistributionGridNodeMetadata. List<String> fields on
+ *  DistributionGridTracePolicy are still skipped. */
+
+static void test_inner_data_classes_cycle121_lifecycle(void) {
+    printf("\n[inner data classes + 2 nested pairs cycle 121]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridTracePolicy (5 simple fields) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridTracePolicy_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getAllowTracing(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "DistributionGridTracePolicy_getAllowTracing"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getAllowTracePersistence(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "DistributionGridTracePolicy_getAllowTracePersistence"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getRequireRedaction(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "DistributionGridTracePolicy_getRequireRedaction"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getRejectNonCompliantNodes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "DistributionGridTracePolicy_getRejectNonCompliantNodes"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip */
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_setAllowTracing(g_thread, h, "false"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getAllowTracing(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridTracePolicy_set/getAllowTracing"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_setRequireRedaction(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getRequireRedaction(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridTracePolicy_set/getRequireRedaction"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridRoutingPolicy (7 simple + 1 nested handle) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridRoutingPolicy_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getCompletionReturnMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"RETURN_TO_SENDER\"") == 0) { g_pass++; printf("  PASS  %-50s default=RETURN_TO_SENDER\n", "DistributionGridRoutingPolicy_getCompletionReturnMode"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected RETURN_TO_SENDER)\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getFailureReturnMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"RETURN_FAILURE_UPSTREAM\"") == 0) { g_pass++; printf("  PASS  %-50s default=RETURN_FAILURE_UPSTREAM\n", "DistributionGridRoutingPolicy_getFailureReturnMode"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getReturnAfterFirstLocalWork(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "DistributionGridRoutingPolicy_getReturnAfterFirstLocalWork"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getAllowRetrySamePeer(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "DistributionGridRoutingPolicy_getAllowRetrySamePeer"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getMaxRetryCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "DistributionGridRoutingPolicy_getMaxRetryCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getAllowAlternatePeers(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "DistributionGridRoutingPolicy_getAllowAlternatePeers"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getMaxHopCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "16") == 0) { g_pass++; printf("  PASS  %-50s default=16\n", "DistributionGridRoutingPolicy_getMaxHopCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getAllowRemotePcpForwarding(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "DistributionGridRoutingPolicy_getAllowRemotePcpForwarding"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip */
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_setCompletionReturnMode(g_thread, h, "\"RETURN_TO_ORIGIN\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getCompletionReturnMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"RETURN_TO_ORIGIN\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridRoutingPolicy_set/getCompletionReturnMode"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_setMaxHopCount(g_thread, h, "8"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getMaxHopCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "8") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridRoutingPolicy_set/getMaxHopCount"); }
+        else { g_fail++; }
+
+        /* Invalid enum returns -5 */
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_setCompletionReturnMode(g_thread, h, "\"BOGUS\""), TPIPE_ERR_INVALID_ARGUMENT);
+
+        /* Nested handle pair: explicitReturnTransport = null default. */
+        tpipe_handle_t ert = TPipe_DistributionGridRoutingPolicy_getExplicitReturnTransportHandle(g_thread, h);
+        if (ert == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "DistributionGridRoutingPolicy_getExplicitReturnTransportHandle"); }
+        else { g_fail++; }
+        tpipe_handle_t newErt = TPipe_P2PTransport_create(g_thread);
+        EXPECT_NONZERO(newErt);
+        EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, newErt, "\"wss://explicit\""), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_setExplicitReturnTransportHandle(g_thread, h, newErt), TPIPE_OK);
+        tpipe_handle_t ert2 = TPipe_DistributionGridRoutingPolicy_getExplicitReturnTransportHandle(g_thread, h);
+        if (ert2 == newErt) { g_pass++; printf("  PASS  %-50s identity preserved\n", "DistributionGridRoutingPolicy_getExplicitReturnTransportHandle (after set)"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PTransport_release(g_thread, newErt), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- 2 nested handle pairs on DistributionGridNodeMetadata (closes cycle 120 deferred) --- */
+    {
+        tpipe_handle_t nm = TPipe_DistributionGridNodeMetadata_create(g_thread);
+        EXPECT_NONZERO(nm);
+
+        /* defaultTracePolicy = DistributionGridTracePolicy (default non-null) */
+        tpipe_handle_t tp = TPipe_DistributionGridNodeMetadata_getDefaultTracePolicyHandle(g_thread, nm);
+        EXPECT_NONZERO(tp);
+        if (tp != 0) { g_pass++; printf("  PASS  %-50s nonzero (default)\n", "DistributionGridNodeMetadata_getDefaultTracePolicyHandle"); }
+        else { g_fail++; }
+
+        tpipe_handle_t newTp = TPipe_DistributionGridTracePolicy_create(g_thread);
+        EXPECT_NONZERO(newTp);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_setAllowTracing(g_thread, newTp, "false"), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_setDefaultTracePolicyHandle(g_thread, nm, newTp), TPIPE_OK);
+        tpipe_handle_t tp2 = TPipe_DistributionGridNodeMetadata_getDefaultTracePolicyHandle(g_thread, nm);
+        if (tp2 == newTp) { g_pass++; printf("  PASS  %-50s identity preserved\n", "DistributionGridNodeMetadata_getDefaultTracePolicyHandle (after set)"); }
+        else { g_fail++; }
+
+        /* defaultRoutingPolicy = DistributionGridRoutingPolicy (default non-null) */
+        tpipe_handle_t rp = TPipe_DistributionGridNodeMetadata_getDefaultRoutingPolicyHandle(g_thread, nm);
+        EXPECT_NONZERO(rp);
+        if (rp != 0) { g_pass++; printf("  PASS  %-50s nonzero (default)\n", "DistributionGridNodeMetadata_getDefaultRoutingPolicyHandle"); }
+        else { g_fail++; }
+
+        tpipe_handle_t newRp = TPipe_DistributionGridRoutingPolicy_create(g_thread);
+        EXPECT_NONZERO(newRp);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_setMaxHopCount(g_thread, newRp, "4"), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_setDefaultRoutingPolicyHandle(g_thread, nm, newRp), TPIPE_OK);
+        tpipe_handle_t rp2 = TPipe_DistributionGridNodeMetadata_getDefaultRoutingPolicyHandle(g_thread, nm);
+        if (rp2 == newRp) { g_pass++; printf("  PASS  %-50s identity preserved\n", "DistributionGridNodeMetadata_getDefaultRoutingPolicyHandle (after set)"); }
+        else { g_fail++; }
+
+        /* Reference aliasing: mutating newTp via per-field setter is visible via nodeMeta's handle */
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_setAllowTracing(g_thread, newTp, "true"), TPIPE_OK);
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_getAllowTracing(g_thread, tp2, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s aliasing works\n", "mutate tracePolicy via nm handle->visible via same handle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_release(g_thread, newTp), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_release(g_thread, newRp), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_release(g_thread, nm), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_setAllowTracing(g_thread, 0L, "true"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridRoutingPolicy_getCompletionReturnMode(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_NONZERO(TPipe_DistributionGridTracePolicy_create(g_thread));
+        EXPECT_NONZERO(TPipe_DistributionGridRoutingPolicy_create(g_thread));
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -12254,6 +12440,7 @@ int main(void) {
     test_close_deferred_listing_cycle118_lifecycle();
     test_grid_advertisement_types_cycle119_lifecycle();
     test_grid_metadata_types_cycle120_lifecycle();
+    test_inner_data_classes_cycle121_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

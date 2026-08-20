@@ -285,4 +285,10 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridRegistryMetadata] instance. Added in cycle 120. */
     DISTRIBUTION_GRID_REGISTRY_METADATA,
+
+    /** A [com.TTT.Pipeline.DistributionGridTracePolicy] instance. Added in cycle 121. */
+    DISTRIBUTION_GRID_TRACE_POLICY,
+
+    /** A [com.TTT.Pipeline.DistributionGridRoutingPolicy] instance. Added in cycle 121. */
+    DISTRIBUTION_GRID_ROUTING_POLICY,
 }
