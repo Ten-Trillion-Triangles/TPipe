@@ -3109,6 +3109,70 @@ int TPipe_P2PHostedRegistryQueryResult_setHasMore(graal_isolatethread_t* thread,
 tpipe_handle_t TPipe_P2PHostedRegistryFacetRequest_getQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PHostedRegistryFacetRequest_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
+/*  Adds 4 new HandleKinds for the P2P trusted registry family:
+ *  P2PAgentListing, P2PTrustedRegistrySource,
+ *  P2PTrustedImportedAgentInfo, P2PTrustedRegistrySourceStatus.
+ *  56 new exports total. 3 fields (2 lambdas + 1 Kotlin interface)
+ *  are unexposable without lambda FFI / interface-FFI work. */
+
+tpipe_handle_t TPipe_P2PAgentListing_create(graal_isolatethread_t* thread);
+int TPipe_P2PAgentListing_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PAgentListing_getConcurrencyMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PAgentListing_setConcurrencyMode(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_P2PAgentListing_getDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PAgentListing_setDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PAgentListing_getRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PAgentListing_setRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+tpipe_handle_t TPipe_P2PTrustedRegistrySource_create(graal_isolatethread_t* thread);
+int TPipe_P2PTrustedRegistrySource_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PTrustedRegistrySource_getSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySource_setSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySource_getAutoPullOnRegister(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySource_setAutoPullOnRegister(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySource_getIncludeInAutoRefresh(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySource_setIncludeInAutoRefresh(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySource_getAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySource_setAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySource_getTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySource_setTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_P2PTrustedRegistrySource_getTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PTrustedRegistrySource_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PTrustedRegistrySource_getQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PTrustedRegistrySource_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PTrustedRegistrySource_getAdmissionPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PTrustedRegistrySource_setAdmissionPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+tpipe_handle_t TPipe_P2PTrustedImportedAgentInfo_create(graal_isolatethread_t* thread);
+int TPipe_P2PTrustedImportedAgentInfo_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PTrustedImportedAgentInfo_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedImportedAgentInfo_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedImportedAgentInfo_getAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedImportedAgentInfo_setAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedImportedAgentInfo_getSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedImportedAgentInfo_setSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedImportedAgentInfo_getImportedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedImportedAgentInfo_setImportedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedImportedAgentInfo_getAttestationRef(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedImportedAgentInfo_setAttestationRef(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedImportedAgentInfo_getSourceLabel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedImportedAgentInfo_setSourceLabel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PTrustedRegistrySourceStatus_create(graal_isolatethread_t* thread);
+int TPipe_P2PTrustedRegistrySourceStatus_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PTrustedRegistrySourceStatus_getSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySourceStatus_getLastPullAttemptEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySourceStatus_getLastSuccessfulPullEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySourceStatus_getLastFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySourceStatus_getImportedAgentCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySourceStatus_getCollisionCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistrySourceStatus_setLastFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySourceStatus_setSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySourceStatus_setLastPullAttemptEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySourceStatus_setLastSuccessfulPullEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySourceStatus_setLastFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySourceStatus_setImportedAgentCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistrySourceStatus_setCollisionCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 /*  Adds 2 new HandleKinds:
  *  DistributionGridHandshakeRequest (8 fields: 4 simple + 2 List +
  *  4 nested HandleKinds) and DistributionGridHandshakeResponse

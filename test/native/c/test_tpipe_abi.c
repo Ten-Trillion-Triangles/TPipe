@@ -11297,6 +11297,187 @@ static void test_distribution_grid_handshake_request_response_cycle130_lifecycle
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2P trusted registry family (cycle 131) ============*/
+/*  56 new exports. 4 new HandleKinds:
+ *  - P2PAgentListing (concurrencyMode enum + descriptor/requirements nested;
+ *    container P2PInterface + factory lambda are unexposable)
+ *  - P2PTrustedRegistrySource (5 simple + 3 nested: transport, query,
+ *    admissionPolicy; admissionFilter lambda is unexposable)
+ *  - P2PTrustedImportedAgentInfo (6 simple)
+ *  - P2PTrustedRegistrySourceStatus (6 simple) */
+
+static void test_p2p_trusted_registry_family_cycle131_lifecycle(void) {
+    printf("\n[p2p trusted registry family cycle 131]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- P2PTrustedImportedAgentInfo (simplest, 6 simple) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PTrustedImportedAgentInfo_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: all strings empty, importedAtEpochMillis=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "ImportedAgentInfo_getListingId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_getImportedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "ImportedAgentInfo_getImportedAtEpochMillis"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_setListingId(g_thread, h, "\"list-99\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"list-99\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "ImportedAgentInfo_set/getListingId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_setImportedAtEpochMillis(g_thread, h, "1700000000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_getImportedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700000000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "ImportedAgentInfo_set/getImportedAtEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PTrustedRegistrySourceStatus (6 simple) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PTrustedRegistrySourceStatus_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySourceStatus_getLastPullAttemptEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "SourceStatus_getLastPullAttemptEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySourceStatus_getImportedAgentCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "SourceStatus_getImportedAgentCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PTrustedRegistrySourceStatus_setImportedAgentCount(g_thread, h, "5"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySourceStatus_getImportedAgentCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "5") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "SourceStatus_set/getImportedAgentCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PTrustedRegistrySourceStatus_setLastFailureReason(g_thread, h, "\"network error\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySourceStatus_getLastFailureReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"network error\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "SourceStatus_set/getLastFailureReason"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PTrustedRegistrySourceStatus_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PTrustedRegistrySource (5 simple + 3 nested incl. 1 nullable) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PTrustedRegistrySource_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: sourceId="", autoPullOnRegister=false, includeInAutoRefresh=true,
+         * authBody="", transportAuthBody="" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_getSourceId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "TrustedSource_getSourceId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_getAutoPullOnRegister(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "TrustedSource_getAutoPullOnRegister"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_getIncludeInAutoRefresh(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "TrustedSource_getIncludeInAutoRefresh"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_setSourceId(g_thread, h, "\"src-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_getSourceId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"src-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TrustedSource_set/getSourceId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_setAutoPullOnRegister(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_getAutoPullOnRegister(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TrustedSource_set/getAutoPullOnRegister"); }
+        else { g_fail++; }
+
+        /* 3 nested handle pairs (transport, query, admissionPolicy nullable) */
+        tpipe_handle_t transport = TPipe_P2PTrustedRegistrySource_getTransportHandle(g_thread, h);
+        EXPECT_NONZERO(transport);
+        tpipe_handle_t query = TPipe_P2PTrustedRegistrySource_getQueryHandle(g_thread, h);
+        EXPECT_NONZERO(query);
+        tpipe_handle_t admission = TPipe_P2PTrustedRegistrySource_getAdmissionPolicyHandle(g_thread, h);
+        if (admission == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "TrustedSource_getAdmissionPolicyHandle"); }
+        else { g_fail++; }
+
+        /* Set admissionPolicy to non-null */
+        tpipe_handle_t new_policy = TPipe_P2PTrustedRegistryAdmissionPolicy_create(g_thread);
+        EXPECT_NONZERO(new_policy);
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_setAdmissionPolicyHandle(g_thread, h, new_policy), TPIPE_OK);
+        tpipe_handle_t fetched_policy = TPipe_P2PTrustedRegistrySource_getAdmissionPolicyHandle(g_thread, h);
+        if (fetched_policy == new_policy) { g_pass++; printf("  PASS  %-50s set non-null then get\n", "TrustedSource_set/getAdmissionPolicyHandle"); }
+        else { g_fail++; }
+
+        /* Set back to null via 0L */
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_setAdmissionPolicyHandle(g_thread, h, 0L), TPIPE_OK);
+        tpipe_handle_t null_policy = TPipe_P2PTrustedRegistrySource_getAdmissionPolicyHandle(g_thread, h);
+        if (null_policy == 0L) { g_pass++; printf("  PASS  %-50s set null then get\n", "TrustedSource_set/getAdmissionPolicyHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PTrustedRegistryAdmissionPolicy_release(g_thread, new_policy), TPIPE_OK);
+
+        EXPECT_RC(TPipe_P2PTrustedRegistrySource_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PAgentListing (1 enum + 2 nested) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PAgentListing_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Default concurrencyMode = SHARED */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PAgentListing_getConcurrencyMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"SHARED\"") == 0) { g_pass++; printf("  PASS  %-50s default=SHARED\n", "AgentListing_getConcurrencyMode"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Round-trip */
+        EXPECT_RC(TPipe_P2PAgentListing_setConcurrencyMode(g_thread, h, "\"ISOLATED\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PAgentListing_getConcurrencyMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"ISOLATED\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AgentListing_set/getConcurrencyMode"); }
+        else { g_fail++; }
+
+        /* 2 nested handle pairs */
+        tpipe_handle_t descriptor = TPipe_P2PAgentListing_getDescriptorHandle(g_thread, h);
+        EXPECT_NONZERO(descriptor);
+        tpipe_handle_t requirements = TPipe_P2PAgentListing_getRequirementsHandle(g_thread, h);
+        EXPECT_NONZERO(requirements);
+
+        EXPECT_RC(TPipe_P2PAgentListing_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_setListingId(g_thread, 0L, "x"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_getListingId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -14234,6 +14415,7 @@ int main(void) {
     test_distribution_grid_registry_query_session_record_cycle128_lifecycle();
     test_distribution_grid_registry_query_result_rpc_message_cycle129_lifecycle();
     test_distribution_grid_handshake_request_response_cycle130_lifecycle();
+    test_p2p_trusted_registry_family_cycle131_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

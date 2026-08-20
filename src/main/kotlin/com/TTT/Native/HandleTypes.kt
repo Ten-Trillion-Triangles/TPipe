@@ -351,4 +351,16 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridHandshakeResponse] instance. Added in cycle 130. */
     DISTRIBUTION_GRID_HANDSHAKE_RESPONSE,
+
+    /** A [com.TTT.P2P.P2PAgentListing] instance. Added in cycle 131. */
+    P2P_AGENT_LISTING,
+
+    /** A [com.TTT.P2P.P2PTrustedRegistrySource] instance. Added in cycle 131. */
+    P2P_TRUSTED_REGISTRY_SOURCE,
+
+    /** A [com.TTT.P2P.P2PTrustedImportedAgentInfo] instance. Added in cycle 131. */
+    P2P_TRUSTED_IMPORTED_AGENT_INFO,
+
+    /** A [com.TTT.P2P.P2PTrustedRegistrySourceStatus] instance. Added in cycle 131. */
+    P2P_TRUSTED_REGISTRY_SOURCE_STATUS,
 }

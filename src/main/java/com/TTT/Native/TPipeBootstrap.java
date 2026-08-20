@@ -8090,6 +8090,300 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= P2P trusted registry family (cycle 131) =================
+    // 56 new TPipe_* exports. 4 new HandleKinds.
+
+    @CEntryPoint(name = "TPipe_P2PAgentListing_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PAgentListing_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createP2pAgentListing(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PAgentListing_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PAgentListing_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseP2pAgentListing(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PAgentListing_getConcurrencyMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PAgentListing_getConcurrencyMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.agentListingGetConcurrencyMode(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PAgentListing_setConcurrencyMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PAgentListing_setConcurrencyMode(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.agentListingSetConcurrencyMode(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PAgentListing_getDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PAgentListing_getDescriptorHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.agentListingGetDescriptorHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PAgentListing_setDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PAgentListing_setDescriptorHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.agentListingSetDescriptorHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PAgentListing_getRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PAgentListing_getRequirementsHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.agentListingGetRequirementsHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PAgentListing_setRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PAgentListing_setRequirementsHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.agentListingSetRequirementsHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PTrustedRegistrySource_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createP2pTrustedRegistrySource(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseP2pTrustedRegistrySource(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_setSourceId(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.trustedSourceSetSourceId(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getAutoPullOnRegister", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_getAutoPullOnRegister(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetAutoPullOnRegister(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setAutoPullOnRegister", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_setAutoPullOnRegister(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.trustedSourceSetAutoPullOnRegister(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getIncludeInAutoRefresh", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_getIncludeInAutoRefresh(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetIncludeInAutoRefresh(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setIncludeInAutoRefresh", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_setIncludeInAutoRefresh(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.trustedSourceSetIncludeInAutoRefresh(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_setAuthBody(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.trustedSourceSetAuthBody(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetTransportAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_setTransportAuthBody(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.trustedSourceSetTransportAuthBody(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PTrustedRegistrySource_getTransportHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.trustedSourceGetTransportHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_setTransportHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.trustedSourceSetTransportHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getQueryHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PTrustedRegistrySource_getQueryHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.trustedSourceGetQueryHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setQueryHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_setQueryHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.trustedSourceSetQueryHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getAdmissionPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PTrustedRegistrySource_getAdmissionPolicyHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.trustedSourceGetAdmissionPolicyHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setAdmissionPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySource_setAdmissionPolicyHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.trustedSourceSetAdmissionPolicyHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PTrustedImportedAgentInfo_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createP2pTrustedImportedAgentInfo(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseP2pTrustedImportedAgentInfo(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_getListingId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetListingId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_setListingId(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.importedAgentInfoSetListingId(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getAgentName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_getAgentName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetAgentName(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setAgentName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_setAgentName(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.importedAgentInfoSetAgentName(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_setSourceId(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.importedAgentInfoSetSourceId(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getImportedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_getImportedAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetImportedAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setImportedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_setImportedAtEpochMillis(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.importedAgentInfoSetImportedAtEpochMillis(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getAttestationRef", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_getAttestationRef(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetAttestationRef(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setAttestationRef", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_setAttestationRef(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.importedAgentInfoSetAttestationRef(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getSourceLabel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_getSourceLabel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetSourceLabel(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setSourceLabel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedImportedAgentInfo_setSourceLabel(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.importedAgentInfoSetSourceLabel(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PTrustedRegistrySourceStatus_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createP2pTrustedRegistrySourceStatus(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseP2pTrustedRegistrySourceStatus(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_setSourceId(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.sourceStatusSetSourceId(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getLastPullAttemptEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_getLastPullAttemptEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetLastPullAttemptEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setLastPullAttemptEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_setLastPullAttemptEpochMillis(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.sourceStatusSetLastPullAttemptEpochMillis(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getLastSuccessfulPullEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_getLastSuccessfulPullEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetLastSuccessfulPullEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setLastSuccessfulPullEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_setLastSuccessfulPullEpochMillis(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.sourceStatusSetLastSuccessfulPullEpochMillis(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getLastFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_getLastFailureReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetLastFailureReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setLastFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_setLastFailureReason(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.sourceStatusSetLastFailureReason(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getImportedAgentCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_getImportedAgentCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetImportedAgentCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setImportedAgentCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_setImportedAgentCount(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.sourceStatusSetImportedAgentCount(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getCollisionCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_getCollisionCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetCollisionCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setCollisionCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PTrustedRegistrySourceStatus_setCollisionCount(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.sourceStatusSetCollisionCount(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     //============================================= DistributionGridHandshakeRequest + Response (cycle 130) =================
     // 34 new TPipe_* exports. 2 new HandleKinds.
 

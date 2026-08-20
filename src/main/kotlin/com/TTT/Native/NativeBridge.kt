@@ -15362,6 +15362,181 @@ object NativeBridge {
     fun handshakeResponseSetSessionRecordHandle(handle: Long, childHandle: Long): Int =
         setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_HANDSHAKE_RESPONSE, "sessionRecord", childHandle)
 
+    //============================================= P2P trusted registry family (cycle 131) =================
+    //
+    // 56 new exports. 4 new HandleKinds:
+    //   - P2PAgentListing (5 fields: 1 enum + 2 nested HandleKinds; container
+    //     P2PInterface + factory lambda are unexposable without lambda FFI)
+    //   - P2PTrustedRegistrySource (9 fields: 5 simple + 2 nested HandleKinds
+    //     + 1 nullable nested for admissionPolicy; admissionFilter lambda
+    //     unexposable)
+    //   - P2PTrustedImportedAgentInfo (6 simple fields)
+    //   - P2PTrustedRegistrySourceStatus (6 simple fields)
+    //
+    // Symbol count:
+    //   - AgentListing: 2 lifecycle + 1 enum × 2 + 2 nested = 10
+    //   - TrustedRegistrySource: 2 lifecycle + 5 × 2 + 2 nested + 1 nullable
+    //     nested = 18
+    //   - ImportedAgentInfo: 2 lifecycle + 6 × 2 = 14
+    //   - SourceStatus: 2 lifecycle + 6 × 2 = 14
+    //   Total: 56
+    //
+    // Deferred fields:
+    //   - AgentListing.container: P2PInterface (Kotlin interface, unexposable)
+    //   - AgentListing.factory: lambda (unexposable)
+    //   - TrustedRegistrySource.admissionFilter: lambda (unexposable)
+
+    // --- P2PAgentListing (4 exposable fields: 1 enum + 2 nested; container/factory deferred) ---
+    fun createP2pAgentListing(): Long {
+        // The container field is a P2PInterface (Kotlin interface, no
+        // default constructor). P2PRegistry.register() uses an inline
+        // anonymous object as a stub. We use the same pattern: a stub
+        // P2PInterface with no behavior. The C side can mutate descriptor,
+        // requirements, and concurrencyMode but cannot replace container
+        // (it's an interface; the nested-pair pattern requires a concrete
+        // HandleKind instance).
+        val stubContainer = object : com.TTT.P2P.P2PInterface {
+            override var killSwitch: com.TTT.P2P.KillSwitch? = null
+        }
+        val o = com.TTT.P2P.P2PAgentListing(
+            descriptor = com.TTT.P2P.P2PDescriptor(
+                agentName = "",
+                agentDescription = "",
+                transport = com.TTT.P2P.P2PTransport(),
+                requiresAuth = false,
+                usesConverse = false,
+                allowsAgentDuplication = false,
+                allowsCustomContext = false,
+                allowsCustomAgentJson = false,
+                recordsInteractionContext = false,
+                recordsPromptContent = false,
+                allowsExternalContext = false,
+                contextProtocol = com.TTT.P2P.ContextProtocol.none
+            ),
+            requirements = com.TTT.P2P.P2PRequirements(),
+            container = stubContainer
+        )
+        return HandleRegistry.allocate(HandleKind.P2P_AGENT_LISTING, o).raw
+    }
+    fun releaseP2pAgentListing(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_AGENT_LISTING)
+    fun agentListingGetConcurrencyMode(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_AGENT_LISTING, "concurrencyMode", buffer, bufferSize)
+    fun agentListingSetConcurrencyMode(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_AGENT_LISTING, "concurrencyMode", value)
+    fun agentListingGetDescriptorHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_AGENT_LISTING, "descriptor", HandleKind.P2P_DESCRIPTOR)
+    fun agentListingSetDescriptorHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_AGENT_LISTING, "descriptor", childHandle)
+    fun agentListingGetRequirementsHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_AGENT_LISTING, "requirements", HandleKind.P2P_REQUIREMENTS)
+    fun agentListingSetRequirementsHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_AGENT_LISTING, "requirements", childHandle)
+
+    // --- P2PTrustedRegistrySource (8 exposable fields: 5 simple + 2 nested + 1 nullable nested) ---
+    fun createP2pTrustedRegistrySource(): Long {
+        val o = com.TTT.P2P.P2PTrustedRegistrySource()
+        return HandleRegistry.allocate(HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, o).raw
+    }
+    fun releaseP2pTrustedRegistrySource(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE)
+    fun trustedSourceGetSourceId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "sourceId", buffer, bufferSize)
+    fun trustedSourceSetSourceId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "sourceId", value)
+    fun trustedSourceGetAutoPullOnRegister(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "autoPullOnRegister", buffer, bufferSize)
+    fun trustedSourceSetAutoPullOnRegister(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "autoPullOnRegister", value)
+    fun trustedSourceGetIncludeInAutoRefresh(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "includeInAutoRefresh", buffer, bufferSize)
+    fun trustedSourceSetIncludeInAutoRefresh(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "includeInAutoRefresh", value)
+    fun trustedSourceGetAuthBody(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "authBody", buffer, bufferSize)
+    fun trustedSourceSetAuthBody(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "authBody", value)
+    fun trustedSourceGetTransportAuthBody(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "transportAuthBody", buffer, bufferSize)
+    fun trustedSourceSetTransportAuthBody(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "transportAuthBody", value)
+    fun trustedSourceGetTransportHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "transport", HandleKind.P2P_TRANSPORT)
+    fun trustedSourceSetTransportHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "transport", childHandle)
+    fun trustedSourceGetQueryHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "query", HandleKind.P2P_HOSTED_REGISTRY_QUERY)
+    fun trustedSourceSetQueryHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "query", childHandle)
+    fun trustedSourceGetAdmissionPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "admissionPolicy", HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY)
+    fun trustedSourceSetAdmissionPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE, "admissionPolicy", childHandle)
+
+    // --- P2PTrustedImportedAgentInfo (6 simple fields) ---
+    fun createP2pTrustedImportedAgentInfo(): Long {
+        val o = com.TTT.P2P.P2PTrustedImportedAgentInfo()
+        return HandleRegistry.allocate(HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, o).raw
+    }
+    fun releaseP2pTrustedImportedAgentInfo(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO)
+    fun importedAgentInfoGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "listingId", buffer, bufferSize)
+    fun importedAgentInfoSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "listingId", value)
+    fun importedAgentInfoGetAgentName(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "agentName", buffer, bufferSize)
+    fun importedAgentInfoSetAgentName(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "agentName", value)
+    fun importedAgentInfoGetSourceId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "sourceId", buffer, bufferSize)
+    fun importedAgentInfoSetSourceId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "sourceId", value)
+    fun importedAgentInfoGetImportedAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "importedAtEpochMillis", buffer, bufferSize)
+    fun importedAgentInfoSetImportedAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "importedAtEpochMillis", value)
+    fun importedAgentInfoGetAttestationRef(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "attestationRef", buffer, bufferSize)
+    fun importedAgentInfoSetAttestationRef(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "attestationRef", value)
+    fun importedAgentInfoGetSourceLabel(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "sourceLabel", buffer, bufferSize)
+    fun importedAgentInfoSetSourceLabel(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_IMPORTED_AGENT_INFO, "sourceLabel", value)
+
+    // --- P2PTrustedRegistrySourceStatus (6 simple fields) ---
+    fun createP2pTrustedRegistrySourceStatus(): Long {
+        val o = com.TTT.P2P.P2PTrustedRegistrySourceStatus()
+        return HandleRegistry.allocate(HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, o).raw
+    }
+    fun releaseP2pTrustedRegistrySourceStatus(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS)
+    fun sourceStatusGetSourceId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "sourceId", buffer, bufferSize)
+    fun sourceStatusSetSourceId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "sourceId", value)
+    fun sourceStatusGetLastPullAttemptEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "lastPullAttemptEpochMillis", buffer, bufferSize)
+    fun sourceStatusSetLastPullAttemptEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "lastPullAttemptEpochMillis", value)
+    fun sourceStatusGetLastSuccessfulPullEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "lastSuccessfulPullEpochMillis", buffer, bufferSize)
+    fun sourceStatusSetLastSuccessfulPullEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "lastSuccessfulPullEpochMillis", value)
+    fun sourceStatusGetLastFailureReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "lastFailureReason", buffer, bufferSize)
+    fun sourceStatusSetLastFailureReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "lastFailureReason", value)
+    fun sourceStatusGetImportedAgentCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "importedAgentCount", buffer, bufferSize)
+    fun sourceStatusSetImportedAgentCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "importedAgentCount", value)
+    fun sourceStatusGetCollisionCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "collisionCount", buffer, bufferSize)
+    fun sourceStatusSetCollisionCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "collisionCount", value)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**
