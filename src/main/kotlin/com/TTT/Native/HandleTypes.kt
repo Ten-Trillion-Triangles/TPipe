@@ -186,4 +186,7 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.KillSwitch] instance. Added in cycle 104. */
     KILL_SWITCH,
+
+    /** A [com.TTT.PipeContextProtocol.PcpContext] instance. Added in cycle 107. */
+    PCP_CONTEXT,
 }

@@ -2231,6 +2231,89 @@ int TPipe_KillSwitch_getOutputTokenLimit(graal_isolatethread_t* thread, tpipe_ha
 int TPipe_KillSwitch_setOutputTokenLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 
 
+/*  Per-instance accessors for the PcpContext data class. 54 new
+ *  exports covering the full public surface:
+ *    - 2 lifecycle (create / release)
+ *    - 8 scalar (transport, enableSessionAccessControl, enableBufferAccessControl, currentUserId × get/set)
+ *    - 6 object (pythonOptions, kotlinOptions, javascriptOptions × getJson/setJson)
+ *    - 18 complex-option list (stdioOptions, tpipeOptions, httpOptions × count/getJson/getAllJson/addJson/setJson/clear)
+ *    - 20 string list (allowedDirectoryPaths, forbiddenDirectoryPaths, allowedFiles, forbiddenFiles × count/getString/getAllJson/addString/setJson/clear)
+ *  The 3 add*OptionJson symbols are the C-side wrappers for the public
+ *  addStdioOption / addTPipeOption / addHttpOption methods.
+ *  Companion to the cycle 17/69 pcpRegistry* family that operates on
+ *  the global PcpRegistry context. */
+
+tpipe_handle_t TPipe_PcpContext_create(graal_isolatethread_t* thread);
+int TPipe_PcpContext_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PcpContext_getTransport(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_setTransport(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
+int TPipe_PcpContext_getEnableSessionAccessControl(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_setEnableSessionAccessControl(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PcpContext_getEnableBufferAccessControl(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_setEnableBufferAccessControl(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+int TPipe_PcpContext_getCurrentUserId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_setCurrentUserId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+int TPipe_PcpContext_getPythonOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_setPythonOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpContext_getKotlinOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_setKotlinOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpContext_getJavascriptOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_setJavascriptOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+int TPipe_PcpContext_getStdioOptionCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_getStdioOptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_PcpContext_getStdioOptionsAllJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_addStdioOptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* option_json);
+int TPipe_PcpContext_setStdioOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* list_json);
+int TPipe_PcpContext_clearStdioOptions(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PcpContext_getTPipeOptionCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_getTPipeOptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_PcpContext_getTPipeOptionsAllJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_addTPipeOptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* option_json);
+int TPipe_PcpContext_setTPipeOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* list_json);
+int TPipe_PcpContext_clearTPipeOptions(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PcpContext_getHttpOptionCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_getHttpOptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_PcpContext_getHttpOptionsAllJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_addHttpOptionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* option_json);
+int TPipe_PcpContext_setHttpOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* list_json);
+int TPipe_PcpContext_clearHttpOptions(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PcpContext_getAllowedDirectoryPathsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_getAllowedDirectoryPathString(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_PcpContext_getAllowedDirectoryPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_addAllowedDirectoryPath(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpContext_setAllowedDirectoryPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* list_json);
+int TPipe_PcpContext_clearAllowedDirectoryPaths(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PcpContext_getForbiddenDirectoryPathsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_getForbiddenDirectoryPathString(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_PcpContext_getForbiddenDirectoryPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_addForbiddenDirectoryPath(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpContext_setForbiddenDirectoryPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* list_json);
+int TPipe_PcpContext_clearForbiddenDirectoryPaths(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PcpContext_getAllowedFilesCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_getAllowedFileString(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_PcpContext_getAllowedFilesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_addAllowedFile(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpContext_setAllowedFilesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* list_json);
+int TPipe_PcpContext_clearAllowedFiles(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PcpContext_getForbiddenFilesCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PcpContext_getForbiddenFileString(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, char* buffer, int* buffer_size);
+int TPipe_PcpContext_getForbiddenFilesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpContext_addForbiddenFile(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpContext_setForbiddenFilesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* list_json);
+int TPipe_PcpContext_clearForbiddenFiles(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+
 #ifdef __cplusplus
 }
 #endif

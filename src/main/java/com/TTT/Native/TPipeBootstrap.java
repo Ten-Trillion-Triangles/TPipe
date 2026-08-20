@@ -12,6 +12,8 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CIntPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 
+import java.nio.charset.StandardCharsets;
+
 /**
  * The GraalVM @CEntryPoint surface. Every exported TPipe_* symbol is declared here.
  *
@@ -2897,6 +2899,519 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_KillSwitch_setOutputTokenLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_KillSwitch_setOutputTokenLimit(IsolateThread thread, long handle, int value, int hasValue) {
         try { return NativeBridge.INSTANCE.killSwitchSetOutputTokenLimit(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    //============================================= PcpContext (cycle 107) =====================================
+    //
+    // 54 new exports. Per-instance PcpContext handle, exposing the
+    // full 14-field public surface plus the 3 add*Option methods.
+    // Companion to the cycle 17/69 pcpRegistry* family which only
+    // operates on the global PcpRegistry context.
+
+    @CEntryPoint(name = "TPipe_PcpContext_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PcpContext_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createPcpContext(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releasePcpContext(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getTransport", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getTransport(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetTransport(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setTransport", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setTransport(IsolateThread thread, long handle, int ordinal) {
+        try { return NativeBridge.INSTANCE.pcpCtxSetTransport(handle, ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getEnableSessionAccessControl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getEnableSessionAccessControl(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetEnableSessionAccessControl(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setEnableSessionAccessControl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setEnableSessionAccessControl(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.pcpCtxSetEnableSessionAccessControl(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getEnableBufferAccessControl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getEnableBufferAccessControl(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetEnableBufferAccessControl(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setEnableBufferAccessControl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setEnableBufferAccessControl(IsolateThread thread, long handle, int value) {
+        try { return NativeBridge.INSTANCE.pcpCtxSetEnableBufferAccessControl(handle, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getCurrentUserId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getCurrentUserId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetCurrentUserId(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setCurrentUserId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setCurrentUserId(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.pcpCtxSetCurrentUserId(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getPythonOptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getPythonOptionsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetPythonOptionsJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setPythonOptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setPythonOptionsJson(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.pcpCtxSetPythonOptionsJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getKotlinOptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getKotlinOptionsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetKotlinOptionsJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setKotlinOptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setKotlinOptionsJson(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.pcpCtxSetKotlinOptionsJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getJavascriptOptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getJavascriptOptionsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetJavascriptOptionsJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setJavascriptOptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setJavascriptOptionsJson(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.pcpCtxSetJavascriptOptionsJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // stdioOptions
+
+    @CEntryPoint(name = "TPipe_PcpContext_getStdioOptionCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getStdioOptionCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetStdioOptionCount(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getStdioOptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getStdioOptionJson(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetStdioOptionJson(handle, index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getStdioOptionsAllJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getStdioOptionsAllJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetStdioOptionsAllJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_addStdioOptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_addStdioOptionJson(IsolateThread thread, long handle, CCharPointer optionJson) {
+        try {
+            String s = optionJson.isNull() ? "" : CTypeConversion.toJavaString(optionJson);
+            return NativeBridge.INSTANCE.pcpCtxAddStdioOptionJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setStdioOptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setStdioOptionsJson(IsolateThread thread, long handle, CCharPointer listJson) {
+        try {
+            String s = listJson.isNull() ? "" : CTypeConversion.toJavaString(listJson);
+            return NativeBridge.INSTANCE.pcpCtxSetStdioOptionsJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_clearStdioOptions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_clearStdioOptions(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxClearStdioOptions(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // tpipeOptions
+
+    @CEntryPoint(name = "TPipe_PcpContext_getTPipeOptionCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getTPipeOptionCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetTPipeOptionCount(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getTPipeOptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getTPipeOptionJson(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetTPipeOptionJson(handle, index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getTPipeOptionsAllJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getTPipeOptionsAllJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetTPipeOptionsAllJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_addTPipeOptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_addTPipeOptionJson(IsolateThread thread, long handle, CCharPointer optionJson) {
+        try {
+            String s = optionJson.isNull() ? "" : CTypeConversion.toJavaString(optionJson);
+            return NativeBridge.INSTANCE.pcpCtxAddTPipeOptionJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setTPipeOptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setTPipeOptionsJson(IsolateThread thread, long handle, CCharPointer listJson) {
+        try {
+            String s = listJson.isNull() ? "" : CTypeConversion.toJavaString(listJson);
+            return NativeBridge.INSTANCE.pcpCtxSetTPipeOptionsJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_clearTPipeOptions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_clearTPipeOptions(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxClearTPipeOptions(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // httpOptions
+
+    @CEntryPoint(name = "TPipe_PcpContext_getHttpOptionCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getHttpOptionCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetHttpOptionCount(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getHttpOptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getHttpOptionJson(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetHttpOptionJson(handle, index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getHttpOptionsAllJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getHttpOptionsAllJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetHttpOptionsAllJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_addHttpOptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_addHttpOptionJson(IsolateThread thread, long handle, CCharPointer optionJson) {
+        try {
+            String s = optionJson.isNull() ? "" : CTypeConversion.toJavaString(optionJson);
+            return NativeBridge.INSTANCE.pcpCtxAddHttpOptionJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setHttpOptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setHttpOptionsJson(IsolateThread thread, long handle, CCharPointer listJson) {
+        try {
+            String s = listJson.isNull() ? "" : CTypeConversion.toJavaString(listJson);
+            return NativeBridge.INSTANCE.pcpCtxSetHttpOptionsJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_clearHttpOptions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_clearHttpOptions(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxClearHttpOptions(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // allowedDirectoryPaths
+
+    @CEntryPoint(name = "TPipe_PcpContext_getAllowedDirectoryPathsCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getAllowedDirectoryPathsCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetAllowedDirectoryPathsCount(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getAllowedDirectoryPathString", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getAllowedDirectoryPathString(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetAllowedDirectoryPathString(handle, index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getAllowedDirectoryPathsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getAllowedDirectoryPathsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetAllowedDirectoryPathsJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_addAllowedDirectoryPath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_addAllowedDirectoryPath(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.pcpCtxAddAllowedDirectoryPath(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setAllowedDirectoryPathsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setAllowedDirectoryPathsJson(IsolateThread thread, long handle, CCharPointer listJson) {
+        try {
+            String s = listJson.isNull() ? "" : CTypeConversion.toJavaString(listJson);
+            return NativeBridge.INSTANCE.pcpCtxSetAllowedDirectoryPathsJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_clearAllowedDirectoryPaths", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_clearAllowedDirectoryPaths(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxClearAllowedDirectoryPaths(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // forbiddenDirectoryPaths
+
+    @CEntryPoint(name = "TPipe_PcpContext_getForbiddenDirectoryPathsCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getForbiddenDirectoryPathsCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetForbiddenDirectoryPathsCount(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getForbiddenDirectoryPathString", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getForbiddenDirectoryPathString(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetForbiddenDirectoryPathString(handle, index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getForbiddenDirectoryPathsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getForbiddenDirectoryPathsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetForbiddenDirectoryPathsJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_addForbiddenDirectoryPath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_addForbiddenDirectoryPath(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.pcpCtxAddForbiddenDirectoryPath(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setForbiddenDirectoryPathsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setForbiddenDirectoryPathsJson(IsolateThread thread, long handle, CCharPointer listJson) {
+        try {
+            String s = listJson.isNull() ? "" : CTypeConversion.toJavaString(listJson);
+            return NativeBridge.INSTANCE.pcpCtxSetForbiddenDirectoryPathsJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_clearForbiddenDirectoryPaths", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_clearForbiddenDirectoryPaths(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxClearForbiddenDirectoryPaths(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // allowedFiles
+
+    @CEntryPoint(name = "TPipe_PcpContext_getAllowedFilesCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getAllowedFilesCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetAllowedFilesCount(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getAllowedFileString", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getAllowedFileString(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetAllowedFileString(handle, index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getAllowedFilesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getAllowedFilesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetAllowedFilesJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_addAllowedFile", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_addAllowedFile(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.pcpCtxAddAllowedFile(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setAllowedFilesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setAllowedFilesJson(IsolateThread thread, long handle, CCharPointer listJson) {
+        try {
+            String s = listJson.isNull() ? "" : CTypeConversion.toJavaString(listJson);
+            return NativeBridge.INSTANCE.pcpCtxSetAllowedFilesJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_clearAllowedFiles", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_clearAllowedFiles(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxClearAllowedFiles(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // forbiddenFiles
+
+    @CEntryPoint(name = "TPipe_PcpContext_getForbiddenFilesCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getForbiddenFilesCount(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxGetForbiddenFilesCount(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getForbiddenFileString", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getForbiddenFileString(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetForbiddenFileString(handle, index, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_getForbiddenFilesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_getForbiddenFilesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.pcpCtxGetForbiddenFilesJson(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_addForbiddenFile", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_addForbiddenFile(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.pcpCtxAddForbiddenFile(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_setForbiddenFilesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_setForbiddenFilesJson(IsolateThread thread, long handle, CCharPointer listJson) {
+        try {
+            String s = listJson.isNull() ? "" : CTypeConversion.toJavaString(listJson);
+            return NativeBridge.INSTANCE.pcpCtxSetForbiddenFilesJson(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_PcpContext_clearForbiddenFiles", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PcpContext_clearForbiddenFiles(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.pcpCtxClearForbiddenFiles(handle); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 

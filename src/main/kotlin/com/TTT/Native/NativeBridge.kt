@@ -11590,6 +11590,611 @@ object NativeBridge {
         return f.getInt(ps)
     }
 
+    //============================================= PcpContext (cycle 107) =====================================
+    //
+    // com.TTT.PipeContextProtocol.PcpContext is the data class that
+    // holds the user's PCP configuration. Cycle 17/69 exposed the
+    // *global* PcpContext in PcpRegistry via the pcpRegistry* symbol
+    // family. Cycle 107 ships a *standalone* PcpContext handle so the
+    // C side can build up a context, mutate it, and (in future cycles)
+    // pass it into PcpRegistry.updateGlobalContext or any other
+    // component that takes a PcpContext parameter.
+    //
+    // PcpContext public surface (14 fields, 3 methods, 1 constructor):
+    //   - transport: Transport (enum, var)
+    //   - stdioOptions: MutableList<StdioContextOptions> (var)
+    //   - tpipeOptions: MutableList<TPipeContextOptions> (var)
+    //   - httpOptions: MutableList<HttpContextOptions> (var)
+    //   - pythonOptions: PythonContext (var)
+    //   - kotlinOptions: KotlinContext (var)
+    //   - javascriptOptions: JavaScriptContext (var)
+    //   - allowedDirectoryPaths: MutableList<String> (var)
+    //   - forbiddenDirectoryPaths: MutableList<String> (var)
+    //   - allowedFiles: MutableList<String> (var)
+    //   - forbiddenFiles: MutableList<String> (var)
+    //   - enableSessionAccessControl: Boolean (var)
+    //   - enableBufferAccessControl: Boolean (var)
+    //   - currentUserId: String (var)
+    //   - addStdioOption(StdioContextOptions)  → addStdioOptionJson covers
+    //   - addTPipeOption(TPipeContextOptions)  → addTPipeOptionJson covers
+    //   - addHttpOption(HttpContextOptions)    → addHttpOptionJson covers
+    //   - constructor PcpContext(cinit: Boolean = false) → create() uses default
+    //
+    // The Transport enum ordinals (Auto=0, Stdio=1, Tpipe=2, Http=3,
+    // Python=4, Kotlin=5, JavaScript=6, Unknown=7) match the Kotlin
+    // declaration order in com.TTT.PipeContextProtocol.Transport.
+    //
+    // List accessors expose: count, getJson(idx), getAllJson (the full
+    // list as a JSON array of element JSONs), addJson (single element),
+    // setJson (replace the whole list), clear. This is 6 ops per list.
+    // For the 3 complex option lists (stdio/tpipe/http) the single
+    // addJson is the C-side wrapper for the public addXxxOption method.
+
+    /**
+     * Creates a new [com.TTT.PipeContextProtocol.PcpContext] using the
+     * default constructor (cinit=false) and returns its handle.
+     */
+    fun createPcpContext(): Long {
+        if (TpipeAbiFeature.PCP.not()) return 0L
+        return try {
+            val ctx = com.TTT.PipeContextProtocol.PcpContext()
+            HandleRegistry.allocate(HandleKind.PCP_CONTEXT, ctx).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    /** Releases a PcpContext handle. */
+    fun releasePcpContext(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    // --- transport ---
+
+    /** Returns the transport ordinal. -1 if the field is in an unknown state. */
+    fun pcpCtxGetTransport(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return (entry.target as com.TTT.PipeContextProtocol.PcpContext).transport.ordinal
+    }
+
+    /** Sets the transport from an ordinal. -5 if out of range. */
+    fun pcpCtxSetTransport(handle: Long, ordinal: Int): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val arr = com.TTT.PipeContextProtocol.Transport.entries
+        if (ordinal < 0 || ordinal >= arr.size) return -5
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).transport = arr[ordinal]
+        return 0
+    }
+
+    // --- enableSessionAccessControl / enableBufferAccessControl ---
+
+    fun pcpCtxGetEnableSessionAccessControl(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return if ((entry.target as com.TTT.PipeContextProtocol.PcpContext).enableSessionAccessControl) 1 else 0
+    }
+
+    fun pcpCtxSetEnableSessionAccessControl(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).enableSessionAccessControl = value != 0
+        return 0
+    }
+
+    fun pcpCtxGetEnableBufferAccessControl(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return if ((entry.target as com.TTT.PipeContextProtocol.PcpContext).enableBufferAccessControl) 1 else 0
+    }
+
+    fun pcpCtxSetEnableBufferAccessControl(handle: Long, value: Int): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).enableBufferAccessControl = value != 0
+        return 0
+    }
+
+    // --- currentUserId ---
+
+    fun pcpCtxGetCurrentUserId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return copyStringOut((entry.target as com.TTT.PipeContextProtocol.PcpContext).currentUserId, buffer, bufferSize)
+    }
+
+    fun pcpCtxSetCurrentUserId(handle: Long, value: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).currentUserId = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
+    // --- pythonOptions / kotlinOptions / javascriptOptions (object fields) ---
+
+    fun pcpCtxGetPythonOptionsJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val v = (entry.target as com.TTT.PipeContextProtocol.PcpContext).pythonOptions
+        return copyStringOut(com.TTT.Util.serialize(v), buffer, bufferSize)
+    }
+
+    fun pcpCtxSetPythonOptionsJson(handle: Long, value: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = value.toString(Charsets.UTF_8)
+            val v = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.PythonContext>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).pythonOptions = v
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxGetKotlinOptionsJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val v = (entry.target as com.TTT.PipeContextProtocol.PcpContext).kotlinOptions
+        return copyStringOut(com.TTT.Util.serialize(v), buffer, bufferSize)
+    }
+
+    fun pcpCtxSetKotlinOptionsJson(handle: Long, value: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = value.toString(Charsets.UTF_8)
+            val v = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.KotlinContext>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).kotlinOptions = v
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxGetJavascriptOptionsJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val v = (entry.target as com.TTT.PipeContextProtocol.PcpContext).javascriptOptions
+        return copyStringOut(com.TTT.Util.serialize(v), buffer, bufferSize)
+    }
+
+    fun pcpCtxSetJavascriptOptionsJson(handle: Long, value: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = value.toString(Charsets.UTF_8)
+            val v = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.JavaScriptContext>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).javascriptOptions = v
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    // --- complex option lists (stdioOptions, tpipeOptions, httpOptions) ---
+
+    fun pcpCtxGetStdioOptionCount(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return (entry.target as com.TTT.PipeContextProtocol.PcpContext).stdioOptions.size
+    }
+
+    fun pcpCtxGetStdioOptionJson(handle: Long, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).stdioOptions
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(com.TTT.Util.serialize(list[index]), buffer, bufferSize)
+    }
+
+    fun pcpCtxGetStdioOptionsAllJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).stdioOptions
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val joined = list.joinToString(",") { com.TTT.Util.serialize(it) }
+        return copyStringOut("[$joined]", buffer, bufferSize)
+    }
+
+    /**
+     * C-side wrapper for the public
+     * [com.TTT.PipeContextProtocol.PcpContext.addStdioOption] method.
+     * Deserializes the JSON to a StdioContextOptions and appends it.
+     */
+    fun pcpCtxAddStdioOptionJson(handle: Long, optionJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = optionJson.toString(Charsets.UTF_8)
+            val opt = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.StdioContextOptions>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).addStdioOption(opt)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    /** Replaces the entire stdioOptions list with the parsed JSON array. */
+    fun pcpCtxSetStdioOptionsJson(handle: Long, listJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = listJson.toString(Charsets.UTF_8)
+            val list = com.TTT.Util.deserialize<MutableList<com.TTT.PipeContextProtocol.StdioContextOptions>>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).stdioOptions = list
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxClearStdioOptions(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).stdioOptions.clear()
+        return 0
+    }
+
+    fun pcpCtxGetTPipeOptionCount(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return (entry.target as com.TTT.PipeContextProtocol.PcpContext).tpipeOptions.size
+    }
+
+    fun pcpCtxGetTPipeOptionJson(handle: Long, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).tpipeOptions
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(com.TTT.Util.serialize(list[index]), buffer, bufferSize)
+    }
+
+    fun pcpCtxGetTPipeOptionsAllJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).tpipeOptions
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val joined = list.joinToString(",") { com.TTT.Util.serialize(it) }
+        return copyStringOut("[$joined]", buffer, bufferSize)
+    }
+
+    /**
+     * C-side wrapper for the public
+     * [com.TTT.PipeContextProtocol.PcpContext.addTPipeOption] method.
+     */
+    fun pcpCtxAddTPipeOptionJson(handle: Long, optionJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = optionJson.toString(Charsets.UTF_8)
+            val opt = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.TPipeContextOptions>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).addTPipeOption(opt)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxSetTPipeOptionsJson(handle: Long, listJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = listJson.toString(Charsets.UTF_8)
+            val list = com.TTT.Util.deserialize<MutableList<com.TTT.PipeContextProtocol.TPipeContextOptions>>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).tpipeOptions = list
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxClearTPipeOptions(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).tpipeOptions.clear()
+        return 0
+    }
+
+    fun pcpCtxGetHttpOptionCount(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return (entry.target as com.TTT.PipeContextProtocol.PcpContext).httpOptions.size
+    }
+
+    fun pcpCtxGetHttpOptionJson(handle: Long, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).httpOptions
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(com.TTT.Util.serialize(list[index]), buffer, bufferSize)
+    }
+
+    fun pcpCtxGetHttpOptionsAllJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).httpOptions
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val joined = list.joinToString(",") { com.TTT.Util.serialize(it) }
+        return copyStringOut("[$joined]", buffer, bufferSize)
+    }
+
+    /**
+     * C-side wrapper for the public
+     * [com.TTT.PipeContextProtocol.PcpContext.addHttpOption] method.
+     */
+    fun pcpCtxAddHttpOptionJson(handle: Long, optionJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = optionJson.toString(Charsets.UTF_8)
+            val opt = com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.HttpContextOptions>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).addHttpOption(opt)
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxSetHttpOptionsJson(handle: Long, listJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = listJson.toString(Charsets.UTF_8)
+            val list = com.TTT.Util.deserialize<MutableList<com.TTT.PipeContextProtocol.HttpContextOptions>>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).httpOptions = list
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxClearHttpOptions(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).httpOptions.clear()
+        return 0
+    }
+
+    // --- string lists (allowedDirectoryPaths, forbiddenDirectoryPaths, allowedFiles, forbiddenFiles) ---
+
+    fun pcpCtxGetAllowedDirectoryPathsCount(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedDirectoryPaths.size
+    }
+
+    fun pcpCtxGetAllowedDirectoryPathString(handle: Long, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedDirectoryPaths
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(list[index], buffer, bufferSize)
+    }
+
+    fun pcpCtxGetAllowedDirectoryPathsJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedDirectoryPaths
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val joined = list.joinToString(",") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
+        return copyStringOut("[$joined]", buffer, bufferSize)
+    }
+
+    fun pcpCtxAddAllowedDirectoryPath(handle: Long, value: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedDirectoryPaths.add(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    fun pcpCtxSetAllowedDirectoryPathsJson(handle: Long, listJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = listJson.toString(Charsets.UTF_8)
+            val list = com.TTT.Util.deserialize<MutableList<String>>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedDirectoryPaths = list
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxClearAllowedDirectoryPaths(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedDirectoryPaths.clear()
+        return 0
+    }
+
+    fun pcpCtxGetForbiddenDirectoryPathsCount(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenDirectoryPaths.size
+    }
+
+    fun pcpCtxGetForbiddenDirectoryPathString(handle: Long, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenDirectoryPaths
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(list[index], buffer, bufferSize)
+    }
+
+    fun pcpCtxGetForbiddenDirectoryPathsJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenDirectoryPaths
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val joined = list.joinToString(",") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
+        return copyStringOut("[$joined]", buffer, bufferSize)
+    }
+
+    fun pcpCtxAddForbiddenDirectoryPath(handle: Long, value: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenDirectoryPaths.add(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    fun pcpCtxSetForbiddenDirectoryPathsJson(handle: Long, listJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = listJson.toString(Charsets.UTF_8)
+            val list = com.TTT.Util.deserialize<MutableList<String>>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenDirectoryPaths = list
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxClearForbiddenDirectoryPaths(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenDirectoryPaths.clear()
+        return 0
+    }
+
+    fun pcpCtxGetAllowedFilesCount(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedFiles.size
+    }
+
+    fun pcpCtxGetAllowedFileString(handle: Long, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedFiles
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(list[index], buffer, bufferSize)
+    }
+
+    fun pcpCtxGetAllowedFilesJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedFiles
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val joined = list.joinToString(",") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
+        return copyStringOut("[$joined]", buffer, bufferSize)
+    }
+
+    fun pcpCtxAddAllowedFile(handle: Long, value: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedFiles.add(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    fun pcpCtxSetAllowedFilesJson(handle: Long, listJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = listJson.toString(Charsets.UTF_8)
+            val list = com.TTT.Util.deserialize<MutableList<String>>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedFiles = list
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxClearAllowedFiles(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).allowedFiles.clear()
+        return 0
+    }
+
+    fun pcpCtxGetForbiddenFilesCount(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenFiles.size
+    }
+
+    fun pcpCtxGetForbiddenFileString(handle: Long, index: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenFiles
+        if (index < 0 || index >= list.size) return -5
+        return copyStringOut(list[index], buffer, bufferSize)
+    }
+
+    fun pcpCtxGetForbiddenFilesJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        val list = (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenFiles
+        if (list.isEmpty()) return copyStringOut("[]", buffer, bufferSize)
+        val joined = list.joinToString(",") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
+        return copyStringOut("[$joined]", buffer, bufferSize)
+    }
+
+    fun pcpCtxAddForbiddenFile(handle: Long, value: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenFiles.add(value.toString(Charsets.UTF_8))
+        return 0
+    }
+
+    fun pcpCtxSetForbiddenFilesJson(handle: Long, listJson: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        return try {
+            val text = listJson.toString(Charsets.UTF_8)
+            val list = com.TTT.Util.deserialize<MutableList<String>>(text) ?: return -5
+            (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenFiles = list
+            0
+        } catch (t: Throwable) { -1 }
+    }
+
+    fun pcpCtxClearForbiddenFiles(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: return -2
+        if (entry.kind != HandleKind.PCP_CONTEXT) return -2
+        (entry.target as com.TTT.PipeContextProtocol.PcpContext).forbiddenFiles.clear()
+        return 0
+    }
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

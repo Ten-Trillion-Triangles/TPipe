@@ -6581,6 +6581,351 @@ static void test_tpipe_config_cycle106_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PcpContext (cycle 107) =====================================*/
+/*  54 new exports. Per-instance PcpContext handle, exposing all 14
+ *  public fields and the 3 public add*Option methods. The test
+ *  exercises every accessor at least once. */
+
+static void test_pcp_context_cycle107_lifecycle(void) {
+    printf("\n[pcp context cycle 107]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ctx = TPipe_PcpContext_create(g_thread);
+    EXPECT_NONZERO(ctx);
+
+    /* --- transport (Transport.Auto = ordinal 0 by default) --- */
+    {
+        int ord = TPipe_PcpContext_getTransport(g_thread, ctx);
+        if (ord == 0) { g_pass++; printf("  PASS  %-50s default=Auto(0)\n", "TPipe_PcpContext_getTransport"); }
+        else { g_fail++; printf("  FAIL  got %d\n", ord); }
+
+        EXPECT_RC(TPipe_PcpContext_setTransport(g_thread, ctx, 1), TPIPE_OK);  /* Stdio */
+        if (TPipe_PcpContext_getTransport(g_thread, ctx) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_PcpContext_set/getTransport"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_PcpContext_setTransport(g_thread, ctx, 99), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_PcpContext_setTransport(g_thread, ctx, -1), TPIPE_ERR_INVALID_ARGUMENT);
+    }
+
+    /* --- enableSessionAccessControl / enableBufferAccessControl (default false) --- */
+    {
+        if (TPipe_PcpContext_getEnableSessionAccessControl(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_PcpContext_getEnableSessionAccessControl"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_PcpContext_setEnableSessionAccessControl(g_thread, ctx, 1), TPIPE_OK);
+        if (TPipe_PcpContext_getEnableSessionAccessControl(g_thread, ctx) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_PcpContext_set/getEnableSessionAccessControl"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_PcpContext_setEnableSessionAccessControl(g_thread, ctx, 0), TPIPE_OK);
+
+        if (TPipe_PcpContext_getEnableBufferAccessControl(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_PcpContext_getEnableBufferAccessControl"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_PcpContext_setEnableBufferAccessControl(g_thread, ctx, 1), TPIPE_OK);
+        if (TPipe_PcpContext_getEnableBufferAccessControl(g_thread, ctx) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_PcpContext_set/getEnableBufferAccessControl"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_PcpContext_setEnableBufferAccessControl(g_thread, ctx, 0), TPIPE_OK);
+    }
+
+    /* --- currentUserId (default = System.getProperty("user.name")) --- */
+    {
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getCurrentUserId(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (strlen(buf) > 0) { g_pass++; printf("  PASS  %-50s non-empty default\n", "TPipe_PcpContext_getCurrentUserId"); }
+        else { g_fail++; printf("  FAIL  empty default\n"); }
+
+        EXPECT_RC(TPipe_PcpContext_setCurrentUserId(g_thread, ctx, "alice"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getCurrentUserId(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "alice") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_PcpContext_set/getCurrentUserId"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
+    /* --- pythonOptions / kotlinOptions / javascriptOptions --- */
+    {
+        /* Default: each is a fresh instance. With encodeDefaults=false
+         * (the Util.serialize default), the default-valued fields are
+         * not encoded, so the JSON may be "{}". We just verify the
+         * call returns OK and the buffer is parseable as a JSON object. */
+        char buf[4096] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getPythonOptionsJson(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') { g_pass++; printf("  PASS  %-50s starts with '{'\n", "TPipe_PcpContext_getPythonOptionsJson"); }
+        else { g_fail++; printf("  FAIL  pythonOptions=%s\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getKotlinOptionsJson(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') { g_pass++; printf("  PASS  %-50s starts with '{'\n", "TPipe_PcpContext_getKotlinOptionsJson"); }
+        else { g_fail++; printf("  FAIL  kotlinOptions=%s\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getJavascriptOptionsJson(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') { g_pass++; printf("  PASS  %-50s starts with '{'\n", "TPipe_PcpContext_getJavascriptOptionsJson"); }
+        else { g_fail++; printf("  FAIL  javascriptOptions=%s\n", buf); }
+
+        /* Round-trip: set timeoutMs, read back */
+        EXPECT_RC(TPipe_PcpContext_setPythonOptionsJson(g_thread, ctx, "{\"timeoutMs\":60000}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getPythonOptionsJson(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "60000") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_PcpContext_set/getPythonOptionsJson"); }
+        else { g_fail++; printf("  FAIL  pythonOptions=%s\n", buf); }
+
+        EXPECT_RC(TPipe_PcpContext_setKotlinOptionsJson(g_thread, ctx, "{\"timeoutMs\":60000}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getKotlinOptionsJson(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "60000") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_PcpContext_set/getKotlinOptionsJson"); }
+        else { g_fail++; printf("  FAIL  kotlinOptions=%s\n", buf); }
+
+        EXPECT_RC(TPipe_PcpContext_setJavascriptOptionsJson(g_thread, ctx, "{\"timeoutMs\":60000}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getJavascriptOptionsJson(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "60000") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_PcpContext_set/getJavascriptOptionsJson"); }
+        else { g_fail++; printf("  FAIL  javascriptOptions=%s\n", buf); }
+
+        /* Malformed JSON: -5 INVALID_ARGUMENT */
+        EXPECT_RC(TPipe_PcpContext_setPythonOptionsJson(g_thread, ctx, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    }
+
+    /* --- stdioOptions (complex option list, with public addStdioOption) --- */
+    {
+        if (TPipe_PcpContext_getStdioOptionCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_PcpContext_getStdioOptionCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_addStdioOptionJson(g_thread, ctx, "{\"command\":\"ls\",\"executionMode\":\"ONE_SHOT\"}"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_addStdioOptionJson(g_thread, ctx, "{\"command\":\"pwd\"}"), TPIPE_OK);
+        if (TPipe_PcpContext_getStdioOptionCount(g_thread, ctx) == 2) { g_pass++; printf("  PASS  %-50s after 2 adds\n", "TPipe_PcpContext_addStdioOptionJson"); }
+        else { g_fail++; printf("  FAIL  count=%d\n", TPipe_PcpContext_getStdioOptionCount(g_thread, ctx)); }
+
+        char buf[4096] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getStdioOptionJson(g_thread, ctx, 0, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"ls\"") != NULL) { g_pass++; printf("  PASS  %-50s index 0\n", "TPipe_PcpContext_getStdioOptionJson"); }
+        else { g_fail++; printf("  FAIL  got %s\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getStdioOptionJson(g_thread, ctx, 1, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"pwd\"") != NULL) { g_pass++; printf("  PASS  %-50s index 1\n", "TPipe_PcpContext_getStdioOptionJson[1]"); }
+        else { g_fail++; printf("  FAIL  got %s\n", buf); }
+
+        /* Out-of-range index: -5 */
+        EXPECT_RC(TPipe_PcpContext_getStdioOptionJson(g_thread, ctx, 99, buf, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+
+        /* All-as-JSON-array */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getStdioOptionsAllJson(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[' && strstr(buf, "\"ls\"") != NULL && strstr(buf, "\"pwd\"") != NULL) { g_pass++; printf("  PASS  %-50s\n", "TPipe_PcpContext_getStdioOptionsAllJson"); }
+        else { g_fail++; printf("  FAIL  got %s\n", buf); }
+
+        /* Replace-all */
+        EXPECT_RC(TPipe_PcpContext_setStdioOptionsJson(g_thread, ctx, "[{\"command\":\"echo\"}]"), TPIPE_OK);
+        if (TPipe_PcpContext_getStdioOptionCount(g_thread, ctx) == 1) { g_pass++; printf("  PASS  %-50s replace all\n", "TPipe_PcpContext_setStdioOptionsJson"); }
+        else { g_fail++; printf("  FAIL  count=%d\n", TPipe_PcpContext_getStdioOptionCount(g_thread, ctx)); }
+
+        /* Clear */
+        EXPECT_RC(TPipe_PcpContext_clearStdioOptions(g_thread, ctx), TPIPE_OK);
+        if (TPipe_PcpContext_getStdioOptionCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s after clear\n", "TPipe_PcpContext_clearStdioOptions"); }
+        else { g_fail++; }
+
+        /* Malformed JSON: -5 */
+        EXPECT_RC(TPipe_PcpContext_addStdioOptionJson(g_thread, ctx, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    }
+
+    /* --- tpipeOptions (mirror stdioOptions pattern) --- */
+    {
+        if (TPipe_PcpContext_getTPipeOptionCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_PcpContext_getTPipeOptionCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_addTPipeOptionJson(g_thread, ctx, "{\"functionName\":\"foo\",\"description\":\"test fn\"}"), TPIPE_OK);
+        /* addTPipeOption skips blank function names; test with non-blank */
+        if (TPipe_PcpContext_getTPipeOptionCount(g_thread, ctx) == 1) { g_pass++; printf("  PASS  %-50s after add\n", "TPipe_PcpContext_addTPipeOptionJson"); }
+        else { g_fail++; printf("  FAIL  count=%d\n", TPipe_PcpContext_getTPipeOptionCount(g_thread, ctx)); }
+
+        char buf[4096] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getTPipeOptionJson(g_thread, ctx, 0, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"foo\"") != NULL) { g_pass++; printf("  PASS  %-50s index 0\n", "TPipe_PcpContext_getTPipeOptionJson"); }
+        else { g_fail++; printf("  FAIL  got %s\n", buf); }
+
+        EXPECT_RC(TPipe_PcpContext_getTPipeOptionJson(g_thread, ctx, 99, buf, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getTPipeOptionsAllJson(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') { g_pass++; printf("  PASS  %-50s\n", "TPipe_PcpContext_getTPipeOptionsAllJson"); }
+        else { g_fail++; printf("  FAIL  got %s\n", buf); }
+
+        EXPECT_RC(TPipe_PcpContext_setTPipeOptionsJson(g_thread, ctx, "[]"), TPIPE_OK);
+        if (TPipe_PcpContext_getTPipeOptionCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s set empty\n", "TPipe_PcpContext_setTPipeOptionsJson"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_addTPipeOptionJson(g_thread, ctx, "{\"functionName\":\"bar\"}"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_clearTPipeOptions(g_thread, ctx), TPIPE_OK);
+        if (TPipe_PcpContext_getTPipeOptionCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s after clear\n", "TPipe_PcpContext_clearTPipeOptions"); }
+        else { g_fail++; }
+    }
+
+    /* --- httpOptions (mirror stdioOptions pattern) --- */
+    {
+        if (TPipe_PcpContext_getHttpOptionCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_PcpContext_getHttpOptionCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_addHttpOptionJson(g_thread, ctx, "{\"baseUrl\":\"https://example.com\"}"), TPIPE_OK);
+        if (TPipe_PcpContext_getHttpOptionCount(g_thread, ctx) == 1) { g_pass++; printf("  PASS  %-50s after add\n", "TPipe_PcpContext_addHttpOptionJson"); }
+        else { g_fail++; }
+
+        char buf[4096] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getHttpOptionJson(g_thread, ctx, 0, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "example.com") != NULL) { g_pass++; printf("  PASS  %-50s index 0\n", "TPipe_PcpContext_getHttpOptionJson"); }
+        else { g_fail++; printf("  FAIL  got %s\n", buf); }
+
+        EXPECT_RC(TPipe_PcpContext_getHttpOptionJson(g_thread, ctx, 99, buf, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getHttpOptionsAllJson(g_thread, ctx, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') { g_pass++; printf("  PASS  %-50s\n", "TPipe_PcpContext_getHttpOptionsAllJson"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_setHttpOptionsJson(g_thread, ctx, "[]"), TPIPE_OK);
+        if (TPipe_PcpContext_getHttpOptionCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s set empty\n", "TPipe_PcpContext_setHttpOptionsJson"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_addHttpOptionJson(g_thread, ctx, "{\"baseUrl\":\"https://other.com\"}"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_clearHttpOptions(g_thread, ctx), TPIPE_OK);
+        if (TPipe_PcpContext_getHttpOptionCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s after clear\n", "TPipe_PcpContext_clearHttpOptions"); }
+        else { g_fail++; }
+    }
+
+    /* --- allowedDirectoryPaths (string list) --- */
+    {
+        if (TPipe_PcpContext_getAllowedDirectoryPathsCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_PcpContext_getAllowedDirectoryPathsCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_addAllowedDirectoryPath(g_thread, ctx, "/tmp"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_addAllowedDirectoryPath(g_thread, ctx, "/home"), TPIPE_OK);
+        if (TPipe_PcpContext_getAllowedDirectoryPathsCount(g_thread, ctx) == 2) { g_pass++; printf("  PASS  %-50s after 2 adds\n", "TPipe_PcpContext_addAllowedDirectoryPath"); }
+        else { g_fail++; }
+
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getAllowedDirectoryPathString(g_thread, ctx, 0, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "/tmp") == 0) { g_pass++; printf("  PASS  %-50s index 0\n", "TPipe_PcpContext_getAllowedDirectoryPathString"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_PcpContext_getAllowedDirectoryPathString(g_thread, ctx, 99, buf, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+
+        char buf2[4096] = {0};
+        sz = sizeof(buf2);
+        EXPECT_RC(TPipe_PcpContext_getAllowedDirectoryPathsJson(g_thread, ctx, buf2, &sz), TPIPE_OK);
+        if (buf2[0] == '[' && strstr(buf2, "/tmp") != NULL && strstr(buf2, "/home") != NULL) { g_pass++; printf("  PASS  %-50s\n", "TPipe_PcpContext_getAllowedDirectoryPathsJson"); }
+        else { g_fail++; printf("  FAIL  got %s\n", buf2); }
+
+        EXPECT_RC(TPipe_PcpContext_setAllowedDirectoryPathsJson(g_thread, ctx, "[\"/var\"]"), TPIPE_OK);
+        if (TPipe_PcpContext_getAllowedDirectoryPathsCount(g_thread, ctx) == 1) { g_pass++; printf("  PASS  %-50s replace all\n", "TPipe_PcpContext_setAllowedDirectoryPathsJson"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_clearAllowedDirectoryPaths(g_thread, ctx), TPIPE_OK);
+        if (TPipe_PcpContext_getAllowedDirectoryPathsCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s after clear\n", "TPipe_PcpContext_clearAllowedDirectoryPaths"); }
+        else { g_fail++; }
+    }
+
+    /* --- forbiddenDirectoryPaths (mirror allowedDirectoryPaths) --- */
+    {
+        EXPECT_RC(TPipe_PcpContext_addForbiddenDirectoryPath(g_thread, ctx, "/etc"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_addForbiddenDirectoryPath(g_thread, ctx, "/usr"), TPIPE_OK);
+        if (TPipe_PcpContext_getForbiddenDirectoryPathsCount(g_thread, ctx) == 2) { g_pass++; printf("  PASS  %-50s after 2 adds\n", "TPipe_PcpContext_addForbiddenDirectoryPath"); }
+        else { g_fail++; }
+
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getForbiddenDirectoryPathString(g_thread, ctx, 0, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "/etc") == 0) { g_pass++; printf("  PASS  %-50s index 0\n", "TPipe_PcpContext_getForbiddenDirectoryPathString"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_PcpContext_getForbiddenDirectoryPathString(g_thread, ctx, 99, buf, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+
+        char buf2[4096] = {0};
+        sz = sizeof(buf2);
+        EXPECT_RC(TPipe_PcpContext_getForbiddenDirectoryPathsJson(g_thread, ctx, buf2, &sz), TPIPE_OK);
+        if (buf2[0] == '[') { g_pass++; printf("  PASS  %-50s\n", "TPipe_PcpContext_getForbiddenDirectoryPathsJson"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_setForbiddenDirectoryPathsJson(g_thread, ctx, "[\"/opt\"]"), TPIPE_OK);
+        if (TPipe_PcpContext_getForbiddenDirectoryPathsCount(g_thread, ctx) == 1) { g_pass++; printf("  PASS  %-50s replace all\n", "TPipe_PcpContext_setForbiddenDirectoryPathsJson"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_clearForbiddenDirectoryPaths(g_thread, ctx), TPIPE_OK);
+        if (TPipe_PcpContext_getForbiddenDirectoryPathsCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s after clear\n", "TPipe_PcpContext_clearForbiddenDirectoryPaths"); }
+        else { g_fail++; }
+    }
+
+    /* --- allowedFiles (mirror allowedDirectoryPaths) --- */
+    {
+        EXPECT_RC(TPipe_PcpContext_addAllowedFile(g_thread, ctx, "/tmp/a.txt"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_addAllowedFile(g_thread, ctx, "/tmp/b.txt"), TPIPE_OK);
+        if (TPipe_PcpContext_getAllowedFilesCount(g_thread, ctx) == 2) { g_pass++; printf("  PASS  %-50s after 2 adds\n", "TPipe_PcpContext_addAllowedFile"); }
+        else { g_fail++; }
+
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getAllowedFileString(g_thread, ctx, 1, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "/tmp/b.txt") == 0) { g_pass++; printf("  PASS  %-50s index 1\n", "TPipe_PcpContext_getAllowedFileString"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_PcpContext_getAllowedFileString(g_thread, ctx, 99, buf, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+
+        char buf2[4096] = {0};
+        sz = sizeof(buf2);
+        EXPECT_RC(TPipe_PcpContext_getAllowedFilesJson(g_thread, ctx, buf2, &sz), TPIPE_OK);
+        if (buf2[0] == '[') { g_pass++; printf("  PASS  %-50s\n", "TPipe_PcpContext_getAllowedFilesJson"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_setAllowedFilesJson(g_thread, ctx, "[]"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_addAllowedFile(g_thread, ctx, "/tmp/c.txt"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_clearAllowedFiles(g_thread, ctx), TPIPE_OK);
+        if (TPipe_PcpContext_getAllowedFilesCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s after clear\n", "TPipe_PcpContext_clearAllowedFiles"); }
+        else { g_fail++; }
+    }
+
+    /* --- forbiddenFiles (mirror allowedDirectoryPaths) --- */
+    {
+        EXPECT_RC(TPipe_PcpContext_addForbiddenFile(g_thread, ctx, "/etc/passwd"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_addForbiddenFile(g_thread, ctx, "/etc/shadow"), TPIPE_OK);
+        if (TPipe_PcpContext_getForbiddenFilesCount(g_thread, ctx) == 2) { g_pass++; printf("  PASS  %-50s after 2 adds\n", "TPipe_PcpContext_addForbiddenFile"); }
+        else { g_fail++; }
+
+        char buf[256] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpContext_getForbiddenFileString(g_thread, ctx, 0, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "/etc/passwd") == 0) { g_pass++; printf("  PASS  %-50s index 0\n", "TPipe_PcpContext_getForbiddenFileString"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_PcpContext_getForbiddenFileString(g_thread, ctx, 99, buf, &sz), TPIPE_ERR_INVALID_ARGUMENT);
+
+        char buf2[4096] = {0};
+        sz = sizeof(buf2);
+        EXPECT_RC(TPipe_PcpContext_getForbiddenFilesJson(g_thread, ctx, buf2, &sz), TPIPE_OK);
+        if (buf2[0] == '[') { g_pass++; printf("  PASS  %-50s\n", "TPipe_PcpContext_getForbiddenFilesJson"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PcpContext_setForbiddenFilesJson(g_thread, ctx, "[]"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_addForbiddenFile(g_thread, ctx, "/etc/sudoers"), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpContext_clearForbiddenFiles(g_thread, ctx), TPIPE_OK);
+        if (TPipe_PcpContext_getForbiddenFilesCount(g_thread, ctx) == 0) { g_pass++; printf("  PASS  %-50s after clear\n", "TPipe_PcpContext_clearForbiddenFiles"); }
+        else { g_fail++; }
+    }
+
+    /* --- error paths --- */
+    {
+        EXPECT_RC(TPipe_PcpContext_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_PcpContext_getTransport(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_PcpContext_setEnableSessionAccessControl(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_PcpContext_getCurrentUserId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, ctx), TPIPE_OK);
+    /* Re-release of valid handle: -2 (no longer in registry) */
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, ctx), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -9494,6 +9839,7 @@ int main(void) {
     test_kill_switch_cycle104_lifecycle();
     test_pump_station_scalar_batch4_cycle105_lifecycle();
     test_tpipe_config_cycle106_lifecycle();
+    test_pcp_context_cycle107_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
