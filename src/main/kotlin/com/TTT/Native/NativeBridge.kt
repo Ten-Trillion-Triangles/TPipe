@@ -15683,6 +15683,123 @@ object NativeBridge {
     fun hostedRpcMessageSetProtocolVersionHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, "protocolVersion", childHandle)
 
+    //============================================= Remaining grid types (cycle 134) =================
+    //
+    // 46 new exports. 3 new HandleKinds:
+    //   - DistributionGridRegistrationRequest (6 fields: 4 simple + 1
+    //     nested + 1 NESTED NULLABLE)
+    //   - DistributionGridPublicListingAutoRenewStatus (9 fields: 8
+    //     simple + 1 enum)
+    //   - DistributionGridBootstrapCatalogSourceStatus (6 fields: all simple)
+
+    // --- DistributionGridRegistrationRequest (6 fields) ---
+    fun createDistributionGridRegistrationRequest(): Long {
+        val o = com.TTT.Pipeline.DistributionGridRegistrationRequest()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, o).raw
+    }
+    fun releaseDistributionGridRegistrationRequest(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST)
+    fun regRequestGetLeaseId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "leaseId", buffer, bufferSize)
+    fun regRequestSetLeaseId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "leaseId", value)
+    fun regRequestGetRequestedLeaseSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "requestedLeaseSeconds", buffer, bufferSize)
+    fun regRequestSetRequestedLeaseSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "requestedLeaseSeconds", value)
+    fun regRequestGetHealthSummary(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "healthSummary", buffer, bufferSize)
+    fun regRequestSetHealthSummary(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "healthSummary", value)
+    fun regRequestGetRestateCapabilities(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "restateCapabilities", buffer, bufferSize)
+    fun regRequestSetRestateCapabilities(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "restateCapabilities", value)
+    fun regRequestGetMetadataHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "metadata", HandleKind.DISTRIBUTION_GRID_NODE_METADATA)
+    fun regRequestSetMetadataHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "metadata", childHandle)
+    fun regRequestGetDescriptorHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "descriptor", HandleKind.P2P_DESCRIPTOR)
+    fun regRequestSetDescriptorHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_REQUEST, "descriptor", childHandle)
+
+    // --- DistributionGridPublicListingAutoRenewStatus (9 fields) ---
+    fun createDistributionGridPublicListingAutoRenewStatus(): Long {
+        val o = com.TTT.Pipeline.DistributionGridPublicListingAutoRenewStatus()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, o).raw
+    }
+    fun releaseDistributionGridPublicListingAutoRenewStatus(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS)
+    fun autoRenewStatusGetRenewalId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "renewalId", buffer, bufferSize)
+    fun autoRenewStatusSetRenewalId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "renewalId", value)
+    fun autoRenewStatusGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "listingId", buffer, bufferSize)
+    fun autoRenewStatusSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "listingId", value)
+    fun autoRenewStatusGetListingKind(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "listingKind", buffer, bufferSize)
+    fun autoRenewStatusSetListingKind(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "listingKind", value)
+    fun autoRenewStatusGetRenewEveryMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "renewEveryMillis", buffer, bufferSize)
+    fun autoRenewStatusSetRenewEveryMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "renewEveryMillis", value)
+    fun autoRenewStatusGetRequestedLeaseSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "requestedLeaseSeconds", buffer, bufferSize)
+    fun autoRenewStatusSetRequestedLeaseSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "requestedLeaseSeconds", value)
+    fun autoRenewStatusGetActive(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "active", buffer, bufferSize)
+    fun autoRenewStatusSetActive(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "active", value)
+    fun autoRenewStatusGetLastRenewAttemptEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "lastRenewAttemptEpochMillis", buffer, bufferSize)
+    fun autoRenewStatusSetLastRenewAttemptEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "lastRenewAttemptEpochMillis", value)
+    fun autoRenewStatusGetLastRenewSuccessEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "lastRenewSuccessEpochMillis", buffer, bufferSize)
+    fun autoRenewStatusSetLastRenewSuccessEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "lastRenewSuccessEpochMillis", value)
+    fun autoRenewStatusGetLastFailureReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "lastFailureReason", buffer, bufferSize)
+    fun autoRenewStatusSetLastFailureReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS, "lastFailureReason", value)
+
+    // --- DistributionGridBootstrapCatalogSourceStatus (6 fields) ---
+    fun createDistributionGridBootstrapCatalogSourceStatus(): Long {
+        val o = com.TTT.Pipeline.DistributionGridBootstrapCatalogSourceStatus()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, o).raw
+    }
+    fun releaseDistributionGridBootstrapCatalogSourceStatus(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS)
+    fun bootstrapStatusGetSourceId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "sourceId", buffer, bufferSize)
+    fun bootstrapStatusSetSourceId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "sourceId", value)
+    fun bootstrapStatusGetLastPullAttemptEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "lastPullAttemptEpochMillis", buffer, bufferSize)
+    fun bootstrapStatusSetLastPullAttemptEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "lastPullAttemptEpochMillis", value)
+    fun bootstrapStatusGetLastSuccessfulPullEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "lastSuccessfulPullEpochMillis", buffer, bufferSize)
+    fun bootstrapStatusSetLastSuccessfulPullEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "lastSuccessfulPullEpochMillis", value)
+    fun bootstrapStatusGetLastFailureReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "lastFailureReason", buffer, bufferSize)
+    fun bootstrapStatusSetLastFailureReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "lastFailureReason", value)
+    fun bootstrapStatusGetAcceptedRegistryCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "acceptedRegistryCount", buffer, bufferSize)
+    fun bootstrapStatusSetAcceptedRegistryCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "acceptedRegistryCount", value)
+    fun bootstrapStatusGetTrustRejectedCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "trustRejectedCount", buffer, bufferSize)
+    fun bootstrapStatusSetTrustRejectedCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS, "trustRejectedCount", value)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

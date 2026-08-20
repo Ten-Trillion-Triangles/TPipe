@@ -366,4 +366,13 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PHostedRegistryRpcMessage] instance. Added in cycle 132. */
     P2P_HOSTED_REGISTRY_RPC_MESSAGE,
+
+    /** A [com.TTT.Pipeline.DistributionGridRegistrationRequest] instance. Added in cycle 134. */
+    DISTRIBUTION_GRID_REGISTRATION_REQUEST,
+
+    /** A [com.TTT.Pipeline.DistributionGridPublicListingAutoRenewStatus] instance. Added in cycle 134. */
+    DISTRIBUTION_GRID_PUBLIC_LISTING_AUTO_RENEW_STATUS,
+
+    /** A [com.TTT.Pipeline.DistributionGridBootstrapCatalogSourceStatus] instance. Added in cycle 134. */
+    DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE_STATUS,
 }

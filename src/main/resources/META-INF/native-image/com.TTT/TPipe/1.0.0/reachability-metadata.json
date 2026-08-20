@@ -1148,6 +1148,21 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.Pipeline.DistributionGridRegistrationRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridPublicListingAutoRenewStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridBootstrapCatalogSourceStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridMemoryPolicy",
       "allDeclaredFields": true,
       "allDeclaredMethods": true

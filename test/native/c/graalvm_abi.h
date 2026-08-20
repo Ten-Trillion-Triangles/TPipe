@@ -3415,6 +3415,63 @@ int TPipe_DistributionGridBootstrapCatalogSource_setTransportHandle(graal_isolat
 tpipe_handle_t TPipe_DistributionGridBootstrapCatalogSource_getQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_DistributionGridBootstrapCatalogSource_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
+/*  Adds 3 new HandleKinds: DistributionGridRegistrationRequest (6 fields:
+ *  4 simple + 1 nested + 1 NESTED NULLABLE),
+ *  DistributionGridPublicListingAutoRenewStatus (9 fields: 8 simple + 1
+ *  enum), and DistributionGridBootstrapCatalogSourceStatus (6 fields: all
+ *  simple). 46 new exports total. */
+
+tpipe_handle_t TPipe_DistributionGridRegistrationRequest_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridRegistrationRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRegistrationRequest_getLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationRequest_setLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistrationRequest_getRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationRequest_setRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistrationRequest_getHealthSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationRequest_setHealthSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistrationRequest_getRestateCapabilities(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationRequest_setRestateCapabilities(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_DistributionGridRegistrationRequest_getMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRegistrationRequest_setMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridRegistrationRequest_getDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRegistrationRequest_setDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+tpipe_handle_t TPipe_DistributionGridPublicListingAutoRenewStatus_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewalId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_setRenewalId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_getListingKind(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_setListingKind(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewEveryMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_setRenewEveryMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_getRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_setRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_getActive(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_setActive(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_getLastRenewAttemptEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_setLastRenewAttemptEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_getLastRenewSuccessEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_setLastRenewSuccessEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_getLastFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingAutoRenewStatus_setLastFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridBootstrapCatalogSourceStatus_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_getSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_setSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastPullAttemptEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_setLastPullAttemptEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastSuccessfulPullEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_setLastSuccessfulPullEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_setLastFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_getAcceptedRegistryCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

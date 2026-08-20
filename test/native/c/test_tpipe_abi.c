@@ -11714,6 +11714,311 @@ static void test_listing_snapshot_serializer_query_result_results_cycle133_lifec
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Remaining grid types (cycle 134) ==============*/
+/*  46 new exports. 3 new HandleKinds:
+ *  - DistributionGridRegistrationRequest (6 fields: 4 simple + 1 nested
+ *    metadata + 1 NESTED NULLABLE descriptor)
+ *  - DistributionGridPublicListingAutoRenewStatus (9 fields: 8 simple
+ *    + 1 enum listingKind)
+ *  - DistributionGridBootstrapCatalogSourceStatus (6 fields: all simple) */
+
+static void test_remaining_grid_types_cycle134_lifecycle(void) {
+    printf("\n[remaining grid types cycle 134]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridRegistrationRequest --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridRegistrationRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: leaseId="", descriptor=null, metadata=<new instance>,
+         * requestedLeaseSeconds=3600, healthSummary="", restateCapabilities=true */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_getLeaseId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "RegRequest_getLeaseId"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_getHealthSummary(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "RegRequest_getHealthSummary"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3600") == 0) { g_pass++; printf("  PASS  %-50s default=3600\n", "RegRequest_getRequestedLeaseSeconds"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_getRestateCapabilities(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "RegRequest_getRestateCapabilities"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_setLeaseId(g_thread, h, "\"lease-abc\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_getLeaseId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"lease-abc\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "RegRequest_set/getLeaseId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_setHealthSummary(g_thread, h, "\"healthy\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_getHealthSummary(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"healthy\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "RegRequest_set/getHealthSummary"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_setRequestedLeaseSeconds(g_thread, h, "7200"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "7200") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "RegRequest_set/getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_setRestateCapabilities(g_thread, h, "false"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_getRestateCapabilities(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "RegRequest_set/getRestateCapabilities"); }
+        else { g_fail++; }
+
+        /* Nested non-nullable metadata handle pair */
+        tpipe_handle_t m_default = TPipe_DistributionGridRegistrationRequest_getMetadataHandle(g_thread, h);
+        EXPECT_NONZERO(m_default);
+
+        /* Replace metadata with a new instance */
+        tpipe_handle_t new_m = TPipe_DistributionGridNodeMetadata_create(g_thread);
+        EXPECT_NONZERO(new_m);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_setMetadataHandle(g_thread, h, new_m), TPIPE_OK);
+        tpipe_handle_t fetched_m = TPipe_DistributionGridRegistrationRequest_getMetadataHandle(g_thread, h);
+        if (fetched_m == new_m) { g_pass++; printf("  PASS  %-50s set then get\n", "RegRequest_set/getMetadataHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridNodeMetadata_release(g_thread, new_m), TPIPE_OK);
+
+        /* NESTED NULLABLE descriptor: default is 0L (null) */
+        tpipe_handle_t d_default = TPipe_DistributionGridRegistrationRequest_getDescriptorHandle(g_thread, h);
+        if (d_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "RegRequest_getDescriptorHandle"); }
+        else { g_fail++; printf("  FAIL  got %ld\n", (long)d_default); }
+
+        /* Set to a new P2PDescriptor, then back to null */
+        tpipe_handle_t new_d = TPipe_P2PDescriptor_create(g_thread);
+        EXPECT_NONZERO(new_d);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_setDescriptorHandle(g_thread, h, new_d), TPIPE_OK);
+        tpipe_handle_t fetched_d = TPipe_DistributionGridRegistrationRequest_getDescriptorHandle(g_thread, h);
+        if (fetched_d == new_d) { g_pass++; printf("  PASS  %-50s set non-null then get\n", "RegRequest_set/getDescriptorHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_setDescriptorHandle(g_thread, h, 0L), TPIPE_OK);
+        tpipe_handle_t null_d = TPipe_DistributionGridRegistrationRequest_getDescriptorHandle(g_thread, h);
+        if (null_d == 0L) { g_pass++; printf("  PASS  %-50s set null (0L) then get\n", "RegRequest_set/getDescriptorHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, new_d), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridPublicListingAutoRenewStatus --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridPublicListingAutoRenewStatus_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: renewalId="", listingId="", listingKind=GRID_NODE,
+         * renewEveryMillis=0, requestedLeaseSeconds=3600, active=false,
+         * lastRenewAttemptEpochMillis=0, lastRenewSuccessEpochMillis=0,
+         * lastFailureReason="" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewalId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AutoRenew_getRenewalId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AutoRenew_getListingId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getListingKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"GRID_NODE\"") == 0) { g_pass++; printf("  PASS  %-50s default=GRID_NODE\n", "AutoRenew_getListingKind"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewEveryMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "AutoRenew_getRenewEveryMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3600") == 0) { g_pass++; printf("  PASS  %-50s default=3600\n", "AutoRenew_getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getActive(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "AutoRenew_getActive"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getLastFailureReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AutoRenew_getLastFailureReason"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setRenewalId(g_thread, h, "\"ren-001\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewalId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"ren-001\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoRenew_set/getRenewalId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setListingId(g_thread, h, "\"list-99\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"list-99\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoRenew_set/getListingId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setListingKind(g_thread, h, "\"AGENT\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getListingKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"AGENT\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoRenew_set/getListingKind"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setListingKind(g_thread, h, "\"GRID_REGISTRY\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getListingKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"GRID_REGISTRY\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip GRID_REGISTRY\n", "AutoRenew_set/getListingKind"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setRenewEveryMillis(g_thread, h, "60000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewEveryMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "60000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoRenew_set/getRenewEveryMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setRequestedLeaseSeconds(g_thread, h, "1800"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1800") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoRenew_set/getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setActive(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getActive(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoRenew_set/getActive"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setLastRenewAttemptEpochMillis(g_thread, h, "1700000000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getLastRenewAttemptEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700000000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoRenew_set/getLastRenewAttemptEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setLastRenewSuccessEpochMillis(g_thread, h, "1700001000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getLastRenewSuccessEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700001000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoRenew_set/getLastRenewSuccessEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setLastFailureReason(g_thread, h, "\"timeout\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_getLastFailureReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"timeout\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoRenew_set/getLastFailureReason"); }
+        else { g_fail++; }
+
+        /* Invalid enum rejected */
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setListingKind(g_thread, h, "BOGUS_KIND"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridBootstrapCatalogSourceStatus --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridBootstrapCatalogSourceStatus_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: sourceId="", lastPullAttemptEpochMillis=0,
+         * lastSuccessfulPullEpochMillis=0, lastFailureReason="",
+         * acceptedRegistryCount=0, trustRejectedCount=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getSourceId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "BootStatus_getSourceId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastPullAttemptEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "BootStatus_getLastPullAttemptEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastSuccessfulPullEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "BootStatus_getLastSuccessfulPullEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastFailureReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "BootStatus_getLastFailureReason"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getAcceptedRegistryCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "BootStatus_getAcceptedRegistryCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "BootStatus_getTrustRejectedCount"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_setSourceId(g_thread, h, "\"src-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getSourceId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"src-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "BootStatus_set/getSourceId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_setLastPullAttemptEpochMillis(g_thread, h, "1700100000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastPullAttemptEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700100000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "BootStatus_set/getLastPullAttemptEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_setLastSuccessfulPullEpochMillis(g_thread, h, "1700100500"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastSuccessfulPullEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700100500") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "BootStatus_set/getLastSuccessfulPullEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_setLastFailureReason(g_thread, h, "\"http 500\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastFailureReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"http 500\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "BootStatus_set/getLastFailureReason"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(g_thread, h, "12"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getAcceptedRegistryCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "12") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "BootStatus_set/getAcceptedRegistryCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(g_thread, h, "3"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "BootStatus_set/getTrustRejectedCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_setLeaseId(g_thread, 0L, "x"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridRegistrationRequest_getLeaseId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridPublicListingAutoRenewStatus_setListingKind(g_thread, 0L, "AGENT"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSourceStatus_setSourceId(g_thread, 0L, "x"), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -14654,6 +14959,7 @@ int main(void) {
     test_p2p_trusted_registry_family_cycle131_lifecycle();
     test_p2p_hosted_registry_listing_stats_status_rpc_message_cycle132_lifecycle();
     test_listing_snapshot_serializer_query_result_results_cycle133_lifecycle();
+    test_remaining_grid_types_cycle134_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
