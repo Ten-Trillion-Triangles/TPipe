@@ -3108,6 +3108,83 @@ int TPipe_P2PHostedRegistryQueryResult_setHasMore(graal_isolatethread_t* thread,
 
 tpipe_handle_t TPipe_P2PHostedRegistryFacetRequest_getQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PHostedRegistryFacetRequest_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+/*  Adds 5 new HandleKinds for the remaining grid protocol types:
+ *  DistributionGridCredentialPolicy (5 simple fields incl. 1 map),
+ *  DistributionGridNegotiatedPolicy (1 list + 4 nested HandleKinds),
+ *  DistributionGridSessionRef (5 simple), DistributionGridPublicListingOptions
+ *  (5 simple incl. 2 lists), and DistributionGridBootstrapCatalogSource
+ *  (4 simple + 2 nested HandleKinds). 74 new exports total. */
+
+tpipe_handle_t TPipe_DistributionGridCredentialPolicy_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridCredentialPolicy_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridCredentialPolicy_getForwardSecrets(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridCredentialPolicy_setForwardSecrets(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridCredentialPolicy_getCredentialRefs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridCredentialPolicy_setCredentialRefs(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridCredentialPolicy_getPerHopCredentialRefs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridCredentialPolicy_setPerHopCredentialRefs(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridCredentialPolicy_getAllowCredentialTransforms(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridCredentialPolicy_setAllowCredentialTransforms(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridCredentialPolicy_getDenySecretPropagation(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridCredentialPolicy_setDenySecretPropagation(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridNegotiatedPolicy_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridNegotiatedPolicy_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNegotiatedPolicy_getStorageClasses(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNegotiatedPolicy_setStorageClasses(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridSessionRef_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridSessionRef_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridSessionRef_getSessionId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRef_setSessionId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRef_getRequesterNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRef_setRequesterNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRef_getResponderNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRef_setResponderNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRef_getRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRef_setRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSessionRef_getExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridSessionRef_setExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridPublicListingOptions_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridPublicListingOptions_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridPublicListingOptions_getTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingOptions_setTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingOptions_getSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingOptions_setSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingOptions_getCategories(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingOptions_setCategories(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingOptions_getTags(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingOptions_setTags(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridPublicListingOptions_getRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridPublicListingOptions_setRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridBootstrapCatalogSource_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridBootstrapCatalogSource_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridBootstrapCatalogSource_getSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSource_setSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalogSource_getAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSource_setAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalogSource_getTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSource_setTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalogSource_getAutoPullOnInit(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalogSource_setAutoPullOnInit(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridNegotiatedPolicy_getProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNegotiatedPolicy_setProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridNegotiatedPolicy_getTracePolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNegotiatedPolicy_setTracePolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridNegotiatedPolicy_getCredentialPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNegotiatedPolicy_setCredentialPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridNegotiatedPolicy_getRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNegotiatedPolicy_setRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+tpipe_handle_t TPipe_DistributionGridBootstrapCatalogSource_getTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridBootstrapCatalogSource_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridBootstrapCatalogSource_getQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridBootstrapCatalogSource_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
 #ifdef __cplusplus
 }
 #endif

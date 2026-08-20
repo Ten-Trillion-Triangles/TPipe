@@ -315,4 +315,19 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PHostedRegistryQueryResult] instance. Added in cycle 125. */
     P2P_HOSTED_REGISTRY_QUERY_RESULT,
+
+    /** A [com.TTT.Pipeline.DistributionGridCredentialPolicy] instance. Added in cycle 126. */
+    DISTRIBUTION_GRID_CREDENTIAL_POLICY,
+
+    /** A [com.TTT.Pipeline.DistributionGridNegotiatedPolicy] instance. Added in cycle 126. */
+    DISTRIBUTION_GRID_NEGOTIATED_POLICY,
+
+    /** A [com.TTT.Pipeline.DistributionGridSessionRef] instance. Added in cycle 126. */
+    DISTRIBUTION_GRID_SESSION_REF,
+
+    /** A [com.TTT.Pipeline.DistributionGridPublicListingOptions] instance. Added in cycle 126. */
+    DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS,
+
+    /** A [com.TTT.Pipeline.DistributionGridBootstrapCatalogSource] instance. Added in cycle 126. */
+    DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE,
 }

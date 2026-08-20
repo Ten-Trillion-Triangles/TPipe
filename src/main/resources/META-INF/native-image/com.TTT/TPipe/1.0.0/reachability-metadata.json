@@ -1121,6 +1121,31 @@
       "type": "com.TTT.P2P.P2PHostedRegistryQueryResult",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridCredentialPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridNegotiatedPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridSessionRef",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridPublicListingOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridBootstrapCatalogSource",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

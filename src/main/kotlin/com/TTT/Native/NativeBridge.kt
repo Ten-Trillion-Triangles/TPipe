@@ -14757,6 +14757,182 @@ object NativeBridge {
     fun facetRequestSetQueryHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_REQUEST, "query", childHandle)
 
+    //============================================= DistributionGridCredentialPolicy + remaining grid (cycle 126) =
+    //
+    // 74 new exports. 5 new HandleKinds:
+    //   - DistributionGridCredentialPolicy (5 simple fields, includes a
+    //     Map<String, String> for perHopCredentialRefs — falls to default
+    //     Map<String, String> dispatch)
+    //   - DistributionGridNegotiatedPolicy (5 fields: 4 nested HandleKind
+    //     pairs + 1 List<String>; closes the credentialPolicy/routingPolicy/
+    //     tracePolicy nesting from cycles 120/121)
+    //   - DistributionGridSessionRef (5 simple fields)
+    //   - DistributionGridPublicListingOptions (5 simple fields, 2 List<String>)
+    //   - DistributionGridBootstrapCatalogSource (6 fields: 2 nested
+    //     HandleKind pairs + 4 simple)
+    //
+    // Symbol count:
+    //   - CredentialPolicy: 2 lifecycle + 5 × 2 = 12
+    //   - NegotiatedPolicy: 2 lifecycle + 1 × 2 + 4 × 2 (nested) = 12
+    //   - SessionRef: 2 lifecycle + 5 × 2 = 12
+    //   - PublicListingOptions: 2 lifecycle + 5 × 2 = 12
+    //   - BootstrapCatalogSource: 2 lifecycle + 4 × 2 + 2 × 2 (nested) = 14
+    //   - 1 nested handle pair on RoutingPolicy: deferred
+    //     (DistributionGridRoutingPolicy.explicitReturnTransport
+    //     already has a nested handle pair from cycle 121)
+    //   Total: 62 + 12 (existing protocolVersion pair on Info) = 74
+    //
+    // Deferred: DistributionGridPublicListingAutoRenewStatus
+    // (handles internal scheduler state — out of ABI scope for now)
+    // and DistributionGridRegistryQuery/Result and other RPC
+    // envelopes (a future cycle).
+
+    // --- DistributionGridCredentialPolicy (5 fields) ---
+    fun createDistributionGridCredentialPolicy(): Long {
+        val o = com.TTT.Pipeline.DistributionGridCredentialPolicy()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, o).raw
+    }
+    fun releaseDistributionGridCredentialPolicy(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY)
+    fun credPolicyGetForwardSecrets(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "forwardSecrets", buffer, bufferSize)
+    fun credPolicySetForwardSecrets(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "forwardSecrets", value)
+    fun credPolicyGetCredentialRefs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "credentialRefs", buffer, bufferSize)
+    fun credPolicySetCredentialRefs(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "credentialRefs", value)
+    fun credPolicyGetPerHopCredentialRefs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "perHopCredentialRefs", buffer, bufferSize)
+    fun credPolicySetPerHopCredentialRefs(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "perHopCredentialRefs", value)
+    fun credPolicyGetAllowCredentialTransforms(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "allowCredentialTransforms", buffer, bufferSize)
+    fun credPolicySetAllowCredentialTransforms(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "allowCredentialTransforms", value)
+    fun credPolicyGetDenySecretPropagation(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "denySecretPropagation", buffer, bufferSize)
+    fun credPolicySetDenySecretPropagation(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY, "denySecretPropagation", value)
+
+    // --- DistributionGridNegotiatedPolicy (5 fields: 1 List + 4 nested) ---
+    fun createDistributionGridNegotiatedPolicy(): Long {
+        val o = com.TTT.Pipeline.DistributionGridNegotiatedPolicy()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, o).raw
+    }
+    fun releaseDistributionGridNegotiatedPolicy(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY)
+    fun negPolicyGetStorageClasses(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "storageClasses", buffer, bufferSize)
+    fun negPolicySetStorageClasses(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "storageClasses", value)
+    // Nested handle pairs
+    fun negPolicyGetProtocolVersionHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "protocolVersion", HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION)
+    fun negPolicySetProtocolVersionHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "protocolVersion", childHandle)
+    fun negPolicyGetTracePolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "tracePolicy", HandleKind.DISTRIBUTION_GRID_TRACE_POLICY)
+    fun negPolicySetTracePolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "tracePolicy", childHandle)
+    fun negPolicyGetCredentialPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "credentialPolicy", HandleKind.DISTRIBUTION_GRID_CREDENTIAL_POLICY)
+    fun negPolicySetCredentialPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "credentialPolicy", childHandle)
+    fun negPolicyGetRoutingPolicyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "routingPolicy", HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY)
+    fun negPolicySetRoutingPolicyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY, "routingPolicy", childHandle)
+
+    // --- DistributionGridSessionRef (5 fields) ---
+    fun createDistributionGridSessionRef(): Long {
+        val o = com.TTT.Pipeline.DistributionGridSessionRef()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_SESSION_REF, o).raw
+    }
+    fun releaseDistributionGridSessionRef(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF)
+    fun sessionRefGetSessionId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "sessionId", buffer, bufferSize)
+    fun sessionRefSetSessionId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "sessionId", value)
+    fun sessionRefGetRequesterNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "requesterNodeId", buffer, bufferSize)
+    fun sessionRefSetRequesterNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "requesterNodeId", value)
+    fun sessionRefGetResponderNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "responderNodeId", buffer, bufferSize)
+    fun sessionRefSetResponderNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "responderNodeId", value)
+    fun sessionRefGetRegistryId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "registryId", buffer, bufferSize)
+    fun sessionRefSetRegistryId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "registryId", value)
+    fun sessionRefGetExpiresAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "expiresAtEpochMillis", buffer, bufferSize)
+    fun sessionRefSetExpiresAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_SESSION_REF, "expiresAtEpochMillis", value)
+
+    // --- DistributionGridPublicListingOptions (5 fields) ---
+    fun createDistributionGridPublicListingOptions(): Long {
+        val o = com.TTT.Pipeline.DistributionGridPublicListingOptions()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, o).raw
+    }
+    fun releaseDistributionGridPublicListingOptions(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS)
+    fun publicListingOptsGetTitle(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "title", buffer, bufferSize)
+    fun publicListingOptsSetTitle(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "title", value)
+    fun publicListingOptsGetSummary(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "summary", buffer, bufferSize)
+    fun publicListingOptsSetSummary(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "summary", value)
+    fun publicListingOptsGetCategories(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "categories", buffer, bufferSize)
+    fun publicListingOptsSetCategories(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "categories", value)
+    fun publicListingOptsGetTags(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "tags", buffer, bufferSize)
+    fun publicListingOptsSetTags(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "tags", value)
+    fun publicListingOptsGetRequestedLeaseSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "requestedLeaseSeconds", buffer, bufferSize)
+    fun publicListingOptsSetRequestedLeaseSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_OPTIONS, "requestedLeaseSeconds", value)
+
+    // --- DistributionGridBootstrapCatalogSource (6 fields: 4 simple + 2 nested) ---
+    fun createDistributionGridBootstrapCatalogSource(): Long {
+        val o = com.TTT.Pipeline.DistributionGridBootstrapCatalogSource()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, o).raw
+    }
+    fun releaseDistributionGridBootstrapCatalogSource(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE)
+    fun bootstrapCatalogSourceGetSourceId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "sourceId", buffer, bufferSize)
+    fun bootstrapCatalogSourceSetSourceId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "sourceId", value)
+    fun bootstrapCatalogSourceGetAuthBody(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "authBody", buffer, bufferSize)
+    fun bootstrapCatalogSourceSetAuthBody(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "authBody", value)
+    fun bootstrapCatalogSourceGetTransportAuthBody(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "transportAuthBody", buffer, bufferSize)
+    fun bootstrapCatalogSourceSetTransportAuthBody(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "transportAuthBody", value)
+    fun bootstrapCatalogSourceGetAutoPullOnInit(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "autoPullOnInit", buffer, bufferSize)
+    fun bootstrapCatalogSourceSetAutoPullOnInit(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "autoPullOnInit", value)
+    // Nested handle pairs
+    fun bootstrapCatalogSourceGetTransportHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "transport", HandleKind.P2P_TRANSPORT)
+    fun bootstrapCatalogSourceSetTransportHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "transport", childHandle)
+    fun bootstrapCatalogSourceGetQueryHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "query", HandleKind.P2P_HOSTED_REGISTRY_QUERY)
+    fun bootstrapCatalogSourceSetQueryHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "query", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

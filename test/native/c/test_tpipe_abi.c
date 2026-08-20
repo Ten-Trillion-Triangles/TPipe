@@ -10451,6 +10451,252 @@ static void test_p2p_hosted_registry_info_query_result_cycle125_lifecycle(void) 
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGridCredentialPolicy + remaining grid (cycle 126) ====*/
+/*  74 new exports. 5 new HandleKinds:
+ *  - DistributionGridCredentialPolicy (5 simple incl. 1 Map<String, String>)
+ *  - DistributionGridNegotiatedPolicy (1 List<String> + 4 nested HandleKinds)
+ *  - DistributionGridSessionRef (5 simple)
+ *  - DistributionGridPublicListingOptions (5 simple incl. 2 List<String>)
+ *  - DistributionGridBootstrapCatalogSource (4 simple + 2 nested HandleKinds) */
+
+static void test_distribution_grid_credential_policy_cycle126_lifecycle(void) {
+    printf("\n[distribution grid credential policy cycle 126]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridCredentialPolicy --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridCredentialPolicy_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[2048]; int sz = sizeof(buf);
+
+        /* Defaults: forwardSecrets=false, credentialRefs=[],
+         * perHopCredentialRefs={}, allowCredentialTransforms=false,
+         * denySecretPropagation=true */
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getForwardSecrets(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "CredPolicy_getForwardSecrets"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getCredentialRefs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "CredPolicy_getCredentialRefs"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getPerHopCredentialRefs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{}") == 0) { g_pass++; printf("  PASS  %-50s default={}\n", "CredPolicy_getPerHopCredentialRefs"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getAllowCredentialTransforms(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "CredPolicy_getAllowCredentialTransforms"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getDenySecretPropagation(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "CredPolicy_getDenySecretPropagation"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_setForwardSecrets(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getForwardSecrets(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "CredPolicy_set/getForwardSecrets"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_setCredentialRefs(g_thread, h, "[\"vault://prod\",\"vault://staging\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getCredentialRefs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "vault://prod") != NULL && strstr(buf, "vault://staging") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "CredPolicy_set/getCredentialRefs");
+        }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_setPerHopCredentialRefs(g_thread, h, "{\"node1\":\"cred-a\",\"node2\":\"cred-b\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getPerHopCredentialRefs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "node1") != NULL && strstr(buf, "node2") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "CredPolicy_set/getPerHopCredentialRefs");
+        }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_setDenySecretPropagation(g_thread, h, "false"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getDenySecretPropagation(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "CredPolicy_set/getDenySecretPropagation"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridNegotiatedPolicy (1 List + 4 nested) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridNegotiatedPolicy_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* storageClasses default = [] */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNegotiatedPolicy_getStorageClasses(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "NegPolicy_getStorageClasses"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridNegotiatedPolicy_setStorageClasses(g_thread, h, "[\"tier1\",\"tier2\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridNegotiatedPolicy_getStorageClasses(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "tier1") != NULL && strstr(buf, "tier2") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "NegPolicy_set/getStorageClasses");
+        }
+        else { g_fail++; }
+
+        /* 4 nested handle pairs */
+        tpipe_handle_t pv = TPipe_DistributionGridNegotiatedPolicy_getProtocolVersionHandle(g_thread, h);
+        EXPECT_NONZERO(pv);
+        tpipe_handle_t tp = TPipe_DistributionGridNegotiatedPolicy_getTracePolicyHandle(g_thread, h);
+        EXPECT_NONZERO(tp);
+        tpipe_handle_t cp = TPipe_DistributionGridNegotiatedPolicy_getCredentialPolicyHandle(g_thread, h);
+        EXPECT_NONZERO(cp);
+        tpipe_handle_t rp = TPipe_DistributionGridNegotiatedPolicy_getRoutingPolicyHandle(g_thread, h);
+        EXPECT_NONZERO(rp);
+
+        /* Set trace policy to a new instance and verify identity */
+        tpipe_handle_t new_tp = TPipe_DistributionGridTracePolicy_create(g_thread);
+        EXPECT_NONZERO(new_tp);
+        EXPECT_RC(TPipe_DistributionGridNegotiatedPolicy_setTracePolicyHandle(g_thread, h, new_tp), TPIPE_OK);
+        tpipe_handle_t fetched_tp = TPipe_DistributionGridNegotiatedPolicy_getTracePolicyHandle(g_thread, h);
+        if (fetched_tp == new_tp) { g_pass++; printf("  PASS  %-50s set then get\n", "NegPolicy_set/getTracePolicyHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridTracePolicy_release(g_thread, new_tp), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridNegotiatedPolicy_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridSessionRef --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridSessionRef_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: all strings empty, expiresAtEpochMillis=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSessionRef_getSessionId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "SessionRef_getSessionId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSessionRef_getExpiresAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "SessionRef_getExpiresAtEpochMillis"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridSessionRef_setSessionId(g_thread, h, "\"sess-abc\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSessionRef_getSessionId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"sess-abc\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "SessionRef_set/getSessionId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridSessionRef_setExpiresAtEpochMillis(g_thread, h, "9999999999"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSessionRef_getExpiresAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "9999999999") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "SessionRef_set/getExpiresAtEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridSessionRef_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridPublicListingOptions --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridPublicListingOptions_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[2048]; int sz = sizeof(buf);
+
+        /* Defaults: title="", summary="", categories=[], tags=[],
+         * requestedLeaseSeconds=3600 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingOptions_getTitle(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "PublicListingOpts_getTitle"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingOptions_getCategories(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "PublicListingOpts_getCategories"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingOptions_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3600") == 0) { g_pass++; printf("  PASS  %-50s default=3600\n", "PublicListingOpts_getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridPublicListingOptions_setCategories(g_thread, h, "[\"ai\",\"ml\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridPublicListingOptions_getCategories(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "ai") != NULL && strstr(buf, "ml") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "PublicListingOpts_set/getCategories");
+        }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridPublicListingOptions_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridBootstrapCatalogSource (4 simple + 2 nested) --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridBootstrapCatalogSource_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: sourceId="", authBody="", transportAuthBody="",
+         * autoPullOnInit=false */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_getSourceId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "BootstrapCatalogSource_getSourceId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_getAutoPullOnInit(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "BootstrapCatalogSource_getAutoPullOnInit"); }
+        else { g_fail++; }
+
+        /* Nested handle pairs */
+        tpipe_handle_t transport = TPipe_DistributionGridBootstrapCatalogSource_getTransportHandle(g_thread, h);
+        EXPECT_NONZERO(transport);
+        tpipe_handle_t query = TPipe_DistributionGridBootstrapCatalogSource_getQueryHandle(g_thread, h);
+        EXPECT_NONZERO(query);
+
+        /* Round-trip autoPullOnInit */
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_setAutoPullOnInit(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_getAutoPullOnInit(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "BootstrapCatalogSource_set/getAutoPullOnInit"); }
+        else { g_fail++; }
+
+        /* Set query handle to a new instance */
+        tpipe_handle_t new_query = TPipe_P2PHostedRegistryQuery_create(g_thread);
+        EXPECT_NONZERO(new_query);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_setQueryHandle(g_thread, h, new_query), TPIPE_OK);
+        tpipe_handle_t fetched_query = TPipe_DistributionGridBootstrapCatalogSource_getQueryHandle(g_thread, h);
+        if (fetched_query == new_query) { g_pass++; printf("  PASS  %-50s set then get\n", "BootstrapCatalogSource_set/getQueryHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_release(g_thread, new_query), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_setForwardSecrets(g_thread, 0L, "true"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridCredentialPolicy_getForwardSecrets(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -13383,6 +13629,7 @@ int main(void) {
     test_p2p_hosted_registry_facet_types_cycle123_lifecycle();
     test_p2p_hosted_registry_audit_types_cycle124_lifecycle();
     test_p2p_hosted_registry_info_query_result_cycle125_lifecycle();
+    test_distribution_grid_credential_policy_cycle126_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
