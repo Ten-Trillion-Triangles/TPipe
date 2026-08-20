@@ -12376,6 +12376,216 @@ static void test_distribution_grid_outcome_failure_directive_cycle135_lifecycle(
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid MemorySection + HopRecord (cycle 136) =*/
+/*  32 new exports. 2 new HandleKinds:
+ *  - DistributionGridMemorySection (5 simple fields)
+ *  - DistributionGridHopRecord (9 fields: 5 simple + 2 enums
+ *    transportMethod/routerAction + 2 Long timestamps) */
+
+static void test_distribution_grid_memory_section_hop_record_cycle136_lifecycle(void) {
+    printf("\n[distribution grid memory section + hop record cycle 136]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridMemorySection --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridMemorySection_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: name="", tokenBudget=0, text="", truncated=false, tokenCount=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getName(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "MemorySection_getName"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getTokenBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "MemorySection_getTokenBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getText(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "MemorySection_getText"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getTruncated(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "MemorySection_getTruncated"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getTokenCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "MemorySection_getTokenCount"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridMemorySection_setName(g_thread, h, "\"facts\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getName(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"facts\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemorySection_set/getName"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemorySection_setTokenBudget(g_thread, h, "500"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getTokenBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "500") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemorySection_set/getTokenBudget"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemorySection_setText(g_thread, h, "\"hello world\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getText(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"hello world\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemorySection_set/getText"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemorySection_setTruncated(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getTruncated(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemorySection_set/getTruncated"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemorySection_setTokenCount(g_thread, h, "47"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getTokenCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "47") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemorySection_set/getTokenCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemorySection_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- DistributionGridHopRecord --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridHopRecord_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: all strings empty, transportMethod=Tpipe,
+         * routerAction=RUN_LOCAL_WORKER, both timestamps=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getSourceNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "HopRecord_getSourceNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getDestinationNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "HopRecord_getDestinationNodeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getTransportMethod(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"Tpipe\"") == 0) { g_pass++; printf("  PASS  %-50s default=Tpipe\n", "HopRecord_getTransportMethod"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getTransportAddress(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "HopRecord_getTransportAddress"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getRouterAction(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"RUN_LOCAL_WORKER\"") == 0) { g_pass++; printf("  PASS  %-50s default=RUN_LOCAL_WORKER\n", "HopRecord_getRouterAction"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getPrivacyDecision(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "HopRecord_getPrivacyDecision"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getResultSummary(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "HopRecord_getResultSummary"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getStartedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "HopRecord_getStartedAtEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getCompletedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "HopRecord_getCompletedAtEpochMillis"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setSourceNodeId(g_thread, h, "\"src\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getSourceNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"src\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HopRecord_set/getSourceNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setDestinationNodeId(g_thread, h, "\"dst\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getDestinationNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"dst\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HopRecord_set/getDestinationNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setTransportMethod(g_thread, h, "\"Http\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getTransportMethod(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"Http\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HopRecord_set/getTransportMethod"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setTransportAddress(g_thread, h, "\"https://hop.example\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getTransportAddress(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"https://hop.example\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HopRecord_set/getTransportAddress"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setRouterAction(g_thread, h, "\"HAND_OFF_TO_PEER\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getRouterAction(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"HAND_OFF_TO_PEER\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HopRecord_set/getRouterAction"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setRouterAction(g_thread, h, "\"TERMINATE\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getRouterAction(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"TERMINATE\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip TERMINATE\n", "HopRecord_set/getRouterAction"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setPrivacyDecision(g_thread, h, "\"redacted\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getPrivacyDecision(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"redacted\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HopRecord_set/getPrivacyDecision"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setResultSummary(g_thread, h, "\"ok\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getResultSummary(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"ok\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HopRecord_set/getResultSummary"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setStartedAtEpochMillis(g_thread, h, "1700000000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getStartedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700000000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HopRecord_set/getStartedAtEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setCompletedAtEpochMillis(g_thread, h, "1700005000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getCompletedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700005000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "HopRecord_set/getCompletedAtEpochMillis"); }
+        else { g_fail++; }
+
+        /* Invalid enum rejected */
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setTransportMethod(g_thread, h, "BOGUS_TRANSPORT"), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setRouterAction(g_thread, h, "BOGUS_ACTION"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_DistributionGridHopRecord_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridMemorySection_setName(g_thread, 0L, "\"x\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridMemorySection_getName(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_setSourceNodeId(g_thread, 0L, "\"x\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridHopRecord_getSourceNodeId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -15318,6 +15528,7 @@ int main(void) {
     test_listing_snapshot_serializer_query_result_results_cycle133_lifecycle();
     test_remaining_grid_types_cycle134_lifecycle();
     test_distribution_grid_outcome_failure_directive_cycle135_lifecycle();
+    test_distribution_grid_memory_section_hop_record_cycle136_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

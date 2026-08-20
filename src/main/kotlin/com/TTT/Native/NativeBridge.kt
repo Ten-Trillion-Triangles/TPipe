@@ -15929,6 +15929,90 @@ object NativeBridge {
     fun directiveSetRejectReason(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_DIRECTIVE, "rejectReason", value)
 
+    //============================================= DistributionGrid MemorySection + HopRecord (cycle 136) ==
+    //
+    // 32 new exports. 2 new HandleKinds:
+    //   - DistributionGridMemorySection (5 simple fields)
+    //   - DistributionGridHopRecord (9 fields: 5 simple + 2 enums
+    //     transportMethod/routerAction + 2 Long timestamps)
+    //
+    // Symbol count:
+    //   - MemorySection: 2 lifecycle + 5 × 2 = 12
+    //   - HopRecord: 2 lifecycle + 9 × 2 = 20
+    //   Total: 12 + 20 = 32
+
+    // --- DistributionGridMemorySection (5 fields) ---
+    fun createDistributionGridMemorySection(): Long {
+        val o = com.TTT.Pipeline.DistributionGridMemorySection()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, o).raw
+    }
+    fun releaseDistributionGridMemorySection(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION)
+    fun memorySectionGetName(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "name", buffer, bufferSize)
+    fun memorySectionSetName(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "name", value)
+    fun memorySectionGetTokenBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "tokenBudget", buffer, bufferSize)
+    fun memorySectionSetTokenBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "tokenBudget", value)
+    fun memorySectionGetText(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "text", buffer, bufferSize)
+    fun memorySectionSetText(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "text", value)
+    fun memorySectionGetTruncated(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "truncated", buffer, bufferSize)
+    fun memorySectionSetTruncated(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "truncated", value)
+    fun memorySectionGetTokenCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "tokenCount", buffer, bufferSize)
+    fun memorySectionSetTokenCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_SECTION, "tokenCount", value)
+
+    // --- DistributionGridHopRecord (9 fields) ---
+    fun createDistributionGridHopRecord(): Long {
+        val o = com.TTT.Pipeline.DistributionGridHopRecord()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_HOP_RECORD, o).raw
+    }
+    fun releaseDistributionGridHopRecord(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD)
+    fun hopRecordGetSourceNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "sourceNodeId", buffer, bufferSize)
+    fun hopRecordSetSourceNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "sourceNodeId", value)
+    fun hopRecordGetDestinationNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "destinationNodeId", buffer, bufferSize)
+    fun hopRecordSetDestinationNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "destinationNodeId", value)
+    fun hopRecordGetTransportMethod(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "transportMethod", buffer, bufferSize)
+    fun hopRecordSetTransportMethod(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "transportMethod", value)
+    fun hopRecordGetTransportAddress(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "transportAddress", buffer, bufferSize)
+    fun hopRecordSetTransportAddress(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "transportAddress", value)
+    fun hopRecordGetRouterAction(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "routerAction", buffer, bufferSize)
+    fun hopRecordSetRouterAction(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "routerAction", value)
+    fun hopRecordGetPrivacyDecision(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "privacyDecision", buffer, bufferSize)
+    fun hopRecordSetPrivacyDecision(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "privacyDecision", value)
+    fun hopRecordGetResultSummary(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "resultSummary", buffer, bufferSize)
+    fun hopRecordSetResultSummary(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "resultSummary", value)
+    fun hopRecordGetStartedAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "startedAtEpochMillis", buffer, bufferSize)
+    fun hopRecordSetStartedAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "startedAtEpochMillis", value)
+    fun hopRecordGetCompletedAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "completedAtEpochMillis", buffer, bufferSize)
+    fun hopRecordSetCompletedAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_HOP_RECORD, "completedAtEpochMillis", value)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

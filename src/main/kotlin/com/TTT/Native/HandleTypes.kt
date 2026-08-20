@@ -384,4 +384,10 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridDirective] instance. Added in cycle 135. */
     DISTRIBUTION_GRID_DIRECTIVE,
+
+    /** A [com.TTT.Pipeline.DistributionGridMemorySection] instance. Added in cycle 136. */
+    DISTRIBUTION_GRID_MEMORY_SECTION,
+
+    /** A [com.TTT.Pipeline.DistributionGridHopRecord] instance. Added in cycle 136. */
+    DISTRIBUTION_GRID_HOP_RECORD,
 }

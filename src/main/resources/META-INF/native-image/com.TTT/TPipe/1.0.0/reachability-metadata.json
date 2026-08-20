@@ -1178,6 +1178,16 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.Pipeline.DistributionGridMemorySection",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridHopRecord",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridMemoryPolicy",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
