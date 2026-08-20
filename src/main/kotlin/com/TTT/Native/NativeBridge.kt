@@ -15537,6 +15537,89 @@ object NativeBridge {
     fun sourceStatusSetCollisionCount(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_SOURCE_STATUS, "collisionCount", value)
 
+    //============================================= P2PHostedRegistryListingStats + Status + RpcMessage (cycle 132) =
+    //
+    // 12 new exports. 1 new HandleKind (P2P_HOSTED_REGISTRY_RPC_MESSAGE).
+    // The other 2 HandleKinds (LISTING_STATS, STATUS) existed since cycle
+    // 112 but were never wired up; their existing 28 symbols (16
+    // ListingStats + 12 Status) become functional now that the AOT
+    // entry is in place and the bridge functions are callable.
+    //
+    // Symbol count:
+    //   - ListingStats: 0 new (existing 16 re-enabled)
+    //   - Status: 0 new (existing 12 re-enabled)
+    //   - RpcMessage: 2 lifecycle + 3 simple × 2 + 1 enum × 2 + 1 nested = 12
+    //   Total new: 12
+
+    // --- P2PHostedRegistryListingStats (7 simple Int fields) ---
+    fun createP2pHostedRegistryListingStats(): Long {
+        val o = com.TTT.P2P.P2PHostedRegistryListingStats()
+        return HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, o).raw
+    }
+    fun releaseP2pHostedRegistryListingStats(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS)
+    fun listingStatsGetTotalCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "totalCount", buffer, bufferSize)
+    fun listingStatsSetTotalCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "totalCount", value)
+    fun listingStatsGetActiveCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "activeCount", buffer, bufferSize)
+    fun listingStatsSetActiveCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "activeCount", value)
+    fun listingStatsGetPendingCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "pendingCount", buffer, bufferSize)
+    fun listingStatsSetPendingCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "pendingCount", value)
+    fun listingStatsGetHiddenCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "hiddenCount", buffer, bufferSize)
+    fun listingStatsSetHiddenCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "hiddenCount", value)
+    fun listingStatsGetAgentCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "agentCount", buffer, bufferSize)
+    fun listingStatsSetAgentCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "agentCount", value)
+    fun listingStatsGetGridNodeCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "gridNodeCount", buffer, bufferSize)
+    fun listingStatsSetGridNodeCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "gridNodeCount", value)
+    fun listingStatsGetGridRegistryCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "gridRegistryCount", buffer, bufferSize)
+    fun listingStatsSetGridRegistryCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "gridRegistryCount", value)
+
+    // --- P2PHostedRegistryStatus (4 simple + 1 nested) ---
+    //
+    // The lifecycle (create/release) and all 5 simple-field accessors
+    // plus the stats nested handle pair were already wired up in an
+    // earlier cycle (the HandleKind existed since cycle 112). Cycle 132
+    // didn't need to re-add them — the existing 12 symbols are
+    // re-enabled by the new AOT entry. No new exports for Status in
+    // this cycle.
+
+    // --- P2PHostedRegistryRpcMessage (3 simple + 1 enum + 1 nested) ---
+    fun createP2pHostedRegistryRpcMessage(): Long {
+        val o = com.TTT.P2P.P2PHostedRegistryRpcMessage()
+        return HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, o).raw
+    }
+    fun releaseP2pHostedRegistryRpcMessage(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE)
+    fun hostedRpcMessageGetMessageType(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, "messageType", buffer, bufferSize)
+    fun hostedRpcMessageSetMessageType(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, "messageType", value)
+    fun hostedRpcMessageGetPayloadType(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, "payloadType", buffer, bufferSize)
+    fun hostedRpcMessageSetPayloadType(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, "payloadType", value)
+    fun hostedRpcMessageGetPayloadJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, "payloadJson", buffer, bufferSize)
+    fun hostedRpcMessageSetPayloadJson(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, "payloadJson", value)
+    fun hostedRpcMessageGetProtocolVersionHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, "protocolVersion", HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION)
+    fun hostedRpcMessageSetProtocolVersionHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_RPC_MESSAGE, "protocolVersion", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

@@ -8090,6 +8090,61 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+
+
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryRpcMessage_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createP2pHostedRegistryRpcMessage(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryRpcMessage_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseP2pHostedRegistryRpcMessage(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_getMessageType", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryRpcMessage_getMessageType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hostedRpcMessageGetMessageType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_setMessageType", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryRpcMessage_setMessageType(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.hostedRpcMessageSetMessageType(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_getPayloadType", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryRpcMessage_getPayloadType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hostedRpcMessageGetPayloadType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_setPayloadType", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryRpcMessage_setPayloadType(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.hostedRpcMessageSetPayloadType(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_getPayloadJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryRpcMessage_getPayloadJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hostedRpcMessageGetPayloadJson(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_setPayloadJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryRpcMessage_setPayloadJson(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.hostedRpcMessageSetPayloadJson(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_getProtocolVersionHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryRpcMessage_getProtocolVersionHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.hostedRpcMessageGetProtocolVersionHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_setProtocolVersionHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryRpcMessage_setProtocolVersionHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.hostedRpcMessageSetProtocolVersionHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     //============================================= P2P trusted registry family (cycle 131) =================
     // 56 new TPipe_* exports. 4 new HandleKinds.
 

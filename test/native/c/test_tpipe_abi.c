@@ -11478,6 +11478,160 @@ static void test_p2p_trusted_registry_family_cycle131_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PHostedRegistryListingStats + Status + RpcMessage (cycle 132) =*/
+/*  40 new exports. 1 new HandleKind (P2P_HOSTED_REGISTRY_RPC_MESSAGE).
+ *  The other 2 HandleKinds (LISTING_STATS, STATUS) existed since cycle 112
+ *  but were never wired up.
+ *  - P2PHostedRegistryListingStats (7 Int fields)
+ *  - P2PHostedRegistryStatus (4 simple + 1 nested stats HandleKind)
+ *  - P2PHostedRegistryRpcMessage (3 simple + 1 enum + 1 nested protocolVersion) */
+
+static void test_p2p_hosted_registry_listing_stats_status_rpc_message_cycle132_lifecycle(void) {
+    printf("\n[p2p hosted registry listing stats + status + rpc message cycle 132]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- P2PHostedRegistryListingStats --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryListingStats_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: all 0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getTotalCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "ListingStats_getTotalCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getAgentCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "ListingStats_getAgentCount"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setTotalCount(g_thread, h, "100"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getTotalCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "100") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "ListingStats_set/getTotalCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setActiveCount(g_thread, h, "75"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getActiveCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "75") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "ListingStats_set/getActiveCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryStatus --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryStatus_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[512]; int sz = sizeof(buf);
+
+        /* Defaults: registryName="", durableStoreKind="memory", auditEnabled=true,
+         * operatorManaged=false, lastExpirySweepEpochMillis=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_getRegistryName(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Status_getRegistryName"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_getDurableStoreKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"memory\"") == 0) { g_pass++; printf("  PASS  %-50s default=memory\n", "Status_getDurableStoreKind"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_getAuditEnabled(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "Status_getAuditEnabled"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_getOperatorManaged(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "Status_getOperatorManaged"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_setRegistryName(g_thread, h, "\"my-registry\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_getRegistryName(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"my-registry\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Status_set/getRegistryName"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_setOperatorManaged(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_getOperatorManaged(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Status_set/getOperatorManaged"); }
+        else { g_fail++; }
+
+        /* Stats nested handle pair */
+        tpipe_handle_t stats = TPipe_P2PHostedRegistryStatus_getStatsHandle(g_thread, h);
+        EXPECT_NONZERO(stats);
+
+        /* Replace stats with a new instance */
+        tpipe_handle_t new_stats = TPipe_P2PHostedRegistryListingStats_create(g_thread);
+        EXPECT_NONZERO(new_stats);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setTotalCount(g_thread, new_stats, "999"), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_setStatsHandle(g_thread, h, new_stats), TPIPE_OK);
+        tpipe_handle_t fetched_stats = TPipe_P2PHostedRegistryStatus_getStatsHandle(g_thread, h);
+        if (fetched_stats == new_stats) { g_pass++; printf("  PASS  %-50s set then get\n", "Status_set/getStatsHandle"); }
+        else { g_fail++; }
+        /* Verify the new stats have the value we set */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getTotalCount(g_thread, fetched_stats, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "999") == 0) { g_pass++; printf("  PASS  %-50s identity preserved\n", "ListingStats after set"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_release(g_thread, new_stats), TPIPE_OK);
+
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryRpcMessage --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryRpcMessage_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[512]; int sz = sizeof(buf);
+
+        /* Default messageType = REGISTRY_INFO */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRpcMessage_getMessageType(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"REGISTRY_INFO\"") == 0) { g_pass++; printf("  PASS  %-50s default=REGISTRY_INFO\n", "RpcMessage_getMessageType"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRpcMessage_getPayloadType(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "RpcMessage_getPayloadType"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_P2PHostedRegistryRpcMessage_setPayloadType(g_thread, h, "\"stats\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRpcMessage_getPayloadType(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"stats\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "RpcMessage_set/getPayloadType"); }
+        else { g_fail++; }
+
+        /* Invalid enum returns -5 */
+        EXPECT_RC(TPipe_P2PHostedRegistryRpcMessage_setMessageType(g_thread, h, "\"BOGUS\""), TPIPE_ERR_INVALID_ARGUMENT);
+
+        /* protocolVersion nested handle pair */
+        tpipe_handle_t pv = TPipe_P2PHostedRegistryRpcMessage_getProtocolVersionHandle(g_thread, h);
+        EXPECT_NONZERO(pv);
+
+        EXPECT_RC(TPipe_P2PHostedRegistryRpcMessage_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setTotalCount(g_thread, 0L, "100"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getTotalCount(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -14416,6 +14570,7 @@ int main(void) {
     test_distribution_grid_registry_query_result_rpc_message_cycle129_lifecycle();
     test_distribution_grid_handshake_request_response_cycle130_lifecycle();
     test_p2p_trusted_registry_family_cycle131_lifecycle();
+    test_p2p_hosted_registry_listing_stats_status_rpc_message_cycle132_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

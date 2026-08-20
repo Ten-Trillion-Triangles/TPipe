@@ -1201,6 +1201,11 @@
       "type": "com.TTT.P2P.P2PTrustedRegistrySourceStatus",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryRpcMessage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

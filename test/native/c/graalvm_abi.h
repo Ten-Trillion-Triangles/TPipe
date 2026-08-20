@@ -3109,11 +3109,16 @@ int TPipe_P2PHostedRegistryQueryResult_setHasMore(graal_isolatethread_t* thread,
 tpipe_handle_t TPipe_P2PHostedRegistryFacetRequest_getQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PHostedRegistryFacetRequest_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
-/*  Adds 4 new HandleKinds for the P2P trusted registry family:
- *  P2PAgentListing, P2PTrustedRegistrySource,
- *  P2PTrustedImportedAgentInfo, P2PTrustedRegistrySourceStatus.
- *  56 new exports total. 3 fields (2 lambdas + 1 Kotlin interface)
- *  are unexposable without lambda FFI / interface-FFI work. */
+tpipe_handle_t TPipe_P2PHostedRegistryRpcMessage_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryRpcMessage_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryRpcMessage_getMessageType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryRpcMessage_setMessageType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryRpcMessage_getPayloadType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryRpcMessage_setPayloadType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryRpcMessage_getPayloadJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryRpcMessage_setPayloadJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_P2PHostedRegistryRpcMessage_getProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryRpcMessage_setProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
 tpipe_handle_t TPipe_P2PAgentListing_create(graal_isolatethread_t* thread);
 int TPipe_P2PAgentListing_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
@@ -3128,6 +3133,12 @@ tpipe_handle_t TPipe_P2PTrustedRegistrySource_create(graal_isolatethread_t* thre
 int TPipe_P2PTrustedRegistrySource_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PTrustedRegistrySource_getSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_P2PTrustedRegistrySource_setSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/*  Adds 1 new HandleKind: P2PHostedRegistryRpcMessage (3 simple + 1
+ *  enum + 1 nested). 12 new exports total. P2PHostedRegistryListingStats
+ *  (16) and P2PHostedRegistryStatus (12) were already wired up in
+ *  earlier cycles — their existing 28 symbols become functional now
+ *  that the AOT entry is in place. */
 int TPipe_P2PTrustedRegistrySource_getAutoPullOnRegister(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_P2PTrustedRegistrySource_setAutoPullOnRegister(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_P2PTrustedRegistrySource_getIncludeInAutoRefresh(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);

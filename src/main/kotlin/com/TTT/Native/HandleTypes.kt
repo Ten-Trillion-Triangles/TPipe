@@ -363,4 +363,7 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PTrustedRegistrySourceStatus] instance. Added in cycle 131. */
     P2P_TRUSTED_REGISTRY_SOURCE_STATUS,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryRpcMessage] instance. Added in cycle 132. */
+    P2P_HOSTED_REGISTRY_RPC_MESSAGE,
 }
