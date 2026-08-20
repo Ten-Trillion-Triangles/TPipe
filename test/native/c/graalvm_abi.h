@@ -2808,6 +2808,67 @@ tpipe_handle_t TPipe_P2PHostedRegistryListing_getGridRegistryAdvertisementHandle
 int TPipe_P2PHostedRegistryListing_setGridRegistryAdvertisementHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
 
+/*  Exposes 3 grid metadata data classes
+ *  (DistributionGridNodeMetadata, DistributionGridRegistrationLease,
+ *  DistributionGridRegistryMetadata) and uses them to close the
+ *  5 cycle 119 deferred nested fields on the grid advertisement
+ *  types. 44 new exports. List<X> fields and inner data classes
+ *  (TracePolicy, RoutingPolicy) are still skipped. */
+
+tpipe_handle_t TPipe_DistributionGridRegistrationLease_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridRegistrationLease_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_DistributionGridRegistrationLease_getLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationLease_setLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistrationLease_getNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationLease_setNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistrationLease_getRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationLease_setRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistrationLease_getGrantedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationLease_setGrantedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistrationLease_getExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationLease_setExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistrationLease_getRenewalRequired(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistrationLease_setRenewalRequired(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridRegistryMetadata_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridRegistryMetadata_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_DistributionGridRegistryMetadata_getRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryMetadata_setRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryMetadata_getTrustDomainId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryMetadata_setTrustDomainId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryMetadata_getBootstrapTrusted(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryMetadata_setBootstrapTrusted(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryMetadata_getLeaseRequired(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryMetadata_setLeaseRequired(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryMetadata_getDefaultLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryMetadata_setDefaultLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryMetadata_getMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryMetadata_setMode(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridNodeMetadata_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridNodeMetadata_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_DistributionGridNodeMetadata_getNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeMetadata_setNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridNodeMetadata_getRequiresHandshake(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeMetadata_setRequiresHandshake(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridNodeMetadata_getActsAsRegistry(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridNodeMetadata_setActsAsRegistry(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridNodeAdvertisement_getDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNodeAdvertisement_setDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridNodeAdvertisement_getMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNodeAdvertisement_setMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridNodeAdvertisement_getLeaseHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridNodeAdvertisement_setLeaseHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridRegistryAdvertisement_getTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRegistryAdvertisement_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridRegistryAdvertisement_getMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRegistryAdvertisement_setMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+
 #ifdef __cplusplus
 }
 #endif

@@ -276,4 +276,13 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridRegistryAdvertisement] instance. Added in cycle 119. */
     DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT,
+
+    /** A [com.TTT.Pipeline.DistributionGridNodeMetadata] instance. Added in cycle 120. */
+    DISTRIBUTION_GRID_NODE_METADATA,
+
+    /** A [com.TTT.Pipeline.DistributionGridRegistrationLease] instance. Added in cycle 120. */
+    DISTRIBUTION_GRID_REGISTRATION_LEASE,
+
+    /** A [com.TTT.Pipeline.DistributionGridRegistryMetadata] instance. Added in cycle 120. */
+    DISTRIBUTION_GRID_REGISTRY_METADATA,
 }

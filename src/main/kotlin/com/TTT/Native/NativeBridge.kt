@@ -13829,6 +13829,151 @@ object NativeBridge {
     fun listingSetGridRegistryAdvertisementHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "gridRegistryAdvertisement", childHandle)
 
+    //============================================= 3 grid metadata types + 5 nested pairs (cycle 120) ==
+    //
+    // 44 new exports. Exposes the 3 grid metadata data classes
+    // (DistributionGridNodeMetadata, DistributionGridRegistrationLease,
+    // DistributionGridRegistryMetadata) and uses them to close the
+    // cycle 119 deferred nested fields on the grid advertisement
+    // types.
+    //
+    // List<X> fields and inner data classes (TracePolicy, RoutingPolicy)
+    // are still skipped — those need separate cycles for a generic
+    // List<data-class> setter and to expose the inner data classes.
+    //
+    // Symbol count:
+    //   - DistributionGridRegistrationLease: 6 simple × 2 + 2 lifecycle = 14
+    //   - DistributionGridRegistryMetadata: 5 simple × 2 + 2 lifecycle = 12
+    //   - DistributionGridNodeMetadata: 3 simple × 2 + 2 lifecycle = 8
+    //   - 5 nested handle pairs: 5 × 2 = 10
+    //   Total: 14 + 12 + 8 + 10 = 44 new exports.
+
+    // --- DistributionGridRegistrationLease (6 simple fields) ---
+    fun createDistributionGridRegistrationLease(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipeline.DistributionGridRegistrationLease()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseDistributionGridRegistrationLease(handle: Long): Int = releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE)
+    fun regLeaseGetLeaseId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "leaseId", buffer, bufferSize)
+    fun regLeaseSetLeaseId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "leaseId", value)
+    fun regLeaseGetNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "nodeId", buffer, bufferSize)
+    fun regLeaseSetNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "nodeId", value)
+    fun regLeaseGetRegistryId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "registryId", buffer, bufferSize)
+    fun regLeaseSetRegistryId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "registryId", value)
+    fun regLeaseGetGrantedLeaseSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "grantedLeaseSeconds", buffer, bufferSize)
+    fun regLeaseSetGrantedLeaseSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "grantedLeaseSeconds", value)
+    fun regLeaseGetExpiresAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "expiresAtEpochMillis", buffer, bufferSize)
+    fun regLeaseSetExpiresAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "expiresAtEpochMillis", value)
+    fun regLeaseGetRenewalRequired(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "renewalRequired", buffer, bufferSize)
+    fun regLeaseSetRenewalRequired(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE, "renewalRequired", value)
+
+    // --- DistributionGridRegistryMetadata (5 simple fields, skip supportedProtocolVersions List) ---
+    fun createDistributionGridRegistryMetadata(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipeline.DistributionGridRegistryMetadata()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseDistributionGridRegistryMetadata(handle: Long): Int = releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA)
+    fun regMetaGetRegistryId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "registryId", buffer, bufferSize)
+    fun regMetaSetRegistryId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "registryId", value)
+    fun regMetaGetTrustDomainId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "trustDomainId", buffer, bufferSize)
+    fun regMetaSetTrustDomainId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "trustDomainId", value)
+    fun regMetaGetBootstrapTrusted(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "bootstrapTrusted", buffer, bufferSize)
+    fun regMetaSetBootstrapTrusted(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "bootstrapTrusted", value)
+    fun regMetaGetLeaseRequired(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "leaseRequired", buffer, bufferSize)
+    fun regMetaSetLeaseRequired(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "leaseRequired", value)
+    fun regMetaGetDefaultLeaseSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "defaultLeaseSeconds", buffer, bufferSize)
+    fun regMetaSetDefaultLeaseSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "defaultLeaseSeconds", value)
+    fun regMetaGetMode(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "mode", buffer, bufferSize)
+    fun regMetaSetMode(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, "mode", value)
+
+    // --- DistributionGridNodeMetadata (3 simple fields, skip List + inner data classes) ---
+    fun createDistributionGridNodeMetadata(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipeline.DistributionGridNodeMetadata()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_NODE_METADATA, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseDistributionGridNodeMetadata(handle: Long): Int = releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA)
+    fun nodeMetaGetNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "nodeId", buffer, bufferSize)
+    fun nodeMetaSetNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "nodeId", value)
+    fun nodeMetaGetRequiresHandshake(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "requiresHandshake", buffer, bufferSize)
+    fun nodeMetaSetRequiresHandshake(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "requiresHandshake", value)
+    fun nodeMetaGetActsAsRegistry(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "actsAsRegistry", buffer, bufferSize)
+    fun nodeMetaSetActsAsRegistry(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_NODE_METADATA, "actsAsRegistry", value)
+
+    // --- 5 nested handle pairs (closes cycle 119 deferred) ---
+    // nodeAd.descriptor → P2PDescriptor
+    fun nodeAdGetDescriptorHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "descriptor", HandleKind.P2P_DESCRIPTOR)
+    fun nodeAdSetDescriptorHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "descriptor", childHandle)
+    // nodeAd.metadata → DistributionGridNodeMetadata
+    fun nodeAdGetMetadataHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "metadata", HandleKind.DISTRIBUTION_GRID_NODE_METADATA)
+    fun nodeAdSetMetadataHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "metadata", childHandle)
+    // nodeAd.lease → DistributionGridRegistrationLease
+    fun nodeAdGetLeaseHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "lease", HandleKind.DISTRIBUTION_GRID_REGISTRATION_LEASE)
+    fun nodeAdSetLeaseHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT, "lease", childHandle)
+    // regAd.transport → P2PTransport
+    fun regAdGetTransportHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "transport", HandleKind.P2P_TRANSPORT)
+    fun regAdSetTransportHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "transport", childHandle)
+    // regAd.metadata → DistributionGridRegistryMetadata
+    fun regAdGetMetadataHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "metadata", HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA)
+    fun regAdSetMetadataHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT, "metadata", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**
