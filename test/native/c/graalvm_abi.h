@@ -3105,6 +3105,8 @@ int TPipe_P2PHostedRegistryQueryResult_getTotalCount(graal_isolatethread_t* thre
 int TPipe_P2PHostedRegistryQueryResult_setTotalCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_P2PHostedRegistryQueryResult_getHasMore(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_P2PHostedRegistryQueryResult_setHasMore(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryQueryResult_getResults(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryQueryResult_setResults(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 tpipe_handle_t TPipe_P2PHostedRegistryFacetRequest_getQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PHostedRegistryFacetRequest_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);

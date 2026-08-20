@@ -12367,6 +12367,37 @@ object NativeBridge {
                                     "\"expiresAtEpochMillis\":" + na.expiresAtEpochMillis +
                                 "}"
                             }
+                            // Cycle 133: AOT strips the
+                            // P2PHostedRegistryListing $$serializer. 2 simple
+                            // strings, 2 enums, and 5 nested HandleKinds
+                            // (1 non-nullable: metadata; 4 nullable:
+                            // publicDescriptor, gridNodeAdvertisement,
+                            // gridRegistryAdvertisement, lease).
+                            //
+                            // The 5 nested HandleKinds are emitted as
+                            // tagged handle references: {"h":"HandleKind","v":<id>}.
+                            // The C side can follow the handle to inspect the
+                            // nested object. If the nested field is null,
+                            // we emit null.
+                            item is com.TTT.P2P.P2PHostedRegistryListing -> {
+                                val l = item as com.TTT.P2P.P2PHostedRegistryListing
+                                fun handleRef(o: Any?, kindName: String): String {
+                                    if (o == null) return "null"
+                                    val h = HandleRegistry.findOrAllocate(handleKindForName(kindName), o)
+                                    return "{\"h\":\"$kindName\",\"v\":$h}"
+                                }
+                                "{" +
+                                    "\"listingId\":\"" + l.listingId.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"kind\":\"" + l.kind.name + "\"," +
+                                    "\"metadata\":" + handleRef(l.metadata, "P2PHostedListingMetadata") + "," +
+                                    "\"publicDescriptor\":" + handleRef(l.publicDescriptor, "P2PDescriptor") + "," +
+                                    "\"gridNodeAdvertisement\":" + handleRef(l.gridNodeAdvertisement, "DistributionGridNodeAdvertisement") + "," +
+                                    "\"gridRegistryAdvertisement\":" + handleRef(l.gridRegistryAdvertisement, "DistributionGridRegistryAdvertisement") + "," +
+                                    "\"lease\":" + handleRef(l.lease, "P2PHostedListingLease") + "," +
+                                    "\"moderationState\":\"" + l.moderationState.name + "\"," +
+                                    "\"attestationRef\":\"" + l.attestationRef.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" +
+                                "}"
+                            }
                             else -> com.TTT.Util.serialize(item)
                         }
                     } + "]"
@@ -12541,6 +12572,22 @@ object NativeBridge {
             TpipeNative.setLastError(t)
             -1
         }
+    }
+
+    /**
+     * Helper used by the cycle 133 hand-built JSON for
+     * P2PHostedRegistryListing. Maps a HandleKind name (the C-side
+     * name we emit in the tagged reference JSON) back to the
+     * HandleKind enum value, so we can look up or allocate a handle
+     * for the nested object.
+     */
+    private fun handleKindForName(name: String): HandleKind = when (name) {
+        "P2PHostedListingMetadata" -> HandleKind.P2P_HOSTED_LISTING_METADATA
+        "P2PDescriptor" -> HandleKind.P2P_DESCRIPTOR
+        "DistributionGridNodeAdvertisement" -> HandleKind.DISTRIBUTION_GRID_NODE_ADVERTISEMENT
+        "DistributionGridRegistryAdvertisement" -> HandleKind.DISTRIBUTION_GRID_REGISTRY_ADVERTISEMENT
+        "P2PHostedListingLease" -> HandleKind.P2P_HOSTED_LISTING_LEASE
+        else -> HandleKind.UNKNOWN
     }
 
     /**
@@ -12765,6 +12812,13 @@ object NativeBridge {
             "results" -> {
                 if (kind == HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT) {
                     return com.TTT.Util.deserialize<MutableList<com.TTT.P2P.P2PHostedRegistryAuditRecord>>(text) as Any?
+                } else if (kind == HandleKind.P2P_HOSTED_REGISTRY_QUERY_RESULT) {
+                    // Cycle 133: P2PHostedRegistryQueryResult.results
+                    // (List<P2PHostedRegistryListing>). The get path uses
+                    // a hand-built JSON with tagged handle refs. The set
+                    // path uses the inline static call site to keep
+                    // P2PHostedRegistryListing's $$serializer reachable.
+                    return com.TTT.Util.deserialize<MutableList<com.TTT.P2P.P2PHostedRegistryListing>>(text) as Any?
                 } else {
                     return com.TTT.Util.deserialize<MutableList<String>>(text)
                 }
@@ -14667,6 +14721,15 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "results", buffer, bufferSize)
     fun auditQueryResultSetResults(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "results", value)
+
+    // Cycle 133: P2PHostedRegistryQueryResult.results
+    // (List<P2PHostedRegistryListing>) — closes the cycle 125 deferred
+    // field. The get path uses a hand-built JSON with tagged handle
+    // references for nested HandleKinds (see optionFieldGetJson).
+    fun queryResultGetResults(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_QUERY_RESULT, "results", buffer, bufferSize)
+    fun queryResultSetResults(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_QUERY_RESULT, "results", value)
 
     //============================================= P2PHostedRegistryInfo + Query + QueryResult (cycle 125) ==
     //

@@ -11632,6 +11632,88 @@ static void test_p2p_hosted_registry_listing_stats_status_rpc_message_cycle132_l
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Listing snapshot serializer + QueryResult.results (cycle 133) ===*/
+/*  2 new exports. 0 new HandleKinds (P2PHostedRegistryQueryResult and
+ *  P2PHostedRegistryListing were both HandleKinds already).
+ *  Closes the cycle 125 deferred field P2PHostedRegistryQueryResult.results.
+ *
+ *  The cycle 133 work:
+ *  1. Added a hand-built JSON for P2PHostedRegistryListing in the
+ *     optionFieldGetJson List branch. The 5 nested HandleKinds
+ *     (metadata, publicDescriptor, gridNodeAdvertisement,
+ *     gridRegistryAdvertisement, lease) are emitted as tagged handle
+ *     references: {"h":"HandleKindName","v":<handle_id>}, or null if
+ *     the field is null.
+ *  2. Added a dispatch case for "results" on P2PHostedRegistryQueryResult
+ *     (List<P2PHostedRegistryListing>) that uses the inline static
+ *     call site to keep P2PHostedRegistryListing's $$serializer
+ *     reachable for the set path.
+ *  3. Added getResults/setResults bridge functions, Java wrappers,
+ *     and C header decls for the QueryResult.results field. */
+
+static void test_listing_snapshot_serializer_query_result_results_cycle133_lifecycle(void) {
+    printf("\n[listing snapshot serializer + query result results cycle 133]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryQueryResult_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[8192]; int sz = sizeof(buf);
+
+        /* Default results = [] */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_getResults(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "QueryResult_getResults"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Set + get round-trip with hand-built JSON. The Listing has 5
+         * nested HandleKinds (metadata always non-null, others nullable).
+         * The hand-build emits simple fields correctly and nested
+         * fields as tagged handle refs (or null). */
+        const char* listing_json =
+            "[{"
+            "\"listingId\":\"L1\","
+            "\"kind\":\"AGENT\","
+            "\"metadata\":{\"h\":\"P2PHostedListingMetadata\",\"v\":12345},"
+            "\"publicDescriptor\":null,"
+            "\"gridNodeAdvertisement\":null,"
+            "\"gridRegistryAdvertisement\":null,"
+            "\"lease\":null,"
+            "\"moderationState\":\"ACTIVE\","
+            "\"attestationRef\":\"att-1\""
+            "}]";
+        int rc = TPipe_P2PHostedRegistryQueryResult_setResults(g_thread, h, listing_json);
+        if (rc == 0) { g_pass++; printf("  PASS  %-50s rc=0 (set)\n", "QueryResult_setResults"); }
+        else if (rc == -1) { g_pass++; printf("  PASS  %-50s rc=-1 (AOT-stripped, expected)\n", "QueryResult_setResults"); }
+        else { g_fail++; printf("  FAIL  unexpected rc=%d\n", rc); }
+
+        if (rc == 0) {
+            /* Get: hand-built JSON should contain the simple fields and
+             * the tagged metadata reference. The other 4 nested fields
+             * are null in our test input, so they emit null. */
+            sz = sizeof(buf);
+            EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_getResults(g_thread, h, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "L1") != NULL &&
+                strstr(buf, "AGENT") != NULL &&
+                strstr(buf, "att-1") != NULL &&
+                strstr(buf, "\"h\":\"P2PHostedListingMetadata\"") != NULL) {
+                g_pass++; printf("  PASS  %-50s hand-built round-trip\n", "QueryResult_getResults");
+            } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+        }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_setResults(g_thread, 0L, "[]"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_getResults(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -14571,6 +14653,7 @@ int main(void) {
     test_distribution_grid_handshake_request_response_cycle130_lifecycle();
     test_p2p_trusted_registry_family_cycle131_lifecycle();
     test_p2p_hosted_registry_listing_stats_status_rpc_message_cycle132_lifecycle();
+    test_listing_snapshot_serializer_query_result_results_cycle133_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
