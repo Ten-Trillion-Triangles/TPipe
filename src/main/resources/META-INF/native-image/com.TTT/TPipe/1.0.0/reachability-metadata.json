@@ -851,6 +851,31 @@
       "type": "com.TTT.PipeContextProtocol.HttpContextOptions",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcPRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PcPRequestList",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.PythonContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.KotlinContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.JavaScriptContext",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

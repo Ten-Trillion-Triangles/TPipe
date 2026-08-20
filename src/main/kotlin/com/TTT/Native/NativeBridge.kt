@@ -12243,6 +12243,20 @@ object NativeBridge {
                 value is Number -> value.toString()
                 value is Boolean -> value.toString()
                 value is Enum<*> -> "\"" + (value as Enum<*>).name + "\""
+                value is com.TTT.PipeContextProtocol.StdioContextOptions ->
+                    com.TTT.Util.serialize(value as com.TTT.PipeContextProtocol.StdioContextOptions)
+                value is com.TTT.PipeContextProtocol.TPipeContextOptions ->
+                    com.TTT.Util.serialize(value as com.TTT.PipeContextProtocol.TPipeContextOptions)
+                value is com.TTT.PipeContextProtocol.HttpContextOptions ->
+                    com.TTT.Util.serialize(value as com.TTT.PipeContextProtocol.HttpContextOptions)
+                value is com.TTT.PipeContextProtocol.PythonContext ->
+                    com.TTT.Util.serialize(value as com.TTT.PipeContextProtocol.PythonContext)
+                value is com.TTT.PipeContextProtocol.KotlinContext ->
+                    com.TTT.Util.serialize(value as com.TTT.PipeContextProtocol.KotlinContext)
+                value is com.TTT.PipeContextProtocol.JavaScriptContext ->
+                    com.TTT.Util.serialize(value as com.TTT.PipeContextProtocol.JavaScriptContext)
+                value is com.TTT.PipeContextProtocol.PcPRequest ->
+                    com.TTT.Util.serialize(value as com.TTT.PipeContextProtocol.PcPRequest)
                 value is List<*> -> {
                     // Manual JSON array construction. serialize() on raw List
                     // types doesn't have AOT-registered serializers.
@@ -12321,10 +12335,27 @@ object NativeBridge {
                         return -5.also { TpipeNative.setLastError(-5, "Invalid enum value '$name' for ${enumClass.simpleName}") }
                     }
                 }
+                paramType == com.TTT.PipeContextProtocol.StdioContextOptions::class.java ->
+                    com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.StdioContextOptions>(text)
+                paramType == com.TTT.PipeContextProtocol.TPipeContextOptions::class.java ->
+                    com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.TPipeContextOptions>(text)
+                paramType == com.TTT.PipeContextProtocol.HttpContextOptions::class.java ->
+                    com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.HttpContextOptions>(text)
+                paramType == com.TTT.PipeContextProtocol.PythonContext::class.java ->
+                    com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.PythonContext>(text)
+                paramType == com.TTT.PipeContextProtocol.KotlinContext::class.java ->
+                    com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.KotlinContext>(text)
+                paramType == com.TTT.PipeContextProtocol.JavaScriptContext::class.java ->
+                    com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.JavaScriptContext>(text)
+                paramType == com.TTT.PipeContextProtocol.PcPRequest::class.java ->
+                    com.TTT.Util.deserialize<com.TTT.PipeContextProtocol.PcPRequest>(text)
                 paramType == java.util.List::class.java -> {
-                    // Heuristic: try List<Permissions> first, then List<String>
-                    if (fieldName == "permissions") com.TTT.Util.deserialize<MutableList<com.TTT.PipeContextProtocol.Permissions>>(text)
-                    else com.TTT.Util.deserialize<MutableList<String>>(text)
+                    // List: dispatch on field name to pick the right element type.
+                    when (fieldName) {
+                        "requests" -> com.TTT.Util.deserialize<MutableList<com.TTT.PipeContextProtocol.PcPRequest>>(text)
+                        "permissions" -> com.TTT.Util.deserialize<MutableList<com.TTT.PipeContextProtocol.Permissions>>(text)
+                        else -> com.TTT.Util.deserialize<MutableList<String>>(text)
+                    }
                 }
                 paramType == java.util.Map::class.java -> {
                     if (fieldName == "params") com.TTT.Util.deserialize<MutableMap<String, com.TTT.PipeContextProtocol.ContextOptionParameter>>(text)
@@ -12527,6 +12558,104 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "description", buffer, bufferSize)
     fun httpOptsSetDescription(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "description", value)
+
+    //============================================= PcP request DTOs (cycle 109) =====================
+    //
+    // Standalone per-field handles for PcPRequest and PcPRequestList.
+    // These are the DTOs that PcpRegistry.executeRequest* consumes.
+    // Pattern: 2 lifecycle + 2 ops per field (getJson / setJson).
+    //
+    // PcPRequest fields (8):
+    //   - stdioContextOptions: StdioContextOptions
+    //   - tPipeContextOptions: TPipeContextOptions
+    //   - httpContextOptions: HttpContextOptions
+    //   - pythonContextOptions: PythonContext
+    //   - kotlinContextOptions: KotlinContext
+    //   - javascriptContextOptions: JavaScriptContext
+    //   - argumentsOrFunctionParams: List<String>
+    //   - callParams: Map<String, String>
+    // PcPRequestList fields (1):
+    //   - requests: List<PcPRequest>
+    // Total: 18 + 4 = 22 new exports.
+
+    fun createPcpRequest(): Long {
+        if (TpipeAbiFeature.PCP.not()) return 0L
+        return try {
+            val o = com.TTT.PipeContextProtocol.PcPRequest()
+            HandleRegistry.allocate(HandleKind.PCP_REQUEST, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    fun releasePcpRequest(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.PCP_REQUEST) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    fun pcpReqGetStdioContextOptions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PCP_REQUEST, "stdioContextOptions", buffer, bufferSize)
+    fun pcpReqSetStdioContextOptions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.PCP_REQUEST, "stdioContextOptions", value)
+    fun pcpReqGetTPipeContextOptions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PCP_REQUEST, "tPipeContextOptions", buffer, bufferSize)
+    fun pcpReqSetTPipeContextOptions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.PCP_REQUEST, "tPipeContextOptions", value)
+    fun pcpReqGetHttpContextOptions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PCP_REQUEST, "httpContextOptions", buffer, bufferSize)
+    fun pcpReqSetHttpContextOptions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.PCP_REQUEST, "httpContextOptions", value)
+    fun pcpReqGetPythonContextOptions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PCP_REQUEST, "pythonContextOptions", buffer, bufferSize)
+    fun pcpReqSetPythonContextOptions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.PCP_REQUEST, "pythonContextOptions", value)
+    fun pcpReqGetKotlinContextOptions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PCP_REQUEST, "kotlinContextOptions", buffer, bufferSize)
+    fun pcpReqSetKotlinContextOptions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.PCP_REQUEST, "kotlinContextOptions", value)
+    fun pcpReqGetJavascriptContextOptions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PCP_REQUEST, "javascriptContextOptions", buffer, bufferSize)
+    fun pcpReqSetJavascriptContextOptions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.PCP_REQUEST, "javascriptContextOptions", value)
+    fun pcpReqGetArgumentsOrFunctionParams(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PCP_REQUEST, "argumentsOrFunctionParams", buffer, bufferSize)
+    fun pcpReqSetArgumentsOrFunctionParams(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.PCP_REQUEST, "argumentsOrFunctionParams", value)
+    fun pcpReqGetCallParams(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PCP_REQUEST, "callParams", buffer, bufferSize)
+    fun pcpReqSetCallParams(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.PCP_REQUEST, "callParams", value)
+
+    fun createPcpRequestList(): Long {
+        if (TpipeAbiFeature.PCP.not()) return 0L
+        return try {
+            val o = com.TTT.PipeContextProtocol.PcPRequestList()
+            HandleRegistry.allocate(HandleKind.PCP_REQUEST_LIST, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    fun releasePcpRequestList(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.PCP_REQUEST_LIST) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    fun pcpReqListGetRequests(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PCP_REQUEST_LIST, "requests", buffer, bufferSize)
+    // Note: `requests` is a `val` field, so there's no setter. The C side can
+    // construct PcPRequest objects and pass them to PcpRegistry.executeRequest*
+    // via the existing pcpRegistry* symbols. We only expose the getter here.
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

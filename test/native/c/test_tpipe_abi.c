@@ -7188,6 +7188,123 @@ static void test_pcp_options_cycle108_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PcP request DTOs (cycle 109) ==============*/
+/*  22 new exports. Per-field accessors for PcPRequest (8 fields) and
+ *  PcPRequestList (1 field). The test exercises each accessor with a
+ *  small JSON payload and verifies the round-trip. */
+
+static void test_pcp_request_cycle109_lifecycle(void) {
+    printf("\n[pcp request cycle 109]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- PcPRequest (8 fields) --- */
+    {
+        tpipe_handle_t req = TPipe_PcpRequest_create(g_thread);
+        EXPECT_NONZERO(req);
+
+        /* Each field is an object — we set with a small JSON and verify
+         * the round-trip by checking the returned JSON contains the
+         * value we set. The per-field getJson returns a JSON object. */
+        char buf[4096]; int sz;
+
+        /* stdioContextOptions: set with a small stdio option JSON */
+        EXPECT_RC(TPipe_PcpRequest_setStdioContextOptions(g_thread, req, "{\"command\":\"ls\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRequest_getStdioContextOptions(g_thread, req, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"command\"") != NULL && strstr(buf, "\"ls\"") != NULL) { g_pass++; printf("  PASS  %-50s\n", "pcpReq stdioContextOptions round-trip"); }
+        else { g_fail++; printf("  FAIL  stdioContextOptions='%s'\n", buf); }
+
+        /* tPipeContextOptions */
+        EXPECT_RC(TPipe_PcpRequest_setTPipeContextOptions(g_thread, req, "{\"functionName\":\"myFn\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRequest_getTPipeContextOptions(g_thread, req, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"functionName\"") != NULL && strstr(buf, "\"myFn\"") != NULL) { g_pass++; printf("  PASS  %-50s\n", "pcpReq tPipeContextOptions round-trip"); }
+        else { g_fail++; printf("  FAIL  tPipeContextOptions='%s'\n", buf); }
+
+        /* httpContextOptions */
+        EXPECT_RC(TPipe_PcpRequest_setHttpContextOptions(g_thread, req, "{\"baseUrl\":\"https://api.example.com\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRequest_getHttpContextOptions(g_thread, req, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"baseUrl\"") != NULL) { g_pass++; printf("  PASS  %-50s\n", "pcpReq httpContextOptions round-trip"); }
+        else { g_fail++; printf("  FAIL  httpContextOptions='%s'\n", buf); }
+
+        /* pythonContextOptions */
+        EXPECT_RC(TPipe_PcpRequest_setPythonContextOptions(g_thread, req, "{\"pythonVersion\":\"3.11\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRequest_getPythonContextOptions(g_thread, req, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"pythonVersion\"") != NULL) { g_pass++; printf("  PASS  %-50s\n", "pcpReq pythonContextOptions round-trip"); }
+        else { g_fail++; printf("  FAIL  pythonContextOptions='%s'\n", buf); }
+
+        /* kotlinContextOptions */
+        EXPECT_RC(TPipe_PcpRequest_setKotlinContextOptions(g_thread, req, "{\"timeoutMs\":60000}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRequest_getKotlinContextOptions(g_thread, req, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"timeoutMs\"") != NULL) { g_pass++; printf("  PASS  %-50s\n", "pcpReq kotlinContextOptions round-trip"); }
+        else { g_fail++; printf("  FAIL  kotlinContextOptions='%s'\n", buf); }
+
+        /* javascriptContextOptions */
+        EXPECT_RC(TPipe_PcpRequest_setJavascriptContextOptions(g_thread, req, "{\"nodePath\":\"/usr/bin/node\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRequest_getJavascriptContextOptions(g_thread, req, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"nodePath\"") != NULL) { g_pass++; printf("  PASS  %-50s\n", "pcpReq javascriptContextOptions round-trip"); }
+        else { g_fail++; printf("  FAIL  javascriptContextOptions='%s'\n", buf); }
+
+        /* argumentsOrFunctionParams: List<String> */
+        EXPECT_RC(TPipe_PcpRequest_setArgumentsOrFunctionParams(g_thread, req, "[\"a\",\"b\",\"c\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRequest_getArgumentsOrFunctionParams(g_thread, req, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[' && strstr(buf, "\"a\"") != NULL && strstr(buf, "\"b\"") != NULL) { g_pass++; printf("  PASS  %-50s\n", "pcpReq argumentsOrFunctionParams round-trip"); }
+        else { g_fail++; printf("  FAIL  argumentsOrFunctionParams='%s'\n", buf); }
+
+        /* callParams: Map<String, String> */
+        EXPECT_RC(TPipe_PcpRequest_setCallParams(g_thread, req, "{\"key1\":\"val1\",\"key2\":\"val2\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRequest_getCallParams(g_thread, req, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' && strstr(buf, "\"key1\"") != NULL) { g_pass++; printf("  PASS  %-50s\n", "pcpReq callParams round-trip"); }
+        else { g_fail++; printf("  FAIL  callParams='%s'\n", buf); }
+
+        /* Malformed JSON: -1 */
+        EXPECT_RC(TPipe_PcpRequest_setStdioContextOptions(g_thread, req, "{not-json"), TPIPE_ERR_UNKNOWN);
+
+        /* Cross-kind: create a StdioContextOptions handle, try a PcPRequest accessor */
+        {
+            tpipe_handle_t sh = TPipe_StdioContextOptions_create(g_thread);
+            EXPECT_NONZERO(sh);
+            EXPECT_RC(TPipe_PcpRequest_getStdioContextOptions(g_thread, sh, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+            EXPECT_RC(TPipe_StdioContextOptions_release(g_thread, sh), TPIPE_OK);
+        }
+
+        /* Lifecycle: re-release, null handle */
+        EXPECT_RC(TPipe_PcpRequest_release(g_thread, req), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpRequest_release(g_thread, req), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_PcpRequest_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    /* --- PcPRequestList (1 field) --- */
+    {
+        tpipe_handle_t list = TPipe_PcpRequestList_create(g_thread);
+        EXPECT_NONZERO(list);
+
+        /* Default: empty list (or whatever the default is) */
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PcpRequestList_getRequests(g_thread, list, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') { g_pass++; printf("  PASS  %-50s\n", "pcpReqList default requests starts with '['"); }
+        else { g_fail++; printf("  FAIL  requests='%s'\n", buf); }
+
+        /* Lifecycle */
+        EXPECT_RC(TPipe_PcpRequestList_release(g_thread, list), TPIPE_OK);
+        EXPECT_RC(TPipe_PcpRequestList_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    /* --- Error paths --- */
+    {
+        EXPECT_RC(TPipe_PcpRequest_getStdioContextOptions(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_PcpRequestList_getRequests(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -10103,6 +10220,7 @@ int main(void) {
     test_tpipe_config_cycle106_lifecycle();
     test_pcp_context_cycle107_lifecycle();
     test_pcp_options_cycle108_lifecycle();
+    test_pcp_request_cycle109_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

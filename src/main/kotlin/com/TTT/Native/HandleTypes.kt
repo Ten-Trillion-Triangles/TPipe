@@ -198,4 +198,10 @@ enum class HandleKind {
 
     /** A [com.TTT.PipeContextProtocol.HttpContextOptions] instance. Added in cycle 108. */
     HTTP_CONTEXT_OPTIONS,
+
+    /** A [com.TTT.PipeContextProtocol.PcPRequest] instance. Added in cycle 109. */
+    PCP_REQUEST,
+
+    /** A [com.TTT.PipeContextProtocol.PcPRequestList] instance. Added in cycle 109. */
+    PCP_REQUEST_LIST,
 }

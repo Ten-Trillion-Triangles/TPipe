@@ -2391,6 +2391,36 @@ int TPipe_HttpContextOptions_getDescription(graal_isolatethread_t* thread, tpipe
 int TPipe_HttpContextOptions_setDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 
+/*  Standalone per-field handles for the PcP request DTOs
+ *  (PcPRequest, PcPRequestList). These are the DTOs that
+ *  PcpRegistry.executeRequest* consumes. 22 new exports. */
+
+tpipe_handle_t TPipe_PcpRequest_create(graal_isolatethread_t* thread);
+int TPipe_PcpRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PcpRequest_getStdioContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpRequest_setStdioContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpRequest_getTPipeContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpRequest_setTPipeContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpRequest_getHttpContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpRequest_setHttpContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpRequest_getPythonContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpRequest_setPythonContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpRequest_getKotlinContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpRequest_setKotlinContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpRequest_getJavascriptContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpRequest_setJavascriptContextOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpRequest_getArgumentsOrFunctionParams(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpRequest_setArgumentsOrFunctionParams(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PcpRequest_getCallParams(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PcpRequest_setCallParams(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_PcpRequestList_create(graal_isolatethread_t* thread);
+int TPipe_PcpRequestList_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_PcpRequestList_getRequests(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+
 #ifdef __cplusplus
 }
 #endif
