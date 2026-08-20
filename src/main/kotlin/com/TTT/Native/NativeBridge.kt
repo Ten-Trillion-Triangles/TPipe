@@ -47,6 +47,22 @@ object NativeBridge {
     fun requirePipe(): Int = if (TpipeAbiFeature.PIPE) 0 else -7
     fun requirePipeline(): Int = if (TpipeAbiFeature.PIPELINE) 0 else -7
 
+    /**
+     * Generic release helper for per-field handle kinds. Validates the
+     * handle, the kind, then releases. Returns 0 on success, -3 on null
+     * handle, -2 on invalid handle or wrong kind, -7 if the PIPE feature
+     * is disabled. Used by the cycle 111+ P2P data class release functions
+     * to keep the per-class shim to a single line.
+     */
+    fun releaseByKind(handle: Long, kind: HandleKind): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != kind) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
     //============================================= Pipe =====================================================================
 
     /**
@@ -12272,6 +12288,17 @@ object NativeBridge {
                         "\"availableForContext\":" + ba.availableForContext +
                     "}"
                 }
+                value is com.TTT.P2P.CustomJsonSchema -> {
+                    // AOT strips the Pair serializer. Hand-build: each entry
+                    // is (pipeName -> [description, example]) so we encode
+                    // Pair as a 2-element array. The value of
+                    // getSchemaContainer() is the Map itself, not the
+                    // CustomJsonSchema, so this branch only fires for the
+                    // outer handle's direct fields. The actual Pair map is
+                    // handled by the Map branch below, gated on the value
+                    // being a Pair.
+                    com.TTT.Util.serialize(value)
+                }
                 value is List<*> -> {
                     // Manual JSON array construction. serialize() on raw List
                     // types doesn't have AOT-registered serializers.
@@ -12285,17 +12312,31 @@ object NativeBridge {
                     } + "]"
                 }
                 value is Map<*, *> -> {
-                    // Manual JSON object construction.
-                    "{" + value.entries.joinToString(",") { (k, v) ->
-                        val keyJson = "\"" + k.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-                        val valJson = when (v) {
-                            null -> "null"
-                            is String -> "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-                            is Enum<*> -> "\"" + (v as Enum<*>).name + "\""
-                            else -> com.TTT.Util.serialize(v)
-                        }
-                        "$keyJson:$valJson"
-                    } + "}"
+                    // Manual JSON object construction. If any value is a
+                    // Pair, encode as a 2-element array (CustomJsonSchema
+                    // schemaContainer is Map<String, Pair<String, String>>);
+                    // Util.serialize(Pair) returns "" in AOT.
+                    val anyPair = value.values.any { it is Pair<*, *> }
+                    if (anyPair) {
+                        "{" + value.entries.joinToString(",") { (k, v) ->
+                            val keyJson = "\"" + k.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                            val pair = v as Pair<*, *>
+                            val first = pair.first.toString().replace("\\", "\\\\").replace("\"", "\\\"")
+                            val second = pair.second.toString().replace("\\", "\\\\").replace("\"", "\\\"")
+                            "$keyJson:[\"$first\",\"$second\"]"
+                        } + "}"
+                    } else {
+                        "{" + value.entries.joinToString(",") { (k, v) ->
+                            val keyJson = "\"" + k.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                            val valJson = when (v) {
+                                null -> "null"
+                                is String -> "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                                is Enum<*> -> "\"" + (v as Enum<*>).name + "\""
+                                else -> com.TTT.Util.serialize(v)
+                            }
+                            "$keyJson:$valJson"
+                        } + "}"
+                    }
                 }
                 else -> com.TTT.Util.serialize(value)
             }
@@ -12377,6 +12418,52 @@ object NativeBridge {
                     when (fieldName) {
                         "childPipeTokens" -> com.TTT.Util.deserialize<MutableMap<String, com.TTT.Pipe.TokenUsage>>(text)
                         "params" -> com.TTT.Util.deserialize<MutableMap<String, com.TTT.PipeContextProtocol.ContextOptionParameter>>(text)
+                        "schemaContainer" -> {
+                            // Map<String, Pair<String, String>>: hand-parse because
+                            // AOT has no Pair serializer. The on-wire format is
+                            // {"pipeName": ["description", "example"], ...}.
+                            //
+                            // Use a bracket-depth-aware split so commas inside
+                            // ["a","b"] don't terminate an entry.
+                            val raw = text.trim().removePrefix("{").removeSuffix("}")
+                            if (raw.isBlank()) {
+                                com.TTT.P2P.CustomJsonSchema().schemaContainer
+                            } else {
+                                val result = mutableMapOf<String, Pair<String, String>>()
+                                val entries = mutableListOf<String>()
+                                var depth = 0
+                                var current = StringBuilder()
+                                for (c in raw) {
+                                    when (c) {
+                                        '[' -> { depth++; current.append(c) }
+                                        ']' -> { depth--; current.append(c) }
+                                        ',' -> {
+                                            if (depth == 0) {
+                                                entries.add(current.toString())
+                                                current = StringBuilder()
+                                            } else {
+                                                current.append(c)
+                                            }
+                                        }
+                                        else -> current.append(c)
+                                    }
+                                }
+                                if (current.isNotEmpty()) entries.add(current.toString())
+                                for (entry in entries) {
+                                    val colonIdx = entry.indexOf(':')
+                                    if (colonIdx < 0) continue
+                                    val keyRaw = entry.substring(0, colonIdx).trim().removeSurrounding("\"")
+                                    val valRaw = entry.substring(colonIdx + 1).trim().removePrefix(":").trim()
+                                    if (!valRaw.startsWith("[") || !valRaw.endsWith("]")) continue
+                                    val parts = valRaw.removePrefix("[").removeSuffix("]").split("\",\"", limit = 2)
+                                    if (parts.size != 2) continue
+                                    val desc = parts[0].removePrefix("\"").replace("\\\"", "\"")
+                                    val example = parts[1].removeSuffix("\"").replace("\\\"", "\"")
+                                    result[keyRaw] = Pair(desc, example)
+                                }
+                                result
+                            }
+                        }
                         else -> com.TTT.Util.deserialize<MutableMap<String, String>>(text)
                     }
                 }
@@ -12811,6 +12898,158 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.BUDGET_ALLOCATIONS, "binaryTokens", buffer, bufferSize)
     fun budgetAllocGetAvailableForContext(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
         optionFieldGetJson(handle, HandleKind.BUDGET_ALLOCATIONS, "availableForContext", buffer, bufferSize)
+
+    //============================================= P2P data classes (cycle 111) ========================
+    //
+    // 44 new exports. Standalone per-field handles for 5 P2P data
+    // classes that are reachable from public P2P API but had no
+    // per-field accessor surface until now:
+    //   - AgentRequest (5 var fields, get+set): agentName, promptSchema, prompt, content, pcpRequest
+    //   - CustomJsonSchema (1 var field, get+set): schemaContainer (MutableMap<String, Pair<String, String>>)
+    //   - P2PRejection (2 var fields, get+set): errorType (P2PError enum), reason (String)
+    //   - P2PTrustedRegistryAdmissionPolicy (4 var fields, get+set): requireVerificationEvidence, minimumRemainingLeaseMillis, requireActiveModerationState, sourceLabel
+    //   - P2PTrustedRegistryImportCollision (5 var fields, get+set): sourceId, listingId, agentName, reason, recordedAtEpochMillis
+    //
+    // Per-field symbol count:
+    //   - AgentRequest: 5 get + 5 set + 2 lifecycle = 12
+    //   - CustomJsonSchema: 1 get + 1 set + 2 lifecycle = 4
+    //   - P2PRejection: 2 get + 2 set + 2 lifecycle = 6
+    //   - P2PTrustedRegistryAdmissionPolicy: 4 get + 4 set + 2 lifecycle = 10
+    //   - P2PTrustedRegistryImportCollision: 5 get + 5 set + 2 lifecycle = 12
+    //   Total: 12 + 4 + 6 + 10 + 12 = 44 new exports.
+
+    // --- AgentRequest ---
+    fun createAgentRequest(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.AgentRequest()
+            HandleRegistry.allocate(HandleKind.AGENT_REQUEST, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseAgentRequest(handle: Long): Int = releaseByKind(handle, HandleKind.AGENT_REQUEST)
+    fun agentRequestGetAgentName(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.AGENT_REQUEST, "agentName", buffer, bufferSize)
+    fun agentRequestSetAgentName(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.AGENT_REQUEST, "agentName", value)
+    fun agentRequestGetPromptSchema(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.AGENT_REQUEST, "promptSchema", buffer, bufferSize)
+    fun agentRequestSetPromptSchema(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.AGENT_REQUEST, "promptSchema", value)
+    fun agentRequestGetPrompt(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.AGENT_REQUEST, "prompt", buffer, bufferSize)
+    fun agentRequestSetPrompt(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.AGENT_REQUEST, "prompt", value)
+    fun agentRequestGetContent(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.AGENT_REQUEST, "content", buffer, bufferSize)
+    fun agentRequestSetContent(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.AGENT_REQUEST, "content", value)
+    fun agentRequestGetPcpRequest(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.AGENT_REQUEST, "pcpRequest", buffer, bufferSize)
+    fun agentRequestSetPcpRequest(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.AGENT_REQUEST, "pcpRequest", value)
+
+    // --- CustomJsonSchema ---
+    fun createCustomJsonSchema(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.CustomJsonSchema()
+            HandleRegistry.allocate(HandleKind.CUSTOM_JSON_SCHEMA, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseCustomJsonSchema(handle: Long): Int = releaseByKind(handle, HandleKind.CUSTOM_JSON_SCHEMA)
+    fun customJsonSchemaGetSchemaContainer(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CUSTOM_JSON_SCHEMA, "schemaContainer", buffer, bufferSize)
+    fun customJsonSchemaSetSchemaContainer(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.CUSTOM_JSON_SCHEMA, "schemaContainer", value)
+
+    // --- P2PRejection ---
+    fun createP2PRejection(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PRejection()
+            HandleRegistry.allocate(HandleKind.P2P_REJECTION, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PRejection(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_REJECTION)
+    fun p2pRejectionGetErrorType(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_REJECTION, "errorType", buffer, bufferSize)
+    fun p2pRejectionSetErrorType(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_REJECTION, "errorType", value)
+    fun p2pRejectionGetReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_REJECTION, "reason", buffer, bufferSize)
+    fun p2pRejectionSetReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_REJECTION, "reason", value)
+
+    // --- P2PTrustedRegistryAdmissionPolicy ---
+    fun createP2PTrustedRegistryAdmissionPolicy(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PTrustedRegistryAdmissionPolicy()
+            HandleRegistry.allocate(HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PTrustedRegistryAdmissionPolicy(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY)
+    fun trustAdmPolicyGetRequireVerificationEvidence(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, "requireVerificationEvidence", buffer, bufferSize)
+    fun trustAdmPolicySetRequireVerificationEvidence(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, "requireVerificationEvidence", value)
+    fun trustAdmPolicyGetMinimumRemainingLeaseMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, "minimumRemainingLeaseMillis", buffer, bufferSize)
+    fun trustAdmPolicySetMinimumRemainingLeaseMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, "minimumRemainingLeaseMillis", value)
+    fun trustAdmPolicyGetRequireActiveModerationState(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, "requireActiveModerationState", buffer, bufferSize)
+    fun trustAdmPolicySetRequireActiveModerationState(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, "requireActiveModerationState", value)
+    fun trustAdmPolicyGetSourceLabel(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, "sourceLabel", buffer, bufferSize)
+    fun trustAdmPolicySetSourceLabel(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, "sourceLabel", value)
+
+    // --- P2PTrustedRegistryImportCollision ---
+    fun createP2PTrustedRegistryImportCollision(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PTrustedRegistryImportCollision()
+            HandleRegistry.allocate(HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PTrustedRegistryImportCollision(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION)
+    fun trustImportCollGetSourceId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "sourceId", buffer, bufferSize)
+    fun trustImportCollSetSourceId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "sourceId", value)
+    fun trustImportCollGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "listingId", buffer, bufferSize)
+    fun trustImportCollSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "listingId", value)
+    fun trustImportCollGetAgentName(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "agentName", buffer, bufferSize)
+    fun trustImportCollSetAgentName(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "agentName", value)
+    fun trustImportCollGetReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "reason", buffer, bufferSize)
+    fun trustImportCollSetReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "reason", value)
+    fun trustImportCollGetRecordedAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "recordedAtEpochMillis", buffer, bufferSize)
+    fun trustImportCollSetRecordedAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "recordedAtEpochMillis", value)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

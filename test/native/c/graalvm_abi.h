@@ -2462,6 +2462,66 @@ int TPipe_BudgetAllocations_getBinaryTokens(graal_isolatethread_t* thread, tpipe
 int TPipe_BudgetAllocations_getAvailableForContext(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
 
+/*  Standalone per-field handles for 5 P2P data classes:
+ *  AgentRequest (5 var), CustomJsonSchema (1 var), P2PRejection
+ *  (2 var), P2PTrustedRegistryAdmissionPolicy (4 var),
+ *  P2PTrustedRegistryImportCollision (5 var). 44 new exports. */
+
+tpipe_handle_t TPipe_AgentRequest_create(graal_isolatethread_t* thread);
+int TPipe_AgentRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_AgentRequest_getAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_AgentRequest_setAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_AgentRequest_getPromptSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_AgentRequest_setPromptSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_AgentRequest_getPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_AgentRequest_setPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_AgentRequest_getContent(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_AgentRequest_setContent(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_AgentRequest_getPcpRequest(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_AgentRequest_setPcpRequest(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_CustomJsonSchema_create(graal_isolatethread_t* thread);
+int TPipe_CustomJsonSchema_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_CustomJsonSchema_getSchemaContainer(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_CustomJsonSchema_setSchemaContainer(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PRejection_create(graal_isolatethread_t* thread);
+int TPipe_P2PRejection_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PRejection_getErrorType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRejection_setErrorType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PRejection_getReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PRejection_setReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PTrustedRegistryAdmissionPolicy_create(graal_isolatethread_t* thread);
+int TPipe_P2PTrustedRegistryAdmissionPolicy_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PTrustedRegistryAdmissionPolicy_getRequireVerificationEvidence(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistryAdmissionPolicy_setRequireVerificationEvidence(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistryAdmissionPolicy_getMinimumRemainingLeaseMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistryAdmissionPolicy_setMinimumRemainingLeaseMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistryAdmissionPolicy_getRequireActiveModerationState(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistryAdmissionPolicy_setRequireActiveModerationState(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistryAdmissionPolicy_getSourceLabel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistryAdmissionPolicy_setSourceLabel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PTrustedRegistryImportCollision_create(graal_isolatethread_t* thread);
+int TPipe_P2PTrustedRegistryImportCollision_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PTrustedRegistryImportCollision_getSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistryImportCollision_setSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistryImportCollision_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistryImportCollision_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistryImportCollision_getAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistryImportCollision_setAgentName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistryImportCollision_getReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistryImportCollision_setReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PTrustedRegistryImportCollision_getRecordedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PTrustedRegistryImportCollision_setRecordedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+
 #ifdef __cplusplus
 }
 #endif

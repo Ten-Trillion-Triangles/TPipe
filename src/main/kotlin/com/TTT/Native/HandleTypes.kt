@@ -210,4 +210,19 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipe.BudgetAllocations] instance. Added in cycle 110. */
     BUDGET_ALLOCATIONS,
+
+    /** A [com.TTT.P2P.AgentRequest] instance. Added in cycle 111. */
+    AGENT_REQUEST,
+
+    /** A [com.TTT.P2P.CustomJsonSchema] instance. Added in cycle 111. */
+    CUSTOM_JSON_SCHEMA,
+
+    /** A [com.TTT.P2P.P2PRejection] instance. Added in cycle 111. */
+    P2P_REJECTION,
+
+    /** A [com.TTT.P2P.P2PTrustedRegistryAdmissionPolicy] instance. Added in cycle 111. */
+    P2P_TRUSTED_REGISTRY_ADMISSION_POLICY,
+
+    /** A [com.TTT.P2P.P2PTrustedRegistryImportCollision] instance. Added in cycle 111. */
+    P2P_TRUSTED_REGISTRY_IMPORT_COLLISION,
 }
