@@ -6926,6 +6926,268 @@ static void test_pcp_context_cycle107_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pcp option data classes (cycle 108) ==============*/
+/*  64 new exports. Per-field accessors for the 3 Pcp option data
+ *  classes (StdioContextOptions, TPipeContextOptions, HttpContextOptions).
+ *  Pattern: create handle, set field via setXxx(json), get field via
+ *  getXxx(buf), verify round-trip, release. */
+
+static void test_pcp_options_cycle108_lifecycle(void) {
+    printf("\n[pcp options cycle 108]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- StdioContextOptions (13 fields) --- */
+    {
+        tpipe_handle_t h = TPipe_StdioContextOptions_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        /* command: String round-trip */
+        EXPECT_RC(TPipe_StdioContextOptions_setCommand(g_thread, h, "\"ls\""), TPIPE_OK);
+        char buf[1024]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getCommand(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "ls") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio command round-trip"); }
+        else { g_fail++; printf("  FAIL  command='%s'\n", buf); }
+
+        /* args: List<String> round-trip */
+        EXPECT_RC(TPipe_StdioContextOptions_setArgs(g_thread, h, "[\"-l\",\"-a\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getArgs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[' && strstr(buf, "-l") != NULL && strstr(buf, "-a") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio args round-trip"); }
+        else { g_fail++; printf("  FAIL  args='%s'\n", buf); }
+
+        /* permissions: List<Permissions> round-trip */
+        EXPECT_RC(TPipe_StdioContextOptions_setPermissions(g_thread, h, "[\"Read\",\"Write\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getPermissions(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[' && strstr(buf, "Read") != NULL && strstr(buf, "Write") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio permissions round-trip"); }
+        else { g_fail++; printf("  FAIL  permissions='%s'\n", buf); }
+
+        /* description: String */
+        EXPECT_RC(TPipe_StdioContextOptions_setDescription(g_thread, h, "\"list files\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getDescription(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "list files") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio description round-trip"); }
+        else { g_fail++; }
+
+        /* executionMode: enum (StdioExecutionMode) — default ONE_SHOT=0, set INTERACTIVE=1 */
+        EXPECT_RC(TPipe_StdioContextOptions_setExecutionMode(g_thread, h, "\"INTERACTIVE\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getExecutionMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "INTERACTIVE") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio executionMode round-trip"); }
+        else { g_fail++; printf("  FAIL  executionMode='%s'\n", buf); }
+
+        /* sessionId: nullable String — set to a value, then to null */
+        EXPECT_RC(TPipe_StdioContextOptions_setSessionId(g_thread, h, "\"abc123\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getSessionId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "abc123") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio sessionId set to value"); }
+        else { g_fail++; printf("  FAIL  sessionId='%s'\n", buf); }
+        EXPECT_RC(TPipe_StdioContextOptions_setSessionId(g_thread, h, "null"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getSessionId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s\n", "stdio sessionId set to null"); }
+        else { g_fail++; printf("  FAIL  sessionId='%s'\n", buf); }
+
+        /* bufferId: nullable String */
+        EXPECT_RC(TPipe_StdioContextOptions_setBufferId(g_thread, h, "\"buf-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getBufferId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "buf-1") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio bufferId round-trip"); }
+        else { g_fail++; }
+
+        /* workingDirectory: nullable String */
+        EXPECT_RC(TPipe_StdioContextOptions_setWorkingDirectory(g_thread, h, "\"/tmp\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getWorkingDirectory(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "/tmp") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio workingDirectory round-trip"); }
+        else { g_fail++; }
+
+        /* environmentVariables: Map<String, String> */
+        EXPECT_RC(TPipe_StdioContextOptions_setEnvironmentVariables(g_thread, h, "{\"FOO\":\"bar\",\"BAZ\":\"qux\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getEnvironmentVariables(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' && strstr(buf, "FOO") != NULL && strstr(buf, "bar") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio envVars round-trip"); }
+        else { g_fail++; printf("  FAIL  envVars='%s'\n", buf); }
+
+        /* timeoutMs: Long (default 30000) — set to 60000 */
+        EXPECT_RC(TPipe_StdioContextOptions_setTimeoutMs(g_thread, h, "60000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getTimeoutMs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "60000") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio timeoutMs round-trip"); }
+        else { g_fail++; printf("  FAIL  timeoutMs='%s'\n", buf); }
+
+        /* keepSessionAlive: Boolean (default false) — set to true */
+        EXPECT_RC(TPipe_StdioContextOptions_setKeepSessionAlive(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getKeepSessionAlive(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "true") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio keepSessionAlive round-trip"); }
+        else { g_fail++; }
+
+        /* bufferPersistence: Boolean */
+        EXPECT_RC(TPipe_StdioContextOptions_setBufferPersistence(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getBufferPersistence(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "true") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio bufferPersistence round-trip"); }
+        else { g_fail++; }
+
+        /* maxBufferSize: Int (default 1048576) — set to 2048 */
+        EXPECT_RC(TPipe_StdioContextOptions_setMaxBufferSize(g_thread, h, "2048"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StdioContextOptions_getMaxBufferSize(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "2048") != NULL) { g_pass++; printf("  PASS  %-50s\n", "stdio maxBufferSize round-trip"); }
+        else { g_fail++; }
+
+        /* Malformed JSON: -1 (unknown) */
+        EXPECT_RC(TPipe_StdioContextOptions_setCommand(g_thread, h, "{not-json"), TPIPE_ERR_UNKNOWN);
+
+        /* Invalid handle: -2 */
+        EXPECT_RC(TPipe_StdioContextOptions_getCommand(g_thread, 0xdeadbeefL, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+
+        EXPECT_RC(TPipe_StdioContextOptions_release(g_thread, h), TPIPE_OK);
+        /* Re-release: -2 */
+        EXPECT_RC(TPipe_StdioContextOptions_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+
+        /* Null handle release: -3 */
+        EXPECT_RC(TPipe_StdioContextOptions_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    /* --- TPipeContextOptions (3 fields) --- */
+    {
+        tpipe_handle_t h = TPipe_TPipeContextOptions_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        EXPECT_RC(TPipe_TPipeContextOptions_setFunctionName(g_thread, h, "\"myFunc\""), TPIPE_OK);
+        char buf[1024]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeContextOptions_getFunctionName(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "myFunc") != NULL) { g_pass++; printf("  PASS  %-50s\n", "tpipe functionName round-trip"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_TPipeContextOptions_setDescription(g_thread, h, "\"description here\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeContextOptions_getDescription(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "description here") != NULL) { g_pass++; printf("  PASS  %-50s\n", "tpipe description round-trip"); }
+        else { g_fail++; }
+
+        /* params: Map<String, ContextOptionParameter> — set with one entry */
+        EXPECT_RC(TPipe_TPipeContextOptions_setParams(g_thread, h, "{\"arg1\":{\"type\":\"String\",\"description\":\"first arg\",\"enumValues\":[],\"isRequired\":true}}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TPipeContextOptions_getParams(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' && strstr(buf, "arg1") != NULL) { g_pass++; printf("  PASS  %-50s\n", "tpipe params round-trip"); }
+        else { g_fail++; printf("  FAIL  params='%s'\n", buf); }
+
+        EXPECT_RC(TPipe_TPipeContextOptions_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- HttpContextOptions (13 fields) --- */
+    {
+        tpipe_handle_t h = TPipe_HttpContextOptions_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        /* Strings */
+        EXPECT_RC(TPipe_HttpContextOptions_setBaseUrl(g_thread, h, "\"https://api.example.com\""), TPIPE_OK);
+        char buf[1024]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getBaseUrl(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "api.example.com") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http baseUrl round-trip"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_HttpContextOptions_setEndpoint(g_thread, h, "\"/v1/users\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getEndpoint(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "/v1/users") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http endpoint round-trip"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_HttpContextOptions_setMethod(g_thread, h, "\"POST\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getMethod(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "POST") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http method round-trip"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_HttpContextOptions_setRequestBody(g_thread, h, "\"{\\\"key\\\":\\\"value\\\"}\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getRequestBody(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "key") != NULL && strstr(buf, "value") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http requestBody round-trip"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_HttpContextOptions_setAuthType(g_thread, h, "\"BEARER\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getAuthType(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "BEARER") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http authType round-trip"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_HttpContextOptions_setDescription(g_thread, h, "\"User API\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getDescription(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "User API") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http description round-trip"); }
+        else { g_fail++; }
+
+        /* Lists of strings */
+        EXPECT_RC(TPipe_HttpContextOptions_setAllowedMethods(g_thread, h, "[\"GET\",\"POST\",\"DELETE\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getAllowedMethods(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[' && strstr(buf, "GET") != NULL && strstr(buf, "DELETE") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http allowedMethods round-trip"); }
+        else { g_fail++; printf("  FAIL  allowedMethods='%s'\n", buf); }
+
+        EXPECT_RC(TPipe_HttpContextOptions_setAllowedHosts(g_thread, h, "[\"example.com\",\"api.example.com\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getAllowedHosts(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[' && strstr(buf, "example.com") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http allowedHosts round-trip"); }
+        else { g_fail++; }
+
+        /* Maps */
+        EXPECT_RC(TPipe_HttpContextOptions_setHeaders(g_thread, h, "{\"Content-Type\":\"application/json\",\"X-Custom\":\"value\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getHeaders(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' && strstr(buf, "Content-Type") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http headers round-trip"); }
+        else { g_fail++; printf("  FAIL  headers='%s'\n", buf); }
+
+        EXPECT_RC(TPipe_HttpContextOptions_setAuthCredentials(g_thread, h, "{\"token\":\"abc123\"}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getAuthCredentials(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' && strstr(buf, "token") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http authCredentials round-trip"); }
+        else { g_fail++; }
+
+        /* Boolean */
+        EXPECT_RC(TPipe_HttpContextOptions_setFollowRedirects(g_thread, h, "false"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getFollowRedirects(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "false") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http followRedirects round-trip"); }
+        else { g_fail++; }
+
+        /* Int */
+        EXPECT_RC(TPipe_HttpContextOptions_setTimeoutMs(g_thread, h, "5000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getTimeoutMs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "5000") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http timeoutMs round-trip"); }
+        else { g_fail++; }
+
+        /* Permissions list */
+        EXPECT_RC(TPipe_HttpContextOptions_setPermissions(g_thread, h, "[\"Read\",\"Write\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_HttpContextOptions_getPermissions(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[' && strstr(buf, "Read") != NULL) { g_pass++; printf("  PASS  %-50s\n", "http permissions round-trip"); }
+        else { g_fail++; }
+
+        /* Cross-kind handle (use StdioContextOptions handle with HttpContextOptions getter) */
+        {
+            tpipe_handle_t sh = TPipe_StdioContextOptions_create(g_thread);
+            EXPECT_NONZERO(sh);
+            EXPECT_RC(TPipe_HttpContextOptions_getBaseUrl(g_thread, sh, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+            EXPECT_RC(TPipe_StdioContextOptions_release(g_thread, sh), TPIPE_OK);
+        }
+
+        EXPECT_RC(TPipe_HttpContextOptions_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- Error paths --- */
+    {
+        EXPECT_RC(TPipe_TPipeContextOptions_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_HttpContextOptions_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_TPipeContextOptions_getFunctionName(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -9840,6 +10102,7 @@ int main(void) {
     test_pump_station_scalar_batch4_cycle105_lifecycle();
     test_tpipe_config_cycle106_lifecycle();
     test_pcp_context_cycle107_lifecycle();
+    test_pcp_options_cycle108_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

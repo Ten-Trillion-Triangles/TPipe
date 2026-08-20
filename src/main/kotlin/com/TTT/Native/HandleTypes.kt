@@ -189,4 +189,13 @@ enum class HandleKind {
 
     /** A [com.TTT.PipeContextProtocol.PcpContext] instance. Added in cycle 107. */
     PCP_CONTEXT,
+
+    /** A [com.TTT.PipeContextProtocol.StdioContextOptions] instance. Added in cycle 108. */
+    STDIO_CONTEXT_OPTIONS,
+
+    /** A [com.TTT.PipeContextProtocol.TPipeContextOptions] instance. Added in cycle 108. */
+    TPIPE_CONTEXT_OPTIONS,
+
+    /** A [com.TTT.PipeContextProtocol.HttpContextOptions] instance. Added in cycle 108. */
+    HTTP_CONTEXT_OPTIONS,
 }

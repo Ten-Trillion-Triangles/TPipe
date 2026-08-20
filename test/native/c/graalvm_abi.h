@@ -2314,6 +2314,83 @@ int TPipe_PcpContext_setForbiddenFilesJson(graal_isolatethread_t* thread, tpipe_
 int TPipe_PcpContext_clearForbiddenFiles(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
 
+/*  Standalone per-field handles for the 3 Pcp option data classes
+ *  (StdioContextOptions, TPipeContextOptions, HttpContextOptions).
+ *  Companion to the cycle 107 TPipe_PcpContext_* family that operates
+ *  on the option lists. Pattern: 2 lifecycle + 2 ops per field
+ *  (getJson / setJson). 64 new exports. */
+
+tpipe_handle_t TPipe_StdioContextOptions_create(graal_isolatethread_t* thread);
+int TPipe_StdioContextOptions_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_StdioContextOptions_getCommand(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setCommand(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getArgs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setArgs(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getPermissions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setPermissions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getExecutionMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setExecutionMode(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getSessionId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setSessionId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getBufferId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setBufferId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getWorkingDirectory(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setWorkingDirectory(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getEnvironmentVariables(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setEnvironmentVariables(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getTimeoutMs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setTimeoutMs(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getKeepSessionAlive(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setKeepSessionAlive(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getBufferPersistence(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setBufferPersistence(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_StdioContextOptions_getMaxBufferSize(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StdioContextOptions_setMaxBufferSize(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_TPipeContextOptions_create(graal_isolatethread_t* thread);
+int TPipe_TPipeContextOptions_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_TPipeContextOptions_getFunctionName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TPipeContextOptions_setFunctionName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TPipeContextOptions_getDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TPipeContextOptions_setDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TPipeContextOptions_getParams(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TPipeContextOptions_setParams(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_HttpContextOptions_create(graal_isolatethread_t* thread);
+int TPipe_HttpContextOptions_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_HttpContextOptions_getBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getEndpoint(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setEndpoint(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getRequestBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setRequestBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getAllowedMethods(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setAllowedMethods(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getHeaders(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setHeaders(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getAuthType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setAuthType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getAuthCredentials(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setAuthCredentials(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getAllowedHosts(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setAllowedHosts(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getFollowRedirects(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setFollowRedirects(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getTimeoutMs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setTimeoutMs(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getPermissions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setPermissions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HttpContextOptions_getDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HttpContextOptions_setDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+
 #ifdef __cplusplus
 }
 #endif

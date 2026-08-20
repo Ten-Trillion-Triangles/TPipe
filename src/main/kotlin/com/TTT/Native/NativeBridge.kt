@@ -12195,6 +12195,339 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= Pcp option data classes (cycle 108) =====================
+    //
+    // Standalone per-field handles for the 3 option data classes that
+    // populate PcpContext's stdioOptions / tpipeOptions / httpOptions
+    // lists. Cycle 107 exposed list-level ops on PcpContext; cycle 108
+    // exposes per-field accessors on the option types themselves.
+    //
+    // The 3 types:
+    //   - StdioContextOptions: 13 fields (5 strings, 3 nullable strings,
+    //     1 enum, 1 Long, 1 Int, 2 Booleans, 1 List<String>,
+    //     1 List<Permissions>, 1 Map<String, String>)
+    //   - TPipeContextOptions: 3 fields (2 strings, 1 Map<String, ContextOptionParameter>)
+    //   - HttpContextOptions: 13 fields (6 strings, 1 Boolean, 1 Int,
+    //     2 List<String>, 1 List<Permissions>, 2 Map<String, String>)
+    //
+    // Pattern: 2 lifecycle (create / release) + 2 per field (getJson /
+    // setJson). Total: 64 new symbols.
+
+    /** Generic helper: read a field of an option handle as JSON.
+     *  Uses the public Kotlin-generated getter (e.g. `getCommand()`) instead
+     *  of the private backing field. The AOT compiler keeps public
+     *  methods reachable even if no static call site references them, so
+     *  this works for `var` properties declared in a data class body.
+     *  For List/Map types, constructs the JSON manually because the
+     *  generic `Util.serialize(value)` for raw List/Map types doesn't
+     *  have its serializer registered in AOT. */
+    private fun optionFieldGetJson(handle: Long, kind: HandleKind, fieldName: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: run {
+            TpipeNative.setLastError(-2, "Invalid or released handle: 0x${handle.toString(16)}")
+            return -2
+        }
+        if (entry.kind != kind) {
+            TpipeNative.setLastError(-2, "Wrong handle kind: expected $kind, got ${entry.kind}")
+            return -2
+        }
+        return try {
+            val target = entry.target
+            val getterName = "get" + fieldName.replaceFirstChar { it.uppercaseChar() }
+            val getter = target.javaClass.methods.firstOrNull { it.name == getterName && it.parameterCount == 0 }
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${target.javaClass.name}") }
+            val value = getter.invoke(target)
+            val jsonStr: String = when {
+                value == null -> "null"
+                value is String -> "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                value is Number -> value.toString()
+                value is Boolean -> value.toString()
+                value is Enum<*> -> "\"" + (value as Enum<*>).name + "\""
+                value is List<*> -> {
+                    // Manual JSON array construction. serialize() on raw List
+                    // types doesn't have AOT-registered serializers.
+                    "[" + value.joinToString(",") { item ->
+                        when (item) {
+                            null -> "null"
+                            is String -> "\"" + item.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                            is Enum<*> -> "\"" + (item as Enum<*>).name + "\""
+                            else -> com.TTT.Util.serialize(item)
+                        }
+                    } + "]"
+                }
+                value is Map<*, *> -> {
+                    // Manual JSON object construction.
+                    "{" + value.entries.joinToString(",") { (k, v) ->
+                        val keyJson = "\"" + k.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                        val valJson = when (v) {
+                            null -> "null"
+                            is String -> "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                            is Enum<*> -> "\"" + (v as Enum<*>).name + "\""
+                            else -> com.TTT.Util.serialize(v)
+                        }
+                        "$keyJson:$valJson"
+                    } + "}"
+                }
+                else -> com.TTT.Util.serialize(value)
+            }
+            copyStringOut(jsonStr, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Generic helper: set a field of an option handle from JSON.
+     *  Uses the public Kotlin-generated setter (e.g. `setCommand(String)`) so
+     *  AOT keeps the methods reachable. Dispatches on the setter's parameter
+     *  type to deserialize the JSON appropriately. */
+    private fun optionFieldSetJson(handle: Long, kind: HandleKind, fieldName: String, value: ByteArray): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: run {
+            TpipeNative.setLastError(-2, "Invalid or released handle: 0x${handle.toString(16)}")
+            return -2
+        }
+        if (entry.kind != kind) {
+            TpipeNative.setLastError(-2, "Wrong handle kind: expected $kind, got ${entry.kind}")
+            return -2
+        }
+        return try {
+            val text = value.toString(Charsets.UTF_8)
+            val target = entry.target
+            val setterName = "set" + fieldName.replaceFirstChar { it.uppercaseChar() }
+            // Find the setter by name. There may be multiple overloads (e.g.
+            // setFollowRedirects(boolean) vs setFollowRedirects(Boolean)). Pick
+            // the one that matches the field type.
+            val setters = target.javaClass.methods.filter { it.name == setterName && it.parameterCount == 1 }
+            val setter = setters.firstOrNull()
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${target.javaClass.name}") }
+            val paramType = setter.parameterTypes[0]
+            val arg: Any? = when {
+                text == "null" -> null
+                paramType == String::class.java -> com.TTT.Util.deserialize<String>(text)
+                paramType == java.lang.Long::class.java || paramType == Long::class.java -> com.TTT.Util.deserialize<Long>(text)
+                paramType == java.lang.Integer::class.java || paramType == Int::class.java -> com.TTT.Util.deserialize<Int>(text)
+                paramType == java.lang.Boolean::class.java || paramType == Boolean::class.java -> com.TTT.Util.deserialize<Boolean>(text)
+                paramType.isEnum -> {
+                    // Enum: deserialize the name as a string, then look up the
+                    // enum constant. Works for StdioExecutionMode and any
+                    // other enum field.
+                    val name = com.TTT.Util.deserialize<String>(text) ?: return -5
+                    @Suppress("UNCHECKED_CAST")
+                    val enumClass = paramType as Class<out Enum<*>>
+                    try {
+                        java.lang.Enum.valueOf(enumClass, name)
+                    } catch (e: IllegalArgumentException) {
+                        return -5.also { TpipeNative.setLastError(-5, "Invalid enum value '$name' for ${enumClass.simpleName}") }
+                    }
+                }
+                paramType == java.util.List::class.java -> {
+                    // Heuristic: try List<Permissions> first, then List<String>
+                    if (fieldName == "permissions") com.TTT.Util.deserialize<MutableList<com.TTT.PipeContextProtocol.Permissions>>(text)
+                    else com.TTT.Util.deserialize<MutableList<String>>(text)
+                }
+                paramType == java.util.Map::class.java -> {
+                    if (fieldName == "params") com.TTT.Util.deserialize<MutableMap<String, com.TTT.PipeContextProtocol.ContextOptionParameter>>(text)
+                    else com.TTT.Util.deserialize<MutableMap<String, String>>(text)
+                }
+                else -> null
+            }
+            if (text != "null" && arg == null) {
+                return -1.also { TpipeNative.setLastError(-1, "Failed to deserialize value for $fieldName: $text") }
+            }
+            setter.invoke(target, arg)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    // --- StdioContextOptions ---
+
+    fun createStdioContextOptions(): Long {
+        if (TpipeAbiFeature.PCP.not()) return 0L
+        return try {
+            val o = com.TTT.PipeContextProtocol.StdioContextOptions()
+            HandleRegistry.allocate(HandleKind.STDIO_CONTEXT_OPTIONS, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    fun releaseStdioContextOptions(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.STDIO_CONTEXT_OPTIONS) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    fun stdioOptsGetCommand(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "command", buffer, bufferSize)
+    fun stdioOptsSetCommand(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "command", value)
+    fun stdioOptsGetArgs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "args", buffer, bufferSize)
+    fun stdioOptsSetArgs(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "args", value)
+    fun stdioOptsGetPermissions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "permissions", buffer, bufferSize)
+    fun stdioOptsSetPermissions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "permissions", value)
+    fun stdioOptsGetDescription(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "description", buffer, bufferSize)
+    fun stdioOptsSetDescription(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "description", value)
+    fun stdioOptsGetExecutionMode(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "executionMode", buffer, bufferSize)
+    fun stdioOptsSetExecutionMode(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "executionMode", value)
+    fun stdioOptsGetSessionId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "sessionId", buffer, bufferSize)
+    fun stdioOptsSetSessionId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "sessionId", value)
+    fun stdioOptsGetBufferId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "bufferId", buffer, bufferSize)
+    fun stdioOptsSetBufferId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "bufferId", value)
+    fun stdioOptsGetWorkingDirectory(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "workingDirectory", buffer, bufferSize)
+    fun stdioOptsSetWorkingDirectory(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "workingDirectory", value)
+    fun stdioOptsGetEnvironmentVariables(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "environmentVariables", buffer, bufferSize)
+    fun stdioOptsSetEnvironmentVariables(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "environmentVariables", value)
+    fun stdioOptsGetTimeoutMs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "timeoutMs", buffer, bufferSize)
+    fun stdioOptsSetTimeoutMs(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "timeoutMs", value)
+    fun stdioOptsGetKeepSessionAlive(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "keepSessionAlive", buffer, bufferSize)
+    fun stdioOptsSetKeepSessionAlive(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "keepSessionAlive", value)
+    fun stdioOptsGetBufferPersistence(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "bufferPersistence", buffer, bufferSize)
+    fun stdioOptsSetBufferPersistence(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "bufferPersistence", value)
+    fun stdioOptsGetMaxBufferSize(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "maxBufferSize", buffer, bufferSize)
+    fun stdioOptsSetMaxBufferSize(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STDIO_CONTEXT_OPTIONS, "maxBufferSize", value)
+
+    // --- TPipeContextOptions ---
+
+    fun createTPipeContextOptions(): Long {
+        if (TpipeAbiFeature.PCP.not()) return 0L
+        return try {
+            val o = com.TTT.PipeContextProtocol.TPipeContextOptions()
+            HandleRegistry.allocate(HandleKind.TPIPE_CONTEXT_OPTIONS, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    fun releaseTPipeContextOptions(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.TPIPE_CONTEXT_OPTIONS) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    fun tpipeOptsGetFunctionName(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TPIPE_CONTEXT_OPTIONS, "functionName", buffer, bufferSize)
+    fun tpipeOptsSetFunctionName(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TPIPE_CONTEXT_OPTIONS, "functionName", value)
+    fun tpipeOptsGetDescription(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TPIPE_CONTEXT_OPTIONS, "description", buffer, bufferSize)
+    fun tpipeOptsSetDescription(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TPIPE_CONTEXT_OPTIONS, "description", value)
+    fun tpipeOptsGetParams(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TPIPE_CONTEXT_OPTIONS, "params", buffer, bufferSize)
+    fun tpipeOptsSetParams(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TPIPE_CONTEXT_OPTIONS, "params", value)
+
+    // --- HttpContextOptions ---
+
+    fun createHttpContextOptions(): Long {
+        if (TpipeAbiFeature.PCP.not()) return 0L
+        return try {
+            val o = com.TTT.PipeContextProtocol.HttpContextOptions()
+            HandleRegistry.allocate(HandleKind.HTTP_CONTEXT_OPTIONS, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    fun releaseHttpContextOptions(handle: Long): Int {
+        if (TpipeAbiFeature.PCP.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.HTTP_CONTEXT_OPTIONS) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    fun httpOptsGetBaseUrl(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "baseUrl", buffer, bufferSize)
+    fun httpOptsSetBaseUrl(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "baseUrl", value)
+    fun httpOptsGetEndpoint(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "endpoint", buffer, bufferSize)
+    fun httpOptsSetEndpoint(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "endpoint", value)
+    fun httpOptsGetMethod(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "method", buffer, bufferSize)
+    fun httpOptsSetMethod(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "method", value)
+    fun httpOptsGetRequestBody(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "requestBody", buffer, bufferSize)
+    fun httpOptsSetRequestBody(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "requestBody", value)
+    fun httpOptsGetAllowedMethods(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "allowedMethods", buffer, bufferSize)
+    fun httpOptsSetAllowedMethods(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "allowedMethods", value)
+    fun httpOptsGetHeaders(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "headers", buffer, bufferSize)
+    fun httpOptsSetHeaders(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "headers", value)
+    fun httpOptsGetAuthType(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "authType", buffer, bufferSize)
+    fun httpOptsSetAuthType(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "authType", value)
+    fun httpOptsGetAuthCredentials(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "authCredentials", buffer, bufferSize)
+    fun httpOptsSetAuthCredentials(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "authCredentials", value)
+    fun httpOptsGetAllowedHosts(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "allowedHosts", buffer, bufferSize)
+    fun httpOptsSetAllowedHosts(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "allowedHosts", value)
+    fun httpOptsGetFollowRedirects(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "followRedirects", buffer, bufferSize)
+    fun httpOptsSetFollowRedirects(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "followRedirects", value)
+    fun httpOptsGetTimeoutMs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "timeoutMs", buffer, bufferSize)
+    fun httpOptsSetTimeoutMs(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "timeoutMs", value)
+    fun httpOptsGetPermissions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "permissions", buffer, bufferSize)
+    fun httpOptsSetPermissions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "permissions", value)
+    fun httpOptsGetDescription(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "description", buffer, bufferSize)
+    fun httpOptsSetDescription(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.HTTP_CONTEXT_OPTIONS, "description", value)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

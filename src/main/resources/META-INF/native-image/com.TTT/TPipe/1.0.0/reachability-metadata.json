@@ -836,6 +836,21 @@
           "parameterTypes": []
         }
       ]
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.StdioContextOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.TPipeContextOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.PipeContextProtocol.HttpContextOptions",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [
