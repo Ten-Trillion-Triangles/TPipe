@@ -13716,6 +13716,36 @@ object NativeBridge {
     fun listingSetLeaseHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "lease", childHandle)
 
+    //============================================= Close deferred listing fields (cycle 118) =============
+    //
+    // 6 new exports. Closes the 3 deferred `listing` fields from
+    // cycles 113 and 116. Now that P2PHostedRegistryListing is
+    // exposed as a HandleKind (cycle 117), the cycle 114 handle-aliasing
+    // pattern applies:
+    //   - P2PHostedRegistryMutationResult.listing (cycle 113 deferred)
+    //   - P2PHostedRegistryPublishRequest.listing (cycle 116 deferred)
+    //   - P2PHostedRegistryUpdateRequest.listing (cycle 116 deferred)
+    //
+    // Per-pair symbol count: 2 each (get/set). Total: 6.
+
+    // P2PHostedRegistryMutationResult.listing → P2PHostedRegistryListing
+    fun hostedMutResultGetListingHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "listing", HandleKind.P2P_HOSTED_REGISTRY_LISTING)
+    fun hostedMutResultSetListingHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "listing", childHandle)
+
+    // P2PHostedRegistryPublishRequest.listing → P2PHostedRegistryListing
+    fun publishReqGetListingHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_PUBLISH_REQUEST, "listing", HandleKind.P2P_HOSTED_REGISTRY_LISTING)
+    fun publishReqSetListingHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_PUBLISH_REQUEST, "listing", childHandle)
+
+    // P2PHostedRegistryUpdateRequest.listing → P2PHostedRegistryListing
+    fun updateReqGetListingHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, "listing", HandleKind.P2P_HOSTED_REGISTRY_LISTING)
+    fun updateReqSetListingHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, "listing", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

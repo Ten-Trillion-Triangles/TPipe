@@ -6247,6 +6247,43 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Close deferred listing fields (cycle 118) =============
+    //
+    // 6 new TPipe_* exports. Closes the 3 deferred listing fields
+    // from cycles 113 and 116. See NativeBridge.kt for the parent/
+    // child HandleKind mapping.
+
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryMutationResult_getListingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryMutationResult_getListingHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.hostedMutResultGetListingHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryMutationResult_setListingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryMutationResult_setListingHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.hostedMutResultSetListingHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryPublishRequest_getListingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryPublishRequest_getListingHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.publishReqGetListingHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryPublishRequest_setListingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryPublishRequest_setListingHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.publishReqSetListingHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryUpdateRequest_getListingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryUpdateRequest_getListingHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.updateReqGetListingHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryUpdateRequest_setListingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryUpdateRequest_setListingHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.updateReqSetListingHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TokenBudgetSettings (Cycle 9) ==============================
 
     @CEntryPoint(name = "TPipe_TokenBudgetSettings_create", publishAs = CEntryPoint.Publish.SymbolOnly)

@@ -2762,6 +2762,18 @@ tpipe_handle_t TPipe_P2PHostedRegistryListing_getLeaseHandle(graal_isolatethread
 int TPipe_P2PHostedRegistryListing_setLeaseHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
 
+/*  Closes the 3 deferred `listing` fields from cycles 113 and 116.
+ *  Uses the cycle 117 P2PHostedRegistryListing HandleKind + the
+ *  cycle 114 handle-aliasing pattern. 6 new exports. */
+
+tpipe_handle_t TPipe_P2PHostedRegistryMutationResult_getListingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryMutationResult_setListingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PHostedRegistryPublishRequest_getListingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryPublishRequest_setListingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PHostedRegistryUpdateRequest_getListingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryUpdateRequest_setListingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+
 #ifdef __cplusplus
 }
 #endif
