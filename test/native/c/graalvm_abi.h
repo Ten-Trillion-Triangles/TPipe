@@ -3472,6 +3472,17 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Adds 5 new val-setters for DistributionGridSummarizerContext.
+ *  Closes the cycle 137 val-only gap. Uses the cycle 140
+ *  optionFieldSetValJson reflection-based helper to write to
+ *  final fields. 5 new exports total. */
+
+int TPipe_DistributionGridSummarizerContext_setTaskId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSummarizerContext_setCurrentNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSummarizerContext_setTargetNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSummarizerContext_setSummaryBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridSummarizerContext_setSummarySeed(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 /*  Adds 1 new HandleKind: DistributionGridDurableState (8 fields:
  *  6 simple + 1 nested non-nullable envelope: DistributionGridEnvelope
  *  + 1 NESTED NULLABLE sessionRef: DistributionGridSessionRef).

@@ -12801,9 +12801,36 @@ static void test_distribution_grid_memory_envelope_summarizer_cycle137_lifecycle
         if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Summarizer_getSummarySeed"); }
         else { g_fail++; }
 
-        /* Note: no setters for SummarizerContext — Kotlin val fields have
-         * no JVM setter. Setter functions are not exposed; if needed in the
-         * future, add a reflection-based field setter helper. */
+        /* Cycle 140: val-setters via reflection-based optionFieldSetValJson */
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_setTaskId(g_thread, h, "\"task-99\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getTaskId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"task-99\"") == 0) { g_pass++; printf("  PASS  %-50s val-setter round-trip\n", "Summarizer_set/getTaskId"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_setCurrentNodeId(g_thread, h, "\"cur-node\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getCurrentNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"cur-node\"") == 0) { g_pass++; printf("  PASS  %-50s val-setter round-trip\n", "Summarizer_set/getCurrentNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_setTargetNodeId(g_thread, h, "\"tgt-node\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getTargetNodeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"tgt-node\"") == 0) { g_pass++; printf("  PASS  %-50s val-setter round-trip\n", "Summarizer_set/getTargetNodeId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_setSummaryBudget(g_thread, h, "500"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getSummaryBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "500") == 0) { g_pass++; printf("  PASS  %-50s val-setter round-trip\n", "Summarizer_set/getSummaryBudget"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_setSummarySeed(g_thread, h, "\"seed-text\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridSummarizerContext_getSummarySeed(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"seed-text\"") == 0) { g_pass++; printf("  PASS  %-50s val-setter round-trip\n", "Summarizer_set/getSummarySeed"); }
+        else { g_fail++; }
 
         EXPECT_RC(TPipe_DistributionGridSummarizerContext_release(g_thread, h), TPIPE_OK);
     }

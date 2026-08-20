@@ -8714,6 +8714,34 @@ public final class TPipeBootstrap {
         try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.bootstrapStatusSetTrustRejectedCount(handle, s.getBytes(StandardCharsets.UTF_8)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+    //============================================= DistributionGrid SummarizerContext val-setters (cycle 140) ====
+    // 5 new TPipe_* exports. Closes the val-only gap from cycle 137.
+
+    @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_setTaskId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridSummarizerContext_setTaskId(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.summarizerContextSetTaskId(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_setCurrentNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridSummarizerContext_setCurrentNodeId(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.summarizerContextSetCurrentNodeId(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_setTargetNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridSummarizerContext_setTargetNodeId(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.summarizerContextSetTargetNodeId(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_setSummaryBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridSummarizerContext_setSummaryBudget(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.summarizerContextSetSummaryBudget(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_setSummarySeed", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridSummarizerContext_setSummarySeed(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.summarizerContextSetSummarySeed(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     //============================================= DistributionGrid DurableState (cycle 139) =================
     // 18 new TPipe_* exports. 1 new HandleKind. CLOSES the entire
     // DistributionGrid value-type family (all 9 types now exposed).

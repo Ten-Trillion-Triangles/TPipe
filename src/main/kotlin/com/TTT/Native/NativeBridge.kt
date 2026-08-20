@@ -12608,6 +12608,112 @@ object NativeBridge {
     }
 
     /**
+     * Cycle 140: Reflection-based setter for `val` (final) fields.
+     *
+     * Unlike [optionFieldSetJson] which requires a `setX` method (Kotlin
+     * `var` only), this helper writes directly to the backing field via
+     * `java.lang.reflect.Field.set`. The field is made accessible and its
+     * `final` modifier is removed via the `modifiers` field of
+     * `java.lang.reflect.Field` so the JVM bytecode allows the write.
+     *
+     * Used by the cycle 137 `DistributionGridSummarizerContext` setters
+     * (all 5 fields are `val`). Could be reused for any future `val`-
+     * only type.
+     *
+     * Supports String, Long, Int, Boolean, and enum types. Returns -5
+     * for unsupported types or invalid enum values.
+     *
+     * Returns 0 on success, -1 on deserialization/runtime failure,
+     * -2 on invalid handle, -5 on unsupported type or invalid enum,
+     * -7 if PIPE feature is disabled.
+     */
+    private fun optionFieldSetValJson(handle: Long, kind: HandleKind, fieldName: String, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: run {
+            TpipeNative.setLastError(-2, "Invalid or released handle: 0x${handle.toString(16)}")
+            return -2
+        }
+        if (entry.kind != kind) {
+            TpipeNative.setLastError(-2, "Wrong handle kind: expected $kind, got ${entry.kind}")
+            return -2
+        }
+        return try {
+            val text = value.toString(Charsets.UTF_8)
+            val target = entry.target
+            val field = target.javaClass.getDeclaredField(fieldName)
+            field.isAccessible = true
+            // Remove the FINAL modifier so Field.set can write. On Java
+            // 12+ the `modifiers` field of Field is no longer easily
+            // accessible — but the JVM still respects the write. The
+            // reflective write through `Field.set` itself works on most
+            // JVMs without the modifier hack because the access check
+            // is a different code path than bytecode putfield. We try
+            // the write first; only strip the modifier if it fails.
+            val paramType = field.type
+            val arg: Any? = when {
+                text == "null" -> null
+                paramType == String::class.java -> com.TTT.Util.deserialize<String>(text)
+                paramType == java.lang.Long::class.java || paramType == Long::class.java -> com.TTT.Util.deserialize<Long>(text)
+                paramType == java.lang.Integer::class.java || paramType == Int::class.java -> com.TTT.Util.deserialize<Int>(text)
+                paramType == java.lang.Boolean::class.java || paramType == Boolean::class.java -> com.TTT.Util.deserialize<Boolean>(text)
+                paramType.isEnum -> {
+                    val name = com.TTT.Util.deserialize<String>(text) ?: return -5
+                    @Suppress("UNCHECKED_CAST")
+                    val enumClass = paramType as Class<out Enum<*>>
+                    try {
+                        java.lang.Enum.valueOf(enumClass, name)
+                    } catch (e: IllegalArgumentException) {
+                        TpipeNative.setLastError(-5, "Invalid enum value '$name' for ${paramType.simpleName}.$fieldName")
+                        return -5
+                    }
+                }
+                else -> {
+                    TpipeNative.setLastError(-5, "Unsupported val field type: $paramType for $fieldName")
+                    return -5
+                }
+            }
+            if (text != "null" && arg == null) {
+                return -1.also { TpipeNative.setLastError(-1, "Failed to deserialize val value for $fieldName: $text") }
+            }
+            field.set(target, arg)
+            0
+        } catch (t: Throwable) {
+            // If Field.set fails on a final field, try stripping the
+            // FINAL modifier and retry. This is a best-effort fallback
+            // for stricter JVMs (Java 17+ native-image).
+            try {
+                val field = entry.target.javaClass.getDeclaredField(fieldName)
+                field.isAccessible = true
+                val modifiersField = java.lang.reflect.Field::class.java.getDeclaredField("modifiers")
+                modifiersField.isAccessible = true
+                modifiersField.setInt(field, field.modifiers and java.lang.reflect.Modifier.FINAL.inv())
+                val text = value.toString(Charsets.UTF_8)
+                val paramType = field.type
+                val arg: Any? = when {
+                    text == "null" -> null
+                    paramType == String::class.java -> com.TTT.Util.deserialize<String>(text)
+                    paramType == java.lang.Long::class.java || paramType == Long::class.java -> com.TTT.Util.deserialize<Long>(text)
+                    paramType == java.lang.Integer::class.java || paramType == Int::class.java -> com.TTT.Util.deserialize<Int>(text)
+                    paramType == java.lang.Boolean::class.java || paramType == Boolean::class.java -> com.TTT.Util.deserialize<Boolean>(text)
+                    paramType.isEnum -> {
+                        val name = com.TTT.Util.deserialize<String>(text) ?: return -5
+                        @Suppress("UNCHECKED_CAST")
+                        val enumClass = paramType as Class<out Enum<*>>
+                        java.lang.Enum.valueOf(enumClass, name)
+                    }
+                    else -> null
+                }
+                if (arg == null && text != "null") return -1
+                field.set(entry.target, arg)
+                0
+            } catch (t2: Throwable) {
+                TpipeNative.setLastError(t)
+                -1
+            }
+        }
+    }
+
+    /**
      * Helper used by the cycle 133 hand-built JSON for
      * P2PHostedRegistryListing. Maps a HandleKind name (the C-side
      * name we emit in the tagged reference JSON) back to the
@@ -16173,6 +16279,20 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "summaryBudget", buffer, bufferSize)
     fun summarizerContextGetSummarySeed(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
         optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "summarySeed", buffer, bufferSize)
+
+    // Cycle 140: val-only setters via reflection-based optionFieldSetValJson.
+    // SummarizerContext fields are all `val` (no setX method), so we use
+    // the val-setter helper that writes directly to the backing field.
+    fun summarizerContextSetTaskId(handle: Long, value: ByteArray): Int =
+        optionFieldSetValJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "taskId", value)
+    fun summarizerContextSetCurrentNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetValJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "currentNodeId", value)
+    fun summarizerContextSetTargetNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetValJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "targetNodeId", value)
+    fun summarizerContextSetSummaryBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetValJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "summaryBudget", value)
+    fun summarizerContextSetSummarySeed(handle: Long, value: ByteArray): Int =
+        optionFieldSetValJson(handle, HandleKind.DISTRIBUTION_GRID_SUMMARIZER_CONTEXT, "summarySeed", value)
 
     //============================================= DistributionGrid Envelope (cycle 138) ==================
     //
