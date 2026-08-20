@@ -8693,6 +8693,126 @@ static void test_p2p_hosted_registry_request_envelopes_cycle116_lifecycle(void) 
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PHostedRegistryListing (cycle 117) ==============*/
+/*  16 new exports. Per-field handles for 4 simple fields + 3
+ *  nested handle pairs (metadata, publicDescriptor, lease).
+ *  2 grid advertisement fields skipped (deferred). */
+
+static void test_p2p_hosted_registry_listing_cycle117_lifecycle(void) {
+    printf("\n[p2p hosted registry listing cycle 117]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t h = TPipe_P2PHostedRegistryListing_create(g_thread);
+    EXPECT_NONZERO(h);
+
+    char buf[4096]; int sz = sizeof(buf);
+
+    /* --- 4 simple per-field (String + 2 enum) --- */
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+    if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryListing_getListingId"); }
+    else { g_fail++; }
+
+    sz = sizeof(buf);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_getKind(g_thread, h, buf, &sz), TPIPE_OK);
+    if (strcmp(buf, "\"AGENT\"") == 0) { g_pass++; printf("  PASS  %-50s default=AGENT\n", "P2PHostedRegistryListing_getKind"); }
+    else { g_fail++; printf("  FAIL  got '%s' (expected AGENT)\n", buf); }
+
+    sz = sizeof(buf);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_getModerationState(g_thread, h, buf, &sz), TPIPE_OK);
+    if (strcmp(buf, "\"ACTIVE\"") == 0) { g_pass++; printf("  PASS  %-50s default=ACTIVE\n", "P2PHostedRegistryListing_getModerationState"); }
+    else { g_fail++; }
+
+    sz = sizeof(buf);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_getAttestationRef(g_thread, h, buf, &sz), TPIPE_OK);
+    if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryListing_getAttestationRef"); }
+    else { g_fail++; }
+
+    /* Set + get round-trip */
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_setListingId(g_thread, h, "\"listing-1\""), TPIPE_OK);
+    sz = sizeof(buf);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+    if (strcmp(buf, "\"listing-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListing_set/getListingId"); }
+    else { g_fail++; }
+
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_setKind(g_thread, h, "\"GRID_NODE\""), TPIPE_OK);
+    sz = sizeof(buf);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_getKind(g_thread, h, buf, &sz), TPIPE_OK);
+    if (strcmp(buf, "\"GRID_NODE\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListing_set/getKind"); }
+    else { g_fail++; }
+
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_setModerationState(g_thread, h, "\"HIDDEN\""), TPIPE_OK);
+    sz = sizeof(buf);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_getModerationState(g_thread, h, buf, &sz), TPIPE_OK);
+    if (strcmp(buf, "\"HIDDEN\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListing_set/getModerationState"); }
+    else { g_fail++; }
+
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_setAttestationRef(g_thread, h, "\"attest-123\""), TPIPE_OK);
+    sz = sizeof(buf);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_getAttestationRef(g_thread, h, buf, &sz), TPIPE_OK);
+    if (strcmp(buf, "\"attest-123\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListing_set/getAttestationRef"); }
+    else { g_fail++; }
+
+    /* Invalid enum value should return -5 */
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_setKind(g_thread, h, "\"BOGUS\""), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* --- 3 nested handle pairs --- */
+    tpipe_handle_t meta = TPipe_P2PHostedRegistryListing_getMetadataHandle(g_thread, h);
+    EXPECT_NONZERO(meta);
+    if (meta != 0) { g_pass++; printf("  PASS  %-50s nonzero\n", "P2PHostedRegistryListing_getMetadataHandle"); }
+    else { g_fail++; }
+
+    tpipe_handle_t meta2 = TPipe_P2PHostedRegistryListing_getMetadataHandle(g_thread, h);
+    if (meta == meta2) { g_pass++; printf("  PASS  %-50s stable identity\n", "P2PHostedRegistryListing_getMetadataHandle (idempotent)"); }
+    else { g_fail++; }
+
+    /* Mutate via child handle */
+    EXPECT_RC(TPipe_P2PHostedListingMetadata_setTitle(g_thread, meta, "\"My Title\""), TPIPE_OK);
+    sz = sizeof(buf);
+    EXPECT_RC(TPipe_P2PHostedListingMetadata_getTitle(g_thread, meta, buf, &sz), TPIPE_OK);
+    if (strcmp(buf, "\"My Title\"") == 0) { g_pass++; printf("  PASS  %-50s aliasing works\n", "mutate metadata via child handle"); }
+    else { g_fail++; }
+
+    /* publicDescriptor = P2PDescriptor? — default null */
+    tpipe_handle_t pd = TPipe_P2PHostedRegistryListing_getPublicDescriptorHandle(g_thread, h);
+    if (pd == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "P2PHostedRegistryListing_getPublicDescriptorHandle"); }
+    else { g_fail++; printf("  FAIL  expected 0, got %lld\n", (long long)pd); }
+
+    /* Set a new publicDescriptor handle. */
+    tpipe_handle_t newPd = TPipe_P2PDescriptor_create(g_thread);
+    EXPECT_NONZERO(newPd);
+    EXPECT_RC(TPipe_P2PDescriptor_setAgentName(g_thread, newPd, "\"myAgent\""), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_setPublicDescriptorHandle(g_thread, h, newPd), TPIPE_OK);
+    tpipe_handle_t pd2 = TPipe_P2PHostedRegistryListing_getPublicDescriptorHandle(g_thread, h);
+    if (pd2 == newPd) { g_pass++; printf("  PASS  %-50s identity preserved\n", "P2PHostedRegistryListing_getPublicDescriptorHandle (after set)"); }
+    else { g_fail++; }
+
+    /* lease = P2PHostedListingLease? — default null */
+    tpipe_handle_t lease = TPipe_P2PHostedRegistryListing_getLeaseHandle(g_thread, h);
+    if (lease == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "P2PHostedRegistryListing_getLeaseHandle"); }
+    else { g_fail++; }
+
+    tpipe_handle_t newLease = TPipe_P2PHostedListingLease_create(g_thread);
+    EXPECT_NONZERO(newLease);
+    EXPECT_RC(TPipe_P2PHostedListingLease_setListingId(g_thread, newLease, "\"lease-1\""), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_setLeaseHandle(g_thread, h, newLease), TPIPE_OK);
+    tpipe_handle_t lease2 = TPipe_P2PHostedRegistryListing_getLeaseHandle(g_thread, h);
+    if (lease2 == newLease) { g_pass++; printf("  PASS  %-50s identity preserved\n", "P2PHostedRegistryListing_getLeaseHandle (after set)"); }
+    else { g_fail++; }
+
+    /* Cleanup */
+    EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, newPd), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PHostedListingLease_release(g_thread, newLease), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_release(g_thread, h), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+
+    /* Error paths */
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_setMetadataHandle(g_thread, 0L, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_P2PHostedRegistryListing_getMetadataHandle(g_thread, 0xdeadbeefL), 0L);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -11616,6 +11736,7 @@ int main(void) {
     test_nested_handle_aliasing_cycle114_lifecycle();
     test_p2p_transport_and_descriptor_nested_cycle115_lifecycle();
     test_p2p_hosted_registry_request_envelopes_cycle116_lifecycle();
+    test_p2p_hosted_registry_listing_cycle117_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

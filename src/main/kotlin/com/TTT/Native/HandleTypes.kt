@@ -267,4 +267,7 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PHostedRegistryModerateRequest] instance. Added in cycle 116. */
     P2P_HOSTED_REGISTRY_MODERATE_REQUEST,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryListing] instance. Added in cycle 117. */
+    P2P_HOSTED_REGISTRY_LISTING,
 }

@@ -13656,6 +13656,66 @@ object NativeBridge {
     fun moderateReqSetReason(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MODERATE_REQUEST, "reason", value)
 
+    //============================================= P2PHostedRegistryListing (cycle 117) ===================
+    //
+    // 16 new exports. P2PHostedRegistryListing per-field handles +
+    // 3 nested handle pairs. The 2 grid advertisement fields
+    // (gridNodeAdvertisement, gridRegistryAdvertisement) are skipped;
+    // their types need to be exposed as HandleKinds first (deferred).
+    //
+    // Per-field symbol count:
+    //   - listingId (String): 2
+    //   - kind (P2PHostedListingKind enum): 2
+    //   - moderationState (P2PHostedModerationState enum): 2
+    //   - attestationRef (String): 2
+    //   - lifecycle: 2
+    //   - getMetadataHandle/setMetadataHandle: 2
+    //   - getPublicDescriptorHandle/setPublicDescriptorHandle: 2
+    //   - getLeaseHandle/setLeaseHandle: 2
+    //   Total: 16 new exports.
+
+    fun createP2PHostedRegistryListing(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryListing()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_LISTING, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryListing(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING)
+    fun listingGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "listingId", buffer, bufferSize)
+    fun listingSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "listingId", value)
+    fun listingGetKind(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "kind", buffer, bufferSize)
+    fun listingSetKind(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "kind", value)
+    fun listingGetModerationState(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "moderationState", buffer, bufferSize)
+    fun listingSetModerationState(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "moderationState", value)
+    fun listingGetAttestationRef(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "attestationRef", buffer, bufferSize)
+    fun listingSetAttestationRef(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "attestationRef", value)
+
+    // Nested handle pairs (cycle 114 pattern)
+    fun listingGetMetadataHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "metadata", HandleKind.P2P_HOSTED_LISTING_METADATA)
+    fun listingSetMetadataHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "metadata", childHandle)
+    fun listingGetPublicDescriptorHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "publicDescriptor", HandleKind.P2P_DESCRIPTOR)
+    fun listingSetPublicDescriptorHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "publicDescriptor", childHandle)
+    fun listingGetLeaseHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "lease", HandleKind.P2P_HOSTED_LISTING_LEASE)
+    fun listingSetLeaseHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING, "lease", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

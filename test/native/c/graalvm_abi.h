@@ -2738,6 +2738,30 @@ int TPipe_P2PHostedRegistryModerateRequest_getReason(graal_isolatethread_t* thre
 int TPipe_P2PHostedRegistryModerateRequest_setReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 
+/*  P2PHostedRegistryListing per-field handles + 3 nested handle
+ *  pairs. 16 new exports. The 2 grid advertisement fields are
+ *  skipped (deferred — their types need to be exposed first). */
+
+tpipe_handle_t TPipe_P2PHostedRegistryListing_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryListing_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryListing_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListing_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryListing_getKind(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListing_setKind(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryListing_getModerationState(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListing_setModerationState(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryListing_getAttestationRef(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListing_setAttestationRef(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryListing_getMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryListing_setMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PHostedRegistryListing_getPublicDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryListing_setPublicDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PHostedRegistryListing_getLeaseHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryListing_setLeaseHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+
 #ifdef __cplusplus
 }
 #endif
