@@ -1146,6 +1146,11 @@
       "type": "com.TTT.Pipeline.DistributionGridBootstrapCatalogSource",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridMemoryPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

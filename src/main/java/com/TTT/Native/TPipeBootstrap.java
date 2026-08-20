@@ -8090,6 +8090,151 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= DistributionGridMemoryPolicy (cycle 127) =================
+    // 26 new TPipe_* exports. 1 new HandleKind. 11 simple fields + 1 nested HandleKind pair.
+
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridMemoryPolicy_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createDistributionGridMemoryPolicy(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseDistributionGridMemoryPolicy(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getOutboundTokenBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getOutboundTokenBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetOutboundTokenBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setOutboundTokenBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setOutboundTokenBudget(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetOutboundTokenBudget(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getSafetyReserveTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getSafetyReserveTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetSafetyReserveTokens(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setSafetyReserveTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setSafetyReserveTokens(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetSafetyReserveTokens(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMinimumCriticalBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getMinimumCriticalBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMinimumCriticalBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMinimumCriticalBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setMinimumCriticalBudget(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetMinimumCriticalBudget(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMinimumRecentBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getMinimumRecentBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMinimumRecentBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMinimumRecentBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setMinimumRecentBudget(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetMinimumRecentBudget(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMaxExecutionNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getMaxExecutionNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMaxExecutionNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMaxExecutionNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setMaxExecutionNotes(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetMaxExecutionNotes(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMaxHopRecords", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getMaxHopRecords(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMaxHopRecords(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMaxHopRecords", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setMaxHopRecords(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetMaxHopRecords(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getEnableSummarization", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getEnableSummarization(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetEnableSummarization(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setEnableSummarization", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setEnableSummarization(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetEnableSummarization(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getSummaryBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getSummaryBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetSummaryBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setSummaryBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setSummaryBudget(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetSummaryBudget(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMaxSummaryCharacters", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getMaxSummaryCharacters(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMaxSummaryCharacters(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMaxSummaryCharacters", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setMaxSummaryCharacters(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetMaxSummaryCharacters(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getRedactContentSections", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getRedactContentSections(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetRedactContentSections(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setRedactContentSections", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setRedactContentSections(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetRedactContentSections(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getRedactTraceMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_getRedactTraceMetadata(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetRedactTraceMetadata(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setRedactTraceMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setRedactTraceMetadata(IsolateThread thread, long handle, CCharPointer value) {
+        try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.memoryPolicySetRedactTraceMetadata(handle, s.getBytes(StandardCharsets.UTF_8)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getTruncationSettingsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridMemoryPolicy_getTruncationSettingsHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.memoryPolicyGetTruncationSettingsHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setTruncationSettingsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setTruncationSettingsHandle(IsolateThread thread, long handle, long child_handle) {
+        try { return NativeBridge.INSTANCE.memoryPolicySetTruncationSettingsHandle(handle, child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     //============================================= DistributionGridCredentialPolicy + remaining grid (cycle 126) =================
     // 74 new TPipe_* exports. 5 new HandleKinds.
 

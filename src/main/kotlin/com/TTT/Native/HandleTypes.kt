@@ -330,4 +330,7 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridBootstrapCatalogSource] instance. Added in cycle 126. */
     DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE,
+
+    /** A [com.TTT.Pipeline.DistributionGridMemoryPolicy] instance. Added in cycle 127. */
+    DISTRIBUTION_GRID_MEMORY_POLICY,
 }

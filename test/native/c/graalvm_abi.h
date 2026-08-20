@@ -3109,6 +3109,39 @@ int TPipe_P2PHostedRegistryQueryResult_setHasMore(graal_isolatethread_t* thread,
 tpipe_handle_t TPipe_P2PHostedRegistryFacetRequest_getQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PHostedRegistryFacetRequest_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
+/*  Adds 1 new HandleKind: DistributionGridMemoryPolicy (12 fields:
+ *  11 simple + 1 nested HandleKind for truncationSettings). 26 new
+ *  exports total. The 3 @Transient fields (summarizer lambda, summaryAgent
+ *  P2PInterface, truncationSettings) are partially exposed — only
+ *  truncationSettings is exposable as a nested handle pair. */
+
+tpipe_handle_t TPipe_DistributionGridMemoryPolicy_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridMemoryPolicy_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridMemoryPolicy_getOutboundTokenBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setOutboundTokenBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getSafetyReserveTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setSafetyReserveTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getMinimumCriticalBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setMinimumCriticalBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getMinimumRecentBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setMinimumRecentBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getMaxExecutionNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setMaxExecutionNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getMaxHopRecords(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setMaxHopRecords(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getEnableSummarization(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setEnableSummarization(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getSummaryBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setSummaryBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getMaxSummaryCharacters(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setMaxSummaryCharacters(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getRedactContentSections(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setRedactContentSections(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridMemoryPolicy_getRedactTraceMetadata(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridMemoryPolicy_setRedactTraceMetadata(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridMemoryPolicy_getTruncationSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridMemoryPolicy_setTruncationSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 /*  Adds 5 new HandleKinds for the remaining grid protocol types:
  *  DistributionGridCredentialPolicy (5 simple fields incl. 1 map),
  *  DistributionGridNegotiatedPolicy (1 list + 4 nested HandleKinds),

@@ -14933,6 +14933,77 @@ object NativeBridge {
     fun bootstrapCatalogSourceSetQueryHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_SOURCE, "query", childHandle)
 
+    //============================================= DistributionGridMemoryPolicy (cycle 127) ===============
+    //
+    // 26 new exports. 1 new HandleKind:
+    //   - DistributionGridMemoryPolicy (12 fields: 11 simple + 1 nested
+    //     HandleKind for truncationSettings)
+    //
+    // Symbol count:
+    //   - MemoryPolicy: 2 lifecycle + 11 fields × 2 + 2 nested pair = 26
+    //
+    // @Transient fields are skipped:
+    //   - summarizer: ((String) -> String)? — lambda, unexposable
+    //   - summaryAgent: P2PInterface? — interface, unexposable
+    //   - truncationSettings: TruncationSettings — exposable as nested
+    //     handle pair (TruncationSettings is a HandleKind)
+
+    fun createDistributionGridMemoryPolicy(): Long {
+        val o = com.TTT.Pipeline.DistributionGridMemoryPolicy()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, o).raw
+    }
+    fun releaseDistributionGridMemoryPolicy(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY)
+    fun memoryPolicyGetOutboundTokenBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "outboundTokenBudget", buffer, bufferSize)
+    fun memoryPolicySetOutboundTokenBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "outboundTokenBudget", value)
+    fun memoryPolicyGetSafetyReserveTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "safetyReserveTokens", buffer, bufferSize)
+    fun memoryPolicySetSafetyReserveTokens(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "safetyReserveTokens", value)
+    fun memoryPolicyGetMinimumCriticalBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "minimumCriticalBudget", buffer, bufferSize)
+    fun memoryPolicySetMinimumCriticalBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "minimumCriticalBudget", value)
+    fun memoryPolicyGetMinimumRecentBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "minimumRecentBudget", buffer, bufferSize)
+    fun memoryPolicySetMinimumRecentBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "minimumRecentBudget", value)
+    fun memoryPolicyGetMaxExecutionNotes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "maxExecutionNotes", buffer, bufferSize)
+    fun memoryPolicySetMaxExecutionNotes(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "maxExecutionNotes", value)
+    fun memoryPolicyGetMaxHopRecords(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "maxHopRecords", buffer, bufferSize)
+    fun memoryPolicySetMaxHopRecords(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "maxHopRecords", value)
+    fun memoryPolicyGetEnableSummarization(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "enableSummarization", buffer, bufferSize)
+    fun memoryPolicySetEnableSummarization(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "enableSummarization", value)
+    fun memoryPolicyGetSummaryBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "summaryBudget", buffer, bufferSize)
+    fun memoryPolicySetSummaryBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "summaryBudget", value)
+    fun memoryPolicyGetMaxSummaryCharacters(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "maxSummaryCharacters", buffer, bufferSize)
+    fun memoryPolicySetMaxSummaryCharacters(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "maxSummaryCharacters", value)
+    fun memoryPolicyGetRedactContentSections(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "redactContentSections", buffer, bufferSize)
+    fun memoryPolicySetRedactContentSections(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "redactContentSections", value)
+    fun memoryPolicyGetRedactTraceMetadata(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "redactTraceMetadata", buffer, bufferSize)
+    fun memoryPolicySetRedactTraceMetadata(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "redactTraceMetadata", value)
+    // Nested handle pair for truncationSettings
+    fun memoryPolicyGetTruncationSettingsHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "truncationSettings", HandleKind.TRUNCATION_SETTINGS)
+    fun memoryPolicySetTruncationSettingsHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, "truncationSettings", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

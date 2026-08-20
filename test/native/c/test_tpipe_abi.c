@@ -10697,6 +10697,127 @@ static void test_distribution_grid_credential_policy_cycle126_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGridMemoryPolicy (cycle 127) ==============*/
+/*  26 new exports. 1 new HandleKind.
+ *  11 simple fields + 1 nested HandleKind pair for truncationSettings.
+ *  The 3 @Transient fields (summarizer lambda, summaryAgent P2PInterface,
+ *  truncationSettings) — only truncationSettings is exposable as a
+ *  nested handle pair. The other 2 are unexposable (lambda + interface). */
+
+static void test_distribution_grid_memory_policy_cycle127_lifecycle(void) {
+    printf("\n[distribution grid memory policy cycle 127]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    {
+        tpipe_handle_t h = TPipe_DistributionGridMemoryPolicy_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: outboundTokenBudget=8192, safetyReserveTokens=256,
+         * minimumCriticalBudget=384, minimumRecentBudget=256,
+         * maxExecutionNotes=8, maxHopRecords=16, enableSummarization=false,
+         * summaryBudget=1024, maxSummaryCharacters=4096,
+         * redactContentSections=false, redactTraceMetadata=true */
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getOutboundTokenBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "8192") == 0) { g_pass++; printf("  PASS  %-50s default=8192\n", "MemoryPolicy_getOutboundTokenBudget"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected 8192)\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getSafetyReserveTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "256") == 0) { g_pass++; printf("  PASS  %-50s default=256\n", "MemoryPolicy_getSafetyReserveTokens"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getMinimumCriticalBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "384") == 0) { g_pass++; printf("  PASS  %-50s default=384\n", "MemoryPolicy_getMinimumCriticalBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getMinimumRecentBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "256") == 0) { g_pass++; printf("  PASS  %-50s default=256\n", "MemoryPolicy_getMinimumRecentBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getMaxExecutionNotes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "8") == 0) { g_pass++; printf("  PASS  %-50s default=8\n", "MemoryPolicy_getMaxExecutionNotes"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getMaxHopRecords(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "16") == 0) { g_pass++; printf("  PASS  %-50s default=16\n", "MemoryPolicy_getMaxHopRecords"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getEnableSummarization(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "MemoryPolicy_getEnableSummarization"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getSummaryBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1024") == 0) { g_pass++; printf("  PASS  %-50s default=1024\n", "MemoryPolicy_getSummaryBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getMaxSummaryCharacters(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "4096") == 0) { g_pass++; printf("  PASS  %-50s default=4096\n", "MemoryPolicy_getMaxSummaryCharacters"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getRedactContentSections(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "MemoryPolicy_getRedactContentSections"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getRedactTraceMetadata(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "MemoryPolicy_getRedactTraceMetadata"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setOutboundTokenBudget(g_thread, h, "16384"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getOutboundTokenBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "16384") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryPolicy_set/getOutboundTokenBudget"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setEnableSummarization(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getEnableSummarization(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryPolicy_set/getEnableSummarization"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setRedactContentSections(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getRedactContentSections(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemoryPolicy_set/getRedactContentSections"); }
+        else { g_fail++; }
+
+        /* TruncationSettings nested handle pair */
+        tpipe_handle_t ts = TPipe_DistributionGridMemoryPolicy_getTruncationSettingsHandle(g_thread, h);
+        EXPECT_NONZERO(ts);
+
+        tpipe_handle_t new_ts = TPipe_TruncationSettings_create(g_thread);
+        EXPECT_NONZERO(new_ts);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setTruncationSettingsHandle(g_thread, h, new_ts), TPIPE_OK);
+        tpipe_handle_t fetched_ts = TPipe_DistributionGridMemoryPolicy_getTruncationSettingsHandle(g_thread, h);
+        if (fetched_ts == new_ts) { g_pass++; printf("  PASS  %-50s set then get\n", "MemoryPolicy_set/getTruncationSettingsHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_TruncationSettings_release(g_thread, new_ts), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setOutboundTokenBudget(g_thread, 0L, "100"), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_getOutboundTokenBudget(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -13630,6 +13751,7 @@ int main(void) {
     test_p2p_hosted_registry_audit_types_cycle124_lifecycle();
     test_p2p_hosted_registry_info_query_result_cycle125_lifecycle();
     test_distribution_grid_credential_policy_cycle126_lifecycle();
+    test_distribution_grid_memory_policy_cycle127_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
