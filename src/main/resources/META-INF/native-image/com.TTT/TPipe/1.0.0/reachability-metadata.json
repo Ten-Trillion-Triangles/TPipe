@@ -876,6 +876,21 @@
       "type": "com.TTT.PipeContextProtocol.JavaScriptContext",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.TokenUsage",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.TruncationPreview",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.BudgetAllocations",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

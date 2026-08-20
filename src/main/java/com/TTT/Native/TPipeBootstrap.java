@@ -4171,6 +4171,300 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Pipe data classes (cycle 110) =====================
+    //
+    // 30 new exports. Standalone per-field handles for 3 Pipe data
+    // classes: TokenUsage (5 var fields, get+set), TruncationPreview
+    // (7 val fields, get only), BudgetAllocations (7 val fields,
+    // get only).
+
+    @CEntryPoint(name = "TPipe_TokenUsage_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_TokenUsage_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createTokenUsage(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenUsage_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseTokenUsage(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_TokenUsage_getInputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_getInputTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tokenUsageGetInputTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TokenUsage_setInputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_setInputTokens(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.tokenUsageSetInputTokens(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TokenUsage_getOutputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_getOutputTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tokenUsageGetOutputTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TokenUsage_setOutputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_setOutputTokens(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.tokenUsageSetOutputTokens(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TokenUsage_getChildPipeTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_getChildPipeTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tokenUsageGetChildPipeTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TokenUsage_setChildPipeTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_setChildPipeTokens(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.tokenUsageSetChildPipeTokens(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TokenUsage_getTotalInputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_getTotalInputTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tokenUsageGetTotalInputTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TokenUsage_setTotalInputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_setTotalInputTokens(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.tokenUsageSetTotalInputTokens(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TokenUsage_getTotalOutputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_getTotalOutputTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.tokenUsageGetTotalOutputTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TokenUsage_setTotalOutputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TokenUsage_setTotalOutputTokens(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.tokenUsageSetTotalOutputTokens(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // TruncationPreview (val fields, get only)
+
+    @CEntryPoint(name = "TPipe_TruncationPreview_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_TruncationPreview_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createTruncationPreview(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_TruncationPreview_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationPreview_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseTruncationPreview(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_TruncationPreview_getWouldTruncate", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationPreview_getWouldTruncate(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.truncPreviewGetWouldTruncate(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationPreview_getTotalTokensBefore", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationPreview_getTotalTokensBefore(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.truncPreviewGetTotalTokensBefore(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationPreview_getTotalTokensAfter", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationPreview_getTotalTokensAfter(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.truncPreviewGetTotalTokensAfter(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationPreview_getTokensSaved", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationPreview_getTokensSaved(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.truncPreviewGetTokensSaved(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationPreview_getWorkingContextWindowSpace", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationPreview_getWorkingContextWindowSpace(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.truncPreviewGetWorkingContextWindowSpace(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationPreview_getAllocations", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationPreview_getAllocations(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.truncPreviewGetAllocations(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TruncationPreview_getPerPagePreviews", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TruncationPreview_getPerPagePreviews(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.truncPreviewGetPerPagePreviews(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // BudgetAllocations (val fields, get only)
+
+    @CEntryPoint(name = "TPipe_BudgetAllocations_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_BudgetAllocations_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createBudgetAllocations(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
+    @CEntryPoint(name = "TPipe_BudgetAllocations_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BudgetAllocations_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseBudgetAllocations(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_BudgetAllocations_getContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BudgetAllocations_getContextWindowSize(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.budgetAllocGetContextWindowSize(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BudgetAllocations_getSystemPromptTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BudgetAllocations_getSystemPromptTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.budgetAllocGetSystemPromptTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BudgetAllocations_getMaxOutputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BudgetAllocations_getMaxOutputTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.budgetAllocGetMaxOutputTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BudgetAllocations_getReasoningBudgetTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BudgetAllocations_getReasoningBudgetTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.budgetAllocGetReasoningBudgetTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BudgetAllocations_getUserPromptTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BudgetAllocations_getUserPromptTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.budgetAllocGetUserPromptTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BudgetAllocations_getBinaryTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BudgetAllocations_getBinaryTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.budgetAllocGetBinaryTokens(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BudgetAllocations_getAvailableForContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BudgetAllocations_getAvailableForContext(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.budgetAllocGetAvailableForContext(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TokenBudgetSettings (Cycle 9) ==============================
 
     @CEntryPoint(name = "TPipe_TokenBudgetSettings_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9753,7 +10047,12 @@ public final class TPipeBootstrap {
      */
     private static void writeOutResult(byte[] outBuf, int[] sizeHolder, CCharPointer buffer, CIntPointer bufferSize) {
         bufferSize.write(sizeHolder[0]);
-        if (outBuf != null && buffer.isNonNull() && sizeHolder[0] > 0) {
+        // Defensive: only copy if the caller's buffer can actually hold the data.
+        // copyStringOut() sets sizeHolder[0] to the required size BEFORE checking
+        // buffer capacity, so when it returns -4 (buffer too small) sizeHolder[0]
+        // is the required size and outBuf is the (too-small) caller buffer.
+        // Without this guard, copyBytesToCBuffer reads past outBuf's end.
+        if (outBuf != null && buffer.isNonNull() && sizeHolder[0] > 0 && outBuf.length >= sizeHolder[0]) {
             copyBytesToCBuffer(outBuf, sizeHolder[0], buffer);
         }
     }

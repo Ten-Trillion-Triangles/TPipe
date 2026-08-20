@@ -12257,6 +12257,21 @@ object NativeBridge {
                     com.TTT.Util.serialize(value as com.TTT.PipeContextProtocol.JavaScriptContext)
                 value is com.TTT.PipeContextProtocol.PcPRequest ->
                     com.TTT.Util.serialize(value as com.TTT.PipeContextProtocol.PcPRequest)
+                value is com.TTT.Pipe.BudgetAllocations -> {
+                    // AOT strips the kotlinx.serialization $$serializer for
+                    // BudgetAllocations (no @Serializable on the data class),
+                    // so Util.serialize returns "". Hand-build the JSON.
+                    val ba = value as com.TTT.Pipe.BudgetAllocations
+                    "{" +
+                        "\"contextWindowSize\":" + ba.contextWindowSize + "," +
+                        "\"systemPromptTokens\":" + ba.systemPromptTokens + "," +
+                        "\"maxOutputTokens\":" + ba.maxOutputTokens + "," +
+                        "\"reasoningBudgetTokens\":" + ba.reasoningBudgetTokens + "," +
+                        "\"userPromptTokens\":" + ba.userPromptTokens + "," +
+                        "\"binaryTokens\":" + ba.binaryTokens + "," +
+                        "\"availableForContext\":" + ba.availableForContext +
+                    "}"
+                }
                 value is List<*> -> {
                     // Manual JSON array construction. serialize() on raw List
                     // types doesn't have AOT-registered serializers.
@@ -12358,8 +12373,12 @@ object NativeBridge {
                     }
                 }
                 paramType == java.util.Map::class.java -> {
-                    if (fieldName == "params") com.TTT.Util.deserialize<MutableMap<String, com.TTT.PipeContextProtocol.ContextOptionParameter>>(text)
-                    else com.TTT.Util.deserialize<MutableMap<String, String>>(text)
+                    // Map: dispatch on field name to pick the right value type.
+                    when (fieldName) {
+                        "childPipeTokens" -> com.TTT.Util.deserialize<MutableMap<String, com.TTT.Pipe.TokenUsage>>(text)
+                        "params" -> com.TTT.Util.deserialize<MutableMap<String, com.TTT.PipeContextProtocol.ContextOptionParameter>>(text)
+                        else -> com.TTT.Util.deserialize<MutableMap<String, String>>(text)
+                    }
                 }
                 else -> null
             }
@@ -12656,6 +12675,142 @@ object NativeBridge {
     // Note: `requests` is a `val` field, so there's no setter. The C side can
     // construct PcPRequest objects and pass them to PcpRegistry.executeRequest*
     // via the existing pcpRegistry* symbols. We only expose the getter here.
+
+    //============================================= Pipe data classes (cycle 110) =====================
+    //
+    // Standalone per-field handles for 3 Pipe data classes:
+    //   - TokenUsage (5 var fields: inputTokens, outputTokens, childPipeTokens, totalInputTokens, totalOutputTokens)
+    //   - TruncationPreview (7 val fields: wouldTruncate, totalTokensBefore, totalTokensAfter, tokensSaved, workingContextWindowSpace, allocations, perPagePreviews)
+    //   - BudgetAllocations (7 val fields: contextWindowSize, systemPromptTokens, maxOutputTokens, reasoningBudgetTokens, userPromptTokens, binaryTokens, availableForContext)
+    //
+    // For TokenUsage (var fields): getJson + setJson per field = 10 symbols + 2 lifecycle = 12
+    // For TruncationPreview/BudgetAllocations (val fields): getJson only per field = 7+7 = 14 + 2 lifecycle each = 18
+    // Total: 12 + 9 + 9 = 30 new exports.
+
+    fun createTokenUsage(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipe.TokenUsage()
+            HandleRegistry.allocate(HandleKind.TOKEN_USAGE, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    fun releaseTokenUsage(handle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.TOKEN_USAGE) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    fun tokenUsageGetInputTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TOKEN_USAGE, "inputTokens", buffer, bufferSize)
+    fun tokenUsageSetInputTokens(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TOKEN_USAGE, "inputTokens", value)
+    fun tokenUsageGetOutputTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TOKEN_USAGE, "outputTokens", buffer, bufferSize)
+    fun tokenUsageSetOutputTokens(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TOKEN_USAGE, "outputTokens", value)
+    fun tokenUsageGetChildPipeTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TOKEN_USAGE, "childPipeTokens", buffer, bufferSize)
+    fun tokenUsageSetChildPipeTokens(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TOKEN_USAGE, "childPipeTokens", value)
+    fun tokenUsageGetTotalInputTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TOKEN_USAGE, "totalInputTokens", buffer, bufferSize)
+    fun tokenUsageSetTotalInputTokens(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TOKEN_USAGE, "totalInputTokens", value)
+    fun tokenUsageGetTotalOutputTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TOKEN_USAGE, "totalOutputTokens", buffer, bufferSize)
+    fun tokenUsageSetTotalOutputTokens(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TOKEN_USAGE, "totalOutputTokens", value)
+
+    fun createTruncationPreview(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            // TruncationPreview has only val fields with required constructor args,
+            // so the C side must construct via the existing Pipe methods (which
+            // return a TruncationPreview). For the standalone handle, we
+            // allocate a placeholder using reflection on a default-constructed
+            // instance would fail; instead we allocate an empty preview via the
+            // data class copy() with default-zero values.
+            val preview = com.TTT.Pipe.TruncationPreview(
+                wouldTruncate = false,
+                totalTokensBefore = 0,
+                totalTokensAfter = 0,
+                tokensSaved = 0,
+                workingContextWindowSpace = 0,
+                allocations = com.TTT.Pipe.BudgetAllocations(0, 0, 0, 0, 0, 0, 0),
+                perPagePreviews = emptyMap()
+            )
+            HandleRegistry.allocate(HandleKind.TRUNCATION_PREVIEW, preview).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    fun releaseTruncationPreview(handle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.TRUNCATION_PREVIEW) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    fun truncPreviewGetWouldTruncate(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRUNCATION_PREVIEW, "wouldTruncate", buffer, bufferSize)
+    fun truncPreviewGetTotalTokensBefore(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRUNCATION_PREVIEW, "totalTokensBefore", buffer, bufferSize)
+    fun truncPreviewGetTotalTokensAfter(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRUNCATION_PREVIEW, "totalTokensAfter", buffer, bufferSize)
+    fun truncPreviewGetTokensSaved(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRUNCATION_PREVIEW, "tokensSaved", buffer, bufferSize)
+    fun truncPreviewGetWorkingContextWindowSpace(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRUNCATION_PREVIEW, "workingContextWindowSpace", buffer, bufferSize)
+    fun truncPreviewGetAllocations(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRUNCATION_PREVIEW, "allocations", buffer, bufferSize)
+    fun truncPreviewGetPerPagePreviews(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRUNCATION_PREVIEW, "perPagePreviews", buffer, bufferSize)
+
+    fun createBudgetAllocations(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipe.BudgetAllocations(0, 0, 0, 0, 0, 0, 0)
+            HandleRegistry.allocate(HandleKind.BUDGET_ALLOCATIONS, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    fun releaseBudgetAllocations(handle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (handle == 0L) return -3
+        val h = TpipeHandle.fromRaw(handle)
+        val entry = HandleRegistry.lookup(h) ?: return -2
+        if (entry.kind != HandleKind.BUDGET_ALLOCATIONS) return -2
+        return if (HandleRegistry.release(h) != null) 0 else -1
+    }
+
+    fun budgetAllocGetContextWindowSize(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.BUDGET_ALLOCATIONS, "contextWindowSize", buffer, bufferSize)
+    fun budgetAllocGetSystemPromptTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.BUDGET_ALLOCATIONS, "systemPromptTokens", buffer, bufferSize)
+    fun budgetAllocGetMaxOutputTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.BUDGET_ALLOCATIONS, "maxOutputTokens", buffer, bufferSize)
+    fun budgetAllocGetReasoningBudgetTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.BUDGET_ALLOCATIONS, "reasoningBudgetTokens", buffer, bufferSize)
+    fun budgetAllocGetUserPromptTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.BUDGET_ALLOCATIONS, "userPromptTokens", buffer, bufferSize)
+    fun budgetAllocGetBinaryTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.BUDGET_ALLOCATIONS, "binaryTokens", buffer, bufferSize)
+    fun budgetAllocGetAvailableForContext(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.BUDGET_ALLOCATIONS, "availableForContext", buffer, bufferSize)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

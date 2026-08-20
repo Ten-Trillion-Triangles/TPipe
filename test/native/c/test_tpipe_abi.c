@@ -7305,6 +7305,154 @@ static void test_pcp_request_cycle109_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe data classes (cycle 110) ==============*/
+/*  30 new exports. Standalone per-field handles for TokenUsage
+ *  (5 var fields, get+set), TruncationPreview (7 val fields, get
+ *  only), BudgetAllocations (7 val fields, get only). */
+
+static void test_pipe_data_classes_cycle110_lifecycle(void) {
+    printf("\n[pipe data classes cycle 110]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- TokenUsage (5 var fields) --- */
+    {
+        tpipe_handle_t h = TPipe_TokenUsage_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        /* Default: all fields are 0 */
+        EXPECT_RC(TPipe_TokenUsage_getInputTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_TokenUsage_getInputTokens"); }
+        else { g_fail++; printf("  FAIL  inputTokens='%s' (expected 0)\n", buf); }
+
+        /* Set + get round-trip */
+        EXPECT_RC(TPipe_TokenUsage_setInputTokens(g_thread, h, "100"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TokenUsage_getInputTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "100") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TokenUsage_set/getInputTokens"); }
+        else { g_fail++; printf("  FAIL  inputTokens='%s' (expected 100)\n", buf); }
+
+        EXPECT_RC(TPipe_TokenUsage_setOutputTokens(g_thread, h, "50"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TokenUsage_getOutputTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "50") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TokenUsage_set/getOutputTokens"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_TokenUsage_setTotalInputTokens(g_thread, h, "200"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TokenUsage_getTotalInputTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "200") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TokenUsage_set/getTotalInputTokens"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_TokenUsage_setTotalOutputTokens(g_thread, h, "150"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TokenUsage_getTotalOutputTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "150") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TokenUsage_set/getTotalOutputTokens"); }
+        else { g_fail++; }
+
+        /* childPipeTokens: Map<String, TokenUsage> */
+        EXPECT_RC(TPipe_TokenUsage_setChildPipeTokens(g_thread, h, "{\"child1\":{\"inputTokens\":10}}"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TokenUsage_getChildPipeTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' && strstr(buf, "child1") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_TokenUsage_set/getChildPipeTokens"); }
+        else { g_fail++; printf("  FAIL  childPipeTokens='%s'\n", buf); }
+
+        /* Lifecycle */
+        EXPECT_RC(TPipe_TokenUsage_release(g_thread, h), TPIPE_OK);
+        EXPECT_RC(TPipe_TokenUsage_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_TokenUsage_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    /* --- TruncationPreview (7 val fields, get only) --- */
+    {
+        tpipe_handle_t h = TPipe_TruncationPreview_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        /* Default: all-zero values */
+        sz = sizeof(buf); EXPECT_RC(TPipe_TruncationPreview_getWouldTruncate(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "TPipe_TruncationPreview_getWouldTruncate"); }
+        else { g_fail++; printf("  FAIL  wouldTruncate='%s' (expected false)\n", buf); }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_TruncationPreview_getTotalTokensBefore(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_TruncationPreview_getTotalTokensBefore"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_TruncationPreview_getTotalTokensAfter(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_TruncationPreview_getTotalTokensAfter"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_TruncationPreview_getTokensSaved(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_TruncationPreview_getTokensSaved"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_TruncationPreview_getWorkingContextWindowSpace(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_TruncationPreview_getWorkingContextWindowSpace"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_TruncationPreview_getAllocations(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{') { g_pass++; printf("  PASS  %-50s starts with '{'\n", "TPipe_TruncationPreview_getAllocations"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_TruncationPreview_getPerPagePreviews(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '{' || buf[0] == '[') { g_pass++; printf("  PASS  %-50s non-null\n", "TPipe_TruncationPreview_getPerPagePreviews"); }
+        else { g_fail++; }
+
+        /* Lifecycle */
+        EXPECT_RC(TPipe_TruncationPreview_release(g_thread, h), TPIPE_OK);
+        EXPECT_RC(TPipe_TruncationPreview_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    /* --- BudgetAllocations (7 val fields, get only) --- */
+    {
+        tpipe_handle_t h = TPipe_BudgetAllocations_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        /* All default to 0 */
+        sz = sizeof(buf); EXPECT_RC(TPipe_BudgetAllocations_getContextWindowSize(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_BudgetAllocations_getContextWindowSize"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_BudgetAllocations_getSystemPromptTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_BudgetAllocations_getSystemPromptTokens"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_BudgetAllocations_getMaxOutputTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_BudgetAllocations_getMaxOutputTokens"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_BudgetAllocations_getReasoningBudgetTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_BudgetAllocations_getReasoningBudgetTokens"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_BudgetAllocations_getUserPromptTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_BudgetAllocations_getUserPromptTokens"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_BudgetAllocations_getBinaryTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_BudgetAllocations_getBinaryTokens"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf); EXPECT_RC(TPipe_BudgetAllocations_getAvailableForContext(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TPipe_BudgetAllocations_getAvailableForContext"); }
+        else { g_fail++; }
+
+        /* Lifecycle */
+        EXPECT_RC(TPipe_BudgetAllocations_release(g_thread, h), TPIPE_OK);
+        EXPECT_RC(TPipe_BudgetAllocations_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    /* --- Error paths --- */
+    {
+        EXPECT_RC(TPipe_TokenUsage_getInputTokens(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_NONZERO(TPipe_TruncationPreview_create(g_thread));
+        EXPECT_NONZERO(TPipe_BudgetAllocations_create(g_thread));
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -10221,6 +10369,7 @@ int main(void) {
     test_pcp_context_cycle107_lifecycle();
     test_pcp_options_cycle108_lifecycle();
     test_pcp_request_cycle109_lifecycle();
+    test_pipe_data_classes_cycle110_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

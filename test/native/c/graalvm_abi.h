@@ -2421,6 +2421,47 @@ int TPipe_PcpRequestList_release(graal_isolatethread_t* thread, tpipe_handle_t h
 int TPipe_PcpRequestList_getRequests(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
 
+/*  Standalone per-field handles for 3 Pipe data classes:
+ *  TokenUsage (var fields, get+set), TruncationPreview (val fields,
+ *  get only), BudgetAllocations (val fields, get only). 30 new exports. */
+
+tpipe_handle_t TPipe_TokenUsage_create(graal_isolatethread_t* thread);
+int TPipe_TokenUsage_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_TokenUsage_getInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenUsage_setInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TokenUsage_getOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenUsage_setOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TokenUsage_getChildPipeTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenUsage_setChildPipeTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TokenUsage_getTotalInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenUsage_setTotalInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TokenUsage_getTotalOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TokenUsage_setTotalOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_TruncationPreview_create(graal_isolatethread_t* thread);
+int TPipe_TruncationPreview_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_TruncationPreview_getWouldTruncate(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationPreview_getTotalTokensBefore(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationPreview_getTotalTokensAfter(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationPreview_getTokensSaved(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationPreview_getWorkingContextWindowSpace(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationPreview_getAllocations(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TruncationPreview_getPerPagePreviews(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_BudgetAllocations_create(graal_isolatethread_t* thread);
+int TPipe_BudgetAllocations_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_BudgetAllocations_getContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BudgetAllocations_getSystemPromptTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BudgetAllocations_getMaxOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BudgetAllocations_getReasoningBudgetTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BudgetAllocations_getUserPromptTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BudgetAllocations_getBinaryTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BudgetAllocations_getAvailableForContext(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+
 #ifdef __cplusplus
 }
 #endif

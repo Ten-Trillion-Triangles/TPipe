@@ -137,9 +137,6 @@ enum class HandleKind {
     /** A [com.TTT.Pipe.TruncationSettings] instance. Cycle 2+. */
     TRUNCATION_SETTINGS,
 
-    /** A [com.TTT.Pipe.TruncationPreview] instance. Cycle 2+. */
-    TRUNCATION_PREVIEW,
-
     /** A [com.TTT.Config.TPipeConfig] instance. Cycle 2+. */
     TPIPE_CONFIG,
 
@@ -204,4 +201,13 @@ enum class HandleKind {
 
     /** A [com.TTT.PipeContextProtocol.PcPRequestList] instance. Added in cycle 109. */
     PCP_REQUEST_LIST,
+
+    /** A [com.TTT.Pipe.TokenUsage] instance. Added in cycle 110. */
+    TOKEN_USAGE,
+
+    /** A [com.TTT.Pipe.TruncationPreview] instance. Added in cycle 110. */
+    TRUNCATION_PREVIEW,
+
+    /** A [com.TTT.Pipe.BudgetAllocations] instance. Added in cycle 110. */
+    BUDGET_ALLOCATIONS,
 }
