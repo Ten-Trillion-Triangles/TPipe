@@ -2633,6 +2633,31 @@ int TPipe_P2PHostedRegistryMutationResult_getRejectionReason(graal_isolatethread
 int TPipe_P2PHostedRegistryMutationResult_setRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 
+/*  Nested handle-aliasing for data class fields. 14 new exports:
+ *  8 for DistributionGridProtocolVersion (3 Int + 2 lifecycle) and
+ *  6 nested-field handle pairs (3 fields × 2 symbols each).
+ *  get returns a handle aliasing the parent's nested object (or 0
+ *  if the field is null). set replaces the parent's nested field
+ *  with the child handle's target object. */
+
+tpipe_handle_t TPipe_DistributionGridProtocolVersion_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridProtocolVersion_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_DistributionGridProtocolVersion_getMajor(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridProtocolVersion_setMajor(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridProtocolVersion_getMinor(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridProtocolVersion_setMinor(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridProtocolVersion_getPatch(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridProtocolVersion_setPatch(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryStatus_getStatsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryStatus_setStatsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PHostedRegistryInfo_getProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryInfo_setProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_P2PHostedRegistryMutationResult_getLeaseHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryMutationResult_setLeaseHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+
 #ifdef __cplusplus
 }
 #endif

@@ -5589,6 +5589,111 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Nested handle-aliasing (cycle 114) ===================
+    //
+    // 14 new TPipe_* exports. 8 for DistributionGridProtocolVersion
+    // (3 Int fields + 2 lifecycle) and 6 nested-field handle pairs
+    // (3 fields × 2 symbols each). See NativeBridge.kt for the
+    // findOrAllocate-based stable identity pattern.
+
+    // --- DistributionGridProtocolVersion (3 Int fields) ---
+    @CEntryPoint(name = "TPipe_DistributionGridProtocolVersion_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridProtocolVersion_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createDistributionGridProtocolVersion(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridProtocolVersion_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridProtocolVersion_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseDistributionGridProtocolVersion(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridProtocolVersion_getMajor", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridProtocolVersion_getMajor(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.protoVersionGetMajor(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridProtocolVersion_setMajor", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridProtocolVersion_setMajor(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.protoVersionSetMajor(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridProtocolVersion_getMinor", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridProtocolVersion_getMinor(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.protoVersionGetMinor(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridProtocolVersion_setMinor", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridProtocolVersion_setMinor(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.protoVersionSetMinor(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridProtocolVersion_getPatch", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridProtocolVersion_getPatch(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.protoVersionGetPatch(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridProtocolVersion_setPatch", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridProtocolVersion_setPatch(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.protoVersionSetPatch(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // --- Nested field handle accessors ---
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryStatus_getStatsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryStatus_getStatsHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.hostedStatusGetStatsHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryStatus_setStatsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryStatus_setStatsHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.hostedStatusSetStatsHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryInfo_getProtocolVersionHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryInfo_getProtocolVersionHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.hostedInfoGetProtocolVersionHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryInfo_setProtocolVersionHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryInfo_setProtocolVersionHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.hostedInfoSetProtocolVersionHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryMutationResult_getLeaseHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PHostedRegistryMutationResult_getLeaseHandle(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.hostedMutResultGetLeaseHandle(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PHostedRegistryMutationResult_setLeaseHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PHostedRegistryMutationResult_setLeaseHandle(IsolateThread thread, long handle, long childHandle) {
+        try { return NativeBridge.INSTANCE.hostedMutResultSetLeaseHandle(handle, childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TokenBudgetSettings (Cycle 9) ==============================
 
     @CEntryPoint(name = "TPipe_TokenBudgetSettings_create", publishAs = CEntryPoint.Publish.SymbolOnly)

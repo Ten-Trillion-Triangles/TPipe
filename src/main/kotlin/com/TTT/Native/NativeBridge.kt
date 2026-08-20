@@ -13332,6 +13332,122 @@ object NativeBridge {
     fun hostedMutResultSetRejectionReason(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "rejectionReason", value)
 
+    //============================================= Nested handle-aliasing (cycle 114) =====================
+    //
+    // 14 new exports. Adds:
+    //   - 3 Int fields + 2 lifecycle for DistributionGridProtocolVersion
+    //     (8 symbols; exposed so P2PHostedRegistryInfo.protocolVersion
+    //     can be returned as a handle)
+    //   - 3 nested-field handle pairs (stats, protocolVersion, lease)
+    //     that expose a parent's nested data class as a stable handle
+    //     the C side can mutate via the existing per-field setter
+    //     symbols (6 symbols; 2 per field × 3 fields)
+    //
+    // The pattern uses [HandleRegistry.findOrAllocate] so that the
+    // first get on a nested field aliases the Kotlin object, and
+    // subsequent gets return the same handle (stable identity across
+    // calls). The setter replaces the parent's nested field with the
+    // child handle's target object (reference aliasing); the C side
+    // can then mutate the child via the existing per-field setters
+    // and the changes are visible on the parent because they share
+    // the same object reference.
+
+    // --- DistributionGridProtocolVersion (3 Int fields) ---
+    fun createDistributionGridProtocolVersion(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.Pipeline.DistributionGridProtocolVersion()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseDistributionGridProtocolVersion(handle: Long): Int = releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION)
+    fun protoVersionGetMajor(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION, "major", buffer, bufferSize)
+    fun protoVersionSetMajor(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION, "major", value)
+    fun protoVersionGetMinor(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION, "minor", buffer, bufferSize)
+    fun protoVersionSetMinor(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION, "minor", value)
+    fun protoVersionGetPatch(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION, "patch", buffer, bufferSize)
+    fun protoVersionSetPatch(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION, "patch", value)
+
+    // --- Nested handle field accessors ---
+    // For each nested field, get returns a handle aliasing the parent's
+    // nested object (or 0 if the nested field is null). Set replaces the
+    // parent's nested field with the child handle's target object.
+
+    /**
+     * Generic helper: get the value of a field on a target object via
+     * reflection, returning a long handle aliasing the nested object
+     * (allocated lazily by [HandleRegistry.findOrAllocate]). Returns
+     * 0 if the field is null or the lookup fails. The caller can also
+     * pass a [fieldKind] to constrain the allocated handle kind.
+     */
+    fun getNestedHandle(parentHandle: Long, parentKind: HandleKind, fieldName: String, fieldKind: HandleKind): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        val parentEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(parentHandle)) ?: return 0L
+        if (parentEntry.kind != parentKind) return 0L
+        return try {
+            val field = parentEntry.target.javaClass.getDeclaredField(fieldName)
+            field.isAccessible = true
+            val nested = field.get(parentEntry.target) ?: return 0L
+            HandleRegistry.findOrAllocate(fieldKind, nested).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    /**
+     * Generic helper: replace a field on a target object with the
+     * target object of a child handle. Returns 0 on success, -1 on
+     * type mismatch or missing field, -2 on invalid handle, -3 on
+     * null handle, -7 if PIPE feature is disabled.
+     */
+    fun setNestedHandle(parentHandle: Long, parentKind: HandleKind, fieldName: String, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle == 0L) return -3
+        if (childHandle == 0L) return -3
+        val parentEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(parentHandle)) ?: return -2
+        if (parentEntry.kind != parentKind) return -2
+        val childEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(childHandle)) ?: return -2
+        return try {
+            val field = parentEntry.target.javaClass.getDeclaredField(fieldName)
+            field.isAccessible = true
+            val currentValue = field.get(parentEntry.target)
+            if (currentValue != null && currentValue.javaClass != childEntry.target.javaClass) return -1
+            field.set(parentEntry.target, childEntry.target)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    // P2PHostedRegistryStatus.stats → P2PHostedRegistryListingStats
+    fun hostedStatusGetStatsHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "stats", HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS)
+    fun hostedStatusSetStatsHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "stats", childHandle)
+
+    // P2PHostedRegistryInfo.protocolVersion → DistributionGridProtocolVersion
+    fun hostedInfoGetProtocolVersionHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "protocolVersion", HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION)
+    fun hostedInfoSetProtocolVersionHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "protocolVersion", childHandle)
+
+    // P2PHostedRegistryMutationResult.lease → P2PHostedListingLease
+    fun hostedMutResultGetLeaseHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "lease", HandleKind.P2P_HOSTED_LISTING_LEASE)
+    fun hostedMutResultSetLeaseHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "lease", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

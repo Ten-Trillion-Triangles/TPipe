@@ -96,6 +96,26 @@ object HandleRegistry {
     fun findByTarget(target: Any): Entry? = entries.values.firstOrNull { it.target === target }
 
     /**
+     * Find or allocate a handle wrapping [target]. If [target] is already
+     * wrapped by a live handle, return that handle. Otherwise allocate a
+     * new handle of [kind] wrapping [target].
+     *
+     * Used by the cycle 114+ nested-data-class accessors to expose a
+     * parent's nested field as a stable handle the C side can mutate
+     * via the existing per-field setter symbols. The first get aliases
+     * the nested object; subsequent gets return the same handle so the
+     * C side can detect the same object across calls.
+     *
+     * Returns [TpipeHandle.NULL] if the registry is full and a new
+     * allocation is required.
+     */
+    fun findOrAllocate(kind: HandleKind, target: Any): TpipeHandle {
+        val existing = findByTarget(target)
+        if (existing != null) return existing.handle
+        return allocate(kind, target)
+    }
+
+    /**
      * Reset the registry: clear all entries, reset the index, bump the generation.
      * Called from [TpipeNative.shutdown]. The generation bump means every previously
      * issued handle is now stale; the C side will get null lookups and can detect the

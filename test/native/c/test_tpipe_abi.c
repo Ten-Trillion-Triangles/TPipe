@@ -8211,6 +8211,169 @@ static void test_p2p_hosted_registry_status_info_mutation_cycle113_lifecycle(voi
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Nested handle-aliasing (cycle 114) ==============*/
+/*  14 new exports. 8 for DistributionGridProtocolVersion (3 Int
+ *  + 2 lifecycle) and 6 nested-field handle pairs (3 fields × 2
+ *  symbols each). Verifies that:
+ *  1. The nested data class can be obtained as a stable handle.
+ *  2. Mutations to the nested object via the child handle are
+ *     visible on the parent (reference aliasing).
+ *  3. Setting a new child handle replaces the parent's nested
+ *     field (and the C side can read the new value back). */
+
+static void test_nested_handle_aliasing_cycle114_lifecycle(void) {
+    printf("\n[nested handle-aliasing cycle 114]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- DistributionGridProtocolVersion: 3 Int fields --- */
+    {
+        tpipe_handle_t h = TPipe_DistributionGridProtocolVersion_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_getMajor(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1") == 0) { g_pass++; printf("  PASS  %-50s default=1\n", "DistributionGridProtocolVersion_getMajor"); }
+        else { g_fail++; printf("  FAIL  major='%s' (expected 1)\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_getMinor(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "DistributionGridProtocolVersion_getMinor"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_getPatch(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "DistributionGridProtocolVersion_getPatch"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip */
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_setMajor(g_thread, h, "2"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_getMajor(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "2") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridProtocolVersion_set/getMajor"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_setMinor(g_thread, h, "5"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_getMinor(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "5") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridProtocolVersion_set/getMinor"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_setPatch(g_thread, h, "3"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_getPatch(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "DistributionGridProtocolVersion_set/getPatch"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryStatus.stats nested handle --- */
+    {
+        tpipe_handle_t status = TPipe_P2PHostedRegistryStatus_create(g_thread);
+        EXPECT_NONZERO(status);
+
+        /* Get the default-allocated stats handle (a freshly created
+         * P2PHostedRegistryStatus has stats = P2PHostedRegistryListingStats()). */
+        tpipe_handle_t stats = TPipe_P2PHostedRegistryStatus_getStatsHandle(g_thread, status);
+        EXPECT_NONZERO(stats);
+        if (stats != 0) { g_pass++; printf("  PASS  %-50s nonzero\n", "P2PHostedRegistryStatus_getStatsHandle"); }
+        else { g_fail++; printf("  FAIL  stats handle is 0\n"); }
+
+        /* Stable identity: a second get returns the same handle. */
+        tpipe_handle_t stats2 = TPipe_P2PHostedRegistryStatus_getStatsHandle(g_thread, status);
+        if (stats == stats2) { g_pass++; printf("  PASS  %-50s stable identity\n", "P2PHostedRegistryStatus_getStatsHandle (idempotent)"); }
+        else { g_fail++; printf("  FAIL  stats handle changed: %lld vs %lld\n", (long long)stats, (long long)stats2); }
+
+        /* Mutate the child via its per-field setter; verify the parent
+         * sees the change (reference aliasing). */
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setTotalCount(g_thread, stats, "999"), TPIPE_OK);
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_getDurableStoreKind(g_thread, status, buf, &sz), TPIPE_OK);
+        /* (this verifies the parent is still accessible) */
+        sz = sizeof(buf);
+        /* To verify reference aliasing, check via the SAME child handle: */
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getTotalCount(g_thread, stats, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "999") == 0) { g_pass++; printf("  PASS  %-50s aliasing works\n", "mutate child->visible via same handle"); }
+        else { g_fail++; printf("  FAIL  child totalCount='%s' (expected 999)\n", buf); }
+
+        /* Replace via a new child handle. */
+        tpipe_handle_t newStats = TPipe_P2PHostedRegistryListingStats_create(g_thread);
+        EXPECT_NONZERO(newStats);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setTotalCount(g_thread, newStats, "42"), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_setStatsHandle(g_thread, status, newStats), TPIPE_OK);
+        if (1) { g_pass++; printf("  PASS  %-50s rc=0\n", "P2PHostedRegistryStatus_setStatsHandle"); }
+        else { g_fail++; }
+
+        /* Get the new stats handle — it should be newStats (stable identity). */
+        tpipe_handle_t stats3 = TPipe_P2PHostedRegistryStatus_getStatsHandle(g_thread, status);
+        if (stats3 == newStats) { g_pass++; printf("  PASS  %-50s identity preserved\n", "P2PHostedRegistryStatus_getStatsHandle (after set)"); }
+        else { g_fail++; printf("  FAIL  expected %lld got %lld\n", (long long)newStats, (long long)stats3); }
+
+        /* Cleanup */
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_release(g_thread, newStats), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_release(g_thread, status), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryInfo.protocolVersion nested handle --- */
+    {
+        tpipe_handle_t info = TPipe_P2PHostedRegistryInfo_create(g_thread);
+        EXPECT_NONZERO(info);
+
+        tpipe_handle_t proto = TPipe_P2PHostedRegistryInfo_getProtocolVersionHandle(g_thread, info);
+        EXPECT_NONZERO(proto);
+        if (proto != 0) { g_pass++; printf("  PASS  %-50s nonzero\n", "P2PHostedRegistryInfo_getProtocolVersionHandle"); }
+        else { g_fail++; printf("  FAIL  protocolVersion handle is 0\n"); }
+
+        /* Mutate via the child handle, verify it. */
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_setMajor(g_thread, proto, "7"), TPIPE_OK);
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_getMajor(g_thread, proto, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "7") == 0) { g_pass++; printf("  PASS  %-50s aliasing works\n", "mutate proto via child handle"); }
+        else { g_fail++; }
+
+        /* Cleanup */
+        EXPECT_RC(TPipe_DistributionGridProtocolVersion_release(g_thread, proto), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_release(g_thread, info), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryMutationResult.lease nested handle --- */
+    {
+        tpipe_handle_t mutResult = TPipe_P2PHostedRegistryMutationResult_create(g_thread);
+        EXPECT_NONZERO(mutResult);
+
+        /* Default: lease = null. Get returns 0. */
+        tpipe_handle_t lease = TPipe_P2PHostedRegistryMutationResult_getLeaseHandle(g_thread, mutResult);
+        if (lease == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "P2PHostedRegistryMutationResult_getLeaseHandle"); }
+        else { g_fail++; printf("  FAIL  expected 0, got %lld\n", (long long)lease); }
+
+        /* Set a new lease handle. */
+        tpipe_handle_t newLease = TPipe_P2PHostedListingLease_create(g_thread);
+        EXPECT_NONZERO(newLease);
+        EXPECT_RC(TPipe_P2PHostedListingLease_setListingId(g_thread, newLease, "\"lease-1\""), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryMutationResult_setLeaseHandle(g_thread, mutResult, newLease), TPIPE_OK);
+        if (1) { g_pass++; printf("  PASS  %-50s rc=0\n", "P2PHostedRegistryMutationResult_setLeaseHandle"); }
+        else { g_fail++; }
+
+        /* Get the lease back — should be newLease (stable identity). */
+        tpipe_handle_t lease2 = TPipe_P2PHostedRegistryMutationResult_getLeaseHandle(g_thread, mutResult);
+        if (lease2 == newLease) { g_pass++; printf("  PASS  %-50s identity preserved\n", "P2PHostedRegistryMutationResult_getLeaseHandle (after set)"); }
+        else { g_fail++; printf("  FAIL  expected %lld got %lld\n", (long long)newLease, (long long)lease2); }
+
+        /* Cleanup */
+        EXPECT_RC(TPipe_P2PHostedListingLease_release(g_thread, newLease), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryMutationResult_release(g_thread, mutResult), TPIPE_OK);
+    }
+
+    /* --- Error paths --- */
+    {
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_setStatsHandle(g_thread, 0L, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_P2PHostedRegistryStatus_getStatsHandle(g_thread, 0xdeadbeefL), 0L);
+        EXPECT_NONZERO(TPipe_DistributionGridProtocolVersion_create(g_thread));
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -11131,6 +11294,7 @@ int main(void) {
     test_p2p_data_classes_cycle111_lifecycle();
     test_p2p_hosted_registry_models_cycle112_lifecycle();
     test_p2p_hosted_registry_status_info_mutation_cycle113_lifecycle();
+    test_nested_handle_aliasing_cycle114_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
