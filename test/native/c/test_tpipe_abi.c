@@ -9834,6 +9834,320 @@ static void test_p2p_hosted_registry_facet_types_cycle123_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2P hosted registry audit types (cycle 124) ==============*/
+/*  46 new exports. 3 new HandleKinds:
+ *  - P2PHostedRegistryAuditRecord (8 fields incl. nullable enum)
+ *  - P2PHostedRegistryAuditQuery (6 simple + 2 List<enum>)
+ *  - P2PHostedRegistryAuditQueryResult (3 simple + 1 List<AuditRecord>)
+ *
+ *  Tests cover:
+ *  - Defaults for all scalar fields
+ *  - Set+get round-trip for strings, enums, longs, ints
+ *  - Nullable enum: set null, get "null", set valid, get valid
+ *  - List<enum> round-trip for actions and listingKinds
+ *  - List<AuditRecord> round-trip with multi-record JSON
+ *  - Error paths: null handle, wrong kind */
+
+static void test_p2p_hosted_registry_audit_types_cycle124_lifecycle(void) {
+    printf("\n[p2p hosted registry audit types cycle 124]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- P2PHostedRegistryAuditRecord --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryAuditRecord_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[512]; int sz = sizeof(buf);
+
+        /* Defaults: recordId="", listingId="", listingKind="AGENT",
+         * action="PUBLISH", principalRef="", reason="",
+         * moderationState="ACTIVE", occurredAtEpochMillis=0 */
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getRecordId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AuditRecord_getRecordId"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AuditRecord_getListingId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getListingKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"AGENT\"") == 0) { g_pass++; printf("  PASS  %-50s default=AGENT\n", "AuditRecord_getListingKind"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getAction(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"PUBLISH\"") == 0) { g_pass++; printf("  PASS  %-50s default=PUBLISH\n", "AuditRecord_getAction"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getPrincipalRef(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AuditRecord_getPrincipalRef"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AuditRecord_getReason"); }
+        else { g_fail++; }
+
+        /* nullable enum: default = null */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getModerationState(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s default=null\n", "AuditRecord_getModerationState"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected null)\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getOccurredAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "AuditRecord_getOccurredAtEpochMillis"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setRecordId(g_thread, h, "\"rec-001\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getRecordId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"rec-001\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditRecord_set/getRecordId"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setListingId(g_thread, h, "\"list-99\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"list-99\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditRecord_set/getListingId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setListingKind(g_thread, h, "\"GRID_NODE\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getListingKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"GRID_NODE\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditRecord_set/getListingKind"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setAction(g_thread, h, "\"REMOVE\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getAction(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"REMOVE\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditRecord_set/getAction"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setPrincipalRef(g_thread, h, "\"auth0|user1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getPrincipalRef(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"auth0|user1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditRecord_set/getPrincipalRef"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setReason(g_thread, h, "\"policy violation\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"policy violation\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditRecord_set/getReason"); }
+        else { g_fail++; }
+
+        /* Nullable enum: set null */
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setModerationState(g_thread, h, "null"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getModerationState(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s null round-trip\n", "AuditRecord_set/getModerationState"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected null)\n", buf); }
+
+        /* Set back to valid */
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setModerationState(g_thread, h, "\"HIDDEN\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getModerationState(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"HIDDEN\"") == 0) { g_pass++; printf("  PASS  %-50s set after null\n", "AuditRecord_set/getModerationState"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setOccurredAtEpochMillis(g_thread, h, "1700000000123"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getOccurredAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700000000123") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditRecord_set/getOccurredAtEpochMillis"); }
+        else { g_fail++; }
+
+        /* Invalid enum returns -5 */
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setAction(g_thread, h, "\"BOGUS_ACTION\""), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryAuditQuery --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryAuditQuery_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: listingId="", actions=[], principalRef="",
+         * listingKinds=[], occurredAfterEpochMillis=0,
+         * occurredBeforeEpochMillis=0, offset=0, limit=100 */
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AuditQuery_getListingId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getActions(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "AuditQuery_getActions"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getPrincipalRef(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AuditQuery_getPrincipalRef"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getListingKinds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "AuditQuery_getListingKinds"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getOccurredAfterEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "AuditQuery_getOccurredAfterEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getOccurredBeforeEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "AuditQuery_getOccurredBeforeEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getOffset(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "AuditQuery_getOffset"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getLimit(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "100") == 0) { g_pass++; printf("  PASS  %-50s default=100\n", "AuditQuery_getLimit"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* List<enum> round-trip for actions */
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_setActions(g_thread, h, "[\"PUBLISH\",\"REMOVE\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getActions(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "PUBLISH") != NULL && strstr(buf, "REMOVE") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "AuditQuery_set/getActions");
+        }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* List<enum> round-trip for listingKinds */
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_setListingKinds(g_thread, h, "[\"AGENT\",\"GRID_NODE\",\"GRID_REGISTRY\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getListingKinds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "AGENT") != NULL && strstr(buf, "GRID_NODE") != NULL && strstr(buf, "GRID_REGISTRY") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "AuditQuery_set/getListingKinds");
+        }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Invalid enum returns -5 */
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_setActions(g_thread, h, "[\"BOGUS\"]"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        /* Round-trips for scalars */
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_setListingId(g_thread, h, "\"list-42\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"list-42\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditQuery_set/getListingId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_setOffset(g_thread, h, "10"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getOffset(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "10") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditQuery_set/getOffset"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_setLimit(g_thread, h, "25"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_getLimit(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "25") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditQuery_set/getLimit"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQuery_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryAuditQueryResult --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryAuditQueryResult_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[2048]; int sz = sizeof(buf);
+
+        /* Defaults: accepted=true, rejectionReason="", totalCount=0, results=[] */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_getAccepted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "AuditQueryResult_getAccepted"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_getRejectionReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "AuditQueryResult_getRejectionReason"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_getTotalCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "AuditQueryResult_getTotalCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_getResults(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "AuditQueryResult_getResults"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Scalar round-trips */
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_setAccepted(g_thread, h, "false"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_getAccepted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditQueryResult_set/getAccepted"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_setRejectionReason(g_thread, h, "\"access denied\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_getRejectionReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"access denied\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditQueryResult_set/getRejectionReason"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_setTotalCount(g_thread, h, "42"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_getTotalCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "42") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "AuditQueryResult_set/getTotalCount"); }
+        else { g_fail++; }
+
+        /* List<AuditRecord> round-trip — tests the AOT-stripped serializer
+         * hand-build in optionFieldGetJson */
+        const char* records_json = "["
+            "{\"recordId\":\"r1\",\"listingId\":\"l1\",\"listingKind\":\"AGENT\",\"action\":\"PUBLISH\","
+            "\"principalRef\":\"u1\",\"reason\":\"new\",\"moderationState\":\"ACTIVE\",\"occurredAtEpochMillis\":1700000000000},"
+            "{\"recordId\":\"r2\",\"listingId\":\"l2\",\"listingKind\":\"GRID_NODE\",\"action\":\"REMOVE\","
+            "\"principalRef\":\"u2\",\"reason\":\"violation\",\"moderationState\":\"HIDDEN\",\"occurredAtEpochMillis\":1700000001000}"
+        "]";
+        int rc = TPipe_P2PHostedRegistryAuditQueryResult_setResults(g_thread, h, records_json);
+        if (rc == 0) { g_pass++; printf("  PASS  %-50s rc=0 (set)\n", "AuditQueryResult_setResults"); }
+        else { g_fail++; printf("  FAIL  unexpected rc=%d\n", rc); }
+
+        if (rc == 0) {
+            sz = sizeof(buf);
+            EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_getResults(g_thread, h, buf, &sz), TPIPE_OK);
+            /* Hand-built JSON should contain both recordIds and the field values */
+            if (strstr(buf, "r1") != NULL && strstr(buf, "r2") != NULL &&
+                strstr(buf, "PUBLISH") != NULL && strstr(buf, "REMOVE") != NULL &&
+                strstr(buf, "HIDDEN") != NULL) {
+                g_pass++; printf("  PASS  %-50s round-trip (hand-built)\n", "AuditQueryResult_set/getResults");
+            }
+            else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+        }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditQueryResult_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_setRecordId(g_thread, 0L, "\"x\""), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_getRecordId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        tpipe_handle_t h = TPipe_P2PHostedRegistryAuditRecord_create(g_thread);
+        EXPECT_NONZERO(h);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_release(g_thread, h), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryAuditRecord_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -12764,6 +13078,7 @@ int main(void) {
     test_inner_data_classes_cycle121_lifecycle();
     test_grid_type_list_fields_cycle122_lifecycle();
     test_p2p_hosted_registry_facet_types_cycle123_lifecycle();
+    test_p2p_hosted_registry_audit_types_cycle124_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

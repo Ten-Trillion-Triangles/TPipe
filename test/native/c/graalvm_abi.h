@@ -2979,6 +2979,63 @@ int TPipe_P2PHostedRegistryFacetResult_getModerationStates(graal_isolatethread_t
 int TPipe_P2PHostedRegistryFacetResult_setModerationStates(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 
+/*  Adds 3 new HandleKinds for the P2P hosted registry audit types:
+ *  P2PHostedRegistryAuditRecord (8 simple fields including a nullable
+ *  enum), P2PHostedRegistryAuditQuery (6 simple + 2 List<enum>), and
+ *  P2PHostedRegistryAuditQueryResult (3 simple + 1 List<AuditRecord>).
+ *  The auditRecord get path is hand-built JSON due to AOT-stripped
+ *  serializer (cycle 123 FacetBucket pattern). 46 new exports total. */
+
+tpipe_handle_t TPipe_P2PHostedRegistryAuditRecord_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryAuditRecord_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryAuditRecord_getRecordId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditRecord_setRecordId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditRecord_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditRecord_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditRecord_getListingKind(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditRecord_setListingKind(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditRecord_getAction(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditRecord_setAction(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditRecord_getPrincipalRef(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditRecord_setPrincipalRef(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditRecord_getReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditRecord_setReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditRecord_getModerationState(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditRecord_setModerationState(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditRecord_getOccurredAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditRecord_setOccurredAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryAuditQuery_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryAuditQuery_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryAuditQuery_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQuery_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQuery_getActions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQuery_setActions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQuery_getPrincipalRef(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQuery_setPrincipalRef(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQuery_getListingKinds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQuery_setListingKinds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQuery_getOccurredAfterEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQuery_setOccurredAfterEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQuery_getOccurredBeforeEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQuery_setOccurredBeforeEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQuery_getOffset(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQuery_setOffset(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQuery_getLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQuery_setLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryAuditQueryResult_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryAuditQueryResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryAuditQueryResult_getAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQueryResult_setAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQueryResult_getRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQueryResult_setRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQueryResult_getTotalCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQueryResult_setTotalCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryAuditQueryResult_getResults(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryAuditQueryResult_setResults(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+
 #ifdef __cplusplus
 }
 #endif

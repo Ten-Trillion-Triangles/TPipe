@@ -12319,6 +12319,26 @@ object NativeBridge {
                                 val fb = item as com.TTT.P2P.P2PHostedRegistryFacetBucket
                                 "{\"value\":\"" + fb.value.replace("\\", "\\\\").replace("\"", "\\\"") + "\",\"count\":" + fb.count + "}"
                             }
+                            // Cycle 124: AOT strips the
+                            // P2PHostedRegistryAuditRecord $$serializer, same
+                            // issue as FacetBucket. Hand-build the JSON.
+                            // moderationState is a nullable enum — emit
+                            // `"MODERATION_STATE_NAME"` or `null`.
+                            item is com.TTT.P2P.P2PHostedRegistryAuditRecord -> {
+                                val ar = item as com.TTT.P2P.P2PHostedRegistryAuditRecord
+                                val ms = if (ar.moderationState == null) "null"
+                                         else "\"" + (ar.moderationState as com.TTT.P2P.P2PHostedModerationState).name + "\""
+                                "{" +
+                                    "\"recordId\":\"" + ar.recordId.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"listingId\":\"" + ar.listingId.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"listingKind\":\"" + ar.listingKind.name + "\"," +
+                                    "\"action\":\"" + ar.action.name + "\"," +
+                                    "\"principalRef\":\"" + ar.principalRef.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"reason\":\"" + ar.reason.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"moderationState\":" + ms + "," +
+                                    "\"occurredAtEpochMillis\":" + ar.occurredAtEpochMillis +
+                                "}"
+                            }
                             else -> com.TTT.Util.serialize(item)
                         }
                     } + "]"
@@ -12468,20 +12488,78 @@ object NativeBridge {
                             // if AOT strips the serializer (returns -1).
                             com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.DistributionGridProtocolVersion>>(text) as Any?
                         }
-                        "listingKinds", "categories", "tags", "transportMethods",
+                        "listingKinds" -> {
+                            // Field name "listingKinds" appears on two types
+                            // with different element types:
+                            //   - P2PHostedRegistryFacetResult.listingKinds:
+                            //     List<P2PHostedRegistryFacetBucket> (cycle 123)
+                            //   - P2PHostedRegistryAuditQuery.listingKinds:
+                            //     List<P2PHostedListingKind> (cycle 124)
+                            // Must dispatch on (kind, fieldName) to disambiguate.
+                            when (kind) {
+                                HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT ->
+                                    com.TTT.Util.deserialize<MutableList<com.TTT.P2P.P2PHostedRegistryFacetBucket>>(text) as Any?
+                                HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY -> {
+                                    // Hand-parse List<P2PHostedListingKind>
+                                    val raw = text.trim().removePrefix("[").removeSuffix("]")
+                                    if (raw.isBlank()) {
+                                        mutableListOf<com.TTT.P2P.P2PHostedListingKind>() as Any?
+                                    } else {
+                                        val result = mutableListOf<com.TTT.P2P.P2PHostedListingKind>()
+                                        for (item in raw.split(",")) {
+                                            val name = item.trim().removeSurrounding("\"")
+                                            try {
+                                                result.add(com.TTT.P2P.P2PHostedListingKind.valueOf(name))
+                                            } catch (e: IllegalArgumentException) {
+                                                return -5.also { TpipeNative.setLastError(-5, "Invalid P2PHostedListingKind value: '$name'") }
+                                            }
+                                        }
+                                        result as Any?
+                                    }
+                                }
+                                else -> com.TTT.Util.deserialize<MutableList<String>>(text)
+                            }
+                        }
+                        "categories", "tags", "transportMethods",
                         "authRequirements", "trustDomains", "moderationStates" -> {
-                            // List<P2PHostedRegistryFacetBucket> (data class elements).
-                            // 7 fields on P2PHostedRegistryFacetResult all share
-                            // the same element type. Cycle 123.
-                            //
-                            // Field-name collision guard: the same field names
-                            // (e.g. "categories", "tags") appear on
-                            // P2PHostedListingMetadata with a different element
-                            // type (List<String>). Dispatch is field-name based
-                            // (not type-scoped), so we MUST gate on the parent
-                            // kind to avoid regressing those existing fields.
+                            // List<P2PHostedRegistryFacetBucket> on
+                            // P2PHostedRegistryFacetResult. Same field names
+                            // appear on P2PHostedListingMetadata as List<String>
+                            // — gate on FACET_RESULT to avoid that regression.
                             if (kind == HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT) {
                                 com.TTT.Util.deserialize<MutableList<com.TTT.P2P.P2PHostedRegistryFacetBucket>>(text) as Any?
+                            } else {
+                                com.TTT.Util.deserialize<MutableList<String>>(text)
+                            }
+                        }
+                        "actions" -> {
+                            // List<P2PHostedRegistryAuditAction> on
+                            // P2PHostedRegistryAuditQuery. Cycle 124.
+                            if (kind == HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY) {
+                                val raw = text.trim().removePrefix("[").removeSuffix("]")
+                                if (raw.isBlank()) {
+                                    mutableListOf<com.TTT.P2P.P2PHostedRegistryAuditAction>() as Any?
+                                } else {
+                                    val result = mutableListOf<com.TTT.P2P.P2PHostedRegistryAuditAction>()
+                                    for (item in raw.split(",")) {
+                                        val name = item.trim().removeSurrounding("\"")
+                                        try {
+                                            result.add(com.TTT.P2P.P2PHostedRegistryAuditAction.valueOf(name))
+                                        } catch (e: IllegalArgumentException) {
+                                            return -5.also { TpipeNative.setLastError(-5, "Invalid P2PHostedRegistryAuditAction value: '$name'") }
+                                        }
+                                    }
+                                    result as Any?
+                                }
+                            } else {
+                                com.TTT.Util.deserialize<MutableList<String>>(text)
+                            }
+                        }
+                        "results" -> {
+                            // List<P2PHostedRegistryAuditRecord> on
+                            // P2PHostedRegistryAuditQueryResult. Cycle 124.
+                            if (kind == HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT) {
+                                com.TTT.Util.deserialize<MutableList<com.TTT.P2P.P2PHostedRegistryAuditRecord>>(text) as Any?
                             } else {
                                 com.TTT.Util.deserialize<MutableList<String>>(text)
                             }
@@ -14282,6 +14360,133 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "moderationStates", buffer, bufferSize)
     fun facetResultSetModerationStates(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "moderationStates", value)
+
+    //============================================= P2P hosted registry audit types (cycle 124) ==============
+    //
+    // 46 new exports. 3 new HandleKinds:
+    //   - P2PHostedRegistryAuditRecord (8 simple fields: 4 strings, 2 enums,
+    //     1 nullable enum, 1 long)
+    //   - P2PHostedRegistryAuditQuery (6 simple + 2 List<enum> fields)
+    //   - P2PHostedRegistryAuditQueryResult (3 simple + 1 List<AuditRecord>
+    //     field, hand-built in get path due to AOT-stripped serializer)
+    //
+    // Symbol count:
+    //   - AuditRecord: 2 lifecycle + 8 fields × 2 = 18
+    //   - AuditQuery: 2 lifecycle + 6 simple × 2 + 2 List × 2 = 18
+    //   - AuditQueryResult: 2 lifecycle + 3 simple × 2 + 1 List × 2 = 10
+    //   Total: 46
+    //
+    // New dispatch cases in optionFieldSetJson List branch:
+    //   - "listingKinds" now handles AUDIT_QUERY (List<P2PHostedListingKind>)
+    //     in addition to FACET_RESULT (List<P2PHostedRegistryFacetBucket>)
+    //   - "actions" → List<P2PHostedRegistryAuditAction> (hand-parse enum)
+    //   - "results" → List<P2PHostedRegistryAuditRecord> (deserialize)
+    // Get path: hand-build AuditRecord JSON in the List branch (cycle 123
+    // FacetBucket pattern).
+
+    // --- P2PHostedRegistryAuditRecord (8 fields) ---
+    fun createP2pHostedRegistryAuditRecord(): Long {
+        val o = com.TTT.P2P.P2PHostedRegistryAuditRecord()
+        return HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, o).raw
+    }
+    fun releaseP2pHostedRegistryAuditRecord(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD)
+    fun auditRecordGetRecordId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "recordId", buffer, bufferSize)
+    fun auditRecordSetRecordId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "recordId", value)
+    fun auditRecordGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "listingId", buffer, bufferSize)
+    fun auditRecordSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "listingId", value)
+    fun auditRecordGetListingKind(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "listingKind", buffer, bufferSize)
+    fun auditRecordSetListingKind(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "listingKind", value)
+    fun auditRecordGetAction(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "action", buffer, bufferSize)
+    fun auditRecordSetAction(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "action", value)
+    fun auditRecordGetPrincipalRef(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "principalRef", buffer, bufferSize)
+    fun auditRecordSetPrincipalRef(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "principalRef", value)
+    fun auditRecordGetReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "reason", buffer, bufferSize)
+    fun auditRecordSetReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "reason", value)
+    fun auditRecordGetModerationState(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "moderationState", buffer, bufferSize)
+    fun auditRecordSetModerationState(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "moderationState", value)
+    fun auditRecordGetOccurredAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "occurredAtEpochMillis", buffer, bufferSize)
+    fun auditRecordSetOccurredAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_RECORD, "occurredAtEpochMillis", value)
+
+    // --- P2PHostedRegistryAuditQuery (8 fields: 6 simple + 2 List<enum>) ---
+    fun createP2pHostedRegistryAuditQuery(): Long {
+        val o = com.TTT.P2P.P2PHostedRegistryAuditQuery()
+        return HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, o).raw
+    }
+    fun releaseP2pHostedRegistryAuditQuery(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY)
+    fun auditQueryGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "listingId", buffer, bufferSize)
+    fun auditQuerySetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "listingId", value)
+    fun auditQueryGetActions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "actions", buffer, bufferSize)
+    fun auditQuerySetActions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "actions", value)
+    fun auditQueryGetPrincipalRef(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "principalRef", buffer, bufferSize)
+    fun auditQuerySetPrincipalRef(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "principalRef", value)
+    fun auditQueryGetListingKinds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "listingKinds", buffer, bufferSize)
+    fun auditQuerySetListingKinds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "listingKinds", value)
+    fun auditQueryGetOccurredAfterEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "occurredAfterEpochMillis", buffer, bufferSize)
+    fun auditQuerySetOccurredAfterEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "occurredAfterEpochMillis", value)
+    fun auditQueryGetOccurredBeforeEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "occurredBeforeEpochMillis", buffer, bufferSize)
+    fun auditQuerySetOccurredBeforeEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "occurredBeforeEpochMillis", value)
+    fun auditQueryGetOffset(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "offset", buffer, bufferSize)
+    fun auditQuerySetOffset(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "offset", value)
+    fun auditQueryGetLimit(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "limit", buffer, bufferSize)
+    fun auditQuerySetLimit(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY, "limit", value)
+
+    // --- P2PHostedRegistryAuditQueryResult (4 fields: 3 simple + 1 List<AuditRecord>) ---
+    fun createP2pHostedRegistryAuditQueryResult(): Long {
+        val o = com.TTT.P2P.P2PHostedRegistryAuditQueryResult()
+        return HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, o).raw
+    }
+    fun releaseP2pHostedRegistryAuditQueryResult(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT)
+    fun auditQueryResultGetAccepted(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "accepted", buffer, bufferSize)
+    fun auditQueryResultSetAccepted(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "accepted", value)
+    fun auditQueryResultGetRejectionReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "rejectionReason", buffer, bufferSize)
+    fun auditQueryResultSetRejectionReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "rejectionReason", value)
+    fun auditQueryResultGetTotalCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "totalCount", buffer, bufferSize)
+    fun auditQueryResultSetTotalCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "totalCount", value)
+    fun auditQueryResultGetResults(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "results", buffer, bufferSize)
+    fun auditQueryResultSetResults(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT, "results", value)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
