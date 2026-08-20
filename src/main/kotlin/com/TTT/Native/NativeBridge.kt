@@ -12348,6 +12348,25 @@ object NativeBridge {
                                 val pv = item as com.TTT.Pipeline.DistributionGridProtocolVersion
                                 "{\"major\":" + pv.major + ",\"minor\":" + pv.minor + ",\"patch\":" + pv.patch + "}"
                             }
+                            // Cycle 129: AOT strips the
+                            // DistributionGridNodeAdvertisement $$serializer.
+                            // 4 simple fields + 3 nested HandleKinds
+                            // (descriptor, metadata, lease). The nested
+                            // fields are emitted as null because we don't
+                            // recurse into their hand-built JSON. Simple
+                            // fields round-trip correctly.
+                            item is com.TTT.Pipeline.DistributionGridNodeAdvertisement -> {
+                                val na = item as com.TTT.Pipeline.DistributionGridNodeAdvertisement
+                                "{" +
+                                    "\"descriptor\":null," +
+                                    "\"metadata\":null," +
+                                    "\"registryId\":\"" + na.registryId.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"lease\":null," +
+                                    "\"attestationRef\":\"" + na.attestationRef.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"discoveredAtEpochMillis\":" + na.discoveredAtEpochMillis + "," +
+                                    "\"expiresAtEpochMillis\":" + na.expiresAtEpochMillis +
+                                "}"
+                            }
                             else -> com.TTT.Util.serialize(item)
                         }
                     } + "]"
@@ -13670,6 +13689,47 @@ object NativeBridge {
         if (childHandle == 0L) return -3
         val parentEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(parentHandle)) ?: return -2
         if (parentEntry.kind != parentKind) return -2
+        val childEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(childHandle)) ?: return -2
+        return try {
+            val field = parentEntry.target.javaClass.getDeclaredField(fieldName)
+            field.isAccessible = true
+            val currentValue = field.get(parentEntry.target)
+            if (currentValue != null && currentValue.javaClass != childEntry.target.javaClass) return -1
+            field.set(parentEntry.target, childEntry.target)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /**
+     * Helper for setting a NESTED NULLABLE HandleKind field. Unlike
+     * [setNestedHandle], this accepts childHandle=0L to mean "set the
+     * field to null" (instead of returning -3 for the null handle).
+     * Used by fields typed as `T?` where T is a HandleKind.
+     *
+     * Returns 0 on success, -1 on type mismatch / missing field,
+     * -2 on invalid handle, -3 on null parent handle, -7 if PIPE feature
+     * is disabled.
+     */
+    fun setNullableNestedHandle(parentHandle: Long, parentKind: HandleKind, fieldName: String, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle == 0L) return -3
+        val parentEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(parentHandle)) ?: return -2
+        if (parentEntry.kind != parentKind) return -2
+        if (childHandle == 0L) {
+            // Set the field to null.
+            return try {
+                val field = parentEntry.target.javaClass.getDeclaredField(fieldName)
+                field.isAccessible = true
+                field.set(parentEntry.target, null)
+                0
+            } catch (t: Throwable) {
+                TpipeNative.setLastError(t)
+                -1
+            }
+        }
         val childEntry = HandleRegistry.lookup(TpipeHandle.fromRaw(childHandle)) ?: return -2
         return try {
             val field = parentEntry.target.javaClass.getDeclaredField(fieldName)
@@ -15129,6 +15189,88 @@ object NativeBridge {
         getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "negotiatedPolicy", HandleKind.DISTRIBUTION_GRID_NEGOTIATED_POLICY)
     fun sessionRecordSetNegotiatedPolicyHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_SESSION_RECORD, "negotiatedPolicy", childHandle)
+
+    //============================================= DistributionGridRegistryQueryResult + RpcMessage (cycle 129)
+    //
+    // 30 new exports. 2 new HandleKinds:
+    //   - DistributionGridRegistryQueryResult (4 fields: 3 simple + 1
+    //     List<DistributionGridNodeAdvertisement> — AOT-stripped
+    //     serializer, hand-built in get path)
+    //   - DistributionGridRpcMessage (7 fields: 5 simple + 1 nested
+    //     HandleKind for protocolVersion + 1 NESTED NULLABLE for sessionRef)
+    //
+    // Symbol count:
+    //   - RegistryQueryResult: 2 lifecycle + 3 simple × 2 + 1 List × 2 = 10
+    //   - RpcMessage: 2 lifecycle + 5 simple × 2 + 1 enum × 2 + 1 nested
+    //     pair + 1 nullable nested pair = 18
+    //   Total: 28 + 2 (added DistributionGridNodeAdvertisement hand-build
+    //   in get path) = ~30
+    //
+    // Added helper: setNullableNestedHandle (handles 0L child as "set
+    // to null" for NESTED NULLABLE HandleKind fields like
+    // DistributionGridRpcMessage.sessionRef).
+
+    // --- DistributionGridRegistryQueryResult (4 fields) ---
+    fun createDistributionGridRegistryQueryResult(): Long {
+        val o = com.TTT.Pipeline.DistributionGridRegistryQueryResult()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT, o).raw
+    }
+    fun releaseDistributionGridRegistryQueryResult(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT)
+    fun registryQueryResultGetRegistryId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT, "registryId", buffer, bufferSize)
+    fun registryQueryResultSetRegistryId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT, "registryId", value)
+    fun registryQueryResultGetAccepted(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT, "accepted", buffer, bufferSize)
+    fun registryQueryResultSetAccepted(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT, "accepted", value)
+    fun registryQueryResultGetRejectionReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT, "rejectionReason", buffer, bufferSize)
+    fun registryQueryResultSetRejectionReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT, "rejectionReason", value)
+    fun registryQueryResultGetCandidates(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT, "candidates", buffer, bufferSize)
+    fun registryQueryResultSetCandidates(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT, "candidates", value)
+
+    // --- DistributionGridRpcMessage (7 fields: 5 simple + 1 enum + 1 nested + 1 nullable nested) ---
+    fun createDistributionGridRpcMessage(): Long {
+        val o = com.TTT.Pipeline.DistributionGridRpcMessage()
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, o).raw
+    }
+    fun releaseDistributionGridRpcMessage(handle: Long): Int =
+        releaseByKind(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE)
+    fun rpcMessageGetMessageType(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "messageType", buffer, bufferSize)
+    fun rpcMessageSetMessageType(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "messageType", value)
+    fun rpcMessageGetSenderNodeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "senderNodeId", buffer, bufferSize)
+    fun rpcMessageSetSenderNodeId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "senderNodeId", value)
+    fun rpcMessageGetTargetId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "targetId", buffer, bufferSize)
+    fun rpcMessageSetTargetId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "targetId", value)
+    fun rpcMessageGetPayloadType(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "payloadType", buffer, bufferSize)
+    fun rpcMessageSetPayloadType(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "payloadType", value)
+    fun rpcMessageGetPayloadJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "payloadJson", buffer, bufferSize)
+    fun rpcMessageSetPayloadJson(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "payloadJson", value)
+    // Nested handle pair for protocolVersion (non-nullable)
+    fun rpcMessageGetProtocolVersionHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "protocolVersion", HandleKind.DISTRIBUTION_GRID_PROTOCOL_VERSION)
+    fun rpcMessageSetProtocolVersionHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "protocolVersion", childHandle)
+    // Nullable nested handle pair for sessionRef
+    fun rpcMessageGetSessionRefHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "sessionRef", HandleKind.DISTRIBUTION_GRID_SESSION_REF)
+    fun rpcMessageSetSessionRefHandle(handle: Long, childHandle: Long): Int =
+        setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_RPC_MESSAGE, "sessionRef", childHandle)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

@@ -3109,6 +3109,41 @@ int TPipe_P2PHostedRegistryQueryResult_setHasMore(graal_isolatethread_t* thread,
 tpipe_handle_t TPipe_P2PHostedRegistryFacetRequest_getQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PHostedRegistryFacetRequest_setQueryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
+/*  Adds 2 new HandleKinds:
+ *  DistributionGridRegistryQueryResult (4 fields: 3 simple + 1
+ *  List<DistributionGridNodeAdvertisement> — AOT-stripped
+ *  serializer, hand-built in get path) and
+ *  DistributionGridRpcMessage (7 fields: 5 simple + 1 enum + 1
+ *  nested HandleKind + 1 NESTED NULLABLE). 30 new exports. */
+
+tpipe_handle_t TPipe_DistributionGridRegistryQueryResult_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridRegistryQueryResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRegistryQueryResult_getRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQueryResult_setRegistryId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryQueryResult_getAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQueryResult_setAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryQueryResult_getRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQueryResult_setRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRegistryQueryResult_getCandidates(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRegistryQueryResult_setCandidates(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridRpcMessage_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridRpcMessage_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRpcMessage_getMessageType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRpcMessage_setMessageType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRpcMessage_getSenderNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRpcMessage_setSenderNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRpcMessage_getTargetId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRpcMessage_setTargetId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRpcMessage_getPayloadType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRpcMessage_setPayloadType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridRpcMessage_getPayloadJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridRpcMessage_setPayloadJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_DistributionGridRpcMessage_getProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRpcMessage_setProtocolVersionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_DistributionGridRpcMessage_getSessionRefHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRpcMessage_setSessionRefHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 /*  Adds 1 new HandleKind: DistributionGridMemoryPolicy (12 fields:
  *  11 simple + 1 nested HandleKind for truncationSettings). 26 new
  *  exports total. The 3 @Transient fields (summarizer lambda, summaryAgent

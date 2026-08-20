@@ -339,4 +339,10 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridSessionRecord] instance. Added in cycle 128. */
     DISTRIBUTION_GRID_SESSION_RECORD,
+
+    /** A [com.TTT.Pipeline.DistributionGridRegistryQueryResult] instance. Added in cycle 129. */
+    DISTRIBUTION_GRID_REGISTRY_QUERY_RESULT,
+
+    /** A [com.TTT.Pipeline.DistributionGridRpcMessage] instance. Added in cycle 129. */
+    DISTRIBUTION_GRID_RPC_MESSAGE,
 }
