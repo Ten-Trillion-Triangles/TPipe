@@ -1106,6 +1106,21 @@
       "type": "com.TTT.P2P.P2PHostedRegistryAuditQueryResult",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryQuery",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryQueryResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

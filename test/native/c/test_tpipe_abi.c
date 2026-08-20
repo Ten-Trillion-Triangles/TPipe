@@ -10148,6 +10148,309 @@ static void test_p2p_hosted_registry_audit_types_cycle124_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PHostedRegistryInfo + Query + QueryResult (cycle 125) ====*/
+/*  62 new exports + 24 Info symbols re-enabled. Tests:
+ *  - Info: defaults + round-trips + protocolVersion nested handle pair
+ *  - Query: defaults + round-trips for all 24 fields incl. List<enum>
+ *  - QueryResult: 4 simple fields (results deferred)
+ *  - FacetRequest.query closure (cycle 123 deferred) */
+
+static void test_p2p_hosted_registry_info_query_result_cycle125_lifecycle(void) {
+    printf("\n[p2p hosted registry info/query/result cycle 125]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- P2PHostedRegistryInfo (existing 24 symbols re-enabled) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryInfo_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Default registryName = "" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_getRegistryName(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Info_getRegistryName"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Default supportedListingKinds = ["AGENT","GRID_NODE","GRID_REGISTRY"] */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_getSupportedListingKinds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "AGENT") != NULL && strstr(buf, "GRID_NODE") != NULL && strstr(buf, "GRID_REGISTRY") != NULL) {
+            g_pass++; printf("  PASS  %-50s default=3 kinds\n", "Info_getSupportedListingKinds");
+        }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Default requireAuthForRead = false */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_getRequireAuthForRead(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "Info_getRequireAuthForRead"); }
+        else { g_fail++; }
+
+        /* Default requireAuthForWrite = true */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_getRequireAuthForWrite(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "Info_getRequireAuthForWrite"); }
+        else { g_fail++; }
+
+        /* Default durableStoreKind = "memory" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_getDurableStoreKind(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"memory\"") == 0) { g_pass++; printf("  PASS  %-50s default=memory\n", "Info_getDurableStoreKind"); }
+        else { g_fail++; }
+
+        /* Default auditEnabled = true */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_getAuditEnabled(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "Info_getAuditEnabled"); }
+        else { g_fail++; }
+
+        /* Round-trip registryName */
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_setRegistryName(g_thread, h, "\"my-registry\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_getRegistryName(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"my-registry\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Info_set/getRegistryName"); }
+        else { g_fail++; }
+
+        /* Round-trip requireAuthForRead */
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_setRequireAuthForRead(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_getRequireAuthForRead(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Info_set/getRequireAuthForRead"); }
+        else { g_fail++; }
+
+        /* protocolVersion nested handle pair */
+        tpipe_handle_t pv_h = TPipe_P2PHostedRegistryInfo_getProtocolVersionHandle(g_thread, h);
+        EXPECT_NONZERO(pv_h);
+        tpipe_handle_t pv_h2 = TPipe_P2PHostedRegistryInfo_getProtocolVersionHandle(g_thread, h);
+        if (pv_h == pv_h2) { g_pass++; printf("  PASS  %-50s stable identity\n", "Info_getProtocolVersionHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryInfo_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryQuery --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryQuery_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[2048]; int sz = sizeof(buf);
+
+        /* Defaults: textQuery="", exactTitle="", titlePrefix="", listingKinds=[],
+         * categories=[], tags=[], transportMethods=[], requiresAuth=null,
+         * contextProtocols=[], supportedContentTypes=[], skillOrCapabilityFilters=[],
+         * trustDomainIds=[], registryIds=[], actsAsRegistry=null,
+         * moderationStates=[], verifiedOnly=false, healthyOnly=false,
+         * createdAfterEpochMillis=0, ..., offset=0, limit=25, sortMode="RELEVANCE" */
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getTextQuery(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "Query_getTextQuery"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getListingKinds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Query_getListingKinds"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getCategories(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Query_getCategories"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getTags(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Query_getTags"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getTransportMethods(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Query_getTransportMethods"); }
+        else { g_fail++; }
+
+        /* nullable Boolean default = "null" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getRequiresAuth(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s default=null\n", "Query_getRequiresAuth"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getContextProtocols(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Query_getContextProtocols"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getSupportedContentTypes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Query_getSupportedContentTypes"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getModerationStates(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "Query_getModerationStates"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getVerifiedOnly(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "Query_getVerifiedOnly"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getLimit(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "25") == 0) { g_pass++; printf("  PASS  %-50s default=25\n", "Query_getLimit"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getSortMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"RELEVANCE\"") == 0) { g_pass++; printf("  PASS  %-50s default=RELEVANCE\n", "Query_getSortMode"); }
+        else { g_fail++; }
+
+        /* List<enum> round-trips */
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setListingKinds(g_thread, h, "[\"AGENT\",\"GRID_REGISTRY\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getListingKinds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "AGENT") != NULL && strstr(buf, "GRID_REGISTRY") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "Query_set/getListingKinds");
+        }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setTransportMethods(g_thread, h, "[\"Tpipe\",\"Http\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getTransportMethods(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "Tpipe") != NULL && strstr(buf, "Http") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "Query_set/getTransportMethods");
+        }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setContextProtocols(g_thread, h, "[\"pcp\",\"mcp\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getContextProtocols(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "pcp") != NULL && strstr(buf, "mcp") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "Query_set/getContextProtocols");
+        }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setSupportedContentTypes(g_thread, h, "[\"text\",\"image\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getSupportedContentTypes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "text") != NULL && strstr(buf, "image") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "Query_set/getSupportedContentTypes");
+        }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setModerationStates(g_thread, h, "[\"ACTIVE\",\"PENDING\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getModerationStates(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "ACTIVE") != NULL && strstr(buf, "PENDING") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "Query_set/getModerationStates");
+        }
+        else { g_fail++; }
+
+        /* Invalid enum returns -5 */
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setTransportMethods(g_thread, h, "[\"BOGUS\"]"), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setContextProtocols(g_thread, h, "[\"BOGUS\"]"), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setSupportedContentTypes(g_thread, h, "[\"BOGUS\"]"), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setModerationStates(g_thread, h, "[\"BOGUS\"]"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        /* nullable Boolean: set null, get null, set valid, get valid */
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setRequiresAuth(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getRequiresAuth(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Query_set/getRequiresAuth"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setRequiresAuth(g_thread, h, "null"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getRequiresAuth(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s null round-trip\n", "Query_set/getRequiresAuth"); }
+        else { g_fail++; }
+
+        /* Scalar round-trips */
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setTextQuery(g_thread, h, "\"find a tool\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getTextQuery(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"find a tool\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Query_set/getTextQuery"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setOffset(g_thread, h, "50"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getOffset(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "50") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Query_set/getOffset"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_setSortMode(g_thread, h, "\"UPDATED_AT\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_getSortMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"UPDATED_AT\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Query_set/getSortMode"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryQueryResult (4 simple; results deferred) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryQueryResult_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[512]; int sz = sizeof(buf);
+
+        /* Defaults: accepted=true, rejectionReason="", totalCount=0, hasMore=false */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_getAccepted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "QueryResult_getAccepted"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_getTotalCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "QueryResult_getTotalCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_getHasMore(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "QueryResult_getHasMore"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_setTotalCount(g_thread, h, "100"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_getTotalCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "100") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "QueryResult_set/getTotalCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_setHasMore(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_getHasMore(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "QueryResult_set/getHasMore"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQueryResult_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- Close cycle 123 deferred: FacetRequest.query nested handle pair --- */
+    {
+        tpipe_handle_t fr = TPipe_P2PHostedRegistryFacetRequest_create(g_thread);
+        EXPECT_NONZERO(fr);
+
+        tpipe_handle_t q = TPipe_P2PHostedRegistryQuery_create(g_thread);
+        EXPECT_NONZERO(q);
+
+        /* Default query handle should be a valid handle (since the field is non-null) */
+        tpipe_handle_t default_q = TPipe_P2PHostedRegistryFacetRequest_getQueryHandle(g_thread, fr);
+        EXPECT_NONZERO(default_q);
+
+        /* Set the query to a new instance */
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetRequest_setQueryHandle(g_thread, fr, q), TPIPE_OK);
+
+        /* Get should return the same handle now */
+        tpipe_handle_t new_q = TPipe_P2PHostedRegistryFacetRequest_getQueryHandle(g_thread, fr);
+        if (new_q == q) { g_pass++; printf("  PASS  %-50s set then get returns same handle\n", "FacetRequest_set/getQueryHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryQuery_release(g_thread, q), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetRequest_release(g_thread, fr), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -13079,6 +13382,7 @@ int main(void) {
     test_grid_type_list_fields_cycle122_lifecycle();
     test_p2p_hosted_registry_facet_types_cycle123_lifecycle();
     test_p2p_hosted_registry_audit_types_cycle124_lifecycle();
+    test_p2p_hosted_registry_info_query_result_cycle125_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

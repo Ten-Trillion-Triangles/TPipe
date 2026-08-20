@@ -309,4 +309,10 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PHostedRegistryAuditQueryResult] instance. Added in cycle 124. */
     P2P_HOSTED_REGISTRY_AUDIT_QUERY_RESULT,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryQuery] instance. Added in cycle 125. */
+    P2P_HOSTED_REGISTRY_QUERY,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryQueryResult] instance. Added in cycle 125. */
+    P2P_HOSTED_REGISTRY_QUERY_RESULT,
 }
