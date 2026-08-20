@@ -8505,6 +8505,194 @@ static void test_p2p_transport_and_descriptor_nested_cycle115_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2P hosted registry request envelopes (cycle 116) ==============*/
+/*  40 new exports. Per-field handles for 6 P2P hosted registry
+ *  request envelopes. Tests cover defaults + set/get round-trip
+ *  + lifecycle for each. The `listing` nested field on Publish and
+ *  Update is intentionally skipped. */
+
+static void test_p2p_hosted_registry_request_envelopes_cycle116_lifecycle(void) {
+    printf("\n[p2p hosted registry request envelopes cycle 116]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- P2PHostedRegistryPublishRequest (2 simple fields) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryPublishRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3600") == 0) { g_pass++; printf("  PASS  %-50s default=3600\n", "P2PHostedRegistryPublishRequest_getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_getReplaceExisting(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "P2PHostedRegistryPublishRequest_getReplaceExisting"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_setRequestedLeaseSeconds(g_thread, h, "7200"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "7200") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryPublishRequest_set/getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_setReplaceExisting(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_getReplaceExisting(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryPublishRequest_set/getReplaceExisting"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_release(g_thread, h), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    /* --- P2PHostedRegistryUpdateRequest (3 simple fields) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryUpdateRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryUpdateRequest_getListingId"); }
+        else { g_fail++; }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_getLeaseId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryUpdateRequest_getLeaseId"); }
+        else { g_fail++; }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3600") == 0) { g_pass++; printf("  PASS  %-50s default=3600\n", "P2PHostedRegistryUpdateRequest_getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_setListingId(g_thread, h, "\"listing-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"listing-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryUpdateRequest_set/getListingId"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_setLeaseId(g_thread, h, "\"lease-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_getLeaseId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"lease-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryUpdateRequest_set/getLeaseId"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_setRequestedLeaseSeconds(g_thread, h, "1800"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1800") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryUpdateRequest_set/getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryUpdateRequest_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryRenewRequest (3 simple fields) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryRenewRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRenewRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryRenewRequest_getListingId"); }
+        else { g_fail++; }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRenewRequest_getLeaseId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryRenewRequest_getLeaseId"); }
+        else { g_fail++; }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRenewRequest_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3600") == 0) { g_pass++; printf("  PASS  %-50s default=3600\n", "P2PHostedRegistryRenewRequest_getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryRenewRequest_setListingId(g_thread, h, "\"listing-2\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRenewRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"listing-2\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryRenewRequest_set/getListingId"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryRenewRequest_setRequestedLeaseSeconds(g_thread, h, "7200"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRenewRequest_getRequestedLeaseSeconds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "7200") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryRenewRequest_set/getRequestedLeaseSeconds"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryRenewRequest_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryRemoveRequest (2 simple fields) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryRemoveRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRemoveRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryRemoveRequest_getListingId"); }
+        else { g_fail++; }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRemoveRequest_getLeaseId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryRemoveRequest_getLeaseId"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryRemoveRequest_setListingId(g_thread, h, "\"listing-3\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRemoveRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"listing-3\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryRemoveRequest_set/getListingId"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryRemoveRequest_setLeaseId(g_thread, h, "\"lease-3\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryRemoveRequest_getLeaseId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"lease-3\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryRemoveRequest_set/getLeaseId"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryRemoveRequest_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryGetRequest (1 simple field) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryGetRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryGetRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryGetRequest_getListingId"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryGetRequest_setListingId(g_thread, h, "\"listing-4\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryGetRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"listing-4\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryGetRequest_set/getListingId"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryGetRequest_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryModerateRequest (3 simple fields) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryModerateRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryModerateRequest_getListingId"); }
+        else { g_fail++; }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_getModerationState(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"ACTIVE\"") == 0) { g_pass++; printf("  PASS  %-50s default=ACTIVE\n", "P2PHostedRegistryModerateRequest_getModerationState"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected ACTIVE)\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_getReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedRegistryModerateRequest_getReason"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_setListingId(g_thread, h, "\"listing-5\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"listing-5\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryModerateRequest_set/getListingId"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_setModerationState(g_thread, h, "\"HIDDEN\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_getModerationState(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"HIDDEN\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryModerateRequest_set/getModerationState"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_setReason(g_thread, h, "\"policy violation\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_getReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"policy violation\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryModerateRequest_set/getReason"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_P2PHostedRegistryModerateRequest_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- Error paths --- */
+    {
+        EXPECT_RC(TPipe_P2PHostedRegistryPublishRequest_getRequestedLeaseSeconds(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_NONZERO(TPipe_P2PHostedRegistryUpdateRequest_create(g_thread));
+        EXPECT_NONZERO(TPipe_P2PHostedRegistryRenewRequest_create(g_thread));
+        EXPECT_NONZERO(TPipe_P2PHostedRegistryRemoveRequest_create(g_thread));
+        EXPECT_NONZERO(TPipe_P2PHostedRegistryGetRequest_create(g_thread));
+        EXPECT_NONZERO(TPipe_P2PHostedRegistryModerateRequest_create(g_thread));
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -11427,6 +11615,7 @@ int main(void) {
     test_p2p_hosted_registry_status_info_mutation_cycle113_lifecycle();
     test_nested_handle_aliasing_cycle114_lifecycle();
     test_p2p_transport_and_descriptor_nested_cycle115_lifecycle();
+    test_p2p_hosted_registry_request_envelopes_cycle116_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

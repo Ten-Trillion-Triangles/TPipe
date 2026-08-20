@@ -249,4 +249,22 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PTransport] instance. Added in cycle 115. */
     P2P_TRANSPORT,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryPublishRequest] instance. Added in cycle 116. */
+    P2P_HOSTED_REGISTRY_PUBLISH_REQUEST,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryUpdateRequest] instance. Added in cycle 116. */
+    P2P_HOSTED_REGISTRY_UPDATE_REQUEST,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryRenewRequest] instance. Added in cycle 116. */
+    P2P_HOSTED_REGISTRY_RENEW_REQUEST,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryRemoveRequest] instance. Added in cycle 116. */
+    P2P_HOSTED_REGISTRY_REMOVE_REQUEST,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryGetRequest] instance. Added in cycle 116. */
+    P2P_HOSTED_REGISTRY_GET_REQUEST,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryModerateRequest] instance. Added in cycle 116. */
+    P2P_HOSTED_REGISTRY_MODERATE_REQUEST,
 }

@@ -13506,6 +13506,156 @@ object NativeBridge {
     fun p2pDescriptorSetTransportHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.P2P_DESCRIPTOR, "transport", childHandle)
 
+    //============================================= P2P hosted registry request envelopes (cycle 116) =====
+    //
+    // 40 new exports. Per-field handles for 6 P2P hosted registry
+    // request envelopes. The `listing` nested field on Publish and
+    // Update requests is skipped (deferred to cycle 118 which will
+    // expose P2PHostedRegistryListing as a HandleKind first).
+    //
+    // Per-class symbol count:
+    //   - P2PHostedRegistryPublishRequest: 1 get+1 set+1 get+1 set + 2 lifecycle = 6
+    //   - P2PHostedRegistryUpdateRequest:  2 get+2 set+1 get+1 set + 2 lifecycle = 8
+    //   - P2PHostedRegistryRenewRequest:   2 get+2 set+1 get+1 set + 2 lifecycle = 8
+    //   - P2PHostedRegistryRemoveRequest:  2 get+2 set + 2 lifecycle = 6
+    //   - P2PHostedRegistryGetRequest:     1 get+1 set + 2 lifecycle = 4
+    //   - P2PHostedRegistryModerateRequest: 2 get+2 set+1 get+1 set + 2 lifecycle = 8
+    //   Total: 6+8+8+6+4+8 = 40 new exports.
+
+    // --- P2PHostedRegistryPublishRequest (2 simple fields, skip listing) ---
+    fun createP2PHostedRegistryPublishRequest(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryPublishRequest()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_PUBLISH_REQUEST, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryPublishRequest(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_PUBLISH_REQUEST)
+    fun publishReqGetRequestedLeaseSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_PUBLISH_REQUEST, "requestedLeaseSeconds", buffer, bufferSize)
+    fun publishReqSetRequestedLeaseSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_PUBLISH_REQUEST, "requestedLeaseSeconds", value)
+    fun publishReqGetReplaceExisting(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_PUBLISH_REQUEST, "replaceExisting", buffer, bufferSize)
+    fun publishReqSetReplaceExisting(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_PUBLISH_REQUEST, "replaceExisting", value)
+
+    // --- P2PHostedRegistryUpdateRequest (3 simple fields, skip listing) ---
+    fun createP2PHostedRegistryUpdateRequest(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryUpdateRequest()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryUpdateRequest(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST)
+    fun updateReqGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, "listingId", buffer, bufferSize)
+    fun updateReqSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, "listingId", value)
+    fun updateReqGetLeaseId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, "leaseId", buffer, bufferSize)
+    fun updateReqSetLeaseId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, "leaseId", value)
+    fun updateReqGetRequestedLeaseSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, "requestedLeaseSeconds", buffer, bufferSize)
+    fun updateReqSetRequestedLeaseSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_UPDATE_REQUEST, "requestedLeaseSeconds", value)
+
+    // --- P2PHostedRegistryRenewRequest (3 simple fields) ---
+    fun createP2PHostedRegistryRenewRequest(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryRenewRequest()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_RENEW_REQUEST, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryRenewRequest(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_RENEW_REQUEST)
+    fun renewReqGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RENEW_REQUEST, "listingId", buffer, bufferSize)
+    fun renewReqSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RENEW_REQUEST, "listingId", value)
+    fun renewReqGetLeaseId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RENEW_REQUEST, "leaseId", buffer, bufferSize)
+    fun renewReqSetLeaseId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RENEW_REQUEST, "leaseId", value)
+    fun renewReqGetRequestedLeaseSeconds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RENEW_REQUEST, "requestedLeaseSeconds", buffer, bufferSize)
+    fun renewReqSetRequestedLeaseSeconds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_RENEW_REQUEST, "requestedLeaseSeconds", value)
+
+    // --- P2PHostedRegistryRemoveRequest (2 simple fields) ---
+    fun createP2PHostedRegistryRemoveRequest(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryRemoveRequest()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_REMOVE_REQUEST, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryRemoveRequest(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_REMOVE_REQUEST)
+    fun removeReqGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_REMOVE_REQUEST, "listingId", buffer, bufferSize)
+    fun removeReqSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_REMOVE_REQUEST, "listingId", value)
+    fun removeReqGetLeaseId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_REMOVE_REQUEST, "leaseId", buffer, bufferSize)
+    fun removeReqSetLeaseId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_REMOVE_REQUEST, "leaseId", value)
+
+    // --- P2PHostedRegistryGetRequest (1 simple field) ---
+    fun createP2PHostedRegistryGetRequest(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryGetRequest()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_GET_REQUEST, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryGetRequest(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_GET_REQUEST)
+    fun getReqGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_GET_REQUEST, "listingId", buffer, bufferSize)
+    fun getReqSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_GET_REQUEST, "listingId", value)
+
+    // --- P2PHostedRegistryModerateRequest (3 simple fields) ---
+    fun createP2PHostedRegistryModerateRequest(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryModerateRequest()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_MODERATE_REQUEST, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryModerateRequest(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_MODERATE_REQUEST)
+    fun moderateReqGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MODERATE_REQUEST, "listingId", buffer, bufferSize)
+    fun moderateReqSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MODERATE_REQUEST, "listingId", value)
+    fun moderateReqGetModerationState(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MODERATE_REQUEST, "moderationState", buffer, bufferSize)
+    fun moderateReqSetModerationState(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MODERATE_REQUEST, "moderationState", value)
+    fun moderateReqGetReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MODERATE_REQUEST, "reason", buffer, bufferSize)
+    fun moderateReqSetReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MODERATE_REQUEST, "reason", value)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

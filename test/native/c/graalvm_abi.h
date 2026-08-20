@@ -2681,6 +2681,63 @@ tpipe_handle_t TPipe_P2PDescriptor_getTransportHandle(graal_isolatethread_t* thr
 int TPipe_P2PDescriptor_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
 
+/*  Per-field handles for 6 P2P hosted registry request envelopes.
+ *  40 new exports. The `listing` nested field on Publish and Update
+ *  requests is skipped (deferred to a follow-up cycle). */
+
+tpipe_handle_t TPipe_P2PHostedRegistryPublishRequest_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryPublishRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryPublishRequest_getRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryPublishRequest_setRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryPublishRequest_getReplaceExisting(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryPublishRequest_setReplaceExisting(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryUpdateRequest_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryUpdateRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryUpdateRequest_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryUpdateRequest_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryUpdateRequest_getLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryUpdateRequest_setLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryUpdateRequest_getRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryUpdateRequest_setRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryRenewRequest_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryRenewRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryRenewRequest_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryRenewRequest_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryRenewRequest_getLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryRenewRequest_setLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryRenewRequest_getRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryRenewRequest_setRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryRemoveRequest_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryRemoveRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryRemoveRequest_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryRemoveRequest_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryRemoveRequest_getLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryRemoveRequest_setLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryGetRequest_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryGetRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryGetRequest_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryGetRequest_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryModerateRequest_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryModerateRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryModerateRequest_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryModerateRequest_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryModerateRequest_getModerationState(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryModerateRequest_setModerationState(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryModerateRequest_getReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryModerateRequest_setReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+
 #ifdef __cplusplus
 }
 #endif
