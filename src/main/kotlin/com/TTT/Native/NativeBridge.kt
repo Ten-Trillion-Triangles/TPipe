@@ -13051,6 +13051,141 @@ object NativeBridge {
     fun trustImportCollSetRecordedAtEpochMillis(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.P2P_TRUSTED_REGISTRY_IMPORT_COLLISION, "recordedAtEpochMillis", value)
 
+    //============================================= P2P hosted registry models (cycle 112) =================
+    //
+    // 40 new exports. Standalone per-field handles for 3 P2P hosted
+    // registry data classes that are simple enough for the cycle 110
+    // per-field pattern (no nested data classes, no suspend function
+    // fields):
+    //   - P2PHostedRegistryListingStats (7 Int fields, get+set)
+    //   - P2PHostedListingLease (3 String + 1 Long + 1 Bool, get+set)
+    //   - P2PHostedListingMetadata (2 String + 2 List<String> + 1 enum + 2 Long, get+set)
+    //
+    // Per-field symbol count:
+    //   - P2PHostedRegistryListingStats: 7 get + 7 set + 2 lifecycle = 16
+    //   - P2PHostedListingLease: 5 get + 5 set + 2 lifecycle = 12
+    //   - P2PHostedListingMetadata: 5 get + 5 set + 2 lifecycle = 12
+    //   Total: 16 + 12 + 12 = 40 new exports.
+
+    // --- P2PHostedRegistryListingStats ---
+    fun createP2PHostedRegistryListingStats(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryListingStats()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryListingStats(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS)
+    fun hostedStatsGetTotalCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "totalCount", buffer, bufferSize)
+    fun hostedStatsSetTotalCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "totalCount", value)
+    fun hostedStatsGetActiveCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "activeCount", buffer, bufferSize)
+    fun hostedStatsSetActiveCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "activeCount", value)
+    fun hostedStatsGetPendingCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "pendingCount", buffer, bufferSize)
+    fun hostedStatsSetPendingCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "pendingCount", value)
+    fun hostedStatsGetHiddenCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "hiddenCount", buffer, bufferSize)
+    fun hostedStatsSetHiddenCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "hiddenCount", value)
+    fun hostedStatsGetAgentCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "agentCount", buffer, bufferSize)
+    fun hostedStatsSetAgentCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "agentCount", value)
+    fun hostedStatsGetGridNodeCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "gridNodeCount", buffer, bufferSize)
+    fun hostedStatsSetGridNodeCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "gridNodeCount", value)
+    fun hostedStatsGetGridRegistryCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "gridRegistryCount", buffer, bufferSize)
+    fun hostedStatsSetGridRegistryCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_LISTING_STATS, "gridRegistryCount", value)
+
+    // --- P2PHostedListingLease ---
+    fun createP2PHostedListingLease(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedListingLease()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_LISTING_LEASE, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedListingLease(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_LISTING_LEASE)
+    fun hostedLeaseGetListingId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "listingId", buffer, bufferSize)
+    fun hostedLeaseSetListingId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "listingId", value)
+    fun hostedLeaseGetLeaseId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "leaseId", buffer, bufferSize)
+    fun hostedLeaseSetLeaseId(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "leaseId", value)
+    fun hostedLeaseGetOwnerRef(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "ownerRef", buffer, bufferSize)
+    fun hostedLeaseSetOwnerRef(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "ownerRef", value)
+    fun hostedLeaseGetExpiresAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "expiresAtEpochMillis", buffer, bufferSize)
+    fun hostedLeaseSetExpiresAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "expiresAtEpochMillis", value)
+    fun hostedLeaseGetRenewalRequired(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "renewalRequired", buffer, bufferSize)
+    fun hostedLeaseSetRenewalRequired(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_LEASE, "renewalRequired", value)
+
+    // --- P2PHostedListingMetadata ---
+    fun createP2PHostedListingMetadata(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedListingMetadata()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_LISTING_METADATA, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedListingMetadata(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_LISTING_METADATA)
+    fun hostedMetaGetTitle(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "title", buffer, bufferSize)
+    fun hostedMetaSetTitle(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "title", value)
+    fun hostedMetaGetSummary(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "summary", buffer, bufferSize)
+    fun hostedMetaSetSummary(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "summary", value)
+    fun hostedMetaGetCategories(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "categories", buffer, bufferSize)
+    fun hostedMetaSetCategories(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "categories", value)
+    fun hostedMetaGetTags(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "tags", buffer, bufferSize)
+    fun hostedMetaSetTags(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "tags", value)
+    fun hostedMetaGetVisibility(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "visibility", buffer, bufferSize)
+    fun hostedMetaSetVisibility(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "visibility", value)
+    fun hostedMetaGetSearchableText(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "searchableText", buffer, bufferSize)
+    fun hostedMetaSetSearchableText(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "searchableText", value)
+    fun hostedMetaGetCreatedAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "createdAtEpochMillis", buffer, bufferSize)
+    fun hostedMetaSetCreatedAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "createdAtEpochMillis", value)
+    fun hostedMetaGetUpdatedAtEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "updatedAtEpochMillis", buffer, bufferSize)
+    fun hostedMetaSetUpdatedAtEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "updatedAtEpochMillis", value)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

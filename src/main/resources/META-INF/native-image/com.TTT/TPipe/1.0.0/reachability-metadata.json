@@ -926,6 +926,26 @@
       "type": "com.TTT.P2P.P2PTrustedRegistryImportCollision",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryListingStats",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedListingLease",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedListingMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedListingVisibility",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

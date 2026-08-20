@@ -7719,6 +7719,284 @@ static void test_p2p_data_classes_cycle111_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2P hosted registry models (cycle 112) ==============*/
+/*  40 new exports. Standalone per-field handles for 3 P2P
+ *  hosted registry data classes: P2PHostedRegistryListingStats
+ *  (7 Int), P2PHostedListingLease (3 String + 1 Long + 1 Bool),
+ *  P2PHostedListingMetadata (2 String + 2 List<String> + 1 enum +
+ *  2 Long). */
+
+static void test_p2p_hosted_registry_models_cycle112_lifecycle(void) {
+    printf("\n[p2p hosted registry models cycle 112]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- P2PHostedRegistryListingStats (7 Int fields) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryListingStats_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[64]; int sz = sizeof(buf);
+        /* Defaults: all Int 0 */
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getTotalCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedRegistryListingStats_getTotalCount"); }
+        else { g_fail++; printf("  FAIL  totalCount='%s' (expected 0)\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getActiveCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedRegistryListingStats_getActiveCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getPendingCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedRegistryListingStats_getPendingCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getHiddenCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedRegistryListingStats_getHiddenCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getAgentCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedRegistryListingStats_getAgentCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getGridNodeCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedRegistryListingStats_getGridNodeCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getGridRegistryCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedRegistryListingStats_getGridRegistryCount"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip (one per field to keep it compact) */
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setTotalCount(g_thread, h, "100"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getTotalCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "100") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListingStats_set/getTotalCount"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected 100)\n", buf); }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setActiveCount(g_thread, h, "75"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getActiveCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "75") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListingStats_set/getActiveCount"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected 75)\n", buf); }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setPendingCount(g_thread, h, "10"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getPendingCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "10") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListingStats_set/getPendingCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setHiddenCount(g_thread, h, "5"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getHiddenCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "5") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListingStats_set/getHiddenCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setAgentCount(g_thread, h, "60"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getAgentCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "60") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListingStats_set/getAgentCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setGridNodeCount(g_thread, h, "10"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getGridNodeCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "10") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListingStats_set/getGridNodeCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_setGridRegistryCount(g_thread, h, "5"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getGridRegistryCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "5") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryListingStats_set/getGridRegistryCount"); }
+        else { g_fail++; }
+
+        /* Lifecycle */
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_release(g_thread, h), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    /* --- P2PHostedListingLease (3 String + 1 Long + 1 Bool) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedListingLease_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedListingLease_getListingId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getLeaseId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedListingLease_getLeaseId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getOwnerRef(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedListingLease_getOwnerRef"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getExpiresAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedListingLease_getExpiresAtEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getRenewalRequired(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "P2PHostedListingLease_getRenewalRequired"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected true)\n", buf); }
+
+        /* Set + get round-trip */
+        EXPECT_RC(TPipe_P2PHostedListingLease_setListingId(g_thread, h, "\"listing-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getListingId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"listing-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingLease_set/getListingId"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected listing-1)\n", buf); }
+
+        EXPECT_RC(TPipe_P2PHostedListingLease_setLeaseId(g_thread, h, "\"lease-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getLeaseId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"lease-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingLease_set/getLeaseId"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedListingLease_setOwnerRef(g_thread, h, "\"owner-1\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getOwnerRef(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"owner-1\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingLease_set/getOwnerRef"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedListingLease_setExpiresAtEpochMillis(g_thread, h, "1700000000000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getExpiresAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700000000000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingLease_set/getExpiresAtEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedListingLease_setRenewalRequired(g_thread, h, "false"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingLease_getRenewalRequired(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingLease_set/getRenewalRequired"); }
+        else { g_fail++; }
+
+        /* Lifecycle */
+        EXPECT_RC(TPipe_P2PHostedListingLease_release(g_thread, h), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedListingLease_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PHostedListingLease_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    /* --- P2PHostedListingMetadata (2 String + 2 List<String> + 1 enum + 2 Long) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedListingMetadata_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[4096]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getTitle(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedListingMetadata_getTitle"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getSummary(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedListingMetadata_getSummary"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getCategories(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "P2PHostedListingMetadata_getCategories"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected [])\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getTags(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "P2PHostedListingMetadata_getTags"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getVisibility(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"PUBLIC\"") == 0) { g_pass++; printf("  PASS  %-50s default=PUBLIC\n", "P2PHostedListingMetadata_getVisibility"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected PUBLIC)\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getSearchableText(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\"' && buf[1] == '\"') { g_pass++; printf("  PASS  %-50s default empty\n", "P2PHostedListingMetadata_getSearchableText"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getCreatedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedListingMetadata_getCreatedAtEpochMillis"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getUpdatedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedListingMetadata_getUpdatedAtEpochMillis"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip */
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_setTitle(g_thread, h, "\"My Listing\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getTitle(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"My Listing\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingMetadata_set/getTitle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_setSummary(g_thread, h, "\"A test listing\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getSummary(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"A test listing\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingMetadata_set/getSummary"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_setCategories(g_thread, h, "[\"cat1\",\"cat2\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getCategories(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[' && strstr(buf, "cat1") != NULL && strstr(buf, "cat2") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingMetadata_set/getCategories"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_setTags(g_thread, h, "[\"tag1\",\"tag2\",\"tag3\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getTags(g_thread, h, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[' && strstr(buf, "tag1") != NULL && strstr(buf, "tag3") != NULL) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingMetadata_set/getTags"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_setVisibility(g_thread, h, "\"PRIVATE\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getVisibility(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"PRIVATE\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingMetadata_set/getVisibility"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_setSearchableText(g_thread, h, "\"search keywords\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getSearchableText(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"search keywords\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingMetadata_set/getSearchableText"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_setCreatedAtEpochMillis(g_thread, h, "1700000000000"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getCreatedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700000000000") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingMetadata_set/getCreatedAtEpochMillis"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_setUpdatedAtEpochMillis(g_thread, h, "1700000000999"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_getUpdatedAtEpochMillis(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1700000000999") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedListingMetadata_set/getUpdatedAtEpochMillis"); }
+        else { g_fail++; }
+
+        /* Lifecycle */
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_release(g_thread, h), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PHostedListingMetadata_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    /* --- Error paths --- */
+    {
+        EXPECT_RC(TPipe_P2PHostedRegistryListingStats_getTotalCount(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_NONZERO(TPipe_P2PHostedListingLease_create(g_thread));
+        EXPECT_NONZERO(TPipe_P2PHostedListingMetadata_create(g_thread));
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -10637,6 +10915,7 @@ int main(void) {
     test_pcp_request_cycle109_lifecycle();
     test_pipe_data_classes_cycle110_lifecycle();
     test_p2p_data_classes_cycle111_lifecycle();
+    test_p2p_hosted_registry_models_cycle112_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

@@ -225,4 +225,13 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PTrustedRegistryImportCollision] instance. Added in cycle 111. */
     P2P_TRUSTED_REGISTRY_IMPORT_COLLISION,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryListingStats] instance. Added in cycle 112. */
+    P2P_HOSTED_REGISTRY_LISTING_STATS,
+
+    /** A [com.TTT.P2P.P2PHostedListingLease] instance. Added in cycle 112. */
+    P2P_HOSTED_LISTING_LEASE,
+
+    /** A [com.TTT.P2P.P2PHostedListingMetadata] instance. Added in cycle 112. */
+    P2P_HOSTED_LISTING_METADATA,
 }

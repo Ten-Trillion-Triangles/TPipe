@@ -2522,6 +2522,64 @@ int TPipe_P2PTrustedRegistryImportCollision_getRecordedAtEpochMillis(graal_isola
 int TPipe_P2PTrustedRegistryImportCollision_setRecordedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 
+/*  Standalone per-field handles for 3 P2P hosted registry data
+ *  classes: P2PHostedRegistryListingStats (7 Int), P2PHostedListingLease
+ *  (3 String + 1 Long + 1 Bool), P2PHostedListingMetadata (2 String +
+ *  2 List<String> + 1 enum + 2 Long). 40 new exports. */
+
+tpipe_handle_t TPipe_P2PHostedRegistryListingStats_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryListingStats_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryListingStats_getTotalCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListingStats_setTotalCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryListingStats_getActiveCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListingStats_setActiveCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryListingStats_getPendingCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListingStats_setPendingCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryListingStats_getHiddenCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListingStats_setHiddenCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryListingStats_getAgentCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListingStats_setAgentCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryListingStats_getGridNodeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListingStats_setGridNodeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryListingStats_getGridRegistryCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryListingStats_setGridRegistryCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedListingLease_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedListingLease_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedListingLease_getListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingLease_setListingId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingLease_getLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingLease_setLeaseId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingLease_getOwnerRef(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingLease_setOwnerRef(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingLease_getExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingLease_setExpiresAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingLease_getRenewalRequired(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingLease_setRenewalRequired(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedListingMetadata_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedListingMetadata_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedListingMetadata_getTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingMetadata_setTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingMetadata_getSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingMetadata_setSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingMetadata_getCategories(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingMetadata_setCategories(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingMetadata_getTags(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingMetadata_setTags(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingMetadata_getVisibility(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingMetadata_setVisibility(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingMetadata_getSearchableText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingMetadata_setSearchableText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingMetadata_getCreatedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingMetadata_setCreatedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedListingMetadata_getUpdatedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedListingMetadata_setUpdatedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+
 #ifdef __cplusplus
 }
 #endif
