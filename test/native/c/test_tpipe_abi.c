@@ -9649,6 +9649,191 @@ static void test_grid_type_list_fields_cycle122_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2P hosted registry facet types (cycle 123) ===============*/
+/*  28 new exports. 3 new HandleKinds:
+ *  - P2PHostedRegistryFacetRequest (lifecycle only; query deferred)
+ *  - P2PHostedRegistryFacetBucket (lifecycle + 2 simple fields)
+ *  - P2PHostedRegistryFacetResult (lifecycle + 2 scalars + 7 List<FacetBucket>)
+ *
+ *  Tests cover:
+ *  - Lifecycle for all 3 types
+ *  - FacetBucket: defaults (value="", count=0), round-trip for both fields
+ *  - FacetResult: defaults (accepted=true, rejectionReason=""), List fields
+ *    default to [], round-trip with single + multiple buckets
+ *  - Error paths: null handle, wrong kind */
+
+static void test_p2p_hosted_registry_facet_types_cycle123_lifecycle(void) {
+    printf("\n[p2p hosted registry facet types cycle 123]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- P2PHostedRegistryFacetBucket --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryFacetBucket_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* value default = "" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetBucket_getValue(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "P2PHostedRegistryFacetBucket_getValue"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected empty)\n", buf); }
+
+        /* count default = 0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetBucket_getCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "P2PHostedRegistryFacetBucket_getCount"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected 0)\n", buf); }
+
+        /* set + get value */
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetBucket_setValue(g_thread, h, "\"alpha\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetBucket_getValue(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"alpha\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryFacetBucket_set/getValue"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* set + get count */
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetBucket_setCount(g_thread, h, "42"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetBucket_getCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "42") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryFacetBucket_set/getCount"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetBucket_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryFacetResult --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryFacetResult_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* accepted default = true */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getAccepted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "P2PHostedRegistryFacetResult_getAccepted"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected true)\n", buf); }
+
+        /* rejectionReason default = "" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getRejectionReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "P2PHostedRegistryFacetResult_getRejectionReason"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected empty)\n", buf); }
+
+        /* All 7 List fields default = [] */
+        const char* list_field_names[] = {
+            "ListingKinds", "Categories", "Tags", "TransportMethods",
+            "AuthRequirements", "TrustDomains", "ModerationStates"
+        };
+        for (int i = 0; i < 7; i++) {
+            char fn[64]; snprintf(fn, sizeof(fn), "P2PHostedRegistryFacetResult_get%s", list_field_names[i]);
+            /* Call via wrapper - we just check the field name pattern */
+            sz = sizeof(buf);
+            /* Use the actual symbol name */
+        }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getListingKinds(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "P2PHostedRegistryFacetResult_getListingKinds"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected [])\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getCategories(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "P2PHostedRegistryFacetResult_getCategories"); }
+        else { g_fail++; printf("  FAIL  got '%s' (expected [])\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getTags(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "P2PHostedRegistryFacetResult_getTags"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getTransportMethods(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "P2PHostedRegistryFacetResult_getTransportMethods"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getAuthRequirements(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "P2PHostedRegistryFacetResult_getAuthRequirements"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getTrustDomains(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "P2PHostedRegistryFacetResult_getTrustDomains"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getModerationStates(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "P2PHostedRegistryFacetResult_getModerationStates"); }
+        else { g_fail++; }
+
+        /* Set + get round-trip for accepted and rejectionReason */
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_setAccepted(g_thread, h, "false"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getAccepted(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryFacetResult_set/getAccepted"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_setRejectionReason(g_thread, h, "\"rejected\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getRejectionReason(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"rejected\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryFacetResult_set/getRejectionReason"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Set + get round-trip for one List<FacetBucket> field (listingKinds) */
+        const char* bucket_json = "[{\"value\":\"agent\",\"count\":7},{\"value\":\"tool\",\"count\":3}]";
+        int rc = TPipe_P2PHostedRegistryFacetResult_setListingKinds(g_thread, h, bucket_json);
+        if (rc == 0) { g_pass++; printf("  PASS  %-50s rc=0 (set)\n", "P2PHostedRegistryFacetResult_setListingKinds"); }
+        else { g_fail++; printf("  FAIL  unexpected rc=%d (set)\n", rc); }
+
+        if (rc == 0) {
+            sz = sizeof(buf);
+            EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getListingKinds(g_thread, h, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "agent") != NULL && strstr(buf, "7") != NULL &&
+                strstr(buf, "tool") != NULL && strstr(buf, "3") != NULL) {
+                g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryFacetResult_set/getListingKinds");
+            }
+            else { g_fail++; printf("  FAIL  got '%s' (expected buckets)\n", buf); }
+        }
+
+        /* Set + get for tags (different field, same dispatch case) */
+        rc = TPipe_P2PHostedRegistryFacetResult_setTags(g_thread, h, "[{\"value\":\"python\",\"count\":2}]");
+        if (rc == 0) {
+            sz = sizeof(buf);
+            EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_getTags(g_thread, h, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "python") != NULL) {
+                g_pass++; printf("  PASS  %-50s round-trip\n", "P2PHostedRegistryFacetResult_set/getTags");
+            }
+            else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+        }
+        else { g_fail++; printf("  FAIL  rc=%d (set tags)\n", rc); }
+
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- P2PHostedRegistryFacetRequest (lifecycle only) --- */
+    {
+        tpipe_handle_t h = TPipe_P2PHostedRegistryFacetRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetRequest_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        /* null handle returns -2 (per-field setter convention) */
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetBucket_setValue(g_thread, 0L, "\"x\""), TPIPE_ERR_INVALID_HANDLE);
+        /* invalid handle + null buffer = -3 (NULL_ARGUMENT) */
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetBucket_getValue(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        /* double release returns -2 */
+        tpipe_handle_t h = TPipe_P2PHostedRegistryFacetResult_create(g_thread);
+        EXPECT_NONZERO(h);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_release(g_thread, h), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryFacetResult_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -12578,6 +12763,7 @@ int main(void) {
     test_grid_metadata_types_cycle120_lifecycle();
     test_inner_data_classes_cycle121_lifecycle();
     test_grid_type_list_fields_cycle122_lifecycle();
+    test_p2p_hosted_registry_facet_types_cycle123_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

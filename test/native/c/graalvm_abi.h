@@ -2939,6 +2939,46 @@ int TPipe_DistributionGridTracePolicy_getDisallowedStorageClasses(graal_isolatet
 int TPipe_DistributionGridTracePolicy_setDisallowedStorageClasses(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 
+/*  Adds 3 new HandleKinds for the P2P hosted registry facet types:
+ *  P2PHostedRegistryFacetRequest (lifecycle only; query field deferred),
+ *  P2PHostedRegistryFacetBucket (lifecycle + 2 simple fields), and
+ *  P2PHostedRegistryFacetResult (lifecycle + 2 scalars + 7 List<FacetBucket>
+ *  fields). The 7 List fields share a single new dispatch case in
+ *  optionFieldSetJson for List<P2PHostedRegistryFacetBucket>. 28 new
+ *  exports total. */
+
+tpipe_handle_t TPipe_P2PHostedRegistryFacetRequest_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryFacetRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+tpipe_handle_t TPipe_P2PHostedRegistryFacetBucket_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryFacetBucket_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryFacetBucket_getValue(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetBucket_setValue(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryFacetBucket_getCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetBucket_setCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryFacetResult_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryFacetResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PHostedRegistryFacetResult_getAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetResult_setAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryFacetResult_getRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetResult_setRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryFacetResult_getListingKinds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetResult_setListingKinds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryFacetResult_getCategories(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetResult_setCategories(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryFacetResult_getTags(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetResult_setTags(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryFacetResult_getTransportMethods(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetResult_setTransportMethods(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryFacetResult_getAuthRequirements(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetResult_setAuthRequirements(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryFacetResult_getTrustDomains(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetResult_setTrustDomains(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryFacetResult_getModerationStates(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryFacetResult_setModerationStates(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+
 #ifdef __cplusplus
 }
 #endif

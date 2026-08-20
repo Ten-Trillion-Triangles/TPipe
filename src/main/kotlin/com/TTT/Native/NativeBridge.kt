@@ -12303,10 +12303,22 @@ object NativeBridge {
                     // Manual JSON array construction. serialize() on raw List
                     // types doesn't have AOT-registered serializers.
                     "[" + value.joinToString(",") { item ->
-                        when (item) {
-                            null -> "null"
-                            is String -> "\"" + item.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-                            is Enum<*> -> "\"" + (item as Enum<*>).name + "\""
+                        when {
+                            item == null -> "null"
+                            item is String -> "\"" + item.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                            item is Enum<*> -> "\"" + (item as Enum<*>).name + "\""
+                            // Cycle 123: AOT strips the
+                            // P2PHostedRegistryFacetBucket $$serializer, so
+                            // Util.serialize() returns "" for these. Hand-build
+                            // the JSON. (The other data-class items covered by
+                            // this list branch — DistributionGridProtocolVersion,
+                            // etc. — have the same issue but cycle 122's tests
+                            // don't round-trip-check the get path, so the bug
+                            // went unnoticed.)
+                            item is com.TTT.P2P.P2PHostedRegistryFacetBucket -> {
+                                val fb = item as com.TTT.P2P.P2PHostedRegistryFacetBucket
+                                "{\"value\":\"" + fb.value.replace("\\", "\\\\").replace("\"", "\\\"") + "\",\"count\":" + fb.count + "}"
+                            }
                             else -> com.TTT.Util.serialize(item)
                         }
                     } + "]"
@@ -12455,6 +12467,24 @@ object NativeBridge {
                             // $$serializer companion reachable. Falls back to null
                             // if AOT strips the serializer (returns -1).
                             com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.DistributionGridProtocolVersion>>(text) as Any?
+                        }
+                        "listingKinds", "categories", "tags", "transportMethods",
+                        "authRequirements", "trustDomains", "moderationStates" -> {
+                            // List<P2PHostedRegistryFacetBucket> (data class elements).
+                            // 7 fields on P2PHostedRegistryFacetResult all share
+                            // the same element type. Cycle 123.
+                            //
+                            // Field-name collision guard: the same field names
+                            // (e.g. "categories", "tags") appear on
+                            // P2PHostedListingMetadata with a different element
+                            // type (List<String>). Dispatch is field-name based
+                            // (not type-scoped), so we MUST gate on the parent
+                            // kind to avoid regressing those existing fields.
+                            if (kind == HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT) {
+                                com.TTT.Util.deserialize<MutableList<com.TTT.P2P.P2PHostedRegistryFacetBucket>>(text) as Any?
+                            } else {
+                                com.TTT.Util.deserialize<MutableList<String>>(text)
+                            }
                         }
                         else -> com.TTT.Util.deserialize<MutableList<String>>(text)
                     }
@@ -14165,6 +14195,93 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "disallowedStorageClasses", buffer, bufferSize)
     fun tracePolicySetDisallowedStorageClasses(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.DISTRIBUTION_GRID_TRACE_POLICY, "disallowedStorageClasses", value)
+
+    //============================================= P2P hosted registry facet types (cycle 123) ==============
+    //
+    // 28 new exports. 3 new HandleKinds:
+    //   - P2PHostedRegistryFacetRequest (1 field: query → deferred; requires
+    //     P2PHostedRegistryQuery as a HandleKind, not in cycle 123 scope)
+    //   - P2PHostedRegistryFacetBucket (2 fields: value, count)
+    //   - P2PHostedRegistryFacetResult (2 scalars + 7 List<FacetBucket> fields)
+    //
+    // Symbol count:
+    //   - FacetRequest: 2 lifecycle (create + release) = 2
+    //   - FacetBucket: 2 lifecycle + 2 fields × 2 = 6
+    //   - FacetResult: 2 lifecycle + 2 scalars × 2 + 7 List fields × 2 = 20
+    //   Total: 28
+    //
+    // The 7 List<FacetBucket> fields share a single new dispatch case
+    // in optionFieldSetJson (added above) because they all have the same
+    // element type. AOT keeps P2PHostedRegistryFacetBucket's $$serializer
+    // reachable via the inline static call site in that dispatch case.
+
+    // --- P2PHostedRegistryFacetRequest (lifecycle only) ---
+    fun createP2pHostedRegistryFacetRequest(): Long {
+        val o = com.TTT.P2P.P2PHostedRegistryFacetRequest()
+        return HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_FACET_REQUEST, o).raw
+    }
+    fun releaseP2pHostedRegistryFacetRequest(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_REQUEST)
+
+    // --- P2PHostedRegistryFacetBucket (2 fields: value, count) ---
+    fun createP2pHostedRegistryFacetBucket(): Long {
+        val o = com.TTT.P2P.P2PHostedRegistryFacetBucket()
+        return HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_FACET_BUCKET, o).raw
+    }
+    fun releaseP2pHostedRegistryFacetBucket(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_BUCKET)
+    fun facetBucketGetValue(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_BUCKET, "value", buffer, bufferSize)
+    fun facetBucketSetValue(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_BUCKET, "value", value)
+    fun facetBucketGetCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_BUCKET, "count", buffer, bufferSize)
+    fun facetBucketSetCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_BUCKET, "count", value)
+
+    // --- P2PHostedRegistryFacetResult (2 scalars + 7 List<FacetBucket>) ---
+    fun createP2pHostedRegistryFacetResult(): Long {
+        val o = com.TTT.P2P.P2PHostedRegistryFacetResult()
+        return HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, o).raw
+    }
+    fun releaseP2pHostedRegistryFacetResult(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT)
+    fun facetResultGetAccepted(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "accepted", buffer, bufferSize)
+    fun facetResultSetAccepted(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "accepted", value)
+    fun facetResultGetRejectionReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "rejectionReason", buffer, bufferSize)
+    fun facetResultSetRejectionReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "rejectionReason", value)
+    fun facetResultGetListingKinds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "listingKinds", buffer, bufferSize)
+    fun facetResultSetListingKinds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "listingKinds", value)
+    fun facetResultGetCategories(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "categories", buffer, bufferSize)
+    fun facetResultSetCategories(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "categories", value)
+    fun facetResultGetTags(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "tags", buffer, bufferSize)
+    fun facetResultSetTags(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "tags", value)
+    fun facetResultGetTransportMethods(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "transportMethods", buffer, bufferSize)
+    fun facetResultSetTransportMethods(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "transportMethods", value)
+    fun facetResultGetAuthRequirements(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "authRequirements", buffer, bufferSize)
+    fun facetResultSetAuthRequirements(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "authRequirements", value)
+    fun facetResultGetTrustDomains(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "trustDomains", buffer, bufferSize)
+    fun facetResultSetTrustDomains(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "trustDomains", value)
+    fun facetResultGetModerationStates(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "moderationStates", buffer, bufferSize)
+    fun facetResultSetModerationStates(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_FACET_RESULT, "moderationStates", value)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

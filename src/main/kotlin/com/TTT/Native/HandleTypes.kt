@@ -291,4 +291,13 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridRoutingPolicy] instance. Added in cycle 121. */
     DISTRIBUTION_GRID_ROUTING_POLICY,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryFacetRequest] instance. Added in cycle 123. */
+    P2P_HOSTED_REGISTRY_FACET_REQUEST,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryFacetBucket] instance. Added in cycle 123. */
+    P2P_HOSTED_REGISTRY_FACET_BUCKET,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryFacetResult] instance. Added in cycle 123. */
+    P2P_HOSTED_REGISTRY_FACET_RESULT,
 }
