@@ -946,6 +946,21 @@
       "type": "com.TTT.P2P.P2PHostedListingVisibility",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryStatus",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PHostedRegistryMutationResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [

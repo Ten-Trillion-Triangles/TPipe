@@ -2580,6 +2580,59 @@ int TPipe_P2PHostedListingMetadata_getUpdatedAtEpochMillis(graal_isolatethread_t
 int TPipe_P2PHostedListingMetadata_setUpdatedAtEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
 
+/*  Standalone per-field handles for 3 P2P hosted registry models:
+ *  P2PHostedRegistryStatus (5 of 6 simple fields, skip nested stats),
+ *  P2PHostedRegistryInfo (10 of 11 fields, skip nested protocolVersion),
+ *  P2PHostedRegistryMutationResult (2 of 4 simple fields, skip nullable
+ *  nested). 40 new exports. */
+
+tpipe_handle_t TPipe_P2PHostedRegistryStatus_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryStatus_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryStatus_getRegistryName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryStatus_setRegistryName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryStatus_getDurableStoreKind(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryStatus_setDurableStoreKind(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryStatus_getAuditEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryStatus_setAuditEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryStatus_getOperatorManaged(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryStatus_setOperatorManaged(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryStatus_getLastExpirySweepEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryStatus_setLastExpirySweepEpochMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryInfo_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryInfo_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryInfo_getRegistryName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setRegistryName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryInfo_getSupportedListingKinds(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setSupportedListingKinds(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryInfo_getRequireAuthForRead(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setRequireAuthForRead(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryInfo_getRequireAuthForWrite(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setRequireAuthForWrite(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryInfo_getAllowAnonymousPublish(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setAllowAnonymousPublish(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryInfo_getListingCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setListingCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryInfo_getActiveListingCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setActiveListingCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryInfo_getDurableStoreKind(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setDurableStoreKind(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryInfo_getAuditEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setAuditEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryInfo_getOperatorManaged(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryInfo_setOperatorManaged(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_P2PHostedRegistryMutationResult_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryMutationResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryMutationResult_getAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryMutationResult_setAccepted(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_P2PHostedRegistryMutationResult_getRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryMutationResult_setRejectionReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+
 #ifdef __cplusplus
 }
 #endif

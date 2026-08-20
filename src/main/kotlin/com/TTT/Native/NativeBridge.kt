@@ -12410,6 +12410,26 @@ object NativeBridge {
                     when (fieldName) {
                         "requests" -> com.TTT.Util.deserialize<MutableList<com.TTT.PipeContextProtocol.PcPRequest>>(text)
                         "permissions" -> com.TTT.Util.deserialize<MutableList<com.TTT.PipeContextProtocol.Permissions>>(text)
+                        "supportedListingKinds" -> {
+                            // List<P2PHostedListingKind> (enum elements). Hand-parse
+                            // the JSON array because AOT's kotlinx-serialization
+                            // doesn't have a typed serializer for raw List<Enum>.
+                            val raw = text.trim().removePrefix("[").removeSuffix("]")
+                            if (raw.isBlank()) {
+                                mutableListOf<com.TTT.P2P.P2PHostedListingKind>()
+                            } else {
+                                val result = mutableListOf<com.TTT.P2P.P2PHostedListingKind>()
+                                for (item in raw.split(",")) {
+                                    val name = item.trim().removeSurrounding("\"")
+                                    try {
+                                        result.add(com.TTT.P2P.P2PHostedListingKind.valueOf(name))
+                                    } catch (e: IllegalArgumentException) {
+                                        return -5.also { TpipeNative.setLastError(-5, "Invalid P2PHostedListingKind value: '$name'") }
+                                    }
+                                }
+                                result
+                            }
+                        }
                         else -> com.TTT.Util.deserialize<MutableList<String>>(text)
                     }
                 }
@@ -13185,6 +13205,132 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "updatedAtEpochMillis", buffer, bufferSize)
     fun hostedMetaSetUpdatedAtEpochMillis(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.P2P_HOSTED_LISTING_METADATA, "updatedAtEpochMillis", value)
+
+    //============================================= P2P hosted registry status/info/mutation (cycle 113) ==
+    //
+    // 40 new exports. Standalone per-field handles for 3 P2P hosted
+    // registry models. Nested-data-class fields (stats, protocolVersion,
+    // listing, lease) are skipped this cycle — those need a separate
+    // cycle for handle-aliasing or JSON round-trip work, given the AOT
+    // kotlinx-serialization gaps from cycle 111:
+    //   - P2PHostedRegistryStatus (5 of 6 simple fields, skip stats)
+    //   - P2PHostedRegistryInfo (10 of 11 fields, skip protocolVersion)
+    //   - P2PHostedRegistryMutationResult (2 of 4 simple fields, skip nullable nested)
+    //
+    // Per-field symbol count:
+    //   - P2PHostedRegistryStatus: 5 get + 5 set + 2 lifecycle = 12
+    //   - P2PHostedRegistryInfo: 10 get + 10 set + 2 lifecycle = 22
+    //     (includes 1 List<enum> = supportedListingKinds; 1 List<Int> = ?
+    //      see field list below)
+    //   - P2PHostedRegistryMutationResult: 2 get + 2 set + 2 lifecycle = 6
+    //   Total: 12 + 22 + 6 = 40 new exports.
+
+    // --- P2PHostedRegistryStatus (5 of 6 fields) ---
+    fun createP2PHostedRegistryStatus(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryStatus()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_STATUS, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryStatus(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS)
+    fun hostedStatusGetRegistryName(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "registryName", buffer, bufferSize)
+    fun hostedStatusSetRegistryName(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "registryName", value)
+    fun hostedStatusGetDurableStoreKind(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "durableStoreKind", buffer, bufferSize)
+    fun hostedStatusSetDurableStoreKind(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "durableStoreKind", value)
+    fun hostedStatusGetAuditEnabled(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "auditEnabled", buffer, bufferSize)
+    fun hostedStatusSetAuditEnabled(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "auditEnabled", value)
+    fun hostedStatusGetOperatorManaged(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "operatorManaged", buffer, bufferSize)
+    fun hostedStatusSetOperatorManaged(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "operatorManaged", value)
+    fun hostedStatusGetLastExpirySweepEpochMillis(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "lastExpirySweepEpochMillis", buffer, bufferSize)
+    fun hostedStatusSetLastExpirySweepEpochMillis(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_STATUS, "lastExpirySweepEpochMillis", value)
+
+    // --- P2PHostedRegistryInfo (10 of 11 fields) ---
+    fun createP2PHostedRegistryInfo(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryInfo()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_INFO, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryInfo(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO)
+    fun hostedInfoGetRegistryName(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "registryName", buffer, bufferSize)
+    fun hostedInfoSetRegistryName(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "registryName", value)
+    fun hostedInfoGetSupportedListingKinds(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "supportedListingKinds", buffer, bufferSize)
+    fun hostedInfoSetSupportedListingKinds(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "supportedListingKinds", value)
+    fun hostedInfoGetRequireAuthForRead(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "requireAuthForRead", buffer, bufferSize)
+    fun hostedInfoSetRequireAuthForRead(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "requireAuthForRead", value)
+    fun hostedInfoGetRequireAuthForWrite(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "requireAuthForWrite", buffer, bufferSize)
+    fun hostedInfoSetRequireAuthForWrite(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "requireAuthForWrite", value)
+    fun hostedInfoGetAllowAnonymousPublish(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "allowAnonymousPublish", buffer, bufferSize)
+    fun hostedInfoSetAllowAnonymousPublish(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "allowAnonymousPublish", value)
+    fun hostedInfoGetListingCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "listingCount", buffer, bufferSize)
+    fun hostedInfoSetListingCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "listingCount", value)
+    fun hostedInfoGetActiveListingCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "activeListingCount", buffer, bufferSize)
+    fun hostedInfoSetActiveListingCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "activeListingCount", value)
+    fun hostedInfoGetDurableStoreKind(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "durableStoreKind", buffer, bufferSize)
+    fun hostedInfoSetDurableStoreKind(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "durableStoreKind", value)
+    fun hostedInfoGetAuditEnabled(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "auditEnabled", buffer, bufferSize)
+    fun hostedInfoSetAuditEnabled(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "auditEnabled", value)
+    fun hostedInfoGetOperatorManaged(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "operatorManaged", buffer, bufferSize)
+    fun hostedInfoSetOperatorManaged(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "operatorManaged", value)
+
+    // --- P2PHostedRegistryMutationResult (2 of 4 simple fields) ---
+    fun createP2PHostedRegistryMutationResult(): Long {
+        if (TpipeAbiFeature.PIPE.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryMutationResult()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryMutationResult(handle: Long): Int = releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT)
+    fun hostedMutResultGetAccepted(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "accepted", buffer, bufferSize)
+    fun hostedMutResultSetAccepted(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "accepted", value)
+    fun hostedMutResultGetRejectionReason(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "rejectionReason", buffer, bufferSize)
+    fun hostedMutResultSetRejectionReason(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_MUTATION_RESULT, "rejectionReason", value)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

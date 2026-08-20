@@ -234,4 +234,13 @@ enum class HandleKind {
 
     /** A [com.TTT.P2P.P2PHostedListingMetadata] instance. Added in cycle 112. */
     P2P_HOSTED_LISTING_METADATA,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryStatus] instance. Added in cycle 113. */
+    P2P_HOSTED_REGISTRY_STATUS,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryInfo] instance. Added in cycle 113. */
+    P2P_HOSTED_REGISTRY_INFO,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryMutationResult] instance. Added in cycle 113. */
+    P2P_HOSTED_REGISTRY_MUTATION_RESULT,
 }
