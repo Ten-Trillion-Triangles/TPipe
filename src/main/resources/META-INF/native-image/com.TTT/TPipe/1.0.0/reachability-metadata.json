@@ -1283,6 +1283,26 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.Context.KeyBundle",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.StorageMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.TodoListTask",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.TodoTaskArray",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridMemoryPolicy",
       "allDeclaredFields": true,
       "allDeclaredMethods": true

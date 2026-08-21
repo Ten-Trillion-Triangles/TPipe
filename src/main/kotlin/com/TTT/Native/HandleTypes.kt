@@ -447,4 +447,16 @@ enum class HandleKind {
 
     /** A [com.TTT.Context.TodoList] instance. Added in cycle 143. */
     TODO_LIST,
+
+    /** A [com.TTT.Context.KeyBundle] instance. Added in cycle 144. */
+    KEY_BUNDLE,
+
+    /** A [com.TTT.Context.StorageMetadata] instance. Added in cycle 144. */
+    STORAGE_METADATA,
+
+    /** A [com.TTT.Context.TodoListTask] instance. Added in cycle 144. */
+    TODO_LIST_TASK,
+
+    /** A [com.TTT.Context.TodoTaskArray] instance. Added in cycle 144. */
+    TODO_TASK_ARRAY,
 }

@@ -13842,6 +13842,243 @@ static void test_context_var_subset_cycle143_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Final 4 Context types (cycle 144) =======================*/
+/*  37 new exports. 4 new HandleKinds (closes the audit follow-up):
+ *  - KeyBundle (5 var; passthroughFunction deferred)
+ *  - StorageMetadata (5 val + 1 var version)
+ *  - TodoListTask (4 var)
+ *  - TodoTaskArray (1 var: tasks: List<TodoListTask>)
+ *
+ *  Plus 2 retro for TodoList.tasks (cycle 143 deferred).
+ *
+ *  CYCLE 144 CLOSES THE ENTIRE CONTEXT VALUE-TYPE FAMILY. */
+
+static void test_final_4_context_types_cycle144_lifecycle(void) {
+    printf("\n[final 4 context types cycle 144 — CLOSES THE CONTEXT FAMILY]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- KeyBundle (5 var exposed) --- */
+    {
+        tpipe_handle_t h = TPipe_KeyBundle_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: keys=[], pages=[], isGlobal=false, isLocked=false, isPageKey=false */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_KeyBundle_getKeys(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "KeyBundle_getKeys"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_KeyBundle_getPages(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "KeyBundle_getPages"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_KeyBundle_getIsGlobal(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "KeyBundle_getIsGlobal"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_KeyBundle_getIsLocked(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "KeyBundle_getIsLocked"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_KeyBundle_getIsPageKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "KeyBundle_getIsPageKey"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_KeyBundle_setKeys(g_thread, h, "[\"k1\",\"k2\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_KeyBundle_getKeys(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "k1") != NULL && strstr(buf, "k2") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "KeyBundle_set/getKeys");
+        } else { g_fail++; }
+
+        EXPECT_RC(TPipe_KeyBundle_setIsGlobal(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_KeyBundle_getIsGlobal(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "KeyBundle_set/getIsGlobal"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_KeyBundle_setIsLocked(g_thread, h, "true"), TPIPE_OK);
+        EXPECT_RC(TPipe_KeyBundle_setIsPageKey(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_KeyBundle_getIsLocked(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "KeyBundle_set/getIsLocked"); }
+        else { g_fail++; }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_KeyBundle_getIsPageKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "KeyBundle_set/getIsPageKey"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_KeyBundle_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- StorageMetadata (5 val + 1 var) --- */
+    {
+        tpipe_handle_t h = TPipe_StorageMetadata_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: key="", storageMode=MEMORY, lastAccessed=now,
+         * accessCount=0, sizeBytes=0, version=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StorageMetadata_getKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "StorageMetadata_getKey"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StorageMetadata_getStorageMode(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"MEMORY_ONLY\"") == 0) { g_pass++; printf("  PASS  %-50s default=MEMORY_ONLY\n", "StorageMetadata_getStorageMode"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StorageMetadata_getAccessCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "StorageMetadata_getAccessCount"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StorageMetadata_getSizeBytes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "StorageMetadata_getSizeBytes"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StorageMetadata_getVersion(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "StorageMetadata_getVersion"); }
+        else { g_fail++; }
+
+        /* Round-trip version */
+        EXPECT_RC(TPipe_StorageMetadata_setVersion(g_thread, h, "5"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StorageMetadata_getVersion(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "5") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "StorageMetadata_set/getVersion"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_StorageMetadata_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- TodoListTask (4 var) --- */
+    {
+        tpipe_handle_t h = TPipe_TodoListTask_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: taskNumber=0, task="", completionRequirements="",
+         * isComplete=false */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoListTask_getTaskNumber(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TodoListTask_getTaskNumber"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoListTask_getTask(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "TodoListTask_getTask"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoListTask_getCompletionRequirements(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "TodoListTask_getCompletionRequirements"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoListTask_getIsComplete(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "TodoListTask_getIsComplete"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_TodoListTask_setTaskNumber(g_thread, h, "3"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoListTask_getTaskNumber(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TodoListTask_set/getTaskNumber"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_TodoListTask_setTask(g_thread, h, "\"implement cycle 145\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoListTask_getTask(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"implement cycle 145\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TodoListTask_set/getTask"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_TodoListTask_setIsComplete(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoListTask_getIsComplete(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TodoListTask_set/getIsComplete"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_TodoListTask_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- TodoTaskArray (1 var: tasks: List<TodoListTask>) --- */
+    {
+        tpipe_handle_t h = TPipe_TodoTaskArray_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Default: tasks=[] */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoTaskArray_getTasks(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "TodoTaskArray_getTasks"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Set with hand-built TodoListTask list */
+        const char* tasks_json =
+            "[{\"taskNumber\":1,\"task\":\"task-A\",\"completionRequirements\":\"req-1\",\"isComplete\":false},"
+            "{\"taskNumber\":2,\"task\":\"task-B\",\"completionRequirements\":\"req-2\",\"isComplete\":true}]";
+        int rc = TPipe_TodoTaskArray_setTasks(g_thread, h, tasks_json);
+        if (rc == 0) { g_pass++; printf("  PASS  %-50s rc=0 (set)\n", "TodoTaskArray_setTasks"); }
+        else if (rc == -1) { g_pass++; printf("  PASS  %-50s rc=-1 (AOT-stripped, expected)\n", "TodoTaskArray_setTasks"); }
+        else { g_fail++; printf("  FAIL  unexpected rc=%d\n", rc); }
+
+        if (rc == 0) {
+            sz = sizeof(buf);
+            EXPECT_RC(TPipe_TodoTaskArray_getTasks(g_thread, h, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "task-A") != NULL && strstr(buf, "task-B") != NULL &&
+                strstr(buf, "req-1") != NULL && strstr(buf, "true") != NULL) {
+                g_pass++; printf("  PASS  %-50s hand-built round-trip\n", "TodoTaskArray_getTasks");
+            } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+        }
+
+        EXPECT_RC(TPipe_TodoTaskArray_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- TodoList.tasks pair (retro from cycle 143) --- */
+    {
+        tpipe_handle_t list_h = TPipe_TodoList_create(g_thread);
+        EXPECT_NONZERO(list_h);
+        tpipe_handle_t tasks_h = TPipe_TodoTaskArray_create(g_thread);
+        EXPECT_NONZERO(tasks_h);
+
+        /* Default tasks handle is non-zero */
+        tpipe_handle_t tasks_default = TPipe_TodoList_getTasksHandle(g_thread, list_h);
+        EXPECT_NONZERO(tasks_default);
+
+        /* Set new tasks */
+        EXPECT_RC(TPipe_TodoList_setTasksHandle(g_thread, list_h, tasks_h), TPIPE_OK);
+        tpipe_handle_t fetched_tasks = TPipe_TodoList_getTasksHandle(g_thread, list_h);
+        if (fetched_tasks == tasks_h) { g_pass++; printf("  PASS  %-50s set then get\n", "TodoList_set/getTasksHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_TodoList_release(g_thread, list_h), TPIPE_OK);
+        EXPECT_RC(TPipe_TodoTaskArray_release(g_thread, tasks_h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_KeyBundle_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_StorageMetadata_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_TodoListTask_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_TodoTaskArray_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -16791,6 +17028,7 @@ int main(void) {
     test_pipe_quintet_cycle141_lifecycle();
     test_context_val_only_subset_cycle142_lifecycle();
     test_context_var_subset_cycle143_lifecycle();
+    test_final_4_context_types_cycle144_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

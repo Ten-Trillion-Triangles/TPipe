@@ -3472,6 +3472,55 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Adds 4 new HandleKinds (closes the audit follow-up):
+ *  KeyBundle (5 var; passthroughFunction deferred),
+ *  StorageMetadata (5 val + 1 var version),
+ *  TodoListTask (4 var), TodoTaskArray (1 var: tasks: List).
+ *  Plus 2 retro for TodoList.tasks (cycle 143 deferred).
+ *  37 new exports total. CLOSES the entire Context value-type family. */
+
+tpipe_handle_t TPipe_KeyBundle_create(graal_isolatethread_t* thread);
+int TPipe_KeyBundle_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_KeyBundle_getKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_KeyBundle_setKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_KeyBundle_getPages(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_KeyBundle_setPages(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_KeyBundle_getIsGlobal(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_KeyBundle_setIsGlobal(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_KeyBundle_getIsLocked(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_KeyBundle_setIsLocked(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_KeyBundle_getIsPageKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_KeyBundle_setIsPageKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_StorageMetadata_create(graal_isolatethread_t* thread);
+int TPipe_StorageMetadata_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StorageMetadata_getKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StorageMetadata_getStorageMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StorageMetadata_getLastAccessed(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StorageMetadata_getAccessCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StorageMetadata_getSizeBytes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StorageMetadata_getVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StorageMetadata_setVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_TodoListTask_create(graal_isolatethread_t* thread);
+int TPipe_TodoListTask_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TodoListTask_getTaskNumber(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TodoListTask_setTaskNumber(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TodoListTask_getTask(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TodoListTask_setTask(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TodoListTask_getCompletionRequirements(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TodoListTask_setCompletionRequirements(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TodoListTask_getIsComplete(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TodoListTask_setIsComplete(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_TodoTaskArray_create(graal_isolatethread_t* thread);
+int TPipe_TodoTaskArray_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TodoTaskArray_getTasks(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TodoTaskArray_setTasks(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_TodoList_getTasksHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TodoList_setTasksHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
 /*  Adds 4 new HandleKinds (all with var fields): LoreBook (4 var),
  *  ConverseData (2 var: role enum + content nested),
  *  MemoryErrorResponse (2 var: errorType enum + message),

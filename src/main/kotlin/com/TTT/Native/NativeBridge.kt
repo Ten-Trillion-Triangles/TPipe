@@ -16887,6 +16887,124 @@ object NativeBridge {
     fun loreBookQueryResultSetEntryHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.LORE_BOOK_QUERY_RESULT, "entry", childHandle)
 
+    //============================================= Final 4 Context types (cycle 144) =======================
+    //
+    // 37 new exports. 4 new HandleKinds (closes the audit follow-up):
+    //   - KeyBundle (6 var: keys, pages, isGlobal, isLocked, isPageKey,
+    //     passthroughFunction: (() -> Boolean)? — the lambda is
+    //     deferred, needs lambda FFI work)
+    //   - StorageMetadata (1 var: version; 5 val: key, storageMode,
+    //     lastAccessed, accessCount, sizeBytes)
+    //   - TodoListTask (4 var: taskNumber, task,
+    //     completionRequirements, isComplete)
+    //   - TodoTaskArray (1 var: tasks: MutableList<TodoListTask>)
+    //
+    // Plus 2 retro for TodoList.tasks (cycle 143 deferred).
+    //
+    // Symbol count:
+    //   - KeyBundle: 2 + 5 × 2 = 12 (passthroughFunction deferred)
+    //   - StorageMetadata: 2 + 5 (val) + 2 (var version) = 9
+    //   - TodoListTask: 2 + 4 × 2 = 10
+    //   - TodoTaskArray: 2 + 1 × 2 = 4
+    //   - TodoList.tasks: 2 (nested handle pair, retro)
+    //   Total: 12 + 9 + 10 + 4 + 2 = 37
+    //
+    // CLOSES THE ENTIRE CONTEXT VALUE-TYPE FAMILY.
+
+    // --- KeyBundle (5 var exposed, passthroughFunction deferred) ---
+    fun createKeyBundle(): Long {
+        val o = com.TTT.Context.KeyBundle()
+        return HandleRegistry.allocate(HandleKind.KEY_BUNDLE, o).raw
+    }
+    fun releaseKeyBundle(handle: Long): Int =
+        releaseByKind(handle, HandleKind.KEY_BUNDLE)
+    fun keyBundleGetKeys(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.KEY_BUNDLE, "keys", buffer, bufferSize)
+    fun keyBundleSetKeys(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.KEY_BUNDLE, "keys", value)
+    fun keyBundleGetPages(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.KEY_BUNDLE, "pages", buffer, bufferSize)
+    fun keyBundleSetPages(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.KEY_BUNDLE, "pages", value)
+    fun keyBundleGetIsGlobal(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.KEY_BUNDLE, "isGlobal", buffer, bufferSize)
+    fun keyBundleSetIsGlobal(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.KEY_BUNDLE, "isGlobal", value)
+    fun keyBundleGetIsLocked(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.KEY_BUNDLE, "isLocked", buffer, bufferSize)
+    fun keyBundleSetIsLocked(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.KEY_BUNDLE, "isLocked", value)
+    fun keyBundleGetIsPageKey(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.KEY_BUNDLE, "isPageKey", buffer, bufferSize)
+    fun keyBundleSetIsPageKey(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.KEY_BUNDLE, "isPageKey", value)
+    // passthroughFunction: (() -> Boolean)? — deferred (lambda FFI work)
+
+    // --- StorageMetadata (1 var: version; 5 val) ---
+    fun createStorageMetadata(): Long {
+        val o = com.TTT.Context.StorageMetadata(key = "", storageMode = com.TTT.Context.StorageMode.MEMORY_ONLY)
+        return HandleRegistry.allocate(HandleKind.STORAGE_METADATA, o).raw
+    }
+    fun releaseStorageMetadata(handle: Long): Int =
+        releaseByKind(handle, HandleKind.STORAGE_METADATA)
+    fun storageMetadataGetKey(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STORAGE_METADATA, "key", buffer, bufferSize)
+    fun storageMetadataGetStorageMode(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STORAGE_METADATA, "storageMode", buffer, bufferSize)
+    fun storageMetadataGetLastAccessed(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STORAGE_METADATA, "lastAccessed", buffer, bufferSize)
+    fun storageMetadataGetAccessCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STORAGE_METADATA, "accessCount", buffer, bufferSize)
+    fun storageMetadataGetSizeBytes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STORAGE_METADATA, "sizeBytes", buffer, bufferSize)
+    fun storageMetadataGetVersion(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STORAGE_METADATA, "version", buffer, bufferSize)
+    fun storageMetadataSetVersion(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.STORAGE_METADATA, "version", value)
+
+    // --- TodoListTask (4 var) ---
+    fun createTodoListTask(): Long {
+        val o = com.TTT.Context.TodoListTask()
+        return HandleRegistry.allocate(HandleKind.TODO_LIST_TASK, o).raw
+    }
+    fun releaseTodoListTask(handle: Long): Int =
+        releaseByKind(handle, HandleKind.TODO_LIST_TASK)
+    fun todoListTaskGetTaskNumber(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TODO_LIST_TASK, "taskNumber", buffer, bufferSize)
+    fun todoListTaskSetTaskNumber(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TODO_LIST_TASK, "taskNumber", value)
+    fun todoListTaskGetTask(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TODO_LIST_TASK, "task", buffer, bufferSize)
+    fun todoListTaskSetTask(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TODO_LIST_TASK, "task", value)
+    fun todoListTaskGetCompletionRequirements(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TODO_LIST_TASK, "completionRequirements", buffer, bufferSize)
+    fun todoListTaskSetCompletionRequirements(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TODO_LIST_TASK, "completionRequirements", value)
+    fun todoListTaskGetIsComplete(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TODO_LIST_TASK, "isComplete", buffer, bufferSize)
+    fun todoListTaskSetIsComplete(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TODO_LIST_TASK, "isComplete", value)
+
+    // --- TodoTaskArray (1 var: tasks: List<TodoListTask>) ---
+    fun createTodoTaskArray(): Long {
+        val o = com.TTT.Context.TodoTaskArray()
+        return HandleRegistry.allocate(HandleKind.TODO_TASK_ARRAY, o).raw
+    }
+    fun releaseTodoTaskArray(handle: Long): Int =
+        releaseByKind(handle, HandleKind.TODO_TASK_ARRAY)
+    fun todoTaskArrayGetTasks(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TODO_TASK_ARRAY, "tasks", buffer, bufferSize)
+    fun todoTaskArraySetTasks(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TODO_TASK_ARRAY, "tasks", value)
+
+    // Cycle 144 retro-add: TodoList.tasks (deferred in cycle 143).
+    // Now that TodoTaskArray is a HandleKind, expose the nested handle pair.
+    fun todoListGetTasksHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.TODO_LIST, "tasks", HandleKind.TODO_TASK_ARRAY)
+    fun todoListSetTasksHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.TODO_LIST, "tasks", childHandle)
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**
