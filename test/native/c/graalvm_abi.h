@@ -3472,6 +3472,54 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Adds 4 new HandleKinds (all with var fields): LoreBook (4 var),
+ *  ConverseData (2 var: role enum + content nested),
+ *  MemoryErrorResponse (2 var: errorType enum + message),
+ *  TodoList (3 var: workHistory nested, version, tasks deferred).
+ *  Plus 2 retro for LoreBookQueryResult.entry (cycle 142 deferred).
+ *  30 new exports total. */
+
+tpipe_handle_t TPipe_LoreBook_create(graal_isolatethread_t* thread);
+int TPipe_LoreBook_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_LoreBook_getKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_LoreBook_setKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_LoreBook_getValue(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_LoreBook_setValue(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_LoreBook_getWeight(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_LoreBook_setWeight(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_LoreBook_getLinkedKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_LoreBook_setLinkedKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_LoreBook_getAliasKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_LoreBook_setAliasKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_LoreBook_getRequiredKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_LoreBook_setRequiredKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_LoreBookQueryResult_getEntryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_LoreBookQueryResult_setEntryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+tpipe_handle_t TPipe_ConverseData_create(graal_isolatethread_t* thread);
+int TPipe_ConverseData_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ConverseData_getRole(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ConverseData_setRole(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_ConverseData_getContentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ConverseData_setContentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
+tpipe_handle_t TPipe_MemoryErrorResponse_create(graal_isolatethread_t* thread);
+int TPipe_MemoryErrorResponse_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryErrorResponse_getErrorType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MemoryErrorResponse_setErrorType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MemoryErrorResponse_getMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MemoryErrorResponse_setMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_TodoList_create(graal_isolatethread_t* thread);
+int TPipe_TodoList_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_TodoList_getWorkHistoryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TodoList_setWorkHistoryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+int TPipe_TodoList_getVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TodoList_setVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_LoreBookQueryResult_getEntryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_LoreBookQueryResult_setEntryHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+
 /*  Adds 6 new HandleKinds from com.TTT.Context (all val-only,
  *  get only): CacheConfig (3), CacheStatistics (4),
  *  ContextElementSearchResult (2), LockRequest (4),

@@ -12451,13 +12451,15 @@ object NativeBridge {
                             }
                             // Cycle 142: AOT may strip
                             // LoreBookQueryResult $$serializer. 1 nested
-                            // LoreBook (HandleKind not exposed yet, so emit
-                            // as null) + 1 simple string. The 'entry' field
-                            // is excluded until LoreBook becomes a HandleKind.
+                            // LoreBook (HandleKind, cycle 143) + 1 simple
+                            // string. The 'entry' field is emitted as a
+                            // tagged handle reference now that LoreBook is
+                            // a HandleKind (cycle 143).
                             item is com.TTT.Context.LoreBookQueryResult -> {
                                 val q = item as com.TTT.Context.LoreBookQueryResult
+                                val h = HandleRegistry.findOrAllocate(HandleKind.LORE_BOOK, q.entry)
                                 "{" +
-                                    "\"entry\":null," +
+                                    "\"entry\":{\"h\":\"LORE_BOOK\",\"v\":$h}," +
                                     "\"extraction\":\"" + q.extraction.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" +
                                 "}"
                             }
@@ -16772,6 +16774,118 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.MEMORY_SEARCH_RESULT, "lorebookMatches", buffer, bufferSize)
     fun memorySearchResultGetElementMatches(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
         optionFieldGetJson(handle, HandleKind.MEMORY_SEARCH_RESULT, "elementMatches", buffer, bufferSize)
+
+    //============================================= Context var subset (cycle 143) ==========================
+    //
+    // 30 new exports. 4 new HandleKinds (all with var fields):
+    //   - LoreBook (4 var: key, value, weight, secondaryKeys: List<String>)
+    //   - ConverseData (2 var: role enum, content: MultimodalContent;
+    //     internal uuid deferred)
+    //   - MemoryErrorResponse (2 var: errorType enum, message)
+    //   - TodoList (3 var: tasks: TodoTaskArray deferred, workHistory,
+    //     version; tasks deferred because TodoTaskArray not exposed)
+    //
+    // Also adds 2 exports for LoreBookQueryResult's previously-deferred
+    // 'entry: LoreBook' nested handle pair (cycle 142 deferred until
+    // LoreBook was a HandleKind).
+    //
+    // Symbol count:
+    //   - LoreBook: 2 + 4 × 2 = 10
+    //   - ConverseData: 2 + 2 × 2 = 6 (uuid internal, deferred)
+    //   - MemoryErrorResponse: 2 + 2 × 2 = 6
+    //   - TodoList: 2 + 1 × 2 (workHistory) + 1 × 2 (version) = 6
+    //     (tasks: TodoTaskArray deferred)
+    //   - LoreBookQueryResult entry: 2 (nested handle pair)
+    //   Total: 10 + 6 + 6 + 6 + 2 = 30
+
+    // --- LoreBook (4 var) ---
+    fun createLoreBook(): Long {
+        val o = com.TTT.Context.LoreBook()
+        return HandleRegistry.allocate(HandleKind.LORE_BOOK, o).raw
+    }
+    fun releaseLoreBook(handle: Long): Int =
+        releaseByKind(handle, HandleKind.LORE_BOOK)
+    fun loreBookGetKey(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LORE_BOOK, "key", buffer, bufferSize)
+    fun loreBookSetKey(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.LORE_BOOK, "key", value)
+    fun loreBookGetValue(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LORE_BOOK, "value", buffer, bufferSize)
+    fun loreBookSetValue(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.LORE_BOOK, "value", value)
+    fun loreBookGetWeight(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LORE_BOOK, "weight", buffer, bufferSize)
+    fun loreBookSetWeight(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.LORE_BOOK, "weight", value)
+    fun loreBookGetLinkedKeys(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LORE_BOOK, "linkedKeys", buffer, bufferSize)
+    fun loreBookSetLinkedKeys(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.LORE_BOOK, "linkedKeys", value)
+    fun loreBookGetAliasKeys(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LORE_BOOK, "aliasKeys", buffer, bufferSize)
+    fun loreBookSetAliasKeys(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.LORE_BOOK, "aliasKeys", value)
+    fun loreBookGetRequiredKeys(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LORE_BOOK, "requiredKeys", buffer, bufferSize)
+    fun loreBookSetRequiredKeys(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.LORE_BOOK, "requiredKeys", value)
+
+    // --- ConverseData (2 var) ---
+    // uuid is internal var, deferred.
+    fun createConverseData(): Long {
+        val o = com.TTT.Context.ConverseData(role = com.TTT.Context.ConverseRole.user, content = com.TTT.Pipe.MultimodalContent())
+        return HandleRegistry.allocate(HandleKind.CONVERSE_DATA, o).raw
+    }
+    fun releaseConverseData(handle: Long): Int =
+        releaseByKind(handle, HandleKind.CONVERSE_DATA)
+    fun converseDataGetRole(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CONVERSE_DATA, "role", buffer, bufferSize)
+    fun converseDataSetRole(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.CONVERSE_DATA, "role", value)
+    fun converseDataGetContentHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.CONVERSE_DATA, "content", HandleKind.CONTENT)
+    fun converseDataSetContentHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.CONVERSE_DATA, "content", childHandle)
+
+    // --- MemoryErrorResponse (2 var) ---
+    fun createMemoryErrorResponse(): Long {
+        val o = com.TTT.Context.MemoryErrorResponse()
+        return HandleRegistry.allocate(HandleKind.MEMORY_ERROR_RESPONSE, o).raw
+    }
+    fun releaseMemoryErrorResponse(handle: Long): Int =
+        releaseByKind(handle, HandleKind.MEMORY_ERROR_RESPONSE)
+    fun memoryErrorResponseGetErrorType(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.MEMORY_ERROR_RESPONSE, "errorType", buffer, bufferSize)
+    fun memoryErrorResponseSetErrorType(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.MEMORY_ERROR_RESPONSE, "errorType", value)
+    fun memoryErrorResponseGetMessage(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.MEMORY_ERROR_RESPONSE, "message", buffer, bufferSize)
+    fun memoryErrorResponseSetMessage(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.MEMORY_ERROR_RESPONSE, "message", value)
+
+    // --- TodoList (3 var, but tasks deferred) ---
+    fun createTodoList(): Long {
+        val o = com.TTT.Context.TodoList()
+        return HandleRegistry.allocate(HandleKind.TODO_LIST, o).raw
+    }
+    fun releaseTodoList(handle: Long): Int =
+        releaseByKind(handle, HandleKind.TODO_LIST)
+    fun todoListGetWorkHistoryHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.TODO_LIST, "workHistory", HandleKind.CONVERSE_HISTORY)
+    fun todoListSetWorkHistoryHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.TODO_LIST, "workHistory", childHandle)
+    fun todoListGetVersion(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TODO_LIST, "version", buffer, bufferSize)
+    fun todoListSetVersion(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TODO_LIST, "version", value)
+
+    // Cycle 143 retro-add: LoreBookQueryResult's 'entry' field (deferred
+    // in cycle 142). Now that LoreBook is a HandleKind, expose the
+    // nested handle pair.
+    fun loreBookQueryResultGetEntryHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.LORE_BOOK_QUERY_RESULT, "entry", HandleKind.LORE_BOOK)
+    fun loreBookQueryResultSetEntryHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.LORE_BOOK_QUERY_RESULT, "entry", childHandle)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

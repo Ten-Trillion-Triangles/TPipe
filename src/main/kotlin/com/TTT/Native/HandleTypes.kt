@@ -435,4 +435,16 @@ enum class HandleKind {
 
     /** A [com.TTT.Context.MemorySearchResult] instance. Added in cycle 142. */
     MEMORY_SEARCH_RESULT,
+
+    /** A [com.TTT.Context.LoreBook] instance. Added in cycle 143. */
+    LORE_BOOK,
+
+    /** A [com.TTT.Context.ConverseData] instance. Added in cycle 143. */
+    CONVERSE_DATA,
+
+    /** A [com.TTT.Context.MemoryErrorResponse] instance. Added in cycle 143. */
+    MEMORY_ERROR_RESPONSE,
+
+    /** A [com.TTT.Context.TodoList] instance. Added in cycle 143. */
+    TODO_LIST,
 }

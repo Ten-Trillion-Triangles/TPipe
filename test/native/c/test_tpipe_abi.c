@@ -13617,6 +13617,231 @@ static void test_context_val_only_subset_cycle142_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Context var subset (cycle 143) ==========================*/
+/*  30 new exports. 4 new HandleKinds:
+ *  - LoreBook (4 var: key, value, weight, secondaryKeys: List<String>)
+ *  - ConverseData (2 var: role enum + content: MultimodalContent;
+ *    internal uuid deferred)
+ *  - MemoryErrorResponse (2 var: errorType enum + message)
+ *  - TodoList (3 var: workHistory + version exposed; tasks deferred)
+ *
+ *  Plus 2 retro exports for LoreBookQueryResult.entry (cycle 142 deferred
+ *  until LoreBook became a HandleKind). */
+
+static void test_context_var_subset_cycle143_lifecycle(void) {
+    printf("\n[context var subset cycle 143]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- LoreBook (4 var) --- */
+    {
+        tpipe_handle_t h = TPipe_LoreBook_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[1024]; int sz = sizeof(buf);
+
+        /* Defaults: key="", value="", weight=0, secondaryKeys=[] */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "LoreBook_getKey"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getValue(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "LoreBook_getValue"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getWeight(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "LoreBook_getWeight"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getLinkedKeys(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "LoreBook_getLinkedKeys"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getAliasKeys(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "LoreBook_getAliasKeys"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getRequiredKeys(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "LoreBook_getRequiredKeys"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_LoreBook_setKey(g_thread, h, "\"dragons\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"dragons\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "LoreBook_set/getKey"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_LoreBook_setValue(g_thread, h, "\"large flying reptiles\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getValue(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"large flying reptiles\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "LoreBook_set/getValue"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_LoreBook_setWeight(g_thread, h, "10"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getWeight(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "10") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "LoreBook_set/getWeight"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_LoreBook_setLinkedKeys(g_thread, h, "[\"wyvern\",\"wyrm\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getLinkedKeys(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "wyvern") != NULL && strstr(buf, "wyrm") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "LoreBook_set/getLinkedKeys");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_LoreBook_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- ConverseData (2 var) --- */
+    {
+        tpipe_handle_t h = TPipe_ConverseData_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: role=User (or similar enum), content=<new MultimodalContent> */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_ConverseData_getRole(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"user\"") == 0) { g_pass++; printf("  PASS  %-50s default=user\n", "ConverseData_getRole"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Content handle default non-zero */
+        tpipe_handle_t cnt_default = TPipe_ConverseData_getContentHandle(g_thread, h);
+        EXPECT_NONZERO(cnt_default);
+
+        /* Round-trip role */
+        EXPECT_RC(TPipe_ConverseData_setRole(g_thread, h, "\"agent\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_ConverseData_getRole(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"agent\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "ConverseData_set/getRole"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Invalid enum rejected */
+        EXPECT_RC(TPipe_ConverseData_setRole(g_thread, h, "BOGUS_ROLE"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        /* Replace content with a new instance */
+        tpipe_handle_t new_cnt = TPipe_Content_create(g_thread);
+        EXPECT_NONZERO(new_cnt);
+        EXPECT_RC(TPipe_ConverseData_setContentHandle(g_thread, h, new_cnt), TPIPE_OK);
+        tpipe_handle_t fetched_cnt = TPipe_ConverseData_getContentHandle(g_thread, h);
+        if (fetched_cnt == new_cnt) { g_pass++; printf("  PASS  %-50s set then get\n", "ConverseData_set/getContentHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_Content_release(g_thread, new_cnt), TPIPE_OK);
+
+        EXPECT_RC(TPipe_ConverseData_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- MemoryErrorResponse (2 var) --- */
+    {
+        tpipe_handle_t h = TPipe_MemoryErrorResponse_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: errorType=unknown, message="" */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_MemoryErrorResponse_getErrorType(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"unknown\"") == 0) { g_pass++; printf("  PASS  %-50s default=unknown\n", "MemErrResp_getErrorType"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_MemoryErrorResponse_getMessage(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "MemErrResp_getMessage"); }
+        else { g_fail++; }
+
+        /* Round-trips */
+        EXPECT_RC(TPipe_MemoryErrorResponse_setErrorType(g_thread, h, "\"transport\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_MemoryErrorResponse_getErrorType(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"transport\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemErrResp_set/getErrorType"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_MemoryErrorResponse_setMessage(g_thread, h, "\"connection refused\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_MemoryErrorResponse_getMessage(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"connection refused\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemErrResp_set/getMessage"); }
+        else { g_fail++; }
+
+        /* Invalid enum rejected */
+        EXPECT_RC(TPipe_MemoryErrorResponse_setErrorType(g_thread, h, "BOGUS_ERROR"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_MemoryErrorResponse_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- TodoList (3 var, but tasks deferred) --- */
+    {
+        tpipe_handle_t h = TPipe_TodoList_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: workHistory=<new ConverseHistory>, version=0 */
+        tpipe_handle_t wh_default = TPipe_TodoList_getWorkHistoryHandle(g_thread, h);
+        EXPECT_NONZERO(wh_default);
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoList_getVersion(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "TodoList_getVersion"); }
+        else { g_fail++; }
+
+        /* Round-trip version */
+        EXPECT_RC(TPipe_TodoList_setVersion(g_thread, h, "42"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TodoList_getVersion(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "42") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TodoList_set/getVersion"); }
+        else { g_fail++; }
+
+        /* Replace workHistory with a new instance */
+        tpipe_handle_t new_wh = TPipe_ConverseHistory_create(g_thread);
+        EXPECT_NONZERO(new_wh);
+        EXPECT_RC(TPipe_TodoList_setWorkHistoryHandle(g_thread, h, new_wh), TPIPE_OK);
+        tpipe_handle_t fetched_wh = TPipe_TodoList_getWorkHistoryHandle(g_thread, h);
+        if (fetched_wh == new_wh) { g_pass++; printf("  PASS  %-50s set then get\n", "TodoList_set/getWorkHistoryHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_ConverseHistory_release(g_thread, new_wh), TPIPE_OK);
+
+        EXPECT_RC(TPipe_TodoList_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- LoreBookQueryResult entry pair (retro from cycle 142) --- */
+    {
+        tpipe_handle_t qh = TPipe_LoreBookQueryResult_create(g_thread);
+        EXPECT_NONZERO(qh);
+        tpipe_handle_t lh = TPipe_LoreBook_create(g_thread);
+        EXPECT_NONZERO(lh);
+
+        /* Default entry handle is non-zero (always points to a LoreBook) */
+        tpipe_handle_t entry_default = TPipe_LoreBookQueryResult_getEntryHandle(g_thread, qh);
+        EXPECT_NONZERO(entry_default);
+
+        /* Set new entry */
+        EXPECT_RC(TPipe_LoreBookQueryResult_setEntryHandle(g_thread, qh, lh), TPIPE_OK);
+        tpipe_handle_t fetched_entry = TPipe_LoreBookQueryResult_getEntryHandle(g_thread, qh);
+        if (fetched_entry == lh) { g_pass++; printf("  PASS  %-50s set then get\n", "LoreBookQueryResult_set/getEntryHandle"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_LoreBookQueryResult_release(g_thread, qh), TPIPE_OK);
+        EXPECT_RC(TPipe_LoreBook_release(g_thread, lh), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_LoreBook_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_ConverseData_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryErrorResponse_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_TodoList_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -16565,6 +16790,7 @@ int main(void) {
     test_distribution_grid_durable_state_cycle139_lifecycle();
     test_pipe_quintet_cycle141_lifecycle();
     test_context_val_only_subset_cycle142_lifecycle();
+    test_context_var_subset_cycle143_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
