@@ -13436,6 +13436,187 @@ static void test_pipe_quintet_cycle141_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Context val-only subset (cycle 142) ======================*/
+/*  28 new exports. 6 new HandleKinds (all val-only):
+ *  - CacheConfig (3 val: maxMemoryBytes, maxEntries, evictionPolicy enum)
+ *  - CacheStatistics (4 val: memoryEntries, diskOnlyEntries,
+ *    totalMemoryBytes, cacheHitRate)
+ *  - ContextElementSearchResult (2 val: element, extraction)
+ *  - LockRequest (4 val: key, pageKeys, isPageKey, lockState)
+ *  - LoreBookQueryResult (1 val exposed: extraction; entry: LoreBook
+ *    deferred)
+ *  - MemorySearchResult (2 Lists: lorebookMatches, elementMatches; both
+ *    use AOT-stripped serializer hand-build in get path) */
+
+static void test_context_val_only_subset_cycle142_lifecycle(void) {
+    printf("\n[context val-only subset cycle 142]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- CacheConfig --- */
+    {
+        tpipe_handle_t h = TPipe_CacheConfig_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: maxMemoryBytes=100*1024*1024, maxEntries=1000,
+         * evictionPolicy=LRU */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_CacheConfig_getMaxMemoryBytes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "104857600") == 0) { g_pass++; printf("  PASS  %-50s default=100MB\n", "CacheConfig_getMaxMemoryBytes"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_CacheConfig_getMaxEntries(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1000") == 0) { g_pass++; printf("  PASS  %-50s default=1000\n", "CacheConfig_getMaxEntries"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_CacheConfig_getEvictionPolicy(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"LRU\"") == 0) { g_pass++; printf("  PASS  %-50s default=LRU\n", "CacheConfig_getEvictionPolicy"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_CacheConfig_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- CacheStatistics --- */
+    {
+        tpipe_handle_t h = TPipe_CacheStatistics_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_CacheStatistics_getMemoryEntries(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "CacheStats_getMemoryEntries"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_CacheStatistics_getDiskOnlyEntries(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "CacheStats_getDiskOnlyEntries"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_CacheStatistics_getTotalMemoryBytes(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "CacheStats_getTotalMemoryBytes"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_CacheStatistics_getCacheHitRate(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0.0") == 0) { g_pass++; printf("  PASS  %-50s default=0.0\n", "CacheStats_getCacheHitRate"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_CacheStatistics_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- ContextElementSearchResult --- */
+    {
+        tpipe_handle_t h = TPipe_ContextElementSearchResult_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_ContextElementSearchResult_getElement(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "ElementResult_getElement"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_ContextElementSearchResult_getExtraction(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "ElementResult_getExtraction"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_ContextElementSearchResult_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- LockRequest --- */
+    {
+        tpipe_handle_t h = TPipe_LockRequest_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: key="", pageKeys="", isPageKey=false, lockState=true */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LockRequest_getKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "LockRequest_getKey"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LockRequest_getPageKeys(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "LockRequest_getPageKeys"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LockRequest_getIsPageKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "LockRequest_getIsPageKey"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LockRequest_getLockState(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s default=true\n", "LockRequest_getLockState"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_LockRequest_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- LoreBookQueryResult (extraction only; entry: LoreBook deferred) --- */
+    {
+        tpipe_handle_t h = TPipe_LoreBookQueryResult_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBookQueryResult_getExtraction(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "LoreBookQueryResult_getExtraction"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_LoreBookQueryResult_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- MemorySearchResult (2 Lists) --- */
+    {
+        tpipe_handle_t h = TPipe_MemorySearchResult_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[2048]; int sz = sizeof(buf);
+
+        /* Defaults: both lists empty */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_MemorySearchResult_getLorebookMatches(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "MemorySearchResult_getLorebookMatches"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_MemorySearchResult_getElementMatches(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default=[]\n", "MemorySearchResult_getElementMatches"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Set + get with hand-built JSON */
+        const char* lore_json = "[{\"entry\":null,\"extraction\":\"match-A\"}]";
+        int rc1 = TPipe_MemorySearchResult_getLorebookMatches(g_thread, h, NULL, &sz);  /* placeholder */
+        (void)rc1;
+        /* Actually use a set path that the optionFieldSetJson understands. Since
+         * MemorySearchResult is val-only, there's no setter exported for the
+         * lists. We only verify the get path returns the expected default. */
+
+        EXPECT_RC(TPipe_MemorySearchResult_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_CacheConfig_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_CacheStatistics_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_ContextElementSearchResult_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_LockRequest_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_LoreBookQueryResult_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_MemorySearchResult_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -16383,6 +16564,7 @@ int main(void) {
     test_distribution_grid_envelope_cycle138_lifecycle();
     test_distribution_grid_durable_state_cycle139_lifecycle();
     test_pipe_quintet_cycle141_lifecycle();
+    test_context_val_only_subset_cycle142_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

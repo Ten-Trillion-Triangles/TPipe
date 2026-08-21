@@ -8714,6 +8714,166 @@ public final class TPipeBootstrap {
         try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.bootstrapStatusSetTrustRejectedCount(handle, s.getBytes(StandardCharsets.UTF_8)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+    //============================================= Context val-only subset (cycle 142) ====================
+    // 28 new TPipe_* exports. 6 new HandleKinds (all val-only).
+    // LoreBookQueryResult defers its 'entry: LoreBook' field (LoreBook not exposed yet).
+
+    @CEntryPoint(name = "TPipe_CacheConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_CacheConfig_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createCacheConfig(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_CacheConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CacheConfig_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseCacheConfig(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_CacheConfig_getMaxMemoryBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CacheConfig_getMaxMemoryBytes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheConfigGetMaxMemoryBytes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_CacheConfig_getMaxEntries", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CacheConfig_getMaxEntries(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheConfigGetMaxEntries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_CacheConfig_getEvictionPolicy", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CacheConfig_getEvictionPolicy(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheConfigGetEvictionPolicy(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_CacheStatistics_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_CacheStatistics_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createCacheStatistics(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_CacheStatistics_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CacheStatistics_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseCacheStatistics(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_CacheStatistics_getMemoryEntries", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CacheStatistics_getMemoryEntries(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetMemoryEntries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_CacheStatistics_getDiskOnlyEntries", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CacheStatistics_getDiskOnlyEntries(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetDiskOnlyEntries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_CacheStatistics_getTotalMemoryBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CacheStatistics_getTotalMemoryBytes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetTotalMemoryBytes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_CacheStatistics_getCacheHitRate", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_CacheStatistics_getCacheHitRate(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetCacheHitRate(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ContextElementSearchResult_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_ContextElementSearchResult_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createContextElementSearchResult(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_ContextElementSearchResult_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextElementSearchResult_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseContextElementSearchResult(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ContextElementSearchResult_getElement", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextElementSearchResult_getElement(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.contextElementSearchResultGetElement(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ContextElementSearchResult_getExtraction", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ContextElementSearchResult_getExtraction(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.contextElementSearchResultGetExtraction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_LockRequest_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_LockRequest_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createLockRequest(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_LockRequest_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_LockRequest_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseLockRequest(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_LockRequest_getKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_LockRequest_getKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_LockRequest_getPageKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_LockRequest_getPageKeys(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetPageKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_LockRequest_getIsPageKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_LockRequest_getIsPageKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetIsPageKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_LockRequest_getLockState", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_LockRequest_getLockState(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetLockState(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_LoreBookQueryResult_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_LoreBookQueryResult_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createLoreBookQueryResult(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_LoreBookQueryResult_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_LoreBookQueryResult_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseLoreBookQueryResult(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_LoreBookQueryResult_getExtraction", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_LoreBookQueryResult_getExtraction(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookQueryResultGetExtraction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MemorySearchResult_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MemorySearchResult_create(IsolateThread thread) {
+        try { return NativeBridge.INSTANCE.createMemorySearchResult(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_MemorySearchResult_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemorySearchResult_release(IsolateThread thread, long handle) {
+        try { return NativeBridge.INSTANCE.releaseMemorySearchResult(handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MemorySearchResult_getLorebookMatches", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemorySearchResult_getLorebookMatches(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySearchResultGetLorebookMatches(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MemorySearchResult_getElementMatches", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MemorySearchResult_getElementMatches(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySearchResultGetElementMatches(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     //============================================= Pipe quintet (cycle 141) ==============================
     // 38 new TPipe_* exports. 5 new HandleKinds.
     // PagePreview, PipeError, StallEvent, StreamingStallConfig are val-only (get only).

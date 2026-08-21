@@ -12438,6 +12438,29 @@ object NativeBridge {
                                     "\"completedAtEpochMillis\":" + h.completedAtEpochMillis +
                                 "}"
                             }
+                            // Cycle 142: AOT may strip
+                            // ContextElementSearchResult $$serializer
+                            // (cycle 142 was added in same AOT pass).
+                            // Hand-build the JSON. 2 simple strings.
+                            item is com.TTT.Context.ContextElementSearchResult -> {
+                                val e = item as com.TTT.Context.ContextElementSearchResult
+                                "{" +
+                                    "\"element\":\"" + e.element.replace("\\", "\\\\").replace("\"", "\\\"") + "\"," +
+                                    "\"extraction\":\"" + e.extraction.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" +
+                                "}"
+                            }
+                            // Cycle 142: AOT may strip
+                            // LoreBookQueryResult $$serializer. 1 nested
+                            // LoreBook (HandleKind not exposed yet, so emit
+                            // as null) + 1 simple string. The 'entry' field
+                            // is excluded until LoreBook becomes a HandleKind.
+                            item is com.TTT.Context.LoreBookQueryResult -> {
+                                val q = item as com.TTT.Context.LoreBookQueryResult
+                                "{" +
+                                    "\"entry\":null," +
+                                    "\"extraction\":\"" + q.extraction.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" +
+                                "}"
+                            }
                             else -> com.TTT.Util.serialize(item)
                         }
                     } + "]"
@@ -12995,6 +13018,28 @@ object NativeBridge {
                     // inline static call site to keep the serializer
                     // reachable.
                     return com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.DistributionGridHopRecord>>(text) as Any?
+                }
+                return com.TTT.Util.deserialize<MutableList<String>>(text)
+            }
+            "lorebookMatches" -> {
+                if (kind == HandleKind.MEMORY_SEARCH_RESULT) {
+                    // Cycle 142: MemorySearchResult.lorebookMatches
+                    // (List<LoreBookQueryResult>). Get path uses the
+                    // hand-built JSON for LoreBookQueryResult. Set path
+                    // uses the inline static call site to keep the
+                    // serializer reachable.
+                    return com.TTT.Util.deserialize<MutableList<com.TTT.Context.LoreBookQueryResult>>(text) as Any?
+                }
+                return com.TTT.Util.deserialize<MutableList<String>>(text)
+            }
+            "elementMatches" -> {
+                if (kind == HandleKind.MEMORY_SEARCH_RESULT) {
+                    // Cycle 142: MemorySearchResult.elementMatches
+                    // (List<ContextElementSearchResult>). Get path uses
+                    // the hand-built JSON for ContextElementSearchResult.
+                    // Set path uses the inline static call site to keep
+                    // the serializer reachable.
+                    return com.TTT.Util.deserialize<MutableList<com.TTT.Context.ContextElementSearchResult>>(text) as Any?
                 }
                 return com.TTT.Util.deserialize<MutableList<String>>(text)
             }
@@ -16626,6 +16671,107 @@ object NativeBridge {
         optionFieldGetJson(handle, HandleKind.TIMEOUT_BUNDLE, "isPipeRunning", buffer, bufferSize)
     fun timeoutBundleSetIsPipeRunning(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.TIMEOUT_BUNDLE, "isPipeRunning", value)
+
+    //============================================= Context val-only subset (cycle 142) ====================
+    //
+    // 29 new exports. 6 new HandleKinds (all val-only):
+    //   - CacheConfig (3 val: maxMemoryBytes, maxEntries, evictionPolicy enum)
+    //   - CacheStatistics (4 val: memoryEntries, diskOnlyEntries,
+    //     totalMemoryBytes, cacheHitRate)
+    //   - ContextElementSearchResult (2 val: element, extraction)
+    //   - LockRequest (4 val: key, pageKeys, isPageKey, lockState)
+    //   - LoreBookQueryResult (2 fields: entry: LoreBook deferred, extraction)
+    //   - MemorySearchResult (2 List fields: lorebookMatches and
+    //     elementMatches; both use AOT-stripped serializer hand-build)
+    //
+    // Symbol count:
+    //   - CacheConfig: 2 + 3 = 5
+    //   - CacheStatistics: 2 + 4 = 6
+    //   - ContextElementSearchResult: 2 + 2 = 4
+    //   - LockRequest: 2 + 4 = 6
+    //   - LoreBookQueryResult: 2 + 1 (extraction only) = 3
+    //   - MemorySearchResult: 2 + 2 = 4
+    //   Total: 5 + 6 + 4 + 6 + 3 + 4 = 28 (close to estimate of 29)
+
+    // --- CacheConfig (3 val) ---
+    fun createCacheConfig(): Long {
+        val o = com.TTT.Context.CacheConfig()
+        return HandleRegistry.allocate(HandleKind.CACHE_CONFIG, o).raw
+    }
+    fun releaseCacheConfig(handle: Long): Int =
+        releaseByKind(handle, HandleKind.CACHE_CONFIG)
+    fun cacheConfigGetMaxMemoryBytes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CACHE_CONFIG, "maxMemoryBytes", buffer, bufferSize)
+    fun cacheConfigGetMaxEntries(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CACHE_CONFIG, "maxEntries", buffer, bufferSize)
+    fun cacheConfigGetEvictionPolicy(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CACHE_CONFIG, "evictionPolicy", buffer, bufferSize)
+
+    // --- CacheStatistics (4 val) ---
+    fun createCacheStatistics(): Long {
+        val o = com.TTT.Context.CacheStatistics(memoryEntries = 0, diskOnlyEntries = 0, totalMemoryBytes = 0L, cacheHitRate = 0.0)
+        return HandleRegistry.allocate(HandleKind.CACHE_STATISTICS, o).raw
+    }
+    fun releaseCacheStatistics(handle: Long): Int =
+        releaseByKind(handle, HandleKind.CACHE_STATISTICS)
+    fun cacheStatisticsGetMemoryEntries(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CACHE_STATISTICS, "memoryEntries", buffer, bufferSize)
+    fun cacheStatisticsGetDiskOnlyEntries(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CACHE_STATISTICS, "diskOnlyEntries", buffer, bufferSize)
+    fun cacheStatisticsGetTotalMemoryBytes(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CACHE_STATISTICS, "totalMemoryBytes", buffer, bufferSize)
+    fun cacheStatisticsGetCacheHitRate(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CACHE_STATISTICS, "cacheHitRate", buffer, bufferSize)
+
+    // --- ContextElementSearchResult (2 val) ---
+    fun createContextElementSearchResult(): Long {
+        val o = com.TTT.Context.ContextElementSearchResult(element = "", extraction = "")
+        return HandleRegistry.allocate(HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT, o).raw
+    }
+    fun releaseContextElementSearchResult(handle: Long): Int =
+        releaseByKind(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT)
+    fun contextElementSearchResultGetElement(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT, "element", buffer, bufferSize)
+    fun contextElementSearchResultGetExtraction(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT, "extraction", buffer, bufferSize)
+
+    // --- LockRequest (4 val) ---
+    fun createLockRequest(): Long {
+        val o = com.TTT.Context.LockRequest(key = "", pageKeys = "", isPageKey = false, lockState = true)
+        return HandleRegistry.allocate(HandleKind.LOCK_REQUEST, o).raw
+    }
+    fun releaseLockRequest(handle: Long): Int =
+        releaseByKind(handle, HandleKind.LOCK_REQUEST)
+    fun lockRequestGetKey(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LOCK_REQUEST, "key", buffer, bufferSize)
+    fun lockRequestGetPageKeys(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LOCK_REQUEST, "pageKeys", buffer, bufferSize)
+    fun lockRequestGetIsPageKey(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LOCK_REQUEST, "isPageKey", buffer, bufferSize)
+    fun lockRequestGetLockState(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LOCK_REQUEST, "lockState", buffer, bufferSize)
+
+    // --- LoreBookQueryResult (1 val extraction; entry: LoreBook deferred) ---
+    fun createLoreBookQueryResult(): Long {
+        val o = com.TTT.Context.LoreBookQueryResult(entry = com.TTT.Context.LoreBook(), extraction = "")
+        return HandleRegistry.allocate(HandleKind.LORE_BOOK_QUERY_RESULT, o).raw
+    }
+    fun releaseLoreBookQueryResult(handle: Long): Int =
+        releaseByKind(handle, HandleKind.LORE_BOOK_QUERY_RESULT)
+    fun loreBookQueryResultGetExtraction(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.LORE_BOOK_QUERY_RESULT, "extraction", buffer, bufferSize)
+
+    // --- MemorySearchResult (2 List fields) ---
+    fun createMemorySearchResult(): Long {
+        val o = com.TTT.Context.MemorySearchResult(lorebookMatches = mutableListOf(), elementMatches = mutableListOf())
+        return HandleRegistry.allocate(HandleKind.MEMORY_SEARCH_RESULT, o).raw
+    }
+    fun releaseMemorySearchResult(handle: Long): Int =
+        releaseByKind(handle, HandleKind.MEMORY_SEARCH_RESULT)
+    fun memorySearchResultGetLorebookMatches(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.MEMORY_SEARCH_RESULT, "lorebookMatches", buffer, bufferSize)
+    fun memorySearchResultGetElementMatches(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.MEMORY_SEARCH_RESULT, "elementMatches", buffer, bufferSize)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

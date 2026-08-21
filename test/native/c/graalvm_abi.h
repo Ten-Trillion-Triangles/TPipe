@@ -3472,6 +3472,47 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Adds 6 new HandleKinds from com.TTT.Context (all val-only,
+ *  get only): CacheConfig (3), CacheStatistics (4),
+ *  ContextElementSearchResult (2), LockRequest (4),
+ *  LoreBookQueryResult (1 exposed; entry: LoreBook deferred),
+ *  MemorySearchResult (2 Lists; AOT-stripped serializer
+ *  hand-built in get path). 28 new exports total. */
+
+tpipe_handle_t TPipe_CacheConfig_create(graal_isolatethread_t* thread);
+int TPipe_CacheConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_CacheConfig_getMaxMemoryBytes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_CacheConfig_getMaxEntries(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_CacheConfig_getEvictionPolicy(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_CacheStatistics_create(graal_isolatethread_t* thread);
+int TPipe_CacheStatistics_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_CacheStatistics_getMemoryEntries(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_CacheStatistics_getDiskOnlyEntries(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_CacheStatistics_getTotalMemoryBytes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_CacheStatistics_getCacheHitRate(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_ContextElementSearchResult_create(graal_isolatethread_t* thread);
+int TPipe_ContextElementSearchResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ContextElementSearchResult_getElement(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ContextElementSearchResult_getExtraction(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_LockRequest_create(graal_isolatethread_t* thread);
+int TPipe_LockRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_LockRequest_getKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_LockRequest_getPageKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_LockRequest_getIsPageKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_LockRequest_getLockState(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_LoreBookQueryResult_create(graal_isolatethread_t* thread);
+int TPipe_LoreBookQueryResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_LoreBookQueryResult_getExtraction(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_MemorySearchResult_create(graal_isolatethread_t* thread);
+int TPipe_MemorySearchResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemorySearchResult_getLorebookMatches(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MemorySearchResult_getElementMatches(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*  Adds 5 new HandleKinds from com.TTT.Pipe: PagePreview (5 val,
  *  get only), PipeError (5 val + 1 @Transient var exception,
  *  get only on val), StallEvent (9 val, get only),

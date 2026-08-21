@@ -417,4 +417,22 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipe.TimeoutBundle] instance. Added in cycle 141. */
     TIMEOUT_BUNDLE,
+
+    /** A [com.TTT.Context.CacheConfig] instance. Added in cycle 142. */
+    CACHE_CONFIG,
+
+    /** A [com.TTT.Context.CacheStatistics] instance. Added in cycle 142. */
+    CACHE_STATISTICS,
+
+    /** A [com.TTT.Context.ContextElementSearchResult] instance. Added in cycle 142. */
+    CONTEXT_ELEMENT_SEARCH_RESULT,
+
+    /** A [com.TTT.Context.LockRequest] instance. Added in cycle 142. */
+    LOCK_REQUEST,
+
+    /** A [com.TTT.Context.LoreBookQueryResult] instance. Added in cycle 142. */
+    LORE_BOOK_QUERY_RESULT,
+
+    /** A [com.TTT.Context.MemorySearchResult] instance. Added in cycle 142. */
+    MEMORY_SEARCH_RESULT,
 }
