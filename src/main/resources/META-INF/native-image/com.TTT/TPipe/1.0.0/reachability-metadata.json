@@ -1208,6 +1208,31 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.Pipe.PagePreview",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.PipeError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.StallEvent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.StreamingStallConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.TimeoutBundle",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridMemoryPolicy",
       "allDeclaredFields": true,
       "allDeclaredMethods": true

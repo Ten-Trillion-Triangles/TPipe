@@ -402,4 +402,19 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.DistributionGridDurableState] instance. Added in cycle 139. Closes the DistributionGrid value-type family. */
     DISTRIBUTION_GRID_DURABLE_STATE,
+
+    /** A [com.TTT.Pipe.PagePreview] instance. Added in cycle 141. */
+    PAGE_PREVIEW,
+
+    /** A [com.TTT.Pipe.PipeError] instance. Added in cycle 141. */
+    PIPE_ERROR,
+
+    /** A [com.TTT.Pipe.StallEvent] instance. Added in cycle 141. */
+    STALL_EVENT,
+
+    /** A [com.TTT.Pipe.StreamingStallConfig] instance. Added in cycle 141. */
+    STREAMING_STALL_CONFIG,
+
+    /** A [com.TTT.Pipe.TimeoutBundle] instance. Added in cycle 141. */
+    TIMEOUT_BUNDLE,
 }

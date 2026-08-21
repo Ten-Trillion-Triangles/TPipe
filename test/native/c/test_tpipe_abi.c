@@ -13210,6 +13210,232 @@ static void test_distribution_grid_durable_state_cycle139_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe quintet (cycle 141) ===================================*/
+/*  38 new exports. 5 new HandleKinds from com.TTT.Pipe:
+ *  - PagePreview (5 val fields, get only)
+ *  - PipeError (5 val + 1 @Transient var exception, get only on val)
+ *  - StallEvent (9 val fields, get only)
+ *  - StreamingStallConfig (5 val fields, get only)
+ *  - TimeoutBundle (2 var fields: contentCopy + isPipeRunning) */
+
+static void test_pipe_quintet_cycle141_lifecycle(void) {
+    printf("\n[pipe quintet cycle 141]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* --- PagePreview (val-only, get only) --- */
+    {
+        tpipe_handle_t h = TPipe_PagePreview_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: pageKey="", originalTokens=0, allocatedBudget=0,
+         * wouldBeTruncated=false, actualTokensAfter=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PagePreview_getPageKey(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "PagePreview_getPageKey"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PagePreview_getOriginalTokens(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "PagePreview_getOriginalTokens"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PagePreview_getAllocatedBudget(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "PagePreview_getAllocatedBudget"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PagePreview_getWouldBeTruncated(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "PagePreview_getWouldBeTruncated"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PagePreview_getActualTokensAfter(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "PagePreview_getActualTokensAfter"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PagePreview_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- PipeError (val-only, get only) --- */
+    {
+        tpipe_handle_t h = TPipe_PipeError_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: eventType=PIPE_ERROR, phase=EXECUTE (or similar),
+         * pipeName="", pipeId="", timestamp=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PipeError_getEventType(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"PIPE_FAILURE\"") == 0) { g_pass++; printf("  PASS  %-50s default=PIPE_FAILURE\n", "PipeError_getEventType"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PipeError_getPhase(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"EXECUTION\"") == 0) { g_pass++; printf("  PASS  %-50s default=EXECUTION\n", "PipeError_getPhase"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PipeError_getPipeName(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "PipeError_getPipeName"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PipeError_getPipeId(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "PipeError_getPipeId"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PipeError_getTimestamp(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "PipeError_getTimestamp"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_PipeError_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- StallEvent (val-only, get only) --- */
+    {
+        tpipe_handle_t h = TPipe_StallEvent_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: pipeName="", all numeric fields=0, retryAttempt=0 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StallEvent_getPipeName(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default=\"\"\n", "StallEvent_getPipeName"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StallEvent_getElapsedMs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "StallEvent_getElapsedMs"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StallEvent_getTokensSeen(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "StallEvent_getTokensSeen"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StallEvent_getLastTokenTimestamp(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "StallEvent_getLastTokenTimestamp"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StallEvent_getSilenceMs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "StallEvent_getSilenceMs"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StallEvent_getExpectedIntervalMs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0.0") == 0) { g_pass++; printf("  PASS  %-50s default=0.0\n", "StallEvent_getExpectedIntervalMs"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StallEvent_getActualIntervalMs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "StallEvent_getActualIntervalMs"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StallEvent_getStddevMultiplier(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0.0") == 0) { g_pass++; printf("  PASS  %-50s default=0.0\n", "StallEvent_getStddevMultiplier"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StallEvent_getRetryAttempt(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "0") == 0) { g_pass++; printf("  PASS  %-50s default=0\n", "StallEvent_getRetryAttempt"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_StallEvent_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- StreamingStallConfig (val-only, get only) --- */
+    {
+        tpipe_handle_t h = TPipe_StreamingStallConfig_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: windowSize=50, stddevMultiplier=3.0,
+         * stallMinSilenceMs=10000, maxStallRetries=3, warmupTokenCount=20 */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StreamingStallConfig_getWindowSize(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "50") == 0) { g_pass++; printf("  PASS  %-50s default=50\n", "StallConfig_getWindowSize"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StreamingStallConfig_getStddevMultiplier(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3.0") == 0) { g_pass++; printf("  PASS  %-50s default=3.0\n", "StallConfig_getStddevMultiplier"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StreamingStallConfig_getStallMinSilenceMs(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "10000") == 0) { g_pass++; printf("  PASS  %-50s default=10000\n", "StallConfig_getStallMinSilenceMs"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StreamingStallConfig_getMaxStallRetries(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "3") == 0) { g_pass++; printf("  PASS  %-50s default=3\n", "StallConfig_getMaxStallRetries"); }
+        else { g_fail++; }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_StreamingStallConfig_getWarmupTokenCount(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "20") == 0) { g_pass++; printf("  PASS  %-50s default=20\n", "StallConfig_getWarmupTokenCount"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_StreamingStallConfig_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* --- TimeoutBundle (2 var fields) --- */
+    {
+        tpipe_handle_t h = TPipe_TimeoutBundle_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        char buf[256]; int sz = sizeof(buf);
+
+        /* Defaults: contentCopy=<new MultimodalContent>, isPipeRunning=false */
+        tpipe_handle_t cc_default = TPipe_TimeoutBundle_getContentCopyHandle(g_thread, h);
+        EXPECT_NONZERO(cc_default);
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TimeoutBundle_getIsPipeRunning(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default=false\n", "TimeoutBundle_getIsPipeRunning"); }
+        else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+
+        /* Round-trip isPipeRunning */
+        EXPECT_RC(TPipe_TimeoutBundle_setIsPipeRunning(g_thread, h, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TimeoutBundle_getIsPipeRunning(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "TimeoutBundle_set/getIsPipeRunning"); }
+        else { g_fail++; }
+
+        /* Replace contentCopy with a new instance, verify identity */
+        tpipe_handle_t new_cc = TPipe_Content_create(g_thread);
+        EXPECT_NONZERO(new_cc);
+        EXPECT_RC(TPipe_TimeoutBundle_setContentCopyHandle(g_thread, h, new_cc), TPIPE_OK);
+        tpipe_handle_t fetched_cc = TPipe_TimeoutBundle_getContentCopyHandle(g_thread, h);
+        if (fetched_cc == new_cc) { g_pass++; printf("  PASS  %-50s set then get\n", "TimeoutBundle_set/getContentCopyHandle"); }
+        else { g_fail++; }
+        EXPECT_RC(TPipe_Content_release(g_thread, new_cc), TPIPE_OK);
+
+        EXPECT_RC(TPipe_TimeoutBundle_release(g_thread, h), TPIPE_OK);
+    }
+
+    /* Error paths */
+    {
+        EXPECT_RC(TPipe_PagePreview_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_PipeError_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_StallEvent_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_StreamingStallConfig_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_TimeoutBundle_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -16156,6 +16382,7 @@ int main(void) {
     test_distribution_grid_memory_envelope_summarizer_cycle137_lifecycle();
     test_distribution_grid_envelope_cycle138_lifecycle();
     test_distribution_grid_durable_state_cycle139_lifecycle();
+    test_pipe_quintet_cycle141_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

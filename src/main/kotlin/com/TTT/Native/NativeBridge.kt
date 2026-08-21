@@ -12249,7 +12249,14 @@ object NativeBridge {
         }
         return try {
             val target = entry.target
-            val getterName = "get" + fieldName.replaceFirstChar { it.uppercaseChar() }
+            // Kotlin Boolean property `var isFoo` generates getter `isFoo()`
+            // (not `getIsFoo()`). Try that form first if fieldName starts
+            // with "is" and the rest is a capitalized word. Otherwise fall
+            // back to the standard `getXxx` form.
+            val getterName = when {
+                fieldName.startsWith("is") && fieldName.length > 2 && fieldName[2].isUpperCase() -> fieldName
+                else -> "get" + fieldName.replaceFirstChar { it.uppercaseChar() }
+            }
             val getter = target.javaClass.methods.firstOrNull { it.name == getterName && it.parameterCount == 0 }
                 ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${target.javaClass.name}") }
             val value = getter.invoke(target)
@@ -12488,7 +12495,14 @@ object NativeBridge {
         return try {
             val text = value.toString(Charsets.UTF_8)
             val target = entry.target
-            val setterName = "set" + fieldName.replaceFirstChar { it.uppercaseChar() }
+            // Kotlin Boolean property `var isFoo` generates setter
+            // `setFoo(boolean)` (not `setIsFoo` — the "is" prefix is
+            // replaced with "set" and the next char is lowercased).
+            val setterName = when {
+                fieldName.startsWith("is") && fieldName.length > 2 && fieldName[2].isUpperCase() ->
+                    "set" + fieldName.substring(2)
+                else -> "set" + fieldName.replaceFirstChar { it.uppercaseChar() }
+            }
             // Find the setter by name. There may be multiple overloads (e.g.
             // setFollowRedirects(boolean) vs setFollowRedirects(Boolean)). Pick
             // the one that matches the field type.
@@ -16485,6 +16499,133 @@ object NativeBridge {
         getNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "sessionRef", HandleKind.DISTRIBUTION_GRID_SESSION_REF)
     fun durableStateSetSessionRefHandle(handle: Long, childHandle: Long): Int =
         setNullableNestedHandle(handle, HandleKind.DISTRIBUTION_GRID_DURABLE_STATE, "sessionRef", childHandle)
+
+    //============================================= Pipe quintet (cycle 141) ==============================
+    //
+    // 38 new exports. 5 new HandleKinds:
+    //   - PagePreview (5 val-only fields)
+    //   - PipeError (5 val fields + 1 @Transient var exception: Throwable?
+    //     not exposable; only 5 val gets)
+    //   - StallEvent (9 val-only fields)
+    //   - StreamingStallConfig (5 val-only fields)
+    //   - TimeoutBundle (2 var fields: contentCopy: MultimodalContent
+    //     and isPipeRunning: Boolean)
+    //
+    // Symbol count:
+    //   - PagePreview: 2 lifecycle + 5 gets (val) = 7
+    //   - PipeError: 2 lifecycle + 5 gets (val) = 7
+    //   - StallEvent: 2 lifecycle + 9 gets (val) = 11
+    //   - StreamingStallConfig: 2 lifecycle + 5 gets (val) = 7
+    //   - TimeoutBundle: 2 lifecycle + 2 × 2 (var get+set) = 6
+    //   Total: 7 + 7 + 11 + 7 + 6 = 38
+    //
+    // The 4 val-only types (PagePreview, PipeError, StallEvent,
+    // StreamingStallConfig) only get get-only exports. To mutate val
+    // fields the cycle 140 optionFieldSetValJson helper is used.
+
+    // --- PagePreview (5 val fields, get only) ---
+    fun createPagePreview(): Long {
+        val o = com.TTT.Pipe.PagePreview(pageKey = "", originalTokens = 0, allocatedBudget = 0, wouldBeTruncated = false, actualTokensAfter = 0)
+        return HandleRegistry.allocate(HandleKind.PAGE_PREVIEW, o).raw
+    }
+    fun releasePagePreview(handle: Long): Int =
+        releaseByKind(handle, HandleKind.PAGE_PREVIEW)
+    fun pagePreviewGetPageKey(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PAGE_PREVIEW, "pageKey", buffer, bufferSize)
+    fun pagePreviewGetOriginalTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PAGE_PREVIEW, "originalTokens", buffer, bufferSize)
+    fun pagePreviewGetAllocatedBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PAGE_PREVIEW, "allocatedBudget", buffer, bufferSize)
+    fun pagePreviewGetWouldBeTruncated(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PAGE_PREVIEW, "wouldBeTruncated", buffer, bufferSize)
+    fun pagePreviewGetActualTokensAfter(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PAGE_PREVIEW, "actualTokensAfter", buffer, bufferSize)
+
+    // --- PipeError (5 val + 1 @Transient var exception, get only on val) ---
+    // The exception field is @Transient, no setX exists, and Throwable
+    // is not a HandleKind. We expose only the 5 val fields.
+    fun createPipeError(): Long {
+        val o = com.TTT.Pipe.PipeError(
+            eventType = com.TTT.Debug.TraceEventType.PIPE_FAILURE,
+            phase = com.TTT.Debug.TracePhase.EXECUTION,
+            pipeName = "",
+            pipeId = "",
+            timestamp = 0L
+        )
+        return HandleRegistry.allocate(HandleKind.PIPE_ERROR, o).raw
+    }
+    fun releasePipeError(handle: Long): Int =
+        releaseByKind(handle, HandleKind.PIPE_ERROR)
+    fun pipeErrorGetEventType(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PIPE_ERROR, "eventType", buffer, bufferSize)
+    fun pipeErrorGetPhase(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PIPE_ERROR, "phase", buffer, bufferSize)
+    fun pipeErrorGetPipeName(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PIPE_ERROR, "pipeName", buffer, bufferSize)
+    fun pipeErrorGetPipeId(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PIPE_ERROR, "pipeId", buffer, bufferSize)
+    fun pipeErrorGetTimestamp(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.PIPE_ERROR, "timestamp", buffer, bufferSize)
+
+    // --- StallEvent (9 val fields, get only) ---
+    fun createStallEvent(): Long {
+        val o = com.TTT.Pipe.StallEvent(pipeName = "", elapsedMs = 0L, tokensSeen = 0, lastTokenTimestamp = 0L, silenceMs = 0L, expectedIntervalMs = 0.0, actualIntervalMs = 0L, stddevMultiplier = 0.0, retryAttempt = 0)
+        return HandleRegistry.allocate(HandleKind.STALL_EVENT, o).raw
+    }
+    fun releaseStallEvent(handle: Long): Int =
+        releaseByKind(handle, HandleKind.STALL_EVENT)
+    fun stallEventGetPipeName(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STALL_EVENT, "pipeName", buffer, bufferSize)
+    fun stallEventGetElapsedMs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STALL_EVENT, "elapsedMs", buffer, bufferSize)
+    fun stallEventGetTokensSeen(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STALL_EVENT, "tokensSeen", buffer, bufferSize)
+    fun stallEventGetLastTokenTimestamp(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STALL_EVENT, "lastTokenTimestamp", buffer, bufferSize)
+    fun stallEventGetSilenceMs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STALL_EVENT, "silenceMs", buffer, bufferSize)
+    fun stallEventGetExpectedIntervalMs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STALL_EVENT, "expectedIntervalMs", buffer, bufferSize)
+    fun stallEventGetActualIntervalMs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STALL_EVENT, "actualIntervalMs", buffer, bufferSize)
+    fun stallEventGetStddevMultiplier(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STALL_EVENT, "stddevMultiplier", buffer, bufferSize)
+    fun stallEventGetRetryAttempt(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STALL_EVENT, "retryAttempt", buffer, bufferSize)
+
+    // --- StreamingStallConfig (5 val fields, get only) ---
+    fun createStreamingStallConfig(): Long {
+        val o = com.TTT.Pipe.StreamingStallConfig(windowSize = 50, stddevMultiplier = 3.0, stallMinSilenceMs = 10000L, maxStallRetries = 3, warmupTokenCount = 20)
+        return HandleRegistry.allocate(HandleKind.STREAMING_STALL_CONFIG, o).raw
+    }
+    fun releaseStreamingStallConfig(handle: Long): Int =
+        releaseByKind(handle, HandleKind.STREAMING_STALL_CONFIG)
+    fun streamingStallConfigGetWindowSize(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STREAMING_STALL_CONFIG, "windowSize", buffer, bufferSize)
+    fun streamingStallConfigGetStddevMultiplier(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STREAMING_STALL_CONFIG, "stddevMultiplier", buffer, bufferSize)
+    fun streamingStallConfigGetStallMinSilenceMs(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STREAMING_STALL_CONFIG, "stallMinSilenceMs", buffer, bufferSize)
+    fun streamingStallConfigGetMaxStallRetries(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STREAMING_STALL_CONFIG, "maxStallRetries", buffer, bufferSize)
+    fun streamingStallConfigGetWarmupTokenCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.STREAMING_STALL_CONFIG, "warmupTokenCount", buffer, bufferSize)
+
+    // --- TimeoutBundle (2 var fields: contentCopy, isPipeRunning) ---
+    fun createTimeoutBundle(): Long {
+        val o = com.TTT.Pipe.TimeoutBundle(contentCopy = com.TTT.Pipe.MultimodalContent(), isPipeRunning = false)
+        return HandleRegistry.allocate(HandleKind.TIMEOUT_BUNDLE, o).raw
+    }
+    fun releaseTimeoutBundle(handle: Long): Int =
+        releaseByKind(handle, HandleKind.TIMEOUT_BUNDLE)
+    fun timeoutBundleGetContentCopyHandle(handle: Long): Long =
+        getNestedHandle(handle, HandleKind.TIMEOUT_BUNDLE, "contentCopy", HandleKind.CONTENT)
+    fun timeoutBundleSetContentCopyHandle(handle: Long, childHandle: Long): Int =
+        setNestedHandle(handle, HandleKind.TIMEOUT_BUNDLE, "contentCopy", childHandle)
+    fun timeoutBundleGetIsPipeRunning(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TIMEOUT_BUNDLE, "isPipeRunning", buffer, bufferSize)
+    fun timeoutBundleSetIsPipeRunning(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TIMEOUT_BUNDLE, "isPipeRunning", value)
 
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 

@@ -3472,6 +3472,56 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Adds 5 new HandleKinds from com.TTT.Pipe: PagePreview (5 val,
+ *  get only), PipeError (5 val + 1 @Transient var exception,
+ *  get only on val), StallEvent (9 val, get only),
+ *  StreamingStallConfig (5 val, get only), TimeoutBundle (2 var
+ *  fields: contentCopy: MultimodalContent and isPipeRunning: Boolean).
+ *  38 new exports total. */
+
+tpipe_handle_t TPipe_PagePreview_create(graal_isolatethread_t* thread);
+int TPipe_PagePreview_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PagePreview_getPageKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PagePreview_getOriginalTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PagePreview_getAllocatedBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PagePreview_getWouldBeTruncated(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PagePreview_getActualTokensAfter(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_PipeError_create(graal_isolatethread_t* thread);
+int TPipe_PipeError_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PipeError_getEventType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PipeError_getPhase(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PipeError_getPipeName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PipeError_getPipeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PipeError_getTimestamp(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_StallEvent_create(graal_isolatethread_t* thread);
+int TPipe_StallEvent_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StallEvent_getPipeName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StallEvent_getElapsedMs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StallEvent_getTokensSeen(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StallEvent_getLastTokenTimestamp(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StallEvent_getSilenceMs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StallEvent_getExpectedIntervalMs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StallEvent_getActualIntervalMs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StallEvent_getStddevMultiplier(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StallEvent_getRetryAttempt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_StreamingStallConfig_create(graal_isolatethread_t* thread);
+int TPipe_StreamingStallConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StreamingStallConfig_getWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StreamingStallConfig_getStddevMultiplier(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StreamingStallConfig_getStallMinSilenceMs(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StreamingStallConfig_getMaxStallRetries(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_StreamingStallConfig_getWarmupTokenCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+tpipe_handle_t TPipe_TimeoutBundle_create(graal_isolatethread_t* thread);
+int TPipe_TimeoutBundle_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_TimeoutBundle_getContentCopyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TimeoutBundle_setContentCopyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+int TPipe_TimeoutBundle_getIsPipeRunning(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TimeoutBundle_setIsPipeRunning(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 /*  Adds 5 new val-setters for DistributionGridSummarizerContext.
  *  Closes the cycle 137 val-only gap. Uses the cycle 140
  *  optionFieldSetValJson reflection-based helper to write to
