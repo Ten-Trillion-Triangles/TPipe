@@ -63,6 +63,12 @@ object CallbackRegistry {
         BOOL_INT_VOID_CALLBACK(17),  // void fn(uint64_t token, int32_t was_truncated, int32_t remaining_free_space) — for (Boolean, Int) -> Unit
         HANDLE_MMC_HANDLE_CALLBACK(18), // long fn(uint64_t token, long handle_in, long mmc_handle) — for (Handle, MMC?) -> Handle
         HANDLE_MMC_BOOL_CALLBACK(19),// int32_t fn(uint64_t token, long handle_in, long mmc_handle) — for (Handle, MMC) -> Boolean
+        // Cycle 152: Pipeline lambda callbacks. HANDLE_MMC_VOID covers
+        // (Handle, MMC) -> Unit lambdas (pauseCallback, pipeCompletionCallback,
+        // pipelineCompletionCallBack, resumeCallback). HANDLE_HANDLE_MMC_VOID
+        // covers the 3-handle preValidationFunction (CW, MiniBank, MMC) -> Unit.
+        HANDLE_MMC_VOID_CALLBACK(20),         // void fn(uint64_t, long handle, long mmc)
+        HANDLE_HANDLE_MMC_VOID_CALLBACK(21), // void fn(uint64_t, long h1, long h2, long mmc)
         GENERIC(99);                // void fn(uint64_t, void*, size_t)
 
         companion object {

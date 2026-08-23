@@ -51,5 +51,8 @@ public class TpipeAbiForeignRegistrationFeature implements Feature {
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.BOOL_INT_VOID_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_MMC_HANDLE_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_MMC_BOOL_DESCRIPTOR);
+        // Cycle 152: Pipeline lambda callbacks
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_MMC_VOID_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_HANDLE_MMC_VOID_DESCRIPTOR);
     }
 }

@@ -90,6 +90,8 @@ extern "C" {
 #define TPIPE_CALLBACK_KIND_BOOL_INT_VOID   17
 #define TPIPE_CALLBACK_KIND_HANDLE_MMC_HANDLE 18
 #define TPIPE_CALLBACK_KIND_HANDLE_MMC_BOOL  19
+#define TPIPE_CALLBACK_KIND_HANDLE_MMC_VOID  20
+#define TPIPE_CALLBACK_KIND_HANDLE_HANDLE_MMC_VOID 21
 #define TPIPE_CALLBACK_KIND_GENERIC          99
 
 /*============================================= Enum ordinals (Cycle 23) ==============================*/
@@ -4098,6 +4100,24 @@ int TPipe_Pipe_setOnContextTruncatedCallback(graal_isolatethread_t* thread, tpip
 int TPipe_Pipe_setPreValidationFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_setPreValidationMiniBankFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_setPipeRetryFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
+/*  Cycle 152: 14 new TPipe_Pipeline_* exports. Closes 14 missing fields
+ *  on com.TTT.Pipeline.Pipeline. */
+
+int TPipe_Pipeline_getPipelineName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_setPipelineName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_Pipeline_getContentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipeline_getContextHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipeline_getMiniBankHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipeline_getKillSwitchHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipeline_getLastFailedPipeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_getPipeMetaDataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_setConditionalPauseFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipeline_setPauseCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipeline_setResumeCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipeline_setPipeCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipeline_setPipelineCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipeline_setPreValidationFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
 #ifdef __cplusplus
 }

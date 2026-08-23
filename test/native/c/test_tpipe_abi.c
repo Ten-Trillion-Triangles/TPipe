@@ -14568,6 +14568,96 @@ static void test_pipe_multi_arg_lambda_ffi_cycle151_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipeline additional fields (cycle 152) =====================*/
+/*  14 new TPipe_Pipeline_* exports. Closes 14 of the missing fields on
+ *  com.TTT.Pipeline.Pipeline: 5 simple fields, 4 cross-handle getters,
+ *  1 conditional lambda, 1 preValidationFunction, 3 completion/pause/
+ *  resume callbacks. */
+
+static void cycle152_handle_mmc_void_cb(uint64_t token, long handle, long mmc) {
+    (void)token; (void)handle; (void)mmc;
+}
+static void cycle152_handle_handle_mmc_void_cb(uint64_t token, long h1, long h2, long mmc) {
+    (void)token; (void)h1; (void)h2; (void)mmc;
+}
+
+static void test_pipeline_additional_fields_cycle152_lifecycle(void) {
+    printf("\n[pipeline additional fields cycle 152]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pl = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(pl);
+
+    /* === Simple field round-trips === */
+    {
+        EXPECT_RC(TPipe_Pipeline_setPipelineName(g_thread, pl, "test-pipeline"), TPIPE_OK);
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getPipelineName(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "test-pipeline") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "PipelineName"); }
+        else { g_fail++; printf("  FAIL  PipelineName got '%s'\n", buf); }
+    }
+
+    /* === Cross-handle getters (default = 0 = null for nullable) === */
+    {
+        if (TPipe_Pipeline_getContentHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "ContentHandle"); }
+        else { g_fail++; }
+        if (TPipe_Pipeline_getContextHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "ContextHandle"); }
+        else { g_fail++; }
+        if (TPipe_Pipeline_getMiniBankHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "MiniBankHandle"); }
+        else { g_fail++; }
+        if (TPipe_Pipeline_getKillSwitchHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "KillSwitchHandle"); }
+        else { g_fail++; }
+        if (TPipe_Pipeline_getLastFailedPipeHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "LastFailedPipeHandle"); }
+        else { g_fail++; }
+    }
+
+    /* === Map<Any,Any> JSON getter === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getPipeMetaDataJson(g_thread, pl, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{}") == 0) { g_pass++; printf("  PASS  %-50s default = \"{}\"\n", "PipeMetaDataJson"); }
+        else { g_fail++; printf("  FAIL  PipeMetaDataJson got '%s'\n", buf); }
+    }
+
+    /* === Lambda FFI setters === */
+    {
+        tpipe_callback_token_t hmv_token = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_HANDLE_MMC_VOID,        (void*)cycle152_handle_mmc_void_cb,        0L);
+        tpipe_callback_token_t hhmv_token = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_HANDLE_HANDLE_MMC_VOID, (void*)cycle152_handle_handle_mmc_void_cb, 0L);
+        EXPECT_NONZERO(hmv_token);
+        EXPECT_NONZERO(hhmv_token);
+
+        /* HANDLE_MMC_VOID covers pauseCallback, resumeCallback,
+         * pipeCompletionCallback, pipelineCompletionCallback, and
+         * conditionalPauseFunction uses HANDLE_MMC_BOOL (kind 19). */
+        EXPECT_RC(TPipe_Pipeline_setConditionalPauseFunctionCallback(g_thread, pl, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setPauseCallback(g_thread, pl, hmv_token), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setResumeCallback(g_thread, pl, hmv_token), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setPipeCompletionCallback(g_thread, pl, hmv_token), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setPipelineCompletionCallback(g_thread, pl, hmv_token), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setPreValidationFunctionCallback(g_thread, pl, hhmv_token), TPIPE_OK);
+
+        /* All 6 accept NULL token and clear */
+        EXPECT_RC(TPipe_Pipeline_setConditionalPauseFunctionCallback(g_thread, pl, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setPauseCallback(g_thread, pl, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setResumeCallback(g_thread, pl, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setPipeCompletionCallback(g_thread, pl, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setPipelineCompletionCallback(g_thread, pl, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_setPreValidationFunctionCallback(g_thread, pl, 0L), TPIPE_OK);
+
+        EXPECT_RC(TPipe_ReleaseLambda(g_thread, hmv_token), 1);
+        EXPECT_RC(TPipe_ReleaseLambda(g_thread, hhmv_token), 1);
+    }
+
+    /* === Invalid handle returns -2 === */
+    {
+        char buf[16] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getPipelineName(g_thread, 0xdeadbeefL, buf, &sz), TPIPE_ERR_INVALID_HANDLE);
+    }
+
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, pl), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17524,6 +17614,7 @@ int main(void) {
     test_pipe_cross_handle_fields_cycle149_lifecycle();
     test_pipe_lambda_ffi_cycle150_lifecycle();
     test_pipe_multi_arg_lambda_ffi_cycle151_lifecycle();
+    test_pipeline_additional_fields_cycle152_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

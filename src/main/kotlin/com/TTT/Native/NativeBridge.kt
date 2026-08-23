@@ -1159,6 +1159,325 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= Pipeline additional fields (Cycle 152) =========================
+    //
+    // Cycle 152 closes 14 of the missing fields on
+    // [com.TTT.Pipeline.Pipeline]: 5 simple fields (pipelineName, content,
+    // context, miniBank, pipeMetaData), 4 cross-handle getters (killSwitch,
+    // lastFailedPipe, lastError, content as MMC handle), 1 conditional
+    // lambda callback, 1 preValidationFunction callback, 3 completion/
+    // pause/resume callbacks.
+    //
+    // 14 new entry points + 2 new CallbackKinds (HANDLE_MMC_VOID=20 for
+    // pause/resume/completion, HANDLE_HANDLE_MMC_VOID=21 for
+    // preValidationFunction which takes ContextWindow + MiniBank + MMC).
+
+    /**
+     * Read a field from a Pipeline instance via reflection. The field may
+     * be on the class itself or any superclass.
+     */
+    private fun findPipelineField(pipeline: com.TTT.Pipeline.Pipeline, fieldName: String): java.lang.reflect.Field? {
+        var cls: Class<*>? = pipeline.javaClass
+        while (cls != null) {
+            try {
+                return cls.getDeclaredField(fieldName).also { it.isAccessible = true }
+            } catch (_: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+        return null
+    }
+
+    /** === Simple field getters === */
+
+    @JvmName("pipelineGetPipelineName")
+    fun pipelineGetPipelineName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val f = findPipelineField(p, "pipelineName")
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: pipelineName on ${p.javaClass.name}") }
+            copyStringOut(f.get(p) as? String ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("pipelineSetPipelineName")
+    fun pipelineSetPipelineName(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val f = findPipelineField(p, "pipelineName")
+                ?: return -5
+            f.set(p, value.toString(Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipelineGetContentHandle")
+    fun pipelineGetContentHandle(handle: TpipeHandle): Long =
+        pipelineGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2).target as com.TTT.Pipeline.Pipeline,
+            "content", HandleKind.CONTENT
+        )
+    @JvmName("pipelineGetContextHandle")
+    fun pipelineGetContextHandle(handle: TpipeHandle): Long =
+        pipelineGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2).target as com.TTT.Pipeline.Pipeline,
+            "context", HandleKind.CONTEXT_WINDOW
+        )
+    @JvmName("pipelineGetMiniBankHandle")
+    fun pipelineGetMiniBankHandle(handle: TpipeHandle): Long =
+        pipelineGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2).target as com.TTT.Pipeline.Pipeline,
+            "miniBank", HandleKind.MINI_BANK
+        )
+    @JvmName("pipelineGetKillSwitchHandle")
+    fun pipelineGetKillSwitchHandle(handle: TpipeHandle): Long =
+        pipelineGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2).target as com.TTT.Pipeline.Pipeline,
+            "killSwitch", HandleKind.KILL_SWITCH
+        )
+    // (pipelineGetLastFailedPipeHandle already exists in cycle 32 - removed duplicate)
+
+    /**
+     * Helper: extract a child handle from a Pipeline `var` of a known
+     * HandleKind. Returns the new handle (long), 0 if the field is null,
+     * -2 if the handle is invalid, -5 if the field doesn't exist.
+     */
+    private fun pipelineGetChildHandle(pipeline: com.TTT.Pipeline.Pipeline, fieldName: String, kind: HandleKind): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val f = findPipelineField(pipeline, fieldName)
+            ?: return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${pipeline.javaClass.name}") }
+        val child = f.get(pipeline) ?: return 0L
+        val newHandle = HandleRegistry.allocate(kind, child)
+        if (newHandle.isNull) return -6L
+        return newHandle.raw
+    }
+
+    /** === PipeMetaData JSON getter (Map<Any, Any>) === */
+
+    @JvmName("pipelineGetPipeMetaDataJson")
+    fun pipelineGetPipeMetaDataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val f = findPipelineField(p, "pipeMetaData")
+                ?: return -5
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(p) as? Map<Any, Any> ?: emptyMap<Any, Any>()
+            val sb = StringBuilder("{")
+            var first = true
+            for ((k, v) in map) {
+                if (!first) sb.append(",")
+                sb.append("\"").append(k.toString().replace("\\", "\\\\").replace("\"", "\\\"")).append("\":")
+                val vstr = when (v) {
+                    is String -> "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                    is Number, is Boolean -> v.toString()
+                    else -> "\"" + v.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+                }
+                sb.append(vstr)
+                first = false
+            }
+            sb.append("}")
+            copyStringOut(sb.toString(), buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** === Lambda callback setters === */
+
+    @JvmName("pipelineSetConditionalPauseFunctionCallback")
+    fun pipelineSetConditionalPauseFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val field = findPipelineField(p, "conditionalPauseFunction")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(p, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.Pipe, com.TTT.Pipe.MultimodalContent) -> Boolean = { pipe, mmc ->
+                    val pipeHandle = HandleRegistry.allocate(HandleKind.PIPE, pipe).raw
+                    try {
+                        NativeCallbackDispatcher.fireHandleMmcBool(token, pipeHandle, mmc) ?: false
+                    } finally {
+                        HandleRegistry.releaseByRaw(pipeHandle)
+                    }
+                }
+                field.set(p, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipelineSetPauseCallback")
+    fun pipelineSetPauseCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val field = findPipelineField(p, "pauseCallback")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(p, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.Pipe?, com.TTT.Pipe.MultimodalContent) -> Unit = { pipe, mmc ->
+                    val pipeHandle = pipe?.let { HandleRegistry.allocate(HandleKind.PIPE, it).raw } ?: 0L
+                    try {
+                        NativeCallbackDispatcher.fireHandleMmcVoid(token, pipeHandle, mmc)
+                    } finally {
+                        if (pipeHandle != 0L) HandleRegistry.releaseByRaw(pipeHandle)
+                    }
+                }
+                field.set(p, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipelineSetResumeCallback")
+    fun pipelineSetResumeCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val field = findPipelineField(p, "resumeCallback")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(p, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.Pipe?, com.TTT.Pipe.MultimodalContent) -> Unit = { pipe, mmc ->
+                    val pipeHandle = pipe?.let { HandleRegistry.allocate(HandleKind.PIPE, it).raw } ?: 0L
+                    try {
+                        NativeCallbackDispatcher.fireHandleMmcVoid(token, pipeHandle, mmc)
+                    } finally {
+                        if (pipeHandle != 0L) HandleRegistry.releaseByRaw(pipeHandle)
+                    }
+                }
+                field.set(p, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipelineSetPipeCompletionCallback")
+    fun pipelineSetPipeCompletionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val field = findPipelineField(p, "pipeCompletionCallback")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(p, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.Pipe, com.TTT.Pipe.MultimodalContent) -> Unit = { pipe, mmc ->
+                    val pipeHandle = HandleRegistry.allocate(HandleKind.PIPE, pipe).raw
+                    try {
+                        NativeCallbackDispatcher.fireHandleMmcVoid(token, pipeHandle, mmc)
+                    } finally {
+                        HandleRegistry.releaseByRaw(pipeHandle)
+                    }
+                }
+                field.set(p, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipelineSetPipelineCompletionCallback")
+    fun pipelineSetPipelineCompletionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val field = findPipelineField(p, "pipelineCompletionCallBack")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(p, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipeline.Pipeline, com.TTT.Pipe.MultimodalContent) -> Unit = { self, mmc ->
+                    val selfHandle = HandleRegistry.allocate(HandleKind.PIPELINE, self).raw
+                    try {
+                        NativeCallbackDispatcher.fireHandleMmcVoid(token, selfHandle, mmc)
+                    } finally {
+                        HandleRegistry.releaseByRaw(selfHandle)
+                    }
+                }
+                field.set(p, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipelineSetPreValidationFunctionCallback")
+    fun pipelineSetPreValidationFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.Pipeline
+        return try {
+            val field = findPipelineField(p, "preValidationFunction")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(p, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Context.ContextWindow, com.TTT.Context.MiniBank, com.TTT.Pipe.MultimodalContent) -> Unit = { ctx, mb, mmc ->
+                    val ctxHandle = HandleRegistry.allocate(HandleKind.CONTEXT_WINDOW, ctx).raw
+                    val mbHandle = HandleRegistry.allocate(HandleKind.MINI_BANK, mb).raw
+                    try {
+                        NativeCallbackDispatcher.fireHandleHandleMmcVoid(token, ctxHandle, mbHandle, mmc)
+                    } finally {
+                        HandleRegistry.releaseByRaw(ctxHandle)
+                        HandleRegistry.releaseByRaw(mbHandle)
+                    }
+                }
+                field.set(p, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= Content (Cycle 3) =========================================
 
     /**

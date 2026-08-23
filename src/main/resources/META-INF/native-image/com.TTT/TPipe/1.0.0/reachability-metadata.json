@@ -203,6 +203,26 @@
       "allDeclaredFields": true
     },
     {
+      "type": "com.TTT.Pipeline.Pipeline",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {"name": "pipelineName", "allowUnsafeAccess": true},
+        {"name": "content", "allowUnsafeAccess": true},
+        {"name": "context", "allowUnsafeAccess": true},
+        {"name": "miniBank", "allowUnsafeAccess": true},
+        {"name": "pipeMetaData", "allowUnsafeAccess": true},
+        {"name": "killSwitch", "allowUnsafeAccess": true},
+        {"name": "lastFailedPipe", "allowUnsafeAccess": true},
+        {"name": "conditionalPauseFunction", "allowUnsafeAccess": true},
+        {"name": "pauseCallback", "allowUnsafeAccess": true},
+        {"name": "resumeCallback", "allowUnsafeAccess": true},
+        {"name": "pipeCompletionCallback", "allowUnsafeAccess": true},
+        {"name": "pipelineCompletionCallBack", "allowUnsafeAccess": true},
+        {"name": "preValidationFunction", "allowUnsafeAccess": true}
+      ]
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridProtocolVersion",
       "fields": [
         {

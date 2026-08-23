@@ -321,6 +321,42 @@ object NativeCallbackDispatcher {
     private val HANDLE_MMC_BOOL_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(HANDLE_MMC_BOOL_DESCRIPTOR)
 
+    // -- Cycle 152: Pipeline lambda callbacks ------------------------------------
+
+    /**
+     * `void fn(uint64_t token, long handle, long mmc_handle)` — for
+     * [CallbackRegistry.CallbackKind.HANDLE_MMC_VOID_CALLBACK]. The C
+     * function receives a handle (any kind: Pipe, Pipeline, etc.) and
+     * an MMC handle, returns void. For pause/resume/pipe-completion/
+     * pipeline-completion callbacks on Pipeline.
+     */
+    @JvmField
+    val HANDLE_MMC_VOID_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG
+    )
+
+    /**
+     * `void fn(uint64_t token, long h1, long h2, long mmc_handle)` — for
+     * [CallbackRegistry.CallbackKind.HANDLE_HANDLE_MMC_VOID_CALLBACK].
+     * The C function receives two handles and an MMC, returns void.
+     * For [com.TTT.Pipeline.Pipeline.preValidationFunction] which takes
+     * a ContextWindow + MiniBank + MMC.
+     */
+    @JvmField
+    val HANDLE_HANDLE_MMC_VOID_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG
+    )
+
+    private val HANDLE_MMC_VOID_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(HANDLE_MMC_VOID_DESCRIPTOR)
+    private val HANDLE_HANDLE_MMC_VOID_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(HANDLE_HANDLE_MMC_VOID_DESCRIPTOR)
+
     // -- libc free (used to free malloc'd C strings returned by STRING_STRING) --
 
     /**
@@ -764,6 +800,47 @@ object NativeCallbackDispatcher {
             }
         } catch (t: Throwable) {
             null
+        }
+    }
+
+    /**
+     * Cycle 152: Fire a HANDLE_MMC_VOID_CALLBACK for Pipeline
+     * pause/resume/completion callbacks. Returns true on success.
+     */
+    fun fireHandleMmcVoid(token: Long, inputHandle: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean {
+        val entry = CallbackRegistry.lookup(token) ?: return false
+        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_VOID_CALLBACK) return false
+        return try {
+            val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
+            try {
+                invokeDowncall(HANDLE_MMC_VOID_DOWNCALL, entry.function, arrayOf(token, inputHandle, mmcHandle))
+                true
+            } finally {
+                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * Cycle 152: Fire a HANDLE_HANDLE_MMC_VOID_CALLBACK for
+     * [com.TTT.Pipeline.Pipeline.preValidationFunction] which takes a
+     * ContextWindow + MiniBank + MMC. Returns true on success.
+     */
+    fun fireHandleHandleMmcVoid(token: Long, h1: Long, h2: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean {
+        val entry = CallbackRegistry.lookup(token) ?: return false
+        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_HANDLE_MMC_VOID_CALLBACK) return false
+        return try {
+            val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
+            try {
+                invokeDowncall(HANDLE_HANDLE_MMC_VOID_DOWNCALL, entry.function, arrayOf(token, h1, h2, mmcHandle))
+                true
+            } finally {
+                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        } catch (t: Throwable) {
+            false
         }
     }
 }
