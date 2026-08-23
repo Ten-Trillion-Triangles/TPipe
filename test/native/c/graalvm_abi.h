@@ -4179,6 +4179,17 @@ int TPipe_Manifold_setWorkerValidatorFunctionCallback(graal_isolatethread_t* thr
 int TPipe_Manifold_setFailureFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Manifold_setTransformationFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 155: 5 new TPipe_Junction_* exports. The other ~8
+ *  fields (workflowRecipe, tracingEnabled, isPaused,
+ *  moderatorInterventionEnabled) were already covered by earlier
+ *  cycles. Cycle 155 adds the 4 read-only/int fields below. */
+
+int TPipe_Junction_setDefaultMaxNestedDepth(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_getDefaultMaxNestedDepth(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getKillSwitchInputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getKillSwitchOutputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Junction_getKillSwitchExecutionStartTime(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif

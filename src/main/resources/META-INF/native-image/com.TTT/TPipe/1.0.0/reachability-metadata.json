@@ -303,10 +303,16 @@
     },
     {
       "type": "com.TTT.Pipeline.Junction",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
       "fields": [
         {
           "name": "discussionState"
         },
+        {"name": "defaultMaxNestedDepth", "allowUnsafeAccess": true},
+        {"name": "killSwitchInputAccumulator", "allowUnsafeAccess": true},
+        {"name": "killSwitchOutputAccumulator", "allowUnsafeAccess": true},
+        {"name": "killSwitchExecutionStartTime", "allowUnsafeAccess": true},
         {
           "name": "workflowState"
         }

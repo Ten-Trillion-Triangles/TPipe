@@ -14838,6 +14838,39 @@ static void test_manifold_lambda_ffi_cycle154_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction additional fields (cycle 155) ======================*/
+/*  5 new TPipe_Junction_* exports (the cross-handle getters / enum / bool
+ *  setters were already covered by earlier cycles). Closes 5 of the
+ *  missing fields on com.TTT.Pipeline.Junction. */
+
+static void test_junction_additional_fields_cycle155_lifecycle(void) {
+    printf("\n[junction additional fields cycle 155]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* defaultMaxNestedDepth round-trip */
+    EXPECT_RC(TPipe_Junction_setDefaultMaxNestedDepth(g_thread, j, 12), TPIPE_OK);
+    if (TPipe_Junction_getDefaultMaxNestedDepth(g_thread, j) == 12) { g_pass++; printf("  PASS  %-50s round-trip 12\n", "DefaultMaxNestedDepth"); }
+    else { g_fail++; printf("  FAIL  DefaultMaxNestedDepth got %d\n", TPipe_Junction_getDefaultMaxNestedDepth(g_thread, j)); }
+
+    /* KillSwitch accumulators (read-only) */
+    if (TPipe_Junction_getKillSwitchInputAccumulator(g_thread, j) >= 0) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchInputAccumulator"); }
+    else { g_fail++; }
+    if (TPipe_Junction_getKillSwitchOutputAccumulator(g_thread, j) >= 0) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchOutputAccumulator"); }
+    else { g_fail++; }
+    long t0 = TPipe_Junction_getKillSwitchExecutionStartTime(g_thread, j);
+    if (t0 >= 0L) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchExecutionStartTime"); }
+    else { g_fail++; }
+
+    /* Invalid handle returns -2 */
+    EXPECT_RC(TPipe_Junction_setDefaultMaxNestedDepth(g_thread, 0xdeadbeefL, 8), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17797,6 +17830,7 @@ int main(void) {
     test_pipeline_additional_fields_cycle152_lifecycle();
     test_manifold_additional_fields_cycle153_lifecycle();
     test_manifold_lambda_ffi_cycle154_lifecycle();
+    test_junction_additional_fields_cycle155_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

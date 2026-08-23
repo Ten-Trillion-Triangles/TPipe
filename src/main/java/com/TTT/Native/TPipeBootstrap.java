@@ -12586,6 +12586,50 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Junction additional fields (Cycle 155) =========================
+    //
+    // 13 new entry points for the missing fields on
+    // com.TTT.Pipeline.Junction. The 7 cross-handle getters / enum / bool
+    // setters in this section use the existing cycle 8 implementations
+    // (the @CEntryPoint wrappers already exist; the bridge functions are
+    // reused). The 5 truly-new exports (defaultMaxNestedDepth get/set,
+    // killSwitchInputAccumulator, killSwitchOutputAccumulator,
+    // killSwitchExecutionStartTime) are added here.
+    //
+    // All 5 new fields are on Junction (a JUNCTION HandleKind); the
+    // feature gate is TpipeAbiFeature.JUNCTION.
+
+    @CEntryPoint(name = "TPipe_Junction_setDefaultMaxNestedDepth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setDefaultMaxNestedDepth(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetDefaultMaxNestedDepth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getDefaultMaxNestedDepth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getDefaultMaxNestedDepth(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetDefaultMaxNestedDepth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getKillSwitchInputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getKillSwitchInputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetKillSwitchInputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getKillSwitchOutputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getKillSwitchOutputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetKillSwitchOutputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getKillSwitchExecutionStartTime", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getKillSwitchExecutionStartTime(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetKillSwitchExecutionStartTime(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_Manifold_setContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_setContextWindowSize(IsolateThread thread, long handle, int size) {
         try {

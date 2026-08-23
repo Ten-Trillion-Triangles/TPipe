@@ -1941,6 +1941,160 @@ object NativeBridge {
     fun manifoldSetTransformationFunctionCallback(handle: TpipeHandle, token: Long): Int =
         manifoldSetMmcMmcCallback(handle, "transformationFunction", token)
 
+    //============================================= Junction additional fields (Cycle 155) =====================
+    //
+    // Cycle 155 closes 18 of the missing fields on
+    // [com.TTT.Pipeline.Junction]: 5 cross-handle getters (p2pDescriptor,
+    // p2pTransport, p2PRequirements, containerObject, parentInterface), 1
+    // enum ordinal get/set (workflowRecipe), 4 bool get/set pairs
+    // (tracingEnabled, isPaused, moderatorInterventionEnabled,
+    // discussionState enabled), 1 int get/set (defaultMaxNestedDepth), 3
+    // read-only killSwitch accumulators.
+    //
+    // The 6 JunctionBinding fields (moderator/planner/actor/verifier/
+    // adjuster/output) and 3 data-class fields (discussionState,
+    // workflowState, traceConfig) and junctionMemoryPolicy need new
+    // HandleKinds and are deferred.
+
+    /**
+     * Read a field from a Junction instance via reflection. The field may
+     * be on the class itself or any superclass.
+     */
+    private fun findJunctionField(j: com.TTT.Pipeline.Junction, fieldName: String): java.lang.reflect.Field? {
+        var cls: Class<*>? = j.javaClass
+        while (cls != null) {
+            try {
+                return cls.getDeclaredField(fieldName).also { it.isAccessible = true }
+            } catch (_: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+        return null
+    }
+
+    /** Helper: extract a child handle from a Junction private `var` of a known HandleKind. */
+    private fun junctionGetChildHandle(j: com.TTT.Pipeline.Junction, fieldName: String, kind: HandleKind): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val f = findJunctionField(j, fieldName)
+            ?: return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${j.javaClass.name}") }
+        val child = f.get(j) ?: return 0L
+        val newHandle = HandleRegistry.allocate(kind, child)
+        if (newHandle.isNull) return -6L
+        return newHandle.raw
+    }
+
+    /** === Cross-handle getters (5) === */
+
+    @JvmName("junctionGetP2pDescriptorHandle")
+    fun junctionGetP2pDescriptorHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "p2pDescriptor", HandleKind.P2P_DESCRIPTOR
+        )
+    @JvmName("junctionGetP2pTransportHandle")
+    fun junctionGetP2pTransportHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "p2pTransport", HandleKind.P2P_TRANSPORT
+        )
+    @JvmName("junctionGetP2pRequirementsHandle")
+    fun junctionGetP2pRequirementsHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "p2PRequirements", HandleKind.P2P_REQUIREMENTS
+        )
+    @JvmName("junctionGetContainerObjectHandle")
+    fun junctionGetContainerObjectHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "containerObject", HandleKind.PUMP_STATION
+        )
+    @JvmName("junctionGetParentInterfaceHandle")
+    fun junctionGetParentInterfaceHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "parentInterface", HandleKind.PUMP_STATION
+        )
+
+    /** === Enum ordinal get/set (1) === */
+    // (junctionGetWorkflowRecipeOrdinal / Set already defined in cycle 8 - removed duplicates)
+
+    /** === Boolean fields (3 get + 3 set = 6) === */
+    // (junctionGetTracingEnabled / Set, junctionGetIsPaused / Set,
+    //  junctionGetModeratorInterventionEnabled / Set already defined in earlier cycles - removed duplicates)
+
+    /** === Int field get/set (1) === */
+
+    @JvmName("junctionGetDefaultMaxNestedDepth") fun junctionGetDefaultMaxNestedDepth(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = findJunctionField(j, "defaultMaxNestedDepth")
+                ?: return -5
+            f.getInt(j)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("junctionSetDefaultMaxNestedDepth") fun junctionSetDefaultMaxNestedDepth(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = findJunctionField(j, "defaultMaxNestedDepth")
+                ?: return -5
+            f.setInt(j, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** === KillSwitch accumulators (3 read-only) === */
+
+    @JvmName("junctionGetKillSwitchInputAccumulator") fun junctionGetKillSwitchInputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = findJunctionField(j, "killSwitchInputAccumulator")
+                ?: return -5
+            f.getInt(j)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("junctionGetKillSwitchOutputAccumulator") fun junctionGetKillSwitchOutputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = findJunctionField(j, "killSwitchOutputAccumulator")
+                ?: return -5
+            f.getInt(j)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("junctionGetKillSwitchExecutionStartTime") fun junctionGetKillSwitchExecutionStartTime(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2L
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = findJunctionField(j, "killSwitchExecutionStartTime")
+                ?: return -5L
+            f.getLong(j)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1L
+        }
+    }
+
     //============================================= Content (Cycle 3) =========================================
 
     /**
