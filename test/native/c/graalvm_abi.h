@@ -4012,6 +4012,42 @@ int TPipe_DistributionGridDirective_setRejectReason(graal_isolatethread_t* threa
 tpipe_handle_t TPipe_DistributionGridDirective_getTargetTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_DistributionGridDirective_setTargetTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 
+/*  Cycle 149: 32 new TPipe_Pipe_* exports. Closes the cross-handle
+ *  fields (12 getters returning another HandleKind), 4 list/map JSON
+ *  getters, and 6 simple scalar/bool getter+setter pairs. */
+
+tpipe_handle_t TPipe_Pipe_getValidatorPipeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getTransformationPipeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getBranchPipeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getReasoningPipeHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getContainerPtrHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getPipelineRefHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getParentPipeRefHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getStreamingCallbackManagerHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getPcpContextHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getMiniContextBankHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getKillSwitchHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Pipe_getTokenBudgetSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getP2pAgentDescriptorsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_getLogitBiasJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_getStopSequencesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_getPageKeyListJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_getAutoInjectPathDataFromPumpStation(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setAutoInjectPathDataFromPumpStation(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getLoreBookFillMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setLoreBookFillMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getLoreBookFillAndSplitMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setLoreBookFillAndSplitMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getComprehensiveTokenTracking(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setComprehensiveTokenTracking(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getModelReasoningSettingsV2(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setModelReasoningSettingsV2(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getModelReasoningSettingsV3(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_setModelReasoningSettingsV3(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getN(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setN(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getPipeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

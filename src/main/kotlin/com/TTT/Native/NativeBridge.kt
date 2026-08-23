@@ -9575,6 +9575,281 @@ object NativeBridge {
         return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "streamModelReasoning", value)
     }
 
+    //============================================= Pipe cross-handle fields (Cycle 149) ===========================
+    //
+    // Cycle 149 closes the cross-handle fields on Pipe: properties whose
+    // type is another HandleKind (PIPE, PIPELINE, CONTEXT_WINDOW, KILL_SWITCH,
+    // PCP_CONTEXT, STREAMING_CALLBACK_MANAGER, TOKEN_BUDGET, MEMORY_INTROSPECTION_CONFIG,
+    // P2P_INTERFACE) and a small set of remaining simple scalars / lists.
+    //
+    // 22 new C entry points covering:
+    //   - 12 cross-handle getters (return tpipe_handle_t = long)
+    //   - 4 list/map JSON getters (p2pAgentDescriptors, logitBias, stopSequences, pageKeyList)
+    //   - 6 simple scalar/bool getters + setters (autoInjectPathDataFromPumpStation,
+    //     loreBookFillMode, loreBookFillAndSplitMode, modelReasoningSettingsV2,
+    //     modelReasoningSettingsV3, n, pipeId, comprehensiveTokenTracking)
+
+    /**
+     * Helper: extract a child handle from a Pipe `protected var` of a known
+     * HandleKind. Returns the new handle (long), 0 if the field is null,
+     * -2 if the handle is invalid, -5 if the field doesn't exist.
+     */
+    private fun pipeGetChildHandle(pipe: com.TTT.Pipe.Pipe, fieldName: String, kind: HandleKind): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val f = findPipeField(pipe, fieldName)
+            ?: return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${pipe.javaClass.name}") }
+        val child = f.get(pipe) ?: return 0L
+        val newHandle = HandleRegistry.allocate(kind, child)
+        if (newHandle.isNull) return -6L
+        return newHandle.raw
+    }
+
+    /** === Cross-handle getters === */
+
+    @JvmName("pipeGetValidatorPipeHandle")
+    fun pipeGetValidatorPipeHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "validatorPipe", HandleKind.PIPE
+        )
+
+    @JvmName("pipeGetTransformationPipeHandle")
+    fun pipeGetTransformationPipeHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "transformationPipe", HandleKind.PIPE
+        )
+
+    @JvmName("pipeGetBranchPipeHandle")
+    fun pipeGetBranchPipeHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "branchPipe", HandleKind.PIPE
+        )
+
+    @JvmName("pipeGetReasoningPipeHandle")
+    fun pipeGetReasoningPipeHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "reasoningPipe", HandleKind.PIPE
+        )
+
+    @JvmName("pipeGetContainerPtrHandle")
+    fun pipeGetContainerPtrHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "containerPtr", HandleKind.PUMP_STATION
+        )
+
+    @JvmName("pipeGetPipelineRefHandle")
+    fun pipeGetPipelineRefHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "pipelineRef", HandleKind.PIPELINE
+        )
+
+    @JvmName("pipeGetParentPipeRefHandle")
+    fun pipeGetParentPipeRefHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "parentPipeRef", HandleKind.PIPE
+        )
+
+    @JvmName("pipeGetStreamingCallbackManagerHandle")
+    fun pipeGetStreamingCallbackManagerHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "streamingCallbackManager", HandleKind.STREAMING_CALLBACK_MANAGER
+        )
+
+    @JvmName("pipeGetPcpContextHandle")
+    fun pipeGetPcpContextHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "pcpContext", HandleKind.PCP_CONTEXT
+        )
+
+    @JvmName("pipeGetMiniContextBankHandle")
+    fun pipeGetMiniContextBankHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "miniContextBank", HandleKind.MINI_BANK
+        )
+
+    @JvmName("pipeGetKillSwitchHandle")
+    fun pipeGetKillSwitchHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "killSwitch", HandleKind.KILL_SWITCH
+        )
+
+    @JvmName("pipeGetTokenBudgetSettingsHandle")
+    fun pipeGetTokenBudgetSettingsHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "tokenBudgetSettings", HandleKind.TOKEN_BUDGET
+        )
+
+    /** === List / map JSON getters (read-only) === */
+
+    @JvmName("pipeGetP2pAgentDescriptorsJson")
+    fun pipeGetP2pAgentDescriptorsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val f = findPipeField(pipe, "p2pAgentDescriptors")
+                ?: return -5
+            val list = f.get(pipe) as? Iterable<*> ?: emptyList<Any?>()
+            // Hand-built JSON: AgentDescriptor not always AOT-registered, so
+            // we serialize the name only. For full JSON, callers can use
+            // getP2pDescriptionJson / getP2pTransportJson / getP2pRequirementsJson.
+            val names = list.mapNotNull { (it as? com.TTT.P2P.AgentDescriptor)?.agentName }
+            val json = "[" + names.joinToString(",") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" } + "]"
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeGetLogitBiasJson")
+    fun pipeGetLogitBiasJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val f = findPipeField(pipe, "logitBias")
+                ?: return -5
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(pipe) as? Map<Int, Double> ?: emptyMap()
+            val sb = StringBuilder("{")
+            var first = true
+            for ((k, v) in map) {
+                if (!first) sb.append(",")
+                sb.append("\"").append(k).append("\":").append(v)
+                first = false
+            }
+            sb.append("}")
+            copyStringOut(sb.toString(), buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeGetStopSequencesJson")
+    fun pipeGetStopSequencesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val f = findPipeField(pipe, "stopSequences")
+                ?: return -5
+            val list = f.get(pipe) as? List<*> ?: emptyList<String>()
+            val json = "[" + list.joinToString(",") { "\"" + (it?.toString() ?: "").replace("\\", "\\\\").replace("\"", "\\\"") + "\"" } + "]"
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeGetPageKeyListJson")
+    fun pipeGetPageKeyListJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val f = findPipeField(pipe, "pageKeyList")
+                ?: return -5
+            val list = f.get(pipe) as? List<*> ?: emptyList<String>()
+            val json = "[" + list.joinToString(",") { "\"" + (it?.toString() ?: "").replace("\\", "\\\\").replace("\"", "\\\"") + "\"" } + "]"
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** === Remaining simple scalar/bool fields === */
+
+    @JvmName("pipeGetAutoInjectPathDataFromPumpStation") fun pipeGetAutoInjectPathDataFromPumpStation(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "autoInjectPathDataFromPumpStation")
+    }
+    @JvmName("pipeSetAutoInjectPathDataFromPumpStation") fun pipeSetAutoInjectPathDataFromPumpStation(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "autoInjectPathDataFromPumpStation", value)
+    }
+    @JvmName("pipeGetLoreBookFillMode") fun pipeGetLoreBookFillMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "loreBookFillMode")
+    }
+    @JvmName("pipeSetLoreBookFillMode") fun pipeSetLoreBookFillMode(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "loreBookFillMode", value)
+    }
+    @JvmName("pipeGetLoreBookFillAndSplitMode") fun pipeGetLoreBookFillAndSplitMode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "loreBookFillAndSplitMode")
+    }
+    @JvmName("pipeSetLoreBookFillAndSplitMode") fun pipeSetLoreBookFillAndSplitMode(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "loreBookFillAndSplitMode", value)
+    }
+    @JvmName("pipeGetComprehensiveTokenTracking") fun pipeGetComprehensiveTokenTracking(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "comprehensiveTokenTracking")
+    }
+    @JvmName("pipeSetComprehensiveTokenTracking") fun pipeSetComprehensiveTokenTracking(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "comprehensiveTokenTracking", value)
+    }
+    @JvmName("pipeGetModelReasoningSettingsV2") fun pipeGetModelReasoningSettingsV2(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetIntField(entry.target as com.TTT.Pipe.Pipe, "modelReasoningSettingsV2")
+    }
+    @JvmName("pipeSetModelReasoningSettingsV2") fun pipeSetModelReasoningSettingsV2(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetIntField(entry.target as com.TTT.Pipe.Pipe, "modelReasoningSettingsV2", value)
+    }
+    @JvmName("pipeGetModelReasoningSettingsV3") fun pipeGetModelReasoningSettingsV3(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "modelReasoningSettingsV3", buffer, bufferSize)
+    }
+    @JvmName("pipeSetModelReasoningSettingsV3") fun pipeSetModelReasoningSettingsV3(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetStringField(entry.target as com.TTT.Pipe.Pipe, "modelReasoningSettingsV3", value)
+    }
+    @JvmName("pipeGetN") fun pipeGetN(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetIntField(entry.target as com.TTT.Pipe.Pipe, "n")
+    }
+    @JvmName("pipeSetN") fun pipeSetN(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetIntField(entry.target as com.TTT.Pipe.Pipe, "n", value)
+    }
+    @JvmName("pipeGetPipeId") fun pipeGetPipeId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "pipeId", buffer, bufferSize)
+    }
+
     //============================================= P2P recursive methods (Cycle 37) ===================================
     //
     // Cycle 37 ships the P2PInterface recursive mutators that don't need the

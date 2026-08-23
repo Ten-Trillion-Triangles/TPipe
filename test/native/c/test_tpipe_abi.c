@@ -14286,6 +14286,136 @@ static void test_pipe_additional_fields_cycle148_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe cross-handle fields (cycle 149) ==========================*/
+/*  32 new TPipe_* exports. Closes the cross-handle fields on Pipe
+ *  (12 getters that return another tpipe_handle_t) plus 4 list/map
+ *  JSON getters and 6 simple scalar/bool getter+setter pairs. */
+
+static void test_pipe_cross_handle_fields_cycle149_lifecycle(void) {
+    printf("\n[pipe cross-handle fields cycle 149]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t p = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p);
+
+    /* === Cross-handle getters (return 0 if the field is null) === */
+    {
+        long h = TPipe_Pipe_getValidatorPipeHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "ValidatorPipeHandle"); }
+        else { g_fail++; printf("  FAIL  ValidatorPipeHandle got %ld\n", h); }
+
+        h = TPipe_Pipe_getTransformationPipeHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "TransformationPipeHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getBranchPipeHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "BranchPipeHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getReasoningPipeHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "ReasoningPipeHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getContainerPtrHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "ContainerPtrHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getPipelineRefHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "PipelineRefHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getParentPipeRefHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "ParentPipeRefHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getStreamingCallbackManagerHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "StreamingCallbackManagerHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getPcpContextHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "PcpContextHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getMiniContextBankHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "MiniContextBankHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getKillSwitchHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "KillSwitchHandle"); }
+        else { g_fail++; }
+
+        h = TPipe_Pipe_getTokenBudgetSettingsHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "TokenBudgetSettingsHandle"); }
+        else { g_fail++; }
+    }
+
+    /* === List / map JSON getters (default = empty/null) === */
+    {
+        char buf[256]; int sz;
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getP2pAgentDescriptorsJson(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default = \"[]\"\n", "P2pAgentDescriptorsJson"); }
+        else { g_fail++; printf("  FAIL  P2pAgentDescriptorsJson got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getLogitBiasJson(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "{}") == 0) { g_pass++; printf("  PASS  %-50s default = \"{}\"\n", "LogitBiasJson"); }
+        else { g_fail++; printf("  FAIL  LogitBiasJson got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getStopSequencesJson(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default = \"[]\"\n", "StopSequencesJson"); }
+        else { g_fail++; printf("  FAIL  StopSequencesJson got '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getPageKeyListJson(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default = \"[]\"\n", "PageKeyListJson"); }
+        else { g_fail++; printf("  FAIL  PageKeyListJson got '%s'\n", buf); }
+    }
+
+    /* === Simple scalar/bool round-trips === */
+    {
+        EXPECT_RC(TPipe_Pipe_setAutoInjectPathDataFromPumpStation(g_thread, p, 1), TPIPE_OK);
+        if (TPipe_Pipe_getAutoInjectPathDataFromPumpStation(g_thread, p) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoInjectPathDataFromPumpStation"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_Pipe_setLoreBookFillMode(g_thread, p, 1), TPIPE_OK);
+        if (TPipe_Pipe_getLoreBookFillMode(g_thread, p) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "LoreBookFillMode"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_Pipe_setLoreBookFillAndSplitMode(g_thread, p, 1), TPIPE_OK);
+        if (TPipe_Pipe_getLoreBookFillAndSplitMode(g_thread, p) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "LoreBookFillAndSplitMode"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_Pipe_setComprehensiveTokenTracking(g_thread, p, 1), TPIPE_OK);
+        if (TPipe_Pipe_getComprehensiveTokenTracking(g_thread, p) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "ComprehensiveTokenTracking"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_Pipe_setModelReasoningSettingsV2(g_thread, p, 5000), TPIPE_OK);
+        if (TPipe_Pipe_getModelReasoningSettingsV2(g_thread, p) == 5000) { g_pass++; printf("  PASS  %-50s round-trip 5000\n", "ModelReasoningSettingsV2"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_Pipe_setModelReasoningSettingsV3(g_thread, p, "thinking"), TPIPE_OK);
+        char buf3[64]; int sz3 = sizeof(buf3);
+        EXPECT_RC(TPipe_Pipe_getModelReasoningSettingsV3(g_thread, p, buf3, &sz3), TPIPE_OK);
+        if (strcmp(buf3, "thinking") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "ModelReasoningSettingsV3"); }
+        else { g_fail++; printf("  FAIL  ModelReasoningSettingsV3 got '%s'\n", buf3); }
+
+        EXPECT_RC(TPipe_Pipe_setN(g_thread, p, 7), TPIPE_OK);
+        if (TPipe_Pipe_getN(g_thread, p) == 7) { g_pass++; printf("  PASS  %-50s round-trip 7\n", "N"); }
+        else { g_fail++; }
+    }
+
+    /* === Invalid handle returns -2 === */
+    {
+        if (TPipe_Pipe_getValidatorPipeHandle(g_thread, 0xdeadbeefL) == -2) { g_pass++; printf("  PASS  %-50s rc=-2\n", "ValidatorPipeHandle invalid handle"); }
+        else { g_fail++; }
+    }
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17239,6 +17369,7 @@ int main(void) {
     test_lambda_ffi_infrastructure_cycle146_lifecycle();
     test_lambda_ffi_continued_cycle147_lifecycle();
     test_pipe_additional_fields_cycle148_lifecycle();
+    test_pipe_cross_handle_fields_cycle149_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
