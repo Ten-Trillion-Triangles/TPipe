@@ -11395,6 +11395,88 @@ object NativeBridge {
         }
     }
 
+    //============================================= Pipe exceptionFunction + multimodalInput (Cycle 160) ==
+    //
+    // Closes the 2 remaining deferred Pipe fields:
+    //   - exceptionFunction ((suspend (MMC, Throwable) -> Unit)?) → Lambda FFI
+    //   - multimodalInput (MultimodalContent, protected)           → cross-handle getter
+    //
+    // The exceptionFunction lambda uses the existing MMC_STRING_VOID_CALLBACK
+    // (kind 16). The Throwable is converted to a string on the Kotlin side
+    // (class name + message + top of stack trace) before being passed to
+    // the C function. The C signature is unchanged from cycle 151:
+    //   void fn(uint64_t token, long mmc_handle, const char* text, size_t text_len)
+    //
+    // The multimodalInput field is `protected` in Pipe.kt but is reachable
+    // via reflection (`setAccessible(true)`). The getter allocates a fresh
+    // CONTENT handle pointing to the underlying MultimodalContent object.
+
+    /**
+     * Bind a token to the `exceptionFunction` field on Pipe. The C function
+     * receives the MultimodalContent and a stringified form of the Throwable
+     * (class name + message + first stack-frame line).
+     */
+    @JvmName("pipeSetExceptionFunctionCallback")
+    fun pipeSetExceptionFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, "exceptionFunction")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.MultimodalContent?, Throwable) -> Unit = { mmc, ex ->
+                    val exString = buildString {
+                        append(ex::class.qualifiedName ?: ex::class.simpleName ?: "Throwable")
+                        ex.message?.let { append(": ").append(it) }
+                        append(" | stack=")
+                        ex.stackTrace.firstOrNull()?.let { frame ->
+                            append(frame.className).append('.').append(frame.methodName)
+                            append('(').append(frame.fileName ?: "?").append(':')
+                            append(frame.lineNumber).append(')')
+                        }
+                    }
+                    NativeCallbackDispatcher.fireMmcStringVoid(token, mmc, exString)
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /**
+     * Returns a handle to the Pipe's `multimodalInput` (MultimodalContent) field.
+     * Returns 0 if the field is null. The C side can then read/write the
+     * MultimodalContent via the existing TPipe_Content_* entry points.
+     */
+    @JvmName("pipeGetMultimodalInputHandle")
+    fun pipeGetMultimodalInputHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2L
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, "multimodalInput")
+                ?: return -5L
+            field.isAccessible = true
+            val mmc = field.get(pipe) as? com.TTT.Pipe.MultimodalContent ?: return 0L
+            val existing = HandleRegistry.findByTarget(mmc)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.CONTENT, mmc)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
     //============================================= P2P recursive methods (Cycle 37) ===================================
     //
     // Cycle 37 ships the P2PInterface recursive mutators that don't need the

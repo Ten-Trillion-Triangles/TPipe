@@ -21124,6 +21124,38 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Pipe exceptionFunction + multimodalInput (Cycle 160) ==
+    //
+    // 2 new TPipe_* entry points closing the 2 remaining deferred Pipe
+    // fields:
+    //   - exceptionFunction ((suspend (MMC, Throwable) -> Unit)?)
+    //       Uses existing MMC_STRING_VOID_CALLBACK (kind 16). The
+    //       Throwable is converted to a string (class name + message +
+    //       first stack frame) on the Kotlin side before being passed
+    //       to the C function. C signature:
+    //         void fn(uint64_t token, long mmc_handle,
+    //                 const char* text, size_t text_len)
+    //   - multimodalInput (MultimodalContent, protected)
+    //       Cross-handle getter returning a CONTENT handle. The C side
+    //       can then read/write the MultimodalContent via the existing
+    //       TPipe_Content_* entry points (cycle 3).
+    //
+    // The C ABI is the same as cycle 151 (MMC_STRING_VOID_CALLBACK), so
+    // no new CallbackKind is needed for the lambda setter.
+
+    @CEntryPoint(name = "TPipe_Pipe_setExceptionFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setExceptionFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetExceptionFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_getMultimodalInputHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Pipe_getMultimodalInputHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeGetMultimodalInputHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     //============================================= P2P recursive methods (Cycle 37) ===================================
     //
     // 9 enablePipeTimeoutRecursive entries (one per container type that overrides

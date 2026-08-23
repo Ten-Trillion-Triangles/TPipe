@@ -4103,6 +4103,25 @@ int TPipe_Pipe_setPreValidationFunctionCallback(graal_isolatethread_t* thread, t
 int TPipe_Pipe_setPreValidationMiniBankFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_setPipeRetryFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 160: 2 new TPipe_Pipe_* entry points closing the 2 remaining
+ *  deferred Pipe fields:
+ *  - TPipe_Pipe_setExceptionFunctionCallback
+ *      exceptionFunction: (suspend (MMC, Throwable) -> Unit)?
+ *      Uses existing MMC_STRING_VOID_CALLBACK (kind 16). Throwable is
+ *      converted to a string (class + message + first stack frame) on
+ *      the Kotlin side.
+ *  - TPipe_Pipe_getMultimodalInputHandle
+ *      multimodalInput: MultimodalContent (protected)
+ *      Returns a CONTENT handle. The C side can then read/write via
+ *      the existing TPipe_Content_* entry points (cycle 3).
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 if the field does
+ *  not exist, -7 when PIPE feature is disabled. The getter returns 0
+ *  on null field (consistent with cycle 115 nested-handle pattern). */
+
+int TPipe_Pipe_setExceptionFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+tpipe_handle_t TPipe_Pipe_getMultimodalInputHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 152: 14 new TPipe_Pipeline_* exports. Closes 14 missing fields
  *  on com.TTT.Pipeline.Pipeline. */
 

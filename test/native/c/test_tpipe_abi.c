@@ -15245,6 +15245,80 @@ static void test_junction_binding_cross_handles_cycle159_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe exceptionFunction + multimodalInput (cycle 160) ======*/
+/*  2 new TPipe_Pipe_* entry points closing the 2 remaining deferred Pipe
+ *  fields:
+ *   - exceptionFunction ((suspend (MMC, Throwable) -> Unit)?)
+ *   - multimodalInput (MultimodalContent, protected)
+ *
+ *  Tests:
+ *   1. Default multimodalInput — a fresh Pipe has a non-null
+ *      MultimodalContent (default-constructed), so the getter returns
+ *      a valid handle. Read back its text to verify it's empty.
+ *   2. Invalid handle — both entry points return -2 for 0xdeadbeefL.
+ *   3. Lambda FFI — register an MMC_STRING_VOID callback (kind 16),
+ *      bind it via setExceptionFunctionCallback, then release. Also
+ *      verify token=0 clears the field. */
+
+static void cycle160_exception_cb(uint64_t token, long mmc, const char* text, size_t text_len) {
+    (void)token; (void)mmc; (void)text; (void)text_len;
+    /* No-op for ABI surface test. */
+}
+
+static void test_pipe_exception_function_multimodal_input_cycle160_lifecycle(void) {
+    printf("\n[pipe exceptionFunction + multimodalInput cycle 160]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t p = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p);
+
+    /* === Phase 1: default multimodalInput — non-null, empty text === */
+    {
+        long mmc_h = TPipe_Pipe_getMultimodalInputHandle(g_thread, p);
+        if (mmc_h != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "Pipe.multimodalInput handle"); }
+        else { g_fail++; printf("  FAIL  Pipe.multimodalInput default returned 0\n"); }
+        if (mmc_h != 0L) {
+            /* Read back the text — should be empty string. */
+            char buf[64];
+            int sz = sizeof(buf);
+            int rc = TPipe_Content_getText(g_thread, mmc_h, buf, &sz);
+            if (rc == TPIPE_OK && sz == 1) { g_pass++; printf("  PASS  %-50s empty default text\n", "Pipe.multimodalInput text"); }
+            else { g_fail++; printf("  FAIL  Pipe.multimodalInput text not empty: rc=%d sz=%d\n", rc, sz); }
+            EXPECT_RC(TPipe_Content_release(g_thread, mmc_h), TPIPE_OK);
+        }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Pipe_setExceptionFunctionCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_getMultimodalInputHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    /* === Phase 3: Lambda FFI round-trip — register, bind, release === */
+    {
+        /* token = 0: clear the field (idempotent on default null state) */
+        EXPECT_RC(TPipe_Pipe_setExceptionFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+
+        /* Register an MMC_STRING_VOID callback. */
+        tpipe_callback_token_t token = TPipe_RegisterLambda(g_thread,
+            TPIPE_CALLBACK_KIND_MMC_STRING_VOID, (void*)cycle160_exception_cb, 0L);
+        if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "Pipe.exceptionFunction RegisterLambda"); }
+        else { g_fail++; printf("  FAIL  Pipe.exceptionFunction RegisterLambda returned 0\n"); }
+
+        /* Bind the token to exceptionFunction. */
+        if (token != 0) {
+            int rc = TPipe_Pipe_setExceptionFunctionCallback(g_thread, p, token);
+            if (rc == TPIPE_OK) { g_pass++; printf("  PASS  %-50s bound\n", "Pipe.exceptionFunction setCallback"); }
+            else { g_fail++; printf("  FAIL  Pipe.exceptionFunction setCallback returned %d\n", rc); }
+            EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+        }
+
+        /* Clear the field after the test. */
+        EXPECT_RC(TPipe_Pipe_setExceptionFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -18209,6 +18283,7 @@ int main(void) {
     test_p2p_additional_cross_handles_cycle157_lifecycle();
     test_p2p_requirements_cross_handle_lambda_cycle158_lifecycle();
     test_junction_binding_cross_handles_cycle159_lifecycle();
+    test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
