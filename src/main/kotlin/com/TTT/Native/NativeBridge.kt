@@ -2095,6 +2095,48 @@ object NativeBridge {
         }
     }
 
+    //============================================= Junction state cross-handle fields (Cycle 156) ============
+    //
+    // Cycle 156 adds 4 new HandleKinds (DISCUSSION_STATE,
+    // JUNCTION_WORKFLOW_STATE, JUNCTION_MEMORY_POLICY, TRACING_CONFIG) and
+    // 3 new Junction cross-handle getters. The Manifold traceConfig
+    // getter (also deferred from cycle 153) is added in the same change.
+    //
+    // The 6 JunctionBinding fields (moderatorBinding, plannerBinding, etc.)
+    // remain deferred — JunctionBinding is a `private data class` and
+    // making it a HandleKind target would require making it public,
+    // which is a larger API change.
+
+    /** === Junction state cross-handle getters (3) === */
+
+    @JvmName("junctionGetDiscussionStateHandle")
+    fun junctionGetDiscussionStateHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "discussionState", HandleKind.DISCUSSION_STATE
+        )
+    @JvmName("junctionGetWorkflowStateHandle")
+    fun junctionGetWorkflowStateHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "workflowState", HandleKind.JUNCTION_WORKFLOW_STATE
+        )
+    @JvmName("junctionGetJunctionMemoryPolicyHandle")
+    fun junctionGetJunctionMemoryPolicyHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "junctionMemoryPolicy", HandleKind.JUNCTION_MEMORY_POLICY
+        )
+
+    /** === Manifold traceConfig getter (also deferred from cycle 153) === */
+
+    @JvmName("manifoldGetTraceConfigHandle")
+    fun manifoldGetTraceConfigHandle(handle: TpipeHandle): Long =
+        manifoldGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2).target as com.TTT.Pipeline.Manifold,
+            "traceConfig", HandleKind.TRACING_CONFIG
+        )
+
     //============================================= Content (Cycle 3) =========================================
 
     /**

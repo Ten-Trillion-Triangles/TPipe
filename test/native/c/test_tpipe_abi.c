@@ -14871,6 +14871,51 @@ static void test_junction_additional_fields_cycle155_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction state cross-handle fields (cycle 156) ==============*/
+/*  4 new entry points (3 Junction state + 1 Manifold traceConfig). The
+ *  Junction state fields (discussionState, workflowState,
+ *  junctionMemoryPolicy) are non-null defaults; traceConfig too. All
+ *  return non-null handles. */
+
+static void test_junction_state_cross_handle_fields_cycle156_lifecycle(void) {
+    printf("\n[junction state cross-handle fields cycle 156]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* === Junction state cross-handle getters (non-null) === */
+    {
+        long h = TPipe_Junction_getDiscussionStateHandle(g_thread, j);
+        if (h != 0) { g_pass++; printf("  PASS  %-50s non-null\n", "DiscussionStateHandle"); }
+        else { g_fail++; printf("  FAIL  DiscussionStateHandle returned 0\n"); }
+
+        h = TPipe_Junction_getWorkflowStateHandle(g_thread, j);
+        if (h != 0) { g_pass++; printf("  PASS  %-50s non-null\n", "WorkflowStateHandle"); }
+        else { g_fail++; printf("  FAIL  WorkflowStateHandle returned 0\n"); }
+
+        h = TPipe_Junction_getJunctionMemoryPolicyHandle(g_thread, j);
+        if (h != 0) { g_pass++; printf("  PASS  %-50s non-null\n", "JunctionMemoryPolicyHandle"); }
+        else { g_fail++; printf("  FAIL  JunctionMemoryPolicyHandle returned 0\n"); }
+    }
+
+    /* === Manifold traceConfig (also deferred from cycle 153) === */
+    {
+        long h = TPipe_Manifold_getTraceConfigHandle(g_thread, m);
+        if (h != 0) { g_pass++; printf("  PASS  %-50s non-null\n", "Manifold.traceConfig"); }
+        else { g_fail++; printf("  FAIL  Manifold.traceConfig returned 0\n"); }
+    }
+
+    /* === Invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Junction_getDiscussionStateHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17831,6 +17876,7 @@ int main(void) {
     test_manifold_additional_fields_cycle153_lifecycle();
     test_manifold_lambda_ffi_cycle154_lifecycle();
     test_junction_additional_fields_cycle155_lifecycle();
+    test_junction_state_cross_handle_fields_cycle156_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

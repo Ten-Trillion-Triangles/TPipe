@@ -1448,6 +1448,26 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.Pipeline.DiscussionState",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionWorkflowState",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionMemoryPolicy",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Debug.TraceConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridMemoryPolicy",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,

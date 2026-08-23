@@ -459,4 +459,16 @@ enum class HandleKind {
 
     /** A [com.TTT.Context.TodoTaskArray] instance. Added in cycle 144. */
     TODO_TASK_ARRAY,
+
+    /** A [com.TTT.Pipeline.DiscussionState] instance. Added in cycle 156. */
+    DISCUSSION_STATE,
+
+    /** A [com.TTT.Pipeline.JunctionWorkflowState] instance. Added in cycle 156. */
+    JUNCTION_WORKFLOW_STATE,
+
+    /** A [com.TTT.Pipeline.JunctionMemoryPolicy] instance. Added in cycle 156. */
+    JUNCTION_MEMORY_POLICY,
+
+    /** A [com.TTT.Debug.TraceConfig] instance. Added in cycle 156. */
+    TRACING_CONFIG,
 }

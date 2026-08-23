@@ -4190,6 +4190,18 @@ int TPipe_Junction_getKillSwitchInputAccumulator(graal_isolatethread_t* thread, 
 int TPipe_Junction_getKillSwitchOutputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
 long TPipe_Junction_getKillSwitchExecutionStartTime(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 156: 4 new HandleKinds (DISCUSSION_STATE, JUNCTION_WORKFLOW_STATE,
+ *  JUNCTION_MEMORY_POLICY, TRACING_CONFIG) and 4 new entry points:
+ *  - TPipe_Junction_getDiscussionStateHandle
+ *  - TPipe_Junction_getWorkflowStateHandle
+ *  - TPipe_Junction_getJunctionMemoryPolicyHandle
+ *  - TPipe_Manifold_getTraceConfigHandle */
+
+tpipe_handle_t TPipe_Junction_getDiscussionStateHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Junction_getWorkflowStateHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Junction_getJunctionMemoryPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Manifold_getTraceConfigHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif
