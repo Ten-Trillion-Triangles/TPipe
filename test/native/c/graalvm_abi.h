@@ -4227,6 +4227,27 @@ tpipe_handle_t TPipe_P2PRequest_getReturnAddressHandle(graal_isolatethread_t* th
 tpipe_handle_t TPipe_P2PResponse_getRejectionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_P2PDescriptor_getDistributionGridMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 158: 3 new TPipe_* entry points closing the 3 remaining fields
+ *  on P2PRequirements:
+ *  - TPipe_P2PRequirements_getTokenCountingSettingsHandle
+ *      tokenCountingSettings: TruncationSettings?   → TRUNCATION_SETTINGS
+ *  - TPipe_P2PRequirements_getMultiPageBudgetSettingsHandle
+ *      multiPageBudgetSettings: TokenBudgetSettings? → TOKEN_BUDGET
+ *  - TPipe_P2PRequirements_setAuthMechanismCallback
+ *      authMechanism: (suspend (String) -> Boolean)?
+ *      Uses existing BOOL_STRING_CALLBACK CallbackKind (8). The C side
+ *      calls TPipe_RegisterLambda to obtain the function token, then
+ *      passes it to this setter. The wrapper Kotlin lambda dispatches
+ *      the authBody string to the C function via fireBoolString.
+ *
+ *  Returns 0 on null field for the getters, -2 on invalid handle,
+ *  -7 when P2P feature is disabled. The setter returns 0 on success,
+ *  -3 on null token, -5 if the field does not exist. */
+
+tpipe_handle_t TPipe_P2PRequirements_getTokenCountingSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_P2PRequirements_getMultiPageBudgetSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_P2PRequirements_setAuthMechanismCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
 #ifdef __cplusplus
 }
 #endif

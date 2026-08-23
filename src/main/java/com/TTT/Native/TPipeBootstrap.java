@@ -12720,6 +12720,36 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
+    //============================================= P2PRequirements cross-handle + lambda FFI (Cycle 158) ==
+    //
+    // 3 new TPipe_* entry points. Closes the 3 remaining P2PRequirements
+    // fields not exposed in earlier cycles: 2 cross-handle getters
+    // (tokenCountingSettings, multiPageBudgetSettings) and 1 Lambda FFI
+    // setter (authMechanism). The authMechanism lambda uses the existing
+    // BOOL_STRING_CALLBACK CallbackKind (8), so no new CallbackKind is
+    // required for this cycle. The C side calls TPipe_RegisterLambda
+    // (cycle 146) to obtain the function token, then passes it to
+    // TPipe_P2PRequirements_setAuthMechanismCallback.
+
+    @CEntryPoint(name = "TPipe_P2PRequirements_getTokenCountingSettingsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PRequirements_getTokenCountingSettingsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pRequirementsGetTokenCountingSettingsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PRequirements_getMultiPageBudgetSettingsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PRequirements_getMultiPageBudgetSettingsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pRequirementsGetMultiPageBudgetSettingsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PRequirements_setAuthMechanismCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRequirements_setAuthMechanismCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pRequirementsSetAuthMechanismCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_Manifold_setContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_setContextWindowSize(IsolateThread thread, long handle, int size) {
         try {

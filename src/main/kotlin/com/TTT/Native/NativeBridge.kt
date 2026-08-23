@@ -2236,6 +2236,66 @@ object NativeBridge {
         return p2pGetChildHandle(entry.target, "distributionGridMetadata", HandleKind.DISTRIBUTION_GRID_NODE_METADATA)
     }
 
+    //============================================= P2PRequirements cross-handle + lambda FFI (Cycle 158) ==
+    //
+    // Closes the 3 remaining fields on P2PRequirements:
+    //   - tokenCountingSettings    (TruncationSettings?)         → cross-handle
+    //   - multiPageBudgetSettings  (TokenBudgetSettings?)        → cross-handle
+    //   - authMechanism            ((suspend (String) -> Boolean)?) → lambda FFI
+    //
+    // The other 9 P2PRequirements fields (requireConverseInput, allowAgentDuplication,
+    // allowCustomContext, allowCustomJson, allowExternalConnections, allowMultiPageContext,
+    // maxTokens, maxBinarySize, acceptedContent) were already exposed in earlier cycles
+    // (per-field int/bool accessors + acceptedContent as JSON).
+    //
+    // The authMechanism lambda uses the existing BOOL_STRING_CALLBACK (CallbackKind 8),
+    // which has signature `int32_t fn(uint64_t token, const char* bytes, size_t len)`.
+    // The wrapper lambda in Kotlin matches the Kotlin type `(suspend (String) -> Boolean)?`.
+
+    @JvmName("p2pRequirementsGetTokenCountingSettingsHandle")
+    fun p2pRequirementsGetTokenCountingSettingsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.P2P.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUIREMENTS) ?: return -2L
+        return p2pGetChildHandle(entry.target, "tokenCountingSettings", HandleKind.TRUNCATION_SETTINGS)
+    }
+    @JvmName("p2pRequirementsGetMultiPageBudgetSettingsHandle")
+    fun p2pRequirementsGetMultiPageBudgetSettingsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.P2P.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUIREMENTS) ?: return -2L
+        return p2pGetChildHandle(entry.target, "multiPageBudgetSettings", HandleKind.TOKEN_BUDGET)
+    }
+
+    /**
+     * Bind a C-side function pointer (registered via [TPipe_RegisterLambda]) to
+     * the `authMechanism` field of a P2PRequirements. The Kotlin side stores a
+     * wrapper lambda that, when invoked, dispatches the authBody string to the
+     * C function via the BOOL_STRING_CALLBACK CallbackKind (8).
+     *
+     * The lambda type in Kotlin is `(suspend (authBody: String) -> Boolean)?`.
+     * To match this, the wrapper lambda is `suspend (authBody: String) -> Boolean`,
+     * which compiles to `Function2<String, Continuation, Any?>`.
+     */
+    @JvmName("p2pRequirementsSetAuthMechanismCallback")
+    fun p2pRequirementsSetAuthMechanismCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUIREMENTS) ?: return -2
+        if (token == 0L) return -3
+        return try {
+            val field = findP2PField(entry.target, "authMechanism")
+                ?: return -5
+            val wrapper: suspend (String) -> Boolean = { authBody ->
+                val bytes = authBody.toByteArray(Charsets.UTF_8)
+                NativeCallbackDispatcher.fireBoolString(token, bytes) ?: false
+            }
+            field.isAccessible = true
+            field.set(entry.target, wrapper)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= Content (Cycle 3) =========================================
 
     /**

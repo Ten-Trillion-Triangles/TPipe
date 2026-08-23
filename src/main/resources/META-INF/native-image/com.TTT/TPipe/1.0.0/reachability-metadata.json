@@ -1138,6 +1138,21 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.P2P.P2PRequirements",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.TruncationSettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipe.TokenBudgetSettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.PipeContextProtocol.PcpContext",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
