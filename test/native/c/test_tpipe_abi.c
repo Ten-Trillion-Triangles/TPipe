@@ -14916,6 +14916,177 @@ static void test_junction_state_cross_handle_fields_cycle156_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2P additional cross-handle getters (cycle 157) =========*/
+/*  7 new TPipe_*_get*Handle entry points. Fields whose type is already
+ *  a HandleKind but were not previously exposed as a C-callable handle
+ *  getter. Tests:
+ *   - P2PRequest.context          (ContextWindow?, default null → 0)
+ *   - P2PRequest.pcpRequest       (PcPRequest?,  default null → 0)
+ *   - P2PRequest.inputSchema      (CustomJsonSchema?, default null → 0)
+ *   - P2PRequest.outputSchema     (CustomJsonSchema?, default null → 0)
+ *   - P2PRequest.returnAddress    (P2PTransport, non-null default → non-0)
+ *   - P2PResponse.rejection       (P2PRejection?, default null → 0)
+ *   - P2PDescriptor.distributionGridMetadata
+ *                               (DistributionGridNodeMetadata?, default null → 0)
+ *
+ *  After setting a non-null value via the JSON setter (cycle 45), the
+ *  new cross-handle getter should return a non-zero handle. */
+
+static void test_p2p_additional_cross_handles_cycle157_lifecycle(void) {
+    printf("\n[p2p additional cross-handle getters cycle 157]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: defaults — null fields return 0, non-null fields return handle === */
+    tpipe_handle_t req = TPipe_P2PRequest_create(g_thread);
+    EXPECT_NONZERO(req);
+    tpipe_handle_t resp = TPipe_P2PResponse_create(g_thread);
+    EXPECT_NONZERO(resp);
+    tpipe_handle_t desc = TPipe_P2PDescriptor_create(g_thread);
+    EXPECT_NONZERO(desc);
+
+    /* P2PRequest.context is nullable, default null → handle 0 */
+    {
+        long h = TPipe_P2PRequest_getContextHandle(g_thread, req);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequest.context"); }
+        else { g_fail++; printf("  FAIL  P2PRequest.context default returned non-0: %ld\n", h); }
+    }
+    /* P2PRequest.pcpRequest is nullable, default null → handle 0 */
+    {
+        long h = TPipe_P2PRequest_getPcpRequestHandle(g_thread, req);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequest.pcpRequest"); }
+        else { g_fail++; printf("  FAIL  P2PRequest.pcpRequest default returned non-0: %ld\n", h); }
+    }
+    /* P2PRequest.inputSchema is nullable, default null → handle 0 */
+    {
+        long h = TPipe_P2PRequest_getInputSchemaHandle(g_thread, req);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequest.inputSchema"); }
+        else { g_fail++; printf("  FAIL  P2PRequest.inputSchema default returned non-0: %ld\n", h); }
+    }
+    /* P2PRequest.outputSchema is nullable, default null → handle 0 */
+    {
+        long h = TPipe_P2PRequest_getOutputSchemaHandle(g_thread, req);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequest.outputSchema"); }
+        else { g_fail++; printf("  FAIL  P2PRequest.outputSchema default returned non-0: %ld\n", h); }
+    }
+    /* P2PRequest.returnAddress is non-nullable P2PTransport, default empty → handle non-0 */
+    {
+        long h = TPipe_P2PRequest_getReturnAddressHandle(g_thread, req);
+        if (h != 0L) { g_pass++; printf("  PASS  %-50s default non-null = handle\n", "P2PRequest.returnAddress"); }
+        else { g_fail++; printf("  FAIL  P2PRequest.returnAddress default returned 0\n"); }
+        if (h != 0L) EXPECT_RC(TPipe_P2PTransport_release(g_thread, h), TPIPE_OK);
+    }
+    /* P2PResponse.rejection is nullable, default null → handle 0 */
+    {
+        long h = TPipe_P2PResponse_getRejectionHandle(g_thread, resp);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PResponse.rejection"); }
+        else { g_fail++; printf("  FAIL  P2PResponse.rejection default returned non-0: %ld\n", h); }
+    }
+    /* P2PDescriptor.distributionGridMetadata is nullable, default null → handle 0 */
+    {
+        long h = TPipe_P2PDescriptor_getDistributionGridMetadataHandle(g_thread, desc);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PDescriptor.distributionGridMetadata"); }
+        else { g_fail++; printf("  FAIL  P2PDescriptor.distributionGridMetadata default returned non-0: %ld\n", h); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_P2PRequest_getContextHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PRequest_getPcpRequestHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PRequest_getInputSchemaHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PRequest_getOutputSchemaHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PRequest_getReturnAddressHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PResponse_getRejectionHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PDescriptor_getDistributionGridMetadataHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    /* === Phase 3: cross-handle consistency — round-trip via JSON setter + handle getter === */
+    /* Set a context via JSON, then read back via the new cross-handle getter */
+    {
+        const char *ctxJson =
+            "{\"key\":\"value\",\"name\":\"cycle157-context\"}";
+        EXPECT_RC(TPipe_P2PRequest_setContextJson(g_thread, req, ctxJson), TPIPE_OK);
+        long h = TPipe_P2PRequest_getContextHandle(g_thread, req);
+        if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PRequest.context handle"); }
+        else { g_fail++; printf("  FAIL  P2PRequest.context handle after set returned 0\n"); }
+        if (h != 0L) {
+            /* The returned handle should be a valid ContextWindow handle. */
+            EXPECT_RC(TPipe_Context_release(g_thread, h), TPIPE_OK);
+        }
+    }
+    /* Set a PcpRequest via JSON, then read back via cross-handle getter */
+    {
+        const char *pcpJson = "{\"functionName\":\"cycle157-fn\"}";
+        EXPECT_RC(TPipe_P2PRequest_setPcpRequestJson(g_thread, req, pcpJson), TPIPE_OK);
+        long h = TPipe_P2PRequest_getPcpRequestHandle(g_thread, req);
+        if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PRequest.pcpRequest handle"); }
+        else { g_fail++; printf("  FAIL  P2PRequest.pcpRequest handle after set returned 0\n"); }
+        if (h != 0L) {
+            EXPECT_RC(TPipe_PcpRequest_release(g_thread, h), TPIPE_OK);
+        }
+    }
+    /* Set a CustomJsonSchema via JSON for inputSchema, then read back */
+    {
+        const char *schemaJson = "{\"schemaContainer\":{}}";
+        EXPECT_RC(TPipe_P2PRequest_setInputSchemaJson(g_thread, req, schemaJson), TPIPE_OK);
+        long h = TPipe_P2PRequest_getInputSchemaHandle(g_thread, req);
+        if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PRequest.inputSchema handle"); }
+        else { g_fail++; printf("  FAIL  P2PRequest.inputSchema handle after set returned 0\n"); }
+        if (h != 0L) {
+            EXPECT_RC(TPipe_CustomJsonSchema_release(g_thread, h), TPIPE_OK);
+        }
+    }
+    /* Set a CustomJsonSchema via JSON for outputSchema, then read back */
+    {
+        const char *schemaJson = "{\"schemaContainer\":{}}";
+        EXPECT_RC(TPipe_P2PRequest_setOutputSchemaJson(g_thread, req, schemaJson), TPIPE_OK);
+        long h = TPipe_P2PRequest_getOutputSchemaHandle(g_thread, req);
+        if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PRequest.outputSchema handle"); }
+        else { g_fail++; printf("  FAIL  P2PRequest.outputSchema handle after set returned 0\n"); }
+        if (h != 0L) {
+            EXPECT_RC(TPipe_CustomJsonSchema_release(g_thread, h), TPIPE_OK);
+        }
+    }
+    /* Set a P2PRejection via JSON, then read back via cross-handle getter */
+    {
+        const char *rejJson = "{\"rejectionCode\":1,\"message\":\"cycle157 test\"}";
+        EXPECT_RC(TPipe_P2PResponse_setRejectionJson(g_thread, resp, rejJson), TPIPE_OK);
+        long h = TPipe_P2PResponse_getRejectionHandle(g_thread, resp);
+        if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PResponse.rejection handle"); }
+        else { g_fail++; printf("  FAIL  P2PResponse.rejection handle after set returned 0\n"); }
+        if (h != 0L) {
+            EXPECT_RC(TPipe_P2PRejection_release(g_thread, h), TPIPE_OK);
+        }
+    }
+    /* Set a DistributionGridNodeMetadata via JSON, then read back via cross-handle getter */
+    {
+        const char *metaJson = "{\"nodeName\":\"cycle157-node\"}";
+        EXPECT_RC(TPipe_P2PDescriptor_setDistributionGridMetadataJson(g_thread, desc, metaJson), TPIPE_OK);
+        long h = TPipe_P2PDescriptor_getDistributionGridMetadataHandle(g_thread, desc);
+        if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PDescriptor.distributionGridMetadata handle"); }
+        else { g_fail++; printf("  FAIL  P2PDescriptor.distributionGridMetadata handle after set returned 0\n"); }
+        if (h != 0L) {
+            EXPECT_RC(TPipe_DistributionGridNodeMetadata_release(g_thread, h), TPIPE_OK);
+        }
+    }
+
+    /* === Phase 4: returnAddress (non-nullable) is its own getter — verify the handle is a valid P2PTransport === */
+    {
+        long h = TPipe_P2PRequest_getReturnAddressHandle(g_thread, req);
+        if (h != 0L) {
+            /* The transport handle should be valid — read its transportMethod as round-trip. */
+            char buf[256];
+            int sz = sizeof(buf);
+            int rc = TPipe_P2PTransport_getTransportMethod(g_thread, h, buf, &sz);
+            if (rc == TPIPE_OK) { g_pass++; printf("  PASS  %-50s valid transport handle\n", "P2PRequest.returnAddress round-trip"); }
+            else { g_fail++; printf("  FAIL  P2PRequest.returnAddress transport handle not readable: rc=%d\n", rc); }
+            EXPECT_RC(TPipe_P2PTransport_release(g_thread, h), TPIPE_OK);
+        }
+    }
+
+    EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, desc), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PResponse_release(g_thread, resp), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequest_release(g_thread, req), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17877,6 +18048,7 @@ int main(void) {
     test_manifold_lambda_ffi_cycle154_lifecycle();
     test_junction_additional_fields_cycle155_lifecycle();
     test_junction_state_cross_handle_fields_cycle156_lifecycle();
+    test_p2p_additional_cross_handles_cycle157_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

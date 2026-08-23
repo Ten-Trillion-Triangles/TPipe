@@ -4202,6 +4202,31 @@ tpipe_handle_t TPipe_Junction_getWorkflowStateHandle(graal_isolatethread_t* thre
 tpipe_handle_t TPipe_Junction_getJunctionMemoryPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_Manifold_getTraceConfigHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
+ *  fields whose type is already a HandleKind but was not previously
+ *  exposed as a C-callable handle getter. Complement the existing
+ *  *Json getter/setter pairs (cycle 44) and the handle:Long-style
+ *  nested-handle getters on P2PDescriptor (cycle 115). The fields:
+ *  - P2PRequest.context          (ContextWindow?)          → CONTEXT_WINDOW
+ *  - P2PRequest.pcpRequest       (PcPRequest?)             → PCP_REQUEST
+ *  - P2PRequest.inputSchema      (CustomJsonSchema?)       → CUSTOM_JSON_SCHEMA
+ *  - P2PRequest.outputSchema     (CustomJsonSchema?)       → CUSTOM_JSON_SCHEMA
+ *  - P2PRequest.returnAddress    (P2PTransport)            → P2P_TRANSPORT
+ *  - P2PResponse.rejection       (P2PRejection?)           → P2P_REJECTION
+ *  - P2PDescriptor.distributionGridMetadata
+ *                               (DistributionGridNodeMetadata?) → DG_NODE_METADATA
+ *
+ *  Returns 0 when the field is null (matches the cycle 115 pattern).
+ *  Returns FEATURE_DISABLED (-7) when P2P feature is disabled. */
+
+tpipe_handle_t TPipe_P2PRequest_getContextHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_P2PRequest_getPcpRequestHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_P2PRequest_getInputSchemaHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_P2PRequest_getOutputSchemaHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_P2PRequest_getReturnAddressHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_P2PResponse_getRejectionHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_P2PDescriptor_getDistributionGridMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif

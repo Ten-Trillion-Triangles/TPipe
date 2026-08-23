@@ -2137,6 +2137,105 @@ object NativeBridge {
             "traceConfig", HandleKind.TRACING_CONFIG
         )
 
+    //============================================= P2P additional cross-handle getters (Cycle 157) ==================
+    //
+    // Cycle 157 adds 7 new cross-handle getters on P2P fields whose
+    // type is already a HandleKind but was not previously exposed as
+    // a C-callable getter. Audit found these were missing:
+    //   - P2PRequest.context          (ContextWindow?)
+    //   - P2PRequest.pcpRequest       (PcPRequest?)
+    //   - P2PRequest.inputSchema      (CustomJsonSchema?)
+    //   - P2PRequest.outputSchema     (CustomJsonSchema?)
+    //   - P2PRequest.returnAddress    (P2PTransport)
+    //   - P2PResponse.rejection       (P2PRejection?)
+    //   - P2PDescriptor.distributionGridMetadata (DistributionGridNodeMetadata?)
+    //
+    // The p2pRequestGetCustomContextDescriptionsJson, p2pDescriptorGet*Handle
+    // functions already existed (as *Json, or as handle: Long getNestedHandle-style
+    // functions from earlier cycles) — they were audited and not duplicated.
+    //
+    // The remaining P2P fields (P2PHostedRegistry*, P2PTrustedRegistry*,
+    // P2PRequirements, P2PAgentListing, P2PHostedRegistryListing, etc.) are
+    // deferred to future cycles — they would need new HandleKinds and new
+    // create/release functions.
+
+    /**
+     * Generic field-finder used by P2P bridge functions. Walks the class
+     * hierarchy the same way as findPipeField/findManifoldField.
+     */
+    private fun findP2PField(target: Any, fieldName: String): java.lang.reflect.Field? {
+        var cls: Class<*>? = target.javaClass
+        while (cls != null) {
+            try {
+                return cls.getDeclaredField(fieldName).also { it.isAccessible = true }
+            } catch (_: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+        return null
+    }
+
+    /** Helper: extract a child handle from a P2P field of a known HandleKind. */
+    private fun p2pGetChildHandle(target: Any, fieldName: String, kind: HandleKind): Long {
+        val f = findP2PField(target, fieldName)
+            ?: return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${target.javaClass.name}") }
+        val child = f.get(target) ?: return 0L
+        val newHandle = HandleRegistry.allocate(kind, child)
+        if (newHandle.isNull) return -6L
+        return newHandle.raw
+    }
+
+    /** === P2PRequest cross-handle getters (5) === */
+
+    @JvmName("p2pRequestGetContextHandle")
+    fun p2pRequestGetContextHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.P2P.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2L
+        return p2pGetChildHandle(entry.target, "context", HandleKind.CONTEXT_WINDOW)
+    }
+    @JvmName("p2pRequestGetPcpRequestHandle")
+    fun p2pRequestGetPcpRequestHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.P2P.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2L
+        return p2pGetChildHandle(entry.target, "pcpRequest", HandleKind.PCP_REQUEST)
+    }
+    @JvmName("p2pRequestGetInputSchemaHandle")
+    fun p2pRequestGetInputSchemaHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.P2P.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2L
+        return p2pGetChildHandle(entry.target, "inputSchema", HandleKind.CUSTOM_JSON_SCHEMA)
+    }
+    @JvmName("p2pRequestGetOutputSchemaHandle")
+    fun p2pRequestGetOutputSchemaHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.P2P.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2L
+        return p2pGetChildHandle(entry.target, "outputSchema", HandleKind.CUSTOM_JSON_SCHEMA)
+    }
+    @JvmName("p2pRequestGetReturnAddressHandle")
+    fun p2pRequestGetReturnAddressHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.P2P.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUEST) ?: return -2L
+        return p2pGetChildHandle(entry.target, "returnAddress", HandleKind.P2P_TRANSPORT)
+    }
+
+    /** === P2PResponse rejection handle getter (1) === */
+
+    @JvmName("p2pResponseGetRejectionHandle")
+    fun p2pResponseGetRejectionHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.P2P.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_RESPONSE) ?: return -2L
+        return p2pGetChildHandle(entry.target, "rejection", HandleKind.P2P_REJECTION)
+    }
+
+    /** === P2PDescriptor distributionGridMetadata cross-handle getter (1) === */
+
+    @JvmName("p2pDescriptorGetDistributionGridMetadataHandle")
+    fun p2pDescriptorGetDistributionGridMetadataHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.P2P.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_DESCRIPTOR) ?: return -2L
+        return p2pGetChildHandle(entry.target, "distributionGridMetadata", HandleKind.DISTRIBUTION_GRID_NODE_METADATA)
+    }
+
     //============================================= Content (Cycle 3) =========================================
 
     /**

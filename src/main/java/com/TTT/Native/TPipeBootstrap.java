@@ -12660,6 +12660,66 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= P2P additional cross-handle getters (Cycle 157) ===========
+    //
+    // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose
+    // type is already a HandleKind but was not previously exposed as a
+    // C-callable getter. Audit found these were missing:
+    //   - P2PRequest.context          (ContextWindow?)
+    //   - P2PRequest.pcpRequest       (PcPRequest?)
+    //   - P2PRequest.inputSchema      (CustomJsonSchema?)
+    //   - P2PRequest.outputSchema     (CustomJsonSchema?)
+    //   - P2PRequest.returnAddress    (P2PTransport)
+    //   - P2PResponse.rejection       (P2PRejection?)
+    //   - P2PDescriptor.distributionGridMetadata (DistributionGridNodeMetadata?)
+    //
+    // These complement the existing JSON-style getters (e.g.
+    // TPipe_P2PRequest_getContextJson) and the older handle:Long-style
+    // nested-handle getters (e.g. TPipe_P2PDescriptor_getPcpDescriptorHandle).
+
+    @CEntryPoint(name = "TPipe_P2PRequest_getContextHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PRequest_getContextHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pRequestGetContextHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PRequest_getPcpRequestHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PRequest_getPcpRequestHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pRequestGetPcpRequestHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PRequest_getInputSchemaHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PRequest_getInputSchemaHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pRequestGetInputSchemaHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PRequest_getOutputSchemaHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PRequest_getOutputSchemaHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pRequestGetOutputSchemaHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PRequest_getReturnAddressHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PRequest_getReturnAddressHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pRequestGetReturnAddressHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PResponse_getRejectionHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PResponse_getRejectionHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pResponseGetRejectionHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PDescriptor_getDistributionGridMetadataHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PDescriptor_getDistributionGridMetadataHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pDescriptorGetDistributionGridMetadataHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     @CEntryPoint(name = "TPipe_Manifold_setContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_setContextWindowSize(IsolateThread thread, long handle, int size) {
         try {

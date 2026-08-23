@@ -1128,6 +1128,16 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.P2P.P2PResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Context.ContextWindow",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.PipeContextProtocol.PcpContext",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
