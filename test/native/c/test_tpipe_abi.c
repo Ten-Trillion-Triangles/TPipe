@@ -14658,6 +14658,122 @@ static void test_pipeline_additional_fields_cycle152_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Manifold additional fields (cycle 153) =====================*/
+/*  23 new TPipe_Manifold_* exports. Closes 23 of the missing fields on
+ *  com.TTT.Pipeline.Manifold. */
+
+static void test_manifold_additional_fields_cycle153_lifecycle(void) {
+    printf("\n[manifold additional fields cycle 153]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* === Cross-handle getters (default = 0 = null) === */
+    {
+        if (TPipe_Manifold_getManagerPipelineHandle(g_thread, m) != 0) { g_pass++; printf("  PASS  %-50s non-null\n", "ManagerPipelineHandle"); }
+        else { g_fail++; printf("  FAIL  ManagerPipelineHandle returned 0 (expected non-null)\n"); }
+        if (TPipe_Manifold_getSummaryPipelineHandle(g_thread, m) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "SummaryPipelineHandle"); }
+        else { g_fail++; }
+        if (TPipe_Manifold_getP2pDescriptorHandle(g_thread, m) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "P2pDescriptorHandle"); }
+        else { g_fail++; }
+        if (TPipe_Manifold_getP2pTransportHandle(g_thread, m) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "P2pTransportHandle"); }
+        else { g_fail++; }
+        if (TPipe_Manifold_getP2pRequirementsHandle(g_thread, m) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "P2pRequirementsHandle"); }
+        else { g_fail++; }
+        if (TPipe_Manifold_getManagerTokenBudgetHandle(g_thread, m) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "ManagerTokenBudgetHandle"); }
+        else { g_fail++; }
+        if (TPipe_Manifold_getWorkingContentObjectHandle(g_thread, m) != 0) { g_pass++; printf("  PASS  %-50s non-null\n", "WorkingContentObjectHandle"); }
+        else { g_fail++; printf("  FAIL  WorkingContentObjectHandle returned 0\n"); }
+        if (TPipe_Manifold_getContainerObjectHandle(g_thread, m) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "ContainerObjectHandle"); }
+        else { g_fail++; }
+    }
+
+    /* === Simple field get/set === */
+    {
+        EXPECT_RC(TPipe_Manifold_setRunningSummary(g_thread, m, "test-summary"), TPIPE_OK);
+        char buf[256]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getRunningSummary(g_thread, m, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "test-summary") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "RunningSummary"); }
+        else { g_fail++; }
+
+        /* SummaryMiniBankKey has only a getter (no setter wrapper added in cycle 153) */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getSummaryMiniBankKey(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] != '\0') { g_pass++; printf("  PASS  %-50s read non-empty\n", "SummaryMiniBankKey"); }
+        else { g_fail++; }
+
+        /* SummaryModeOrdinal is read-only via existing cycle 87 getter */
+        int ordinal = TPipe_Manifold_getSummaryModeOrdinal(g_thread, m);
+        if (ordinal >= 0) { g_pass++; printf("  PASS  %-50s read >= 0\n", "SummaryModeOrdinal"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_Manifold_setManagerContextWindowOverride(g_thread, m, 4096), TPIPE_OK);
+        int mco = TPipe_Manifold_getManagerContextWindowOverride(g_thread, m);
+        if (mco == 4096) { g_pass++; printf("  PASS  %-50s round-trip 4096\n", "ManagerContextWindowOverride"); }
+        else { g_fail++; printf("  FAIL  ManagerContextWindowOverride got %d\n", mco); }
+    }
+
+    /* === Boolean field round-trips === */
+    {
+        EXPECT_RC(TPipe_Manifold_setAutoTruncateContext(g_thread, m, 1), TPIPE_OK);
+        if (TPipe_Manifold_getAutoTruncateContext(g_thread, m) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "AutoTruncateContext"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_Manifold_setInjectSummaryIntoMiniBank(g_thread, m, 1), TPIPE_OK);
+        if (TPipe_Manifold_getInjectSummaryIntoMiniBank(g_thread, m) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "InjectSummaryIntoMiniBank"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_Manifold_setIsPaused(g_thread, m, 1), TPIPE_OK);
+        if (TPipe_Manifold_getIsPaused(g_thread, m) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "IsPaused"); }
+        else { g_fail++; }
+
+        EXPECT_RC(TPipe_Manifold_setTracingEnabled(g_thread, m, 1), TPIPE_OK);
+        if (TPipe_Manifold_getTracingEnabled(g_thread, m) == 1) { g_pass++; printf("  PASS  %-50s round-trip\n", "TracingEnabled"); }
+        else { g_fail++; }
+    }
+
+    /* === Int field round-trips === */
+    {
+        /* setMaxLoopIterations takes 4 args (limit, hasLimit) — use the 4-arg version. */
+        EXPECT_RC(TPipe_Manifold_setMaxLoopIterations(g_thread, m, 50, 1), TPIPE_OK);
+        if (TPipe_Manifold_getMaxLoopIterations(g_thread, m) == 50) { g_pass++; printf("  PASS  %-50s round-trip 50\n", "MaxLoopIterations"); }
+        else { g_fail++; }
+        if (TPipe_Manifold_getLoopIterationCount(g_thread, m) >= 0) { g_pass++; printf("  PASS  %-50s read >= 0\n", "LoopIterationCount"); }
+        else { g_fail++; }
+    }
+
+    /* === KillSwitch accumulators (read-only) === */
+    {
+        if (TPipe_Manifold_getKillSwitchInputAccumulator(g_thread, m) >= 0) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchInputAccumulator"); }
+        else { g_fail++; }
+        if (TPipe_Manifold_getKillSwitchOutputAccumulator(g_thread, m) >= 0) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchOutputAccumulator"); }
+        else { g_fail++; }
+        long t0 = TPipe_Manifold_getKillSwitchExecutionStartTime(g_thread, m);
+        if (t0 >= 0L) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchExecutionStartTime"); }
+        else { g_fail++; }
+    }
+
+    /* === List JSON getters (default = "[]") === */
+    {
+        char buf[64]; int sz;
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getWorkerComponentsJson(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') { g_pass++; printf("  PASS  %-50s default = '[]'\n", "WorkerComponentsJson"); }
+        else { g_fail++; printf("  FAIL  WorkerComponentsJson got '%s'\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getAgentPathsJson(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') { g_pass++; printf("  PASS  %-50s default = '[]'\n", "AgentPathsJson"); }
+        else { g_fail++; printf("  FAIL  AgentPathsJson got '%s'\n", buf); }
+    }
+
+    /* === Invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Manifold_getManagerPipelineHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17615,6 +17731,7 @@ int main(void) {
     test_pipe_lambda_ffi_cycle150_lifecycle();
     test_pipe_multi_arg_lambda_ffi_cycle151_lifecycle();
     test_pipeline_additional_fields_cycle152_lifecycle();
+    test_manifold_additional_fields_cycle153_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

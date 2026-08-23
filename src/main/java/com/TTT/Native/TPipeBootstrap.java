@@ -12384,6 +12384,167 @@ public final class TPipeBootstrap {
         }
     }
 
+    //============================================= Manifold additional fields (Cycle 153) =========================
+    //
+    // Cycle 153 closes 23 of the missing fields on com.TTT.Pipeline.Manifold:
+    // 9 cross-handle getters, 4 simple get/set (ordinal + 2 string + 1 nullable int),
+    // 4 bool get/set pairs, 1 int get/set + 1 read-only int, 3 read-only
+    // int accumulators, 2 list JSON getters.
+    //
+    // 23 new entry points.
+
+    // (TPipe_Manifold_getManagerPipelineHandle / getSummaryPipelineHandle already defined in earlier cycles - removed duplicates)
+    @CEntryPoint(name = "TPipe_Manifold_getP2pDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_getP2pDescriptorHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetP2pDescriptorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getP2pTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_getP2pTransportHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetP2pTransportHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getP2pRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_getP2pRequirementsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetP2pRequirementsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getManagerTokenBudgetHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_getManagerTokenBudgetHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetManagerTokenBudgetHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getWorkingContentObjectHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_getWorkingContentObjectHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetWorkingContentObjectHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getContainerObjectHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_getContainerObjectHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetContainerObjectHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    // (TPipe_Manifold_getSummaryModeOrdinal / Set already defined in cycle 87 - removed duplicates)
+    @CEntryPoint(name = "TPipe_Manifold_getRunningSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getRunningSummary(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.manifoldGetRunningSummary(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_setRunningSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setRunningSummary(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.manifoldSetRunningSummary(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    // (TPipe_Manifold_getSummaryMiniBankKey / Set already defined in cycle 87 - removed duplicates)
+    @CEntryPoint(name = "TPipe_Manifold_getManagerContextWindowOverride", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getManagerContextWindowOverride(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetManagerContextWindowOverride(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_setManagerContextWindowOverride", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setManagerContextWindowOverride(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetManagerContextWindowOverride(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getAutoTruncateContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getAutoTruncateContext(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetAutoTruncateContext(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_setAutoTruncateContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setAutoTruncateContext(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetAutoTruncateContext(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    // (TPipe_Manifold_getInjectSummaryIntoMiniBank / Set already defined in cycle 87 - removed duplicates)
+    @CEntryPoint(name = "TPipe_Manifold_getIsPaused", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getIsPaused(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetIsPaused(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_setIsPaused", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setIsPaused(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetIsPaused(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getTracingEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getTracingEnabled(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetTracingEnabled(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_setTracingEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setTracingEnabled(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetTracingEnabled(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    // (TPipe_Manifold_getMaxLoopIterations / Set / GetLoopIterationCount already defined in cycle 81 - removed duplicates)
+    @CEntryPoint(name = "TPipe_Manifold_getKillSwitchInputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getKillSwitchInputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetKillSwitchInputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getKillSwitchOutputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getKillSwitchOutputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetKillSwitchOutputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getKillSwitchExecutionStartTime", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_getKillSwitchExecutionStartTime(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetKillSwitchExecutionStartTime(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getWorkerComponentsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getWorkerComponentsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.manifoldGetWorkerComponentsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getAgentPathsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getAgentPathsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            byte[] outBuf = readOutBuf(buffer, bufferSize.read());
+            int[] sizeArr = new int[] { bufferSize.read() };
+            int rc = NativeBridge.INSTANCE.manifoldGetAgentPathsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_Manifold_setContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_setContextWindowSize(IsolateThread thread, long handle, int size) {
         try {

@@ -4119,6 +4119,42 @@ int TPipe_Pipeline_setPipeCompletionCallback(graal_isolatethread_t* thread, tpip
 int TPipe_Pipeline_setPipelineCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipeline_setPreValidationFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 153: 23 new TPipe_Manifold_* exports. Closes 23 of the missing
+ *  fields on com.TTT.Pipeline.Manifold. */
+
+tpipe_handle_t TPipe_Manifold_getManagerPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Manifold_getSummaryPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Manifold_getP2pDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Manifold_getP2pTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Manifold_getP2pRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Manifold_getManagerTokenBudgetHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Manifold_getWorkingContentObjectHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Manifold_getContainerObjectHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getSummaryModeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setSummaryModeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Manifold_getRunningSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_setRunningSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Manifold_getSummaryMiniBankKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_setSummaryMiniBankKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Manifold_getManagerContextWindowOverride(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setManagerContextWindowOverride(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Manifold_getAutoTruncateContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setAutoTruncateContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Manifold_getInjectSummaryIntoMiniBank(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setInjectSummaryIntoMiniBank(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Manifold_getIsPaused(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setIsPaused(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Manifold_getTracingEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setTracingEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Manifold_getMaxLoopIterations(graal_isolatethread_t* thread, tpipe_handle_t handle);
+// (TPipe_Manifold_setMaxLoopIterations already defined as 4-arg version - removed duplicate)
+// (TPipe_Manifold_getLoopIterationCount already defined - removed duplicate)
+int TPipe_Manifold_getKillSwitchInputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getKillSwitchOutputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Manifold_getKillSwitchExecutionStartTime(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getWorkerComponentsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getAgentPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

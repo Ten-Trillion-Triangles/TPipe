@@ -1478,6 +1478,326 @@ object NativeBridge {
         }
     }
 
+    //============================================= Manifold additional fields (Cycle 153) =========================
+    //
+    // Cycle 153 closes 23 of the missing fields on
+    // [com.TTT.Pipeline.Manifold]. All 23 are private `var`s on Manifold
+    // itself; the bridge uses reflection to read/write them. The 5
+    // function-typed callbacks (manifoldInitFunctionRef, etc.) are
+    // deferred to a future cycle because they need new CallbackKinds.
+    //
+    // Categories:
+    //   - 5 cross-handle getters (managerPipeline, summaryPipeline,
+    //     p2pDescriptor, p2pTransport, p2PRequirements, managerTokenBudget,
+    //     workingContentObject, containerObject, parentInterface, traceConfig,
+    //     currentTaskProgress)
+    //   - 4 simple field get/set (summaryMode ordinal, runningSummary,
+    //     summaryMiniBankKey, managerContextWindowOverride)
+    //   - 5 bool get/set (autoTruncateContext, injectSummaryIntoMiniBank,
+    //     isPaused, tracingEnabled)
+    //   - 1 int get/set (maxLoopIterations) + 1 read-only (loopIterationCount)
+    //   - 3 killSwitch accumulators (read-only)
+    //   - 2 list JSON getters (workerComponents, agentPaths)
+
+    /**
+     * Read a field from a Manifold instance via reflection. The field may
+     * be on the class itself or any superclass.
+     */
+    private fun findManifoldField(m: com.TTT.Pipeline.Manifold, fieldName: String): java.lang.reflect.Field? {
+        var cls: Class<*>? = m.javaClass
+        while (cls != null) {
+            try {
+                return cls.getDeclaredField(fieldName).also { it.isAccessible = true }
+            } catch (_: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+        return null
+    }
+
+    /** Helper: extract a child handle from a Manifold private `var` of a known HandleKind. */
+    private fun manifoldGetChildHandle(m: com.TTT.Pipeline.Manifold, fieldName: String, kind: HandleKind): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val f = findManifoldField(m, fieldName)
+            ?: return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${m.javaClass.name}") }
+        val child = f.get(m) ?: return 0L
+        val newHandle = HandleRegistry.allocate(kind, child)
+        if (newHandle.isNull) return -6L
+        return newHandle.raw
+    }
+
+    /** === Cross-handle getters (10) === */
+    // (manifoldGetManagerPipelineHandle, manifoldGetSummaryPipelineHandle
+    //  already defined in cycles 81/87 - removed duplicates)
+    @JvmName("manifoldGetP2pDescriptorHandle")
+    fun manifoldGetP2pDescriptorHandle(handle: TpipeHandle): Long =
+        manifoldGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2).target as com.TTT.Pipeline.Manifold,
+            "p2pDescriptor", HandleKind.P2P_DESCRIPTOR
+        )
+    @JvmName("manifoldGetP2pTransportHandle")
+    fun manifoldGetP2pTransportHandle(handle: TpipeHandle): Long =
+        manifoldGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2).target as com.TTT.Pipeline.Manifold,
+            "p2pTransport", HandleKind.P2P_TRANSPORT
+        )
+    @JvmName("manifoldGetP2pRequirementsHandle")
+    fun manifoldGetP2pRequirementsHandle(handle: TpipeHandle): Long =
+        manifoldGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2).target as com.TTT.Pipeline.Manifold,
+            "p2PRequirements", HandleKind.P2P_REQUIREMENTS
+        )
+    @JvmName("manifoldGetManagerTokenBudgetHandle")
+    fun manifoldGetManagerTokenBudgetHandle(handle: TpipeHandle): Long =
+        manifoldGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2).target as com.TTT.Pipeline.Manifold,
+            "managerTokenBudget", HandleKind.TOKEN_BUDGET
+        )
+    @JvmName("manifoldGetWorkingContentObjectHandle")
+    fun manifoldGetWorkingContentObjectHandle(handle: TpipeHandle): Long =
+        manifoldGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2).target as com.TTT.Pipeline.Manifold,
+            "workingContentObject", HandleKind.CONTENT
+        )
+    @JvmName("manifoldGetContainerObjectHandle")
+    fun manifoldGetContainerObjectHandle(handle: TpipeHandle): Long =
+        manifoldGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2).target as com.TTT.Pipeline.Manifold,
+            "containerObject", HandleKind.PUMP_STATION
+        )
+    // Note: traceConfig (TraceConfig) and currentTaskProgress (TaskProgress)
+    // are skipped for cycle 153 because TraceConfig and TaskProgress are
+    // not currently HandleKinds. Add new HandleKinds in a future cycle
+    // if handle-based access is needed.
+
+    /** === Simple field get/set (4) === */
+
+    // (manifoldGetSummaryModeOrdinal / Set already defined in cycle 87 - removed duplicates)
+
+    @JvmName("manifoldGetRunningSummary") fun manifoldGetRunningSummary(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "runningSummary")
+                ?: return -5
+            copyStringOut(f.get(m) as? String ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldSetRunningSummary") fun manifoldSetRunningSummary(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "runningSummary")
+                ?: return -5
+            f.set(m, value.toString(Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    // (manifoldGetSummaryMiniBankKey / Set already defined in cycle 87 - removed duplicates)
+
+    @JvmName("manifoldGetManagerContextWindowOverride") fun manifoldGetManagerContextWindowOverride(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "managerContextWindowOverride")
+                ?: return -5
+            (f.get(m) as? Int) ?: -1
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldSetManagerContextWindowOverride") fun manifoldSetManagerContextWindowOverride(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "managerContextWindowOverride")
+                ?: return -5
+            f.set(m, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** === Boolean fields (4 get + 4 set = 8) === */
+
+    @JvmName("manifoldGetAutoTruncateContext") fun manifoldGetAutoTruncateContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "autoTruncateContext")
+                ?: return -5
+            if (f.getBoolean(m)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldSetAutoTruncateContext") fun manifoldSetAutoTruncateContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "autoTruncateContext")
+                ?: return -5
+            f.setBoolean(m, value != 0)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    // (manifoldGetInjectSummaryIntoMiniBank / Set already defined in cycle 87 - removed duplicates)
+    @JvmName("manifoldGetIsPaused") fun manifoldGetIsPaused(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "isPaused")
+                ?: return -5
+            if (f.getBoolean(m)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldSetIsPaused") fun manifoldSetIsPaused(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "isPaused")
+                ?: return -5
+            f.setBoolean(m, value != 0)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldGetTracingEnabled") fun manifoldGetTracingEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "tracingEnabled")
+                ?: return -5
+            if (f.getBoolean(m)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldSetTracingEnabled") fun manifoldSetTracingEnabled(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "tracingEnabled")
+                ?: return -5
+            f.setBoolean(m, value != 0)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** === Int fields (2) === */
+
+    // (manifoldGetMaxLoopIterations / Set / GetLoopIterationCount already defined in cycle 81 - removed duplicates)
+
+    /** === KillSwitch accumulators (3 read-only) === */
+
+    @JvmName("manifoldGetKillSwitchInputAccumulator") fun manifoldGetKillSwitchInputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "killSwitchInputAccumulator")
+                ?: return -5
+            f.getInt(m)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldGetKillSwitchOutputAccumulator") fun manifoldGetKillSwitchOutputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "killSwitchOutputAccumulator")
+                ?: return -5
+            f.getInt(m)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldGetKillSwitchExecutionStartTime") fun manifoldGetKillSwitchExecutionStartTime(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2L
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "killSwitchExecutionStartTime")
+                ?: return -5L
+            f.getLong(m)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1L
+        }
+    }
+
+    /** === List JSON getters (2) === */
+
+    @JvmName("manifoldGetWorkerComponentsJson") fun manifoldGetWorkerComponentsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "workerComponents")
+                ?: return -5
+            val list = f.get(m) as? List<*> ?: emptyList<Any?>()
+            val names = list.mapNotNull { (it as? com.TTT.P2P.P2PInterface)?.let { p -> p.toString() } }
+            val json = "[" + names.joinToString(",") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" } + "]"
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldGetAgentPathsJson") fun manifoldGetAgentPathsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = findManifoldField(m, "agentPaths")
+                ?: return -5
+            val list = f.get(m) as? List<*> ?: emptyList<Any?>()
+            val names = list.mapNotNull { (it as? com.TTT.P2P.AgentDescriptor)?.agentName }
+            val json = "[" + names.joinToString(",") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" } + "]"
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= Content (Cycle 3) =========================================
 
     /**

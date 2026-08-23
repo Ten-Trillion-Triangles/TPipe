@@ -314,10 +314,35 @@
     },
     {
       "type": "com.TTT.Pipeline.Manifold",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
       "fields": [
         {
           "name": "currentTaskProgress"
-        }
+        },
+        {"name": "managerPipeline", "allowUnsafeAccess": true},
+        {"name": "summaryPipeline", "allowUnsafeAccess": true},
+        {"name": "p2pDescriptor", "allowUnsafeAccess": true},
+        {"name": "p2pTransport", "allowUnsafeAccess": true},
+        {"name": "p2PRequirements", "allowUnsafeAccess": true},
+        {"name": "managerTokenBudget", "allowUnsafeAccess": true},
+        {"name": "workingContentObject", "allowUnsafeAccess": true},
+        {"name": "containerObject", "allowUnsafeAccess": true},
+        {"name": "summaryMode", "allowUnsafeAccess": true},
+        {"name": "runningSummary", "allowUnsafeAccess": true},
+        {"name": "summaryMiniBankKey", "allowUnsafeAccess": true},
+        {"name": "managerContextWindowOverride", "allowUnsafeAccess": true},
+        {"name": "autoTruncateContext", "allowUnsafeAccess": true},
+        {"name": "injectSummaryIntoMiniBank", "allowUnsafeAccess": true},
+        {"name": "isPaused", "allowUnsafeAccess": true},
+        {"name": "tracingEnabled", "allowUnsafeAccess": true},
+        {"name": "maxLoopIterations", "allowUnsafeAccess": true},
+        {"name": "loopIterationCount", "allowUnsafeAccess": true},
+        {"name": "killSwitchInputAccumulator", "allowUnsafeAccess": true},
+        {"name": "killSwitchOutputAccumulator", "allowUnsafeAccess": true},
+        {"name": "killSwitchExecutionStartTime", "allowUnsafeAccess": true},
+        {"name": "workerComponents", "allowUnsafeAccess": true},
+        {"name": "agentPaths", "allowUnsafeAccess": true}
       ]
     },
     {
