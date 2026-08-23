@@ -371,13 +371,17 @@ val tpipeAbiSharedLibrary by tasks.registering {
                 // JVM args. JAVA_OPTS is read by the launcher too, but
                 // NATIVE_IMAGE_OPTIONS is the documented channel in GraalVM 24.
                 p.environment()["NATIVE_IMAGE_OPTIONS"] = listOf(
-                    // Limit native-image JVM heap to 6GB to prevent OOM on
+                    // Limit native-image JVM heap to 4GB to prevent OOM on
                     // 62GB systems. Default is 80% of system RAM (~50GB),
                     // which causes the system OOM killer to terminate
-                    // native-image mid-build at the inlining stage. Also
-                    // limit to 4 parallel compilation threads.
-                    "-J-Xmx6g",
-                    "-J-XX:ActiveProcessorCount=4",
+                    // native-image mid-build at the inlining stage under
+                    // typical system load (kotlin-language-server x3 +
+                    // HermesDesktop + IDE consume ~30GB of the 62GB
+                    // system). 4GB heap + 2 threads keeps the build
+                    // process under 5GB total, leaving headroom for the
+                    // system to function.
+                    "-J-Xmx4g",
+                    "-J-XX:ActiveProcessorCount=2",
                     "--enable-native-access=ALL-UNNAMED",
                     "--add-exports=jdk.internal.vm.compiler/com.oracle.svm.util=ALL-UNNAMED",
                     "--add-exports=jdk.internal.vm.compiler/com.oracle.svm.configure.config=ALL-UNNAMED",
