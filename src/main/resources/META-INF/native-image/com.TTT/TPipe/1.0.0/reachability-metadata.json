@@ -357,6 +357,11 @@
       ]
     },
     {
+      "type": "com.TTT.Pipeline.JunctionBinding",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.MultiConnector",
       "fields": [
         {

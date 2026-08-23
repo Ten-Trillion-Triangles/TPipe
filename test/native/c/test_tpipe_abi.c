@@ -15188,6 +15188,63 @@ static void test_p2p_requirements_cross_handle_lambda_cycle158_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction binding cross-handle fields (cycle 159) =========*/
+/*  4 new TPipe_Junction_getBinding*Handle entry points closing the 4
+ *  cross-handle fields on each JunctionBinding slot:
+ *   - component    (P2PInterface)        → PUMP_STATION as stand-in
+ *   - descriptor   (P2PDescriptor)       → P2P_DESCRIPTOR
+ *   - transport    (P2PTransport)        → P2P_TRANSPORT
+ *   - requirements (P2PRequirements)     → P2P_REQUIREMENTS
+ *
+ *  Cycle 101 exposed 3 per-slot fields (kind, roleName, weight). Cycle 159
+ *  closes the 4 cross-handle fields. All 6 slots use the same convention
+ *  (0=moderator..5=output). On a fresh Junction all bindings are unset,
+ *  so the new getters return 0 (the main test). Invalid handle returns
+ *  -2, out-of-range slot returns -5. */
+
+static void test_junction_binding_cross_handles_cycle159_lifecycle(void) {
+    printf("\n[junction binding cross-handle fields cycle 159]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: defaults — all 6 slots have unset bindings, all 4 getters return 0 === */
+    for (int slot = 0; slot <= 5; slot++) {
+        long h = TPipe_Junction_getBindingComponentHandle(g_thread, j, slot);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s slot=%d = 0 (unset)\n", "Junction_getBindingComponentHandle", slot); }
+        else { g_fail++; printf("  FAIL  Junction_getBindingComponentHandle slot=%d returned %ld\n", slot, h); }
+
+        h = TPipe_Junction_getBindingDescriptorHandle(g_thread, j, slot);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s slot=%d = 0 (unset)\n", "Junction_getBindingDescriptorHandle", slot); }
+        else { g_fail++; printf("  FAIL  Junction_getBindingDescriptorHandle slot=%d returned %ld\n", slot, h); }
+
+        h = TPipe_Junction_getBindingTransportHandle(g_thread, j, slot);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s slot=%d = 0 (unset)\n", "Junction_getBindingTransportHandle", slot); }
+        else { g_fail++; printf("  FAIL  Junction_getBindingTransportHandle slot=%d returned %ld\n", slot, h); }
+
+        h = TPipe_Junction_getBindingRequirementsHandle(g_thread, j, slot);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s slot=%d = 0 (unset)\n", "Junction_getBindingRequirementsHandle", slot); }
+        else { g_fail++; printf("  FAIL  Junction_getBindingRequirementsHandle slot=%d returned %ld\n", slot, h); }
+    }
+
+    /* === Phase 2: out-of-range slot returns -5 === */
+    EXPECT_RC(TPipe_Junction_getBindingComponentHandle(g_thread, j, 6), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Junction_getBindingComponentHandle(g_thread, j, -1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Junction_getBindingDescriptorHandle(g_thread, j, 6), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Junction_getBindingTransportHandle(g_thread, j, 6), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Junction_getBindingRequirementsHandle(g_thread, j, 6), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Junction_getBindingComponentHandle(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Junction_getBindingDescriptorHandle(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Junction_getBindingTransportHandle(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Junction_getBindingRequirementsHandle(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -18151,6 +18208,7 @@ int main(void) {
     test_junction_state_cross_handle_fields_cycle156_lifecycle();
     test_p2p_additional_cross_handles_cycle157_lifecycle();
     test_p2p_requirements_cross_handle_lambda_cycle158_lifecycle();
+    test_junction_binding_cross_handles_cycle159_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

@@ -12750,6 +12750,42 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Junction binding cross-handle fields (Cycle 159) ==
+    //
+    // 4 new TPipe_* entry points. Closes the 4 cross-handle fields on
+    // each JunctionBinding slot (component, descriptor, transport,
+    // requirements). The component field is a P2PInterface (concrete
+    // subtype may be Pipeline, Manifold, etc.); we allocate a
+    // PUMP_STATION handle as a generic stand-in (cycle 153/155/156
+    // pattern). The C side can downcast to the specific HandleKind if
+    // it knows the runtime type. Slot convention matches cycle 101
+    // (0=moderator..5=output).
+
+    @CEntryPoint(name = "TPipe_Junction_getBindingComponentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getBindingComponentHandle(IsolateThread thread, long handle, int slot) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetBindingComponentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), slot); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getBindingDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getBindingDescriptorHandle(IsolateThread thread, long handle, int slot) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetBindingDescriptorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), slot); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getBindingTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getBindingTransportHandle(IsolateThread thread, long handle, int slot) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetBindingTransportHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), slot); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getBindingRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getBindingRequirementsHandle(IsolateThread thread, long handle, int slot) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetBindingRequirementsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), slot); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     @CEntryPoint(name = "TPipe_Manifold_setContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_setContextWindowSize(IsolateThread thread, long handle, int size) {
         try {

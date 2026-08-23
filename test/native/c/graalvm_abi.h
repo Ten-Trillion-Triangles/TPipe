@@ -4248,6 +4248,26 @@ tpipe_handle_t TPipe_P2PRequirements_getTokenCountingSettingsHandle(graal_isolat
 tpipe_handle_t TPipe_P2PRequirements_getMultiPageBudgetSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_P2PRequirements_setAuthMechanismCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 159: 4 new TPipe_Junction_getBinding*Handle entry points closing
+ *  the 4 cross-handle fields on each JunctionBinding slot:
+ *  - TPipe_Junction_getBindingComponentHandle
+ *      component: P2PInterface → PUMP_STATION (stand-in; see cycle 153)
+ *  - TPipe_Junction_getBindingDescriptorHandle
+ *      descriptor: P2PDescriptor → P2P_DESCRIPTOR
+ *  - TPipe_Junction_getBindingTransportHandle
+ *      transport: P2PTransport → P2P_TRANSPORT
+ *  - TPipe_Junction_getBindingRequirementsHandle
+ *      requirements: P2PRequirements → P2P_REQUIREMENTS
+ *
+ *  Slot convention matches cycle 101 (0=moderator..5=output).
+ *  Returns 0 if the binding is unset, -2 on invalid handle, -5 on
+ *  out-of-range slot, -7 when PIPELINE feature is disabled. */
+
+tpipe_handle_t TPipe_Junction_getBindingComponentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, int slot);
+tpipe_handle_t TPipe_Junction_getBindingDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, int slot);
+tpipe_handle_t TPipe_Junction_getBindingTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, int slot);
+tpipe_handle_t TPipe_Junction_getBindingRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, int slot);
+
 #ifdef __cplusplus
 }
 #endif
