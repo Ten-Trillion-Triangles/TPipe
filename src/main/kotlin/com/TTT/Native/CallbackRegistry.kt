@@ -57,6 +57,12 @@ object CallbackRegistry {
         VOID_MMC_CALLBACK(12),       // void fn(uint64_t token, long mmc_handle)
         BOOL_MMC_CALLBACK(13),       // int32_t fn(uint64_t token, long mmc_handle) — 0=false, non-zero=true
         MMC_MMC_CALLBACK(14),        // long fn(uint64_t token, long mmc_handle) — returns a new MMC handle
+        // Cycle 151: Multi-arg lambdas.
+        MMC_MMC_MMC_CALLBACK(15),    // long fn(uint64_t token, long original_mmc, long processed_mmc) — for (MMC, MMC) -> MMC
+        MMC_STRING_VOID_CALLBACK(16),// void fn(uint64_t token, long mmc_handle, const char* text, size_t text_len) — for (MMC, String) -> Unit
+        BOOL_INT_VOID_CALLBACK(17),  // void fn(uint64_t token, int32_t was_truncated, int32_t remaining_free_space) — for (Boolean, Int) -> Unit
+        HANDLE_MMC_HANDLE_CALLBACK(18), // long fn(uint64_t token, long handle_in, long mmc_handle) — for (Handle, MMC?) -> Handle
+        HANDLE_MMC_BOOL_CALLBACK(19),// int32_t fn(uint64_t token, long handle_in, long mmc_handle) — for (Handle, MMC) -> Boolean
         GENERIC(99);                // void fn(uint64_t, void*, size_t)
 
         companion object {

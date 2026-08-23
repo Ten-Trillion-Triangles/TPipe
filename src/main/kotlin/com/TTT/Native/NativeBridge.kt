@@ -9982,6 +9982,189 @@ object NativeBridge {
         }
     }
 
+    //============================================= Pipe multi-arg Lambda FFI (Cycle 151) ============================
+    //
+    // Cycle 151 closes the multi-arg lambda fields on Pipe. 5 new CallbackKinds
+    // (15-19) and 6 new entry points:
+    //   - onFailure (MMC, MMC) -> MMC                       (kind 15)
+    //   - reasoningCaptureFunction (MMC, String) -> Unit   (kind 16)
+    //   - onContextTruncated (Boolean, Int) -> Unit         (kind 17)
+    //   - preValidationFunction (ContextWindow, MMC?) -> CW  (kind 18)
+    //   - preValidationMiniBankFunction (MiniBank, MMC?) -> MB (kind 18)
+    //   - pipeRetryFunction (Pipe, MMC) -> Boolean          (kind 19)
+    //
+    // exceptionFunction (MMC, Throwable) -> Unit is deferred because
+    // Throwable serialization across the C boundary is non-trivial
+    // (different subclasses, stack traces, etc.) and will be a future cycle.
+
+    @JvmName("pipeSetOnFailureCallback")
+    fun pipeSetOnFailureCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, "onFailure")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.MultimodalContent?, com.TTT.Pipe.MultimodalContent?) -> com.TTT.Pipe.MultimodalContent? = { original, processed ->
+                    val raw = NativeCallbackDispatcher.fireMmcMmcMmc(token, original, processed)
+                    if (raw == 0L) original else original // result registry TODO
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeSetReasoningCaptureFunctionCallback")
+    fun pipeSetReasoningCaptureFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, "reasoningCaptureFunction")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.MultimodalContent?, String) -> Unit = { mmc, reasoning ->
+                    NativeCallbackDispatcher.fireMmcStringVoid(token, mmc, reasoning)
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeSetOnContextTruncatedCallback")
+    fun pipeSetOnContextTruncatedCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, "onContextTruncated")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (Boolean, Int) -> Unit = { wasTruncated, remaining ->
+                    NativeCallbackDispatcher.fireBoolIntVoid(token, wasTruncated, remaining)
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeSetPreValidationFunctionCallback")
+    fun pipeSetPreValidationFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, "preValidationFunction")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Context.ContextWindow, com.TTT.Pipe.MultimodalContent?) -> com.TTT.Context.ContextWindow = { ctx, mmc ->
+                    val ctxHandle = HandleRegistry.allocate(HandleKind.CONTEXT_WINDOW, ctx).raw
+                    try {
+                        val raw = NativeCallbackDispatcher.fireHandleMmcHandle(token, ctxHandle, mmc)
+                        if (raw == 0L) ctx else ctx // result registry TODO
+                    } finally {
+                        HandleRegistry.releaseByRaw(ctxHandle)
+                    }
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeSetPreValidationMiniBankFunctionCallback")
+    fun pipeSetPreValidationMiniBankFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, "preValidationMiniBankFunction")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Context.MiniBank, com.TTT.Pipe.MultimodalContent?) -> com.TTT.Context.MiniBank = { mb, mmc ->
+                    val mbHandle = HandleRegistry.allocate(HandleKind.MINI_BANK, mb).raw
+                    try {
+                        val raw = NativeCallbackDispatcher.fireHandleMmcHandle(token, mbHandle, mmc)
+                        if (raw == 0L) mb else mb // result registry TODO
+                    } finally {
+                        HandleRegistry.releaseByRaw(mbHandle)
+                    }
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeSetPipeRetryFunctionCallback")
+    fun pipeSetPipeRetryFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, "pipeRetryFunction")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.Pipe, com.TTT.Pipe.MultimodalContent?) -> Boolean = { p, mmc ->
+                    val pHandle = HandleRegistry.allocate(HandleKind.PIPE, p).raw
+                    try {
+                        NativeCallbackDispatcher.fireHandleMmcBool(token, pHandle, mmc) ?: false
+                    } finally {
+                        HandleRegistry.releaseByRaw(pHandle)
+                    }
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= P2P recursive methods (Cycle 37) ===================================
     //
     // Cycle 37 ships the P2PInterface recursive mutators that don't need the

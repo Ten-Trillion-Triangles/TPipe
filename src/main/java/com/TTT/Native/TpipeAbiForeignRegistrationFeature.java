@@ -45,5 +45,11 @@ public class TpipeAbiForeignRegistrationFeature implements Feature {
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.VOID_MMC_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.BOOL_MMC_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.MMC_MMC_DESCRIPTOR);
+        // Cycle 151: Multi-arg lambdas
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.MMC_MMC_MMC_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.MMC_STRING_VOID_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.BOOL_INT_VOID_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_MMC_HANDLE_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_MMC_BOOL_DESCRIPTOR);
     }
 }

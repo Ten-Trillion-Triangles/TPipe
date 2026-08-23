@@ -85,6 +85,11 @@ extern "C" {
 #define TPIPE_CALLBACK_KIND_VOID_MMC        12
 #define TPIPE_CALLBACK_KIND_BOOL_MMC        13
 #define TPIPE_CALLBACK_KIND_MMC_MMC         14
+#define TPIPE_CALLBACK_KIND_MMC_MMC_MMC     15
+#define TPIPE_CALLBACK_KIND_MMC_STRING_VOID 16
+#define TPIPE_CALLBACK_KIND_BOOL_INT_VOID   17
+#define TPIPE_CALLBACK_KIND_HANDLE_MMC_HANDLE 18
+#define TPIPE_CALLBACK_KIND_HANDLE_MMC_BOOL  19
 #define TPIPE_CALLBACK_KIND_GENERIC          99
 
 /*============================================= Enum ordinals (Cycle 23) ==============================*/
@@ -4067,6 +4072,32 @@ int TPipe_Pipe_setFinalCaptureFunctionCallback(graal_isolatethread_t* thread, tp
 int TPipe_Pipe_setPreInvokeFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_setValidatorFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Pipe_setTransformationFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
+/*  Cycle 151: 6 new TPipe_Pipe_setXxxCallback entry points for the
+ *  multi-arg lambda fields on Pipe. The C function signatures:
+ *
+ *    - setOnFailureCallback                  (MMC, MMC) -> MMC
+ *      C: long fn(uint64_t token, long orig_mmc, long proc_mmc)
+ *    - setReasoningCaptureFunctionCallback  (MMC, String) -> Unit
+ *      C: void fn(uint64_t token, long mmc, const char* text, size_t len)
+ *    - setOnContextTruncatedCallback         (Boolean, Int) -> Unit
+ *      C: void fn(uint64_t token, int was_truncated, int remaining)
+ *    - setPreValidationFunctionCallback      (CW, MMC?) -> CW
+ *      C: long fn(uint64_t token, long cw_in, long mmc)
+ *    - setPreValidationMiniBankFunctionCallback (MB, MMC?) -> MB
+ *      C: long fn(uint64_t token, long mb_in, long mmc)
+ *    - setPipeRetryFunctionCallback          (Pipe, MMC) -> Boolean
+ *      C: int fn(uint64_t token, long pipe_in, long mmc)
+ *
+ *  The exceptionFunction field (MMC, Throwable) -> Unit is deferred
+ *  because Throwable serialization is non-trivial. */
+
+int TPipe_Pipe_setOnFailureCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setReasoningCaptureFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setOnContextTruncatedCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setPreValidationFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setPreValidationMiniBankFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setPipeRetryFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
 #ifdef __cplusplus
 }

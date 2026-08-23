@@ -14491,6 +14491,83 @@ static void test_pipe_lambda_ffi_cycle150_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe multi-arg Lambda FFI (cycle 151) ====================*/
+/*  6 new TPipe_Pipe_setXxxCallback entry points for the multi-arg
+ *  lambda fields on Pipe:
+ *    - onFailure (MMC, MMC) -> MMC                       (kind 15)
+ *    - reasoningCaptureFunction (MMC, String) -> Unit   (kind 16)
+ *    - onContextTruncated (Boolean, Int) -> Unit         (kind 17)
+ *    - preValidationFunction (CW, MMC?) -> CW            (kind 18)
+ *    - preValidationMiniBankFunction (MB, MMC?) -> MB    (kind 18)
+ *    - pipeRetryFunction (Pipe, MMC) -> Boolean          (kind 19)
+ *  exceptionFunction (MMC, Throwable) -> Unit deferred. */
+
+static void cycle151_on_failure_cb(uint64_t token, long orig, long proc) {
+    (void)token; (void)orig; (void)proc;
+}
+static void cycle151_reasoning_cb(uint64_t token, long mmc, const char* text, size_t text_len) {
+    (void)token; (void)mmc; (void)text; (void)text_len;
+}
+static void cycle151_on_truncated_cb(uint64_t token, int was_truncated, int remaining) {
+    (void)token; (void)was_truncated; (void)remaining;
+}
+static long cycle151_handle_handle_cb(uint64_t token, long h_in, long mmc) {
+    (void)token; (void)h_in; (void)mmc; return 0L;
+}
+static int cycle151_handle_bool_cb(uint64_t token, long h_in, long mmc) {
+    (void)token; (void)h_in; (void)mmc; return 1;
+}
+
+static void test_pipe_multi_arg_lambda_ffi_cycle151_lifecycle(void) {
+    printf("\n[pipe multi-arg lambda ffi cycle 151]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t p = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p);
+
+    /* Register 5 callback kinds (cycle 151 added 5; one kind 18 covers
+     * both preValidation and preValidationMiniBank). */
+    tpipe_callback_token_t of_token   = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_MMC_MMC_MMC,     (void*)cycle151_on_failure_cb,    0L);
+    tpipe_callback_token_t reas_token = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_MMC_STRING_VOID, (void*)cycle151_reasoning_cb,      0L);
+    tpipe_callback_token_t trc_token  = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_BOOL_INT_VOID,   (void*)cycle151_on_truncated_cb,   0L);
+    tpipe_callback_token_t hh_token   = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_HANDLE_MMC_HANDLE,(void*)cycle151_handle_handle_cb, 0L);
+    tpipe_callback_token_t hb_token   = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_HANDLE_MMC_BOOL,  (void*)cycle151_handle_bool_cb,    0L);
+    EXPECT_NONZERO(of_token);
+    EXPECT_NONZERO(reas_token);
+    EXPECT_NONZERO(trc_token);
+    EXPECT_NONZERO(hh_token);
+    EXPECT_NONZERO(hb_token);
+
+    /* Bind all 6 setters */
+    EXPECT_RC(TPipe_Pipe_setOnFailureCallback(g_thread, p, of_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setReasoningCaptureFunctionCallback(g_thread, p, reas_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setOnContextTruncatedCallback(g_thread, p, trc_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPreValidationFunctionCallback(g_thread, p, hh_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPreValidationMiniBankFunctionCallback(g_thread, p, hh_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPipeRetryFunctionCallback(g_thread, p, hb_token), TPIPE_OK);
+
+    /* All 6 accept a NULL token and clear */
+    EXPECT_RC(TPipe_Pipe_setOnFailureCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setReasoningCaptureFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setOnContextTruncatedCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPreValidationFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPreValidationMiniBankFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPipeRetryFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+
+    /* Invalid handle returns -2 */
+    EXPECT_RC(TPipe_Pipe_setOnFailureCallback(g_thread, 0xdeadbeefL, of_token), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Release tokens */
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, of_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, reas_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, trc_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, hh_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, hb_token), 1);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17446,6 +17523,7 @@ int main(void) {
     test_pipe_additional_fields_cycle148_lifecycle();
     test_pipe_cross_handle_fields_cycle149_lifecycle();
     test_pipe_lambda_ffi_cycle150_lifecycle();
+    test_pipe_multi_arg_lambda_ffi_cycle151_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

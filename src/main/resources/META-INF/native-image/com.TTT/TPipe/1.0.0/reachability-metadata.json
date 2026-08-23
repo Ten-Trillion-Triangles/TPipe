@@ -189,7 +189,13 @@
         {"name": "finalCaptureFunction", "allowUnsafeAccess": true},
         {"name": "preInvokeFunction", "allowUnsafeAccess": true},
         {"name": "validatorFunction", "allowUnsafeAccess": true},
-        {"name": "transformationFunction", "allowUnsafeAccess": true}
+        {"name": "transformationFunction", "allowUnsafeAccess": true},
+        {"name": "onFailure", "allowUnsafeAccess": true},
+        {"name": "reasoningCaptureFunction", "allowUnsafeAccess": true},
+        {"name": "onContextTruncated", "allowUnsafeAccess": true},
+        {"name": "preValidationFunction", "allowUnsafeAccess": true},
+        {"name": "preValidationMiniBankFunction", "allowUnsafeAccess": true},
+        {"name": "pipeRetryFunction", "allowUnsafeAccess": true}
       ]
     },
     {

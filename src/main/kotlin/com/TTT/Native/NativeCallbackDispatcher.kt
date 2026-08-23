@@ -238,6 +238,89 @@ object NativeCallbackDispatcher {
     private val MMC_MMC_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(MMC_MMC_DESCRIPTOR)
 
+    // -- Cycle 151: Multi-arg lambdas -------------------------------------------
+
+    /**
+     * `long fn(uint64_t token, long original_mmc, long processed_mmc)` — for
+     * [CallbackRegistry.CallbackKind.MMC_MMC_MMC_CALLBACK]. The C function
+     * receives two MMC handles and returns a new MMC handle (or 0 for
+     * "pass-through"). For [com.TTT.Pipe.Pipe.onFailure] which gets the
+     * original and processed MMCs and returns a fallback MMC.
+     */
+    @JvmField
+    val MMC_MMC_MMC_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG
+    )
+
+    /**
+     * `void fn(uint64_t token, long mmc_handle, const char* text, size_t text_len)`
+     * — for [CallbackRegistry.CallbackKind.MMC_STRING_VOID_CALLBACK]. For
+     * [com.TTT.Pipe.Pipe.reasoningCaptureFunction] which gets the MMC and
+     * a UTF-8 reasoning text.
+     */
+    @JvmField
+    val MMC_STRING_VOID_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.ADDRESS,
+        ValueLayout.JAVA_LONG
+    )
+
+    /**
+     * `void fn(uint64_t token, int32_t was_truncated, int32_t remaining_free_space)`
+     * — for [CallbackRegistry.CallbackKind.BOOL_INT_VOID_CALLBACK]. For
+     * [com.TTT.Pipe.Pipe.onContextTruncated] which gets a Boolean and an Int.
+     */
+    @JvmField
+    val BOOL_INT_VOID_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_INT,
+        ValueLayout.JAVA_INT
+    )
+
+    /**
+     * `long fn(uint64_t token, long handle_in, long mmc_handle)` — for
+     * [CallbackRegistry.CallbackKind.HANDLE_MMC_HANDLE_CALLBACK]. For
+     * [com.TTT.Pipe.Pipe.preValidationFunction] (ContextWindow -> ContextWindow)
+     * and [com.TTT.Pipe.Pipe.preValidationMiniBankFunction] (MiniBank -> MiniBank).
+     * The C function receives the input handle and an MMC handle, returns
+     * a new handle (or the same one).
+     */
+    @JvmField
+    val HANDLE_MMC_HANDLE_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG
+    )
+
+    /**
+     * `int32_t fn(uint64_t token, long handle_in, long mmc_handle)` — for
+     * [CallbackRegistry.CallbackKind.HANDLE_MMC_BOOL_CALLBACK]. For
+     * [com.TTT.Pipe.Pipe.pipeRetryFunction] (Pipe -> Boolean).
+     */
+    @JvmField
+    val HANDLE_MMC_BOOL_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_INT,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG
+    )
+
+    private val MMC_MMC_MMC_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(MMC_MMC_MMC_DESCRIPTOR)
+    private val MMC_STRING_VOID_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(MMC_STRING_VOID_DESCRIPTOR)
+    private val BOOL_INT_VOID_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(BOOL_INT_VOID_DESCRIPTOR)
+    private val HANDLE_MMC_HANDLE_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(HANDLE_MMC_HANDLE_DESCRIPTOR)
+    private val HANDLE_MMC_BOOL_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(HANDLE_MMC_BOOL_DESCRIPTOR)
+
     // -- libc free (used to free malloc'd C strings returned by STRING_STRING) --
 
     /**
@@ -567,6 +650,120 @@ object NativeCallbackDispatcher {
             }
         } catch (t: Throwable) {
             0L
+        }
+    }
+
+    /**
+     * Cycle 151: Fire a MMC_MMC_MMC_CALLBACK for [com.TTT.Pipe.Pipe.onFailure].
+     * The C function takes two MMC handles (original + processed) and
+     * returns a new MMC handle (or 0 for pass-through). Returns 0L on
+     * kind-mismatch / exception / token-not-found.
+     */
+    fun fireMmcMmcMmc(token: Long, original: com.TTT.Pipe.MultimodalContent?, processed: com.TTT.Pipe.MultimodalContent?): Long {
+        val entry = CallbackRegistry.lookup(token) ?: return 0L
+        if (entry.kind != CallbackRegistry.CallbackKind.MMC_MMC_MMC_CALLBACK) return 0L
+        return try {
+            val origHandle = original?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
+            val procHandle = processed?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
+            try {
+                val newPtr = invokeDowncall(MMC_MMC_MMC_DOWNCALL, entry.function, arrayOf(token, origHandle, procHandle)) as Long
+                if (newPtr == 0L) 0L else 0L  // see fireMmcMmc — result registry TODO
+            } finally {
+                if (origHandle != 0L) HandleRegistry.releaseByRaw(origHandle)
+                if (procHandle != 0L) HandleRegistry.releaseByRaw(procHandle)
+            }
+        } catch (t: Throwable) {
+            0L
+        }
+    }
+
+    /**
+     * Cycle 151: Fire a MMC_STRING_VOID_CALLBACK for
+     * [com.TTT.Pipe.Pipe.reasoningCaptureFunction]. Returns true on success.
+     */
+    fun fireMmcStringVoid(token: Long, mmc: com.TTT.Pipe.MultimodalContent?, text: String?): Boolean {
+        val entry = CallbackRegistry.lookup(token) ?: return false
+        if (entry.kind != CallbackRegistry.CallbackKind.MMC_STRING_VOID_CALLBACK) return false
+        return try {
+            val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
+            try {
+                if (text == null) {
+                    invokeDowncall(MMC_STRING_VOID_DOWNCALL, entry.function, arrayOf(token, mmcHandle, 0L, 0L))
+                } else {
+                    val bytes = text.toByteArray(Charsets.UTF_8)
+                    Arena.ofConfined().use { arena ->
+                        val seg = arena.allocate(bytes.size.toLong(), 1)
+                        for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                        invokeDowncall(MMC_STRING_VOID_DOWNCALL, entry.function, arrayOf(token, mmcHandle, seg, bytes.size.toLong()))
+                    }
+                }
+                true
+            } finally {
+                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * Cycle 151: Fire a BOOL_INT_VOID_CALLBACK for
+     * [com.TTT.Pipe.Pipe.onContextTruncated]. Returns true on success.
+     */
+    fun fireBoolIntVoid(token: Long, wasTruncated: Boolean, remainingFreeSpace: Int): Boolean {
+        val entry = CallbackRegistry.lookup(token) ?: return false
+        if (entry.kind != CallbackRegistry.CallbackKind.BOOL_INT_VOID_CALLBACK) return false
+        return try {
+            invokeDowncall(BOOL_INT_VOID_DOWNCALL, entry.function, arrayOf(token, if (wasTruncated) 1 else 0, remainingFreeSpace))
+            true
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * Cycle 151: Fire a HANDLE_MMC_HANDLE_CALLBACK for
+     * [com.TTT.Pipe.Pipe.preValidationFunction] and
+     * [com.TTT.Pipe.Pipe.preValidationMiniBankFunction]. The C function
+     * takes the input handle and an MMC handle, returns a new handle
+     * (or the same one). For now, returns 0L until the C side has a way
+     * to construct / wrap the result handle — same limitation as the
+     * MMC_MMC_CALLBACK result-handling TODO.
+     */
+    fun fireHandleMmcHandle(token: Long, inputHandle: Long, mmc: com.TTT.Pipe.MultimodalContent?): Long {
+        val entry = CallbackRegistry.lookup(token) ?: return 0L
+        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_HANDLE_CALLBACK) return 0L
+        return try {
+            val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
+            try {
+                val newPtr = invokeDowncall(HANDLE_MMC_HANDLE_DOWNCALL, entry.function, arrayOf(token, inputHandle, mmcHandle)) as Long
+                if (newPtr == 0L) inputHandle else inputHandle  // result registry TODO
+            } finally {
+                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        } catch (t: Throwable) {
+            0L
+        }
+    }
+
+    /**
+     * Cycle 151: Fire a HANDLE_MMC_BOOL_CALLBACK for
+     * [com.TTT.Pipe.Pipe.pipeRetryFunction]. Returns null on kind-mismatch
+     * / exception / token-not-found.
+     */
+    fun fireHandleMmcBool(token: Long, inputHandle: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean? {
+        val entry = CallbackRegistry.lookup(token) ?: return null
+        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_BOOL_CALLBACK) return null
+        return try {
+            val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
+            try {
+                val result = invokeDowncall(HANDLE_MMC_BOOL_DOWNCALL, entry.function, arrayOf(token, inputHandle, mmcHandle)) as Int
+                result != 0
+            } finally {
+                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        } catch (t: Throwable) {
+            null
         }
     }
 }
