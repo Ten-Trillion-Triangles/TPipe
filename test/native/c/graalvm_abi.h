@@ -92,6 +92,8 @@ extern "C" {
 #define TPIPE_CALLBACK_KIND_HANDLE_MMC_BOOL  19
 #define TPIPE_CALLBACK_KIND_HANDLE_MMC_VOID  20
 #define TPIPE_CALLBACK_KIND_HANDLE_HANDLE_MMC_VOID 21
+#define TPIPE_CALLBACK_KIND_MMC_HANDLE_BOOL  22
+#define TPIPE_CALLBACK_KIND_MMC_HANDLE_HANDLE_BOOL 23
 #define TPIPE_CALLBACK_KIND_GENERIC          99
 
 /*============================================= Enum ordinals (Cycle 23) ==============================*/
@@ -4154,6 +4156,28 @@ int TPipe_Manifold_getKillSwitchOutputAccumulator(graal_isolatethread_t* thread,
 long TPipe_Manifold_getKillSwitchExecutionStartTime(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Manifold_getWorkerComponentsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Manifold_getAgentPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+/*  Cycle 154: 5 new TPipe_Manifold_setXxxCallback entry points for the
+ *  function-typed callback fields on com.TTT.Pipeline.Manifold. The
+ *  C function signatures vary by field:
+ *
+ *    - setManifoldInitFunctionRefCallback    (MMC, Manifold?) -> Bool
+ *      C: int fn(uint64_t token, long mmc, long manifold)
+ *    - setContextTruncationFunctionCallback  (MMC) -> Unit
+ *      C: void fn(uint64_t token, long mmc)
+ *    - setWorkerValidatorFunctionCallback    (MMC, P2PIface, Manifold) -> Bool
+ *      C: int fn(uint64_t token, long mmc, long agent, long manifold)
+ *    - setFailureFunctionCallback            (MMC, P2PIface, Manifold) -> Bool
+ *      C: int fn(uint64_t token, long mmc, long agent, long manifold)
+ *    - setTransformationFunctionCallback     (MMC) -> MMC
+ *      C: long fn(uint64_t token, long mmc)
+ */
+
+int TPipe_Manifold_setManifoldInitFunctionRefCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Manifold_setContextTruncationFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Manifold_setWorkerValidatorFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Manifold_setFailureFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Manifold_setTransformationFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
 #ifdef __cplusplus
 }

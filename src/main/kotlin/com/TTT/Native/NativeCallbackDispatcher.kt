@@ -357,6 +357,43 @@ object NativeCallbackDispatcher {
     private val HANDLE_HANDLE_MMC_VOID_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(HANDLE_HANDLE_MMC_VOID_DESCRIPTOR)
 
+    // -- Cycle 154: Manifold lambda callbacks ----------------------------------
+
+    /**
+     * `int32_t fn(uint64_t token, long mmc_handle, long manifold_handle)` —
+     * for [CallbackRegistry.CallbackKind.MMC_HANDLE_BOOL_CALLBACK]. The C
+     * function receives an MMC handle and a Manifold handle (or 0 for
+     * null), returns 0 (false) or non-zero (true). For
+     * [com.TTT.Pipeline.Manifold.manifoldInitFunctionRef].
+     */
+    @JvmField
+    val MMC_HANDLE_BOOL_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_INT,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG
+    )
+
+    /**
+     * `int32_t fn(uint64_t token, long mmc, long agent, long manifold)` —
+     * for [CallbackRegistry.CallbackKind.MMC_HANDLE_HANDLE_BOOL_CALLBACK].
+     * For [com.TTT.Pipeline.Manifold.workerValidatorFunction] and
+     * [com.TTT.Pipeline.Manifold.failureFunction].
+     */
+    @JvmField
+    val MMC_HANDLE_HANDLE_BOOL_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_INT,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG
+    )
+
+    private val MMC_HANDLE_BOOL_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(MMC_HANDLE_BOOL_DESCRIPTOR)
+    private val MMC_HANDLE_HANDLE_BOOL_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(MMC_HANDLE_HANDLE_BOOL_DESCRIPTOR)
+
     // -- libc free (used to free malloc'd C strings returned by STRING_STRING) --
 
     /**
@@ -841,6 +878,49 @@ object NativeCallbackDispatcher {
             }
         } catch (t: Throwable) {
             false
+        }
+    }
+
+    /**
+     * Cycle 154: Fire a MMC_HANDLE_BOOL_CALLBACK for
+     * [com.TTT.Pipeline.Manifold.manifoldInitFunctionRef]. Returns null
+     * on kind-mismatch / exception / token-not-found.
+     */
+    fun fireMmcHandleBool(token: Long, mmc: com.TTT.Pipe.MultimodalContent?, manifoldHandle: Long): Boolean? {
+        val entry = CallbackRegistry.lookup(token) ?: return null
+        if (entry.kind != CallbackRegistry.CallbackKind.MMC_HANDLE_BOOL_CALLBACK) return null
+        return try {
+            val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
+            try {
+                val result = invokeDowncall(MMC_HANDLE_BOOL_DOWNCALL, entry.function, arrayOf(token, mmcHandle, manifoldHandle)) as Int
+                result != 0
+            } finally {
+                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    /**
+     * Cycle 154: Fire a MMC_HANDLE_HANDLE_BOOL_CALLBACK for
+     * [com.TTT.Pipeline.Manifold.workerValidatorFunction] and
+     * [com.TTT.Pipeline.Manifold.failureFunction]. Returns null on
+     * kind-mismatch / exception / token-not-found.
+     */
+    fun fireMmcHandleHandleBool(token: Long, mmc: com.TTT.Pipe.MultimodalContent?, agentHandle: Long, manifoldHandle: Long): Boolean? {
+        val entry = CallbackRegistry.lookup(token) ?: return null
+        if (entry.kind != CallbackRegistry.CallbackKind.MMC_HANDLE_HANDLE_BOOL_CALLBACK) return null
+        return try {
+            val mmcHandle = mmc?.let { HandleRegistry.allocate(HandleKind.CONTENT, it).raw } ?: 0L
+            try {
+                val result = invokeDowncall(MMC_HANDLE_HANDLE_BOOL_DOWNCALL, entry.function, arrayOf(token, mmcHandle, agentHandle, manifoldHandle)) as Int
+                result != 0
+            } finally {
+                if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        } catch (t: Throwable) {
+            null
         }
     }
 }

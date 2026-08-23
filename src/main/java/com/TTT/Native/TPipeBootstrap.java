@@ -12545,6 +12545,47 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Manifold lambda FFI (Cycle 154) ====================================
+    //
+    // 5 new entry points for the function-typed callback fields on
+    // com.TTT.Pipeline.Manifold:
+    //   - TPipe_Manifold_setManifoldInitFunctionRefCallback     (MMC, Manifold?) -> Boolean
+    //   - TPipe_Manifold_setContextTruncationFunctionCallback   (MMC) -> Unit
+    //   - TPipe_Manifold_setWorkerValidatorFunctionCallback     (MMC, P2PIface, Manifold) -> Boolean
+    //   - TPipe_Manifold_setFailureFunctionCallback             (MMC, P2PIface, Manifold) -> Boolean
+    //   - TPipe_Manifold_setTransformationFunctionCallback      (MMC) -> MMC
+
+    @CEntryPoint(name = "TPipe_Manifold_setManifoldInitFunctionRefCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setManifoldInitFunctionRefCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetManifoldInitFunctionRefCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_setContextTruncationFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setContextTruncationFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetContextTruncationFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_setWorkerValidatorFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setWorkerValidatorFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetWorkerValidatorFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_setFailureFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setFailureFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetFailureFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_setTransformationFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_setTransformationFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldSetTransformationFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_Manifold_setContextWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_setContextWindowSize(IsolateThread thread, long handle, int size) {
         try {

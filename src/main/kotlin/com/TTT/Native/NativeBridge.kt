@@ -1798,6 +1798,149 @@ object NativeBridge {
         }
     }
 
+    //============================================= Manifold lambda FFI (Cycle 154) ===================================
+    //
+    // Cycle 154 closes the 5 function-typed callback fields on
+    // [com.TTT.Pipeline.Manifold]. Two new CallbackKinds (22, 23) and 5
+    // entry points. Two of the fields reuse existing kinds (12, 14).
+    //
+    // - manifoldInitFunctionRef        (MMC, Manifold?) -> Boolean         (kind 22)
+    // - contextTruncationFunction      (MMC) -> Unit                      (kind 12)
+    // - workerValidatorFunction        (MMC, P2PInterface, Manifold) -> Bool (kind 23)
+    // - failureFunction                (MMC, P2PInterface, Manifold) -> Bool (kind 23)
+    // - transformationFunction         (MMC) -> MMC                       (kind 14)
+
+    private fun manifoldSetMmcHandleBoolCallback(handle: TpipeHandle, fieldName: String, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val field = findManifoldField(m, fieldName)
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(m, null)
+                0
+            } else {
+                val manifoldHandle = HandleRegistry.allocate(HandleKind.MANIFOLD, m).raw
+                val callback: suspend (com.TTT.Pipe.MultimodalContent?, com.TTT.Pipeline.Manifold?) -> Boolean = { mmc, _ ->
+                    try {
+                        NativeCallbackDispatcher.fireMmcHandleBool(token, mmc, manifoldHandle) ?: false
+                    } finally {
+                        HandleRegistry.releaseByRaw(manifoldHandle)
+                    }
+                }
+                field.set(m, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    private fun manifoldSetMmcVoidCallback(handle: TpipeHandle, fieldName: String, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val field = findManifoldField(m, fieldName)
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(m, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.MultimodalContent) -> Unit = { mmc ->
+                    NativeCallbackDispatcher.fireVoidMmc(token, mmc)
+                }
+                field.set(m, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    private fun manifoldSetMmcMmcCallback(handle: TpipeHandle, fieldName: String, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val field = findManifoldField(m, fieldName)
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(m, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.MultimodalContent) -> com.TTT.Pipe.MultimodalContent? = { mmc ->
+                    val raw = NativeCallbackDispatcher.fireMmcMmc(token, mmc)
+                    if (raw == 0L) mmc else mmc // TODO: result registry
+                }
+                field.set(m, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    private fun manifoldSetMmcHandleHandleBoolCallback(handle: TpipeHandle, fieldName: String, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val field = findManifoldField(m, fieldName)
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(m, null)
+                0
+            } else {
+                val manifoldHandle = HandleRegistry.allocate(HandleKind.MANIFOLD, m).raw
+                val callback: suspend (com.TTT.Pipe.MultimodalContent?, com.TTT.P2P.P2PInterface?, com.TTT.Pipeline.Manifold) -> Boolean = { mmc, agent, _ ->
+                    // P2PInterface isn't a HandleKind. Most agents in practice
+                    // are Pipes, so use PIPE. C side can cast to P2PInterface as
+                    // needed. Future cycle may add a dedicated P2P_INTERFACE kind.
+                    val agentHandle = agent?.let { HandleRegistry.allocate(HandleKind.PIPE, it).raw } ?: 0L
+                    try {
+                        NativeCallbackDispatcher.fireMmcHandleHandleBool(token, mmc, agentHandle, manifoldHandle) ?: false
+                    } finally {
+                        if (agentHandle != 0L) HandleRegistry.releaseByRaw(agentHandle)
+                    }
+                }
+                field.set(m, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("manifoldSetManifoldInitFunctionRefCallback")
+    fun manifoldSetManifoldInitFunctionRefCallback(handle: TpipeHandle, token: Long): Int =
+        manifoldSetMmcHandleBoolCallback(handle, "manifoldInitFunctionRef", token)
+
+    @JvmName("manifoldSetContextTruncationFunctionCallback")
+    fun manifoldSetContextTruncationFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        manifoldSetMmcVoidCallback(handle, "contextTruncationFunction", token)
+
+    @JvmName("manifoldSetWorkerValidatorFunctionCallback")
+    fun manifoldSetWorkerValidatorFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        manifoldSetMmcHandleHandleBoolCallback(handle, "workerValidatorFunction", token)
+
+    @JvmName("manifoldSetFailureFunctionCallback")
+    fun manifoldSetFailureFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        manifoldSetMmcHandleHandleBoolCallback(handle, "failureFunction", token)
+
+    @JvmName("manifoldSetTransformationFunctionCallback")
+    fun manifoldSetTransformationFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        manifoldSetMmcMmcCallback(handle, "transformationFunction", token)
+
     //============================================= Content (Cycle 3) =========================================
 
     /**

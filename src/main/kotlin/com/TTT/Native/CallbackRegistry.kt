@@ -69,6 +69,12 @@ object CallbackRegistry {
         // covers the 3-handle preValidationFunction (CW, MiniBank, MMC) -> Unit.
         HANDLE_MMC_VOID_CALLBACK(20),         // void fn(uint64_t, long handle, long mmc)
         HANDLE_HANDLE_MMC_VOID_CALLBACK(21), // void fn(uint64_t, long h1, long h2, long mmc)
+        // Cycle 154: Manifold lambda callbacks. contextTruncationFunction
+        // and transformationFunction reuse existing kinds 12 (VOID_MMC) and
+        // 14 (MMC_MMC). The two new kinds cover the multi-arg lambda
+        // signatures.
+        MMC_HANDLE_BOOL_CALLBACK(22),         // int32_t fn(uint64_t, long mmc, long manifold_handle) — for (MMC, Manifold?) -> Boolean
+        MMC_HANDLE_HANDLE_BOOL_CALLBACK(23),  // int32_t fn(uint64_t, long mmc, long agent, long manifold) — for (MMC, P2PInterface, Manifold) -> Boolean
         GENERIC(99);                // void fn(uint64_t, void*, size_t)
 
         companion object {

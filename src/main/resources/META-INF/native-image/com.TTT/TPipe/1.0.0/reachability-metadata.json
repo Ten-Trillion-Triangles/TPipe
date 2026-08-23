@@ -342,7 +342,12 @@
         {"name": "killSwitchOutputAccumulator", "allowUnsafeAccess": true},
         {"name": "killSwitchExecutionStartTime", "allowUnsafeAccess": true},
         {"name": "workerComponents", "allowUnsafeAccess": true},
-        {"name": "agentPaths", "allowUnsafeAccess": true}
+        {"name": "agentPaths", "allowUnsafeAccess": true},
+        {"name": "manifoldInitFunctionRef", "allowUnsafeAccess": true},
+        {"name": "contextTruncationFunction", "allowUnsafeAccess": true},
+        {"name": "workerValidatorFunction", "allowUnsafeAccess": true},
+        {"name": "failureFunction", "allowUnsafeAccess": true},
+        {"name": "transformationFunction", "allowUnsafeAccess": true}
       ]
     },
     {

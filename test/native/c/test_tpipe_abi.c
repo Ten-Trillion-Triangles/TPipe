@@ -14774,6 +14774,70 @@ static void test_manifold_additional_fields_cycle153_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Manifold lambda FFI (cycle 154) =================================*/
+/*  5 new TPipe_Manifold_setXxxCallback entry points for the function-typed
+ *  callback fields on com.TTT.Pipeline.Manifold. */
+
+static void cycle154_void_mmc_cb(uint64_t token, long mmc) {
+    (void)token; (void)mmc;
+}
+static int cycle154_mmc_handle_bool_cb(uint64_t token, long mmc, long manifold) {
+    (void)token; (void)mmc; (void)manifold; return 1;
+}
+static int cycle154_mmc_handle_handle_bool_cb(uint64_t token, long mmc, long agent, long manifold) {
+    (void)token; (void)mmc; (void)agent; (void)manifold; return 1;
+}
+static long cycle154_mmc_mmc_cb(uint64_t token, long mmc) {
+    (void)token; (void)mmc; return 0L;
+}
+
+static void test_manifold_lambda_ffi_cycle154_lifecycle(void) {
+    printf("\n[manifold lambda ffi cycle 154]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* Register 4 callback kinds (cycle 154 added 2; kinds 12 and 14 are pre-existing). */
+    tpipe_callback_token_t init_token = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_MMC_HANDLE_BOOL,         (void*)cycle154_mmc_handle_bool_cb,         0L);
+    tpipe_callback_token_t trunc_token = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_VOID_MMC,               (void*)cycle154_void_mmc_cb,                0L);
+    tpipe_callback_token_t valid_token = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_MMC_HANDLE_HANDLE_BOOL,  (void*)cycle154_mmc_handle_handle_bool_cb,  0L);
+    tpipe_callback_token_t fail_token  = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_MMC_HANDLE_HANDLE_BOOL,  (void*)cycle154_mmc_handle_handle_bool_cb,  0L);
+    tpipe_callback_token_t trans_token = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_MMC_MMC,                (void*)cycle154_mmc_mmc_cb,                 0L);
+    EXPECT_NONZERO(init_token);
+    EXPECT_NONZERO(trunc_token);
+    EXPECT_NONZERO(valid_token);
+    EXPECT_NONZERO(fail_token);
+    EXPECT_NONZERO(trans_token);
+
+    /* Bind all 5 setters */
+    EXPECT_RC(TPipe_Manifold_setManifoldInitFunctionRefCallback(g_thread, m, init_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_setContextTruncationFunctionCallback(g_thread, m, trunc_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_setWorkerValidatorFunctionCallback(g_thread, m, valid_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_setFailureFunctionCallback(g_thread, m, fail_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_setTransformationFunctionCallback(g_thread, m, trans_token), TPIPE_OK);
+
+    /* All 5 accept NULL token and clear */
+    EXPECT_RC(TPipe_Manifold_setManifoldInitFunctionRefCallback(g_thread, m, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_setContextTruncationFunctionCallback(g_thread, m, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_setWorkerValidatorFunctionCallback(g_thread, m, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_setFailureFunctionCallback(g_thread, m, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_setTransformationFunctionCallback(g_thread, m, 0L), TPIPE_OK);
+
+    /* Invalid handle returns -2 */
+    EXPECT_RC(TPipe_Manifold_setManifoldInitFunctionRefCallback(g_thread, 0xdeadbeefL, init_token), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Release tokens */
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, init_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, trunc_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, valid_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, fail_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, trans_token), 1);
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17732,6 +17796,7 @@ int main(void) {
     test_pipe_multi_arg_lambda_ffi_cycle151_lifecycle();
     test_pipeline_additional_fields_cycle152_lifecycle();
     test_manifold_additional_fields_cycle153_lifecycle();
+    test_manifold_lambda_ffi_cycle154_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
