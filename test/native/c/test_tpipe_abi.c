@@ -14416,6 +14416,81 @@ static void test_pipe_cross_handle_fields_cycle149_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe Lambda FFI (cycle 150) ================================*/
+/*  6 new TPipe_*_setXxxCallback exports. The C function (registered via
+ *  TPipe_RegisterLambda) is invoked by the Kotlin bridge when the
+ *  corresponding field is called. The C function receives
+ *  (uint64_t token, long mmc_handle) where mmc_handle is a tpipe_handle_t
+ *  of HandleKind.CONTENT, valid only for the duration of the call. */
+
+static int g_cycle150_void_called = 0;
+static int g_cycle150_bool_called = 0;
+static int g_cycle150_mmc_called = 0;
+
+static void cycle150_void_mmc_cb(uint64_t token, long mmc_handle) {
+    (void)token; (void)mmc_handle;
+    g_cycle150_void_called++;
+}
+
+static int32_t cycle150_bool_mmc_cb(uint64_t token, long mmc_handle) {
+    (void)token; (void)mmc_handle;
+    g_cycle150_bool_called++;
+    return 1;
+}
+
+static long cycle150_mmc_mmc_cb(uint64_t token, long mmc_handle) {
+    (void)token; (void)mmc_handle;
+    g_cycle150_mmc_called++;
+    return 0L;  // 0 = no new MMC, fire path currently returns 0 too
+}
+
+static void test_pipe_lambda_ffi_cycle150_lifecycle(void) {
+    printf("\n[pipe lambda ffi cycle 150]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t p = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p);
+
+    /* Register a VOID_MMC_CALLBACK, BOOL_MMC_CALLBACK, MMC_MMC_CALLBACK */
+    tpipe_callback_token_t void_token = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_VOID_MMC, (void*)cycle150_void_mmc_cb, 0L);
+    tpipe_callback_token_t bool_token = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_BOOL_MMC, (void*)cycle150_bool_mmc_cb, 0L);
+    tpipe_callback_token_t mmc_token  = TPipe_RegisterLambda(g_thread, TPIPE_CALLBACK_KIND_MMC_MMC,  (void*)cycle150_mmc_mmc_cb,  0L);
+    EXPECT_NONZERO(void_token);
+    EXPECT_NONZERO(bool_token);
+    EXPECT_NONZERO(mmc_token);
+
+    /* Bind the 3 (MMC) -> Unit setters to void_token */
+    EXPECT_RC(TPipe_Pipe_setPreInitFunctionCallback(g_thread, p, void_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPostGenerateFunctionCallback(g_thread, p, void_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setFinalCaptureFunctionCallback(g_thread, p, void_token), TPIPE_OK);
+
+    /* Bind the 2 (MMC) -> Boolean setters to bool_token */
+    EXPECT_RC(TPipe_Pipe_setPreInvokeFunctionCallback(g_thread, p, bool_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setValidatorFunctionCallback(g_thread, p, bool_token), TPIPE_OK);
+
+    /* Bind the 1 (MMC) -> MMC setter to mmc_token */
+    EXPECT_RC(TPipe_Pipe_setTransformationFunctionCallback(g_thread, p, mmc_token), TPIPE_OK);
+
+    /* Verify all 6 setters accept a token and a NULL token clears */
+    EXPECT_RC(TPipe_Pipe_setPreInitFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPostGenerateFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setFinalCaptureFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPreInvokeFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setValidatorFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setTransformationFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+
+    /* Invalid handle returns -2 */
+    EXPECT_RC(TPipe_Pipe_setPreInitFunctionCallback(g_thread, 0xdeadbeefL, void_token), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Release tokens */
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, void_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, bool_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, mmc_token), 1);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17370,6 +17445,7 @@ int main(void) {
     test_lambda_ffi_continued_cycle147_lifecycle();
     test_pipe_additional_fields_cycle148_lifecycle();
     test_pipe_cross_handle_fields_cycle149_lifecycle();
+    test_pipe_lambda_ffi_cycle150_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

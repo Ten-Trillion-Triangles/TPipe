@@ -50,7 +50,14 @@ object CallbackRegistry {
         VOID_STRING_CALLBACK(9),   // void fn(uint64_t, const char*, size_t) — for (String) -> Unit lambdas
         HANDLE_NOARGS_CALLBACK(10), // tpipe_handle_t fn(uint64_t) — for () -> Handle lambdas (e.g. P2PRegistry.factory)
         STRING_STRING_CALLBACK(11), // const char* fn(uint64_t, const char*, size_t) — for (String) -> String lambdas (caller frees the result)
-        GENERIC(99);               // void fn(uint64_t, void*, size_t)
+        // Cycle 150: Lambdas that take a MultimodalContent (passed as a long
+        // handle, valid only for the duration of the call). The C function
+        // can read the content via TPipe_Pipe_* getters and, for the
+        // MMC_MMC_CALLBACK kind, return a freshly-created content handle.
+        VOID_MMC_CALLBACK(12),       // void fn(uint64_t token, long mmc_handle)
+        BOOL_MMC_CALLBACK(13),       // int32_t fn(uint64_t token, long mmc_handle) — 0=false, non-zero=true
+        MMC_MMC_CALLBACK(14),        // long fn(uint64_t token, long mmc_handle) — returns a new MMC handle
+        GENERIC(99);                // void fn(uint64_t, void*, size_t)
 
         companion object {
             @JvmStatic

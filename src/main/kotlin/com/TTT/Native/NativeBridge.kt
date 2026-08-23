@@ -9850,6 +9850,138 @@ object NativeBridge {
         return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "pipeId", buffer, bufferSize)
     }
 
+    //============================================= Pipe Lambda FFI (Cycle 150) ====================================
+    //
+    // Cycle 150 closes the first 6 of the 13 Lambda FFI candidates on Pipe.
+    // Each setter binds a C callback token (registered via
+    // TPipe_RegisterLambda) to a function-typed `var` on Pipe via reflection.
+    // The fire path is implemented in NativeCallbackDispatcher (cycle 150
+    // added VOID_MMC / BOOL_MMC / MMC_MMC CallbackKinds).
+    //
+    // 6 new entry points covering the simple signatures:
+    //   - (MMC) -> Unit: preInitFunction, postGenerateFunction, finalCaptureFunction
+    //   - (MMC) -> Boolean: preInvokeFunction, validatorFunction
+    //   - (MMC) -> MMC: transformationFunction
+    //
+    // The remaining 7 fields (onFailure (MMC, MMC) -> MMC, exceptionFunction
+    // (MMC, Throwable) -> Unit, reasoningCaptureFunction (MMC, String) -> Unit,
+    // onContextTruncated (Boolean, Int) -> Unit, preValidationFunction
+    // (ContextWindow, MMC?) -> ContextWindow, preValidationMiniBankFunction
+    // (MiniBank, MMC?) -> MiniBank, pipeRetryFunction (Pipe, MMC) -> Boolean)
+    // have multi-arg signatures that need additional CallbackKinds; deferred
+    // to future cycles.
+
+    /**
+     * Bind a token to a function-typed `protected var` on Pipe that takes
+     * a MultimodalContent and returns Unit. The fire path uses
+     * [NativeCallbackDispatcher.fireVoidMmc].
+     */
+    private fun pipeSetVoidMmcCallback(handle: TpipeHandle, fieldName: String, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, fieldName)
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.MultimodalContent?) -> Unit = { mmc ->
+                    NativeCallbackDispatcher.fireVoidMmc(token, mmc)
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /**
+     * Bind a token to a function-typed `protected var` on Pipe that takes
+     * a MultimodalContent and returns Boolean. The fire path uses
+     * [NativeCallbackDispatcher.fireBoolMmc].
+     */
+    private fun pipeSetBoolMmcCallback(handle: TpipeHandle, fieldName: String, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, fieldName)
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.MultimodalContent?) -> Boolean = { mmc ->
+                    NativeCallbackDispatcher.fireBoolMmc(token, mmc) ?: false
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** (MMC) -> Unit callbacks */
+
+    @JvmName("pipeSetPreInitFunctionCallback")
+    fun pipeSetPreInitFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        pipeSetVoidMmcCallback(handle, "preInitFunction", token)
+    @JvmName("pipeSetPostGenerateFunctionCallback")
+    fun pipeSetPostGenerateFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        pipeSetVoidMmcCallback(handle, "postGenerateFunction", token)
+    @JvmName("pipeSetFinalCaptureFunctionCallback")
+    fun pipeSetFinalCaptureFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        pipeSetVoidMmcCallback(handle, "finalCaptureFunction", token)
+
+    /** (MMC) -> Boolean callbacks */
+
+    @JvmName("pipeSetPreInvokeFunctionCallback")
+    fun pipeSetPreInvokeFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        pipeSetBoolMmcCallback(handle, "preInvokeFunction", token)
+    @JvmName("pipeSetValidatorFunctionCallback")
+    fun pipeSetValidatorFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        pipeSetBoolMmcCallback(handle, "validatorFunction", token)
+
+    /**
+     * (MMC) -> MMC callback. The setter binds a token; the actual fire path
+     * is wired but the result-handling is incomplete (the C side cannot
+     * currently construct a new MultimodalContent to return). This is a
+     * placeholder — see NativeCallbackDispatcher.fireMmcMmc for the TODO.
+     */
+    @JvmName("pipeSetTransformationFunctionCallback")
+    fun pipeSetTransformationFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val field = findPipeField(pipe, "transformationFunction")
+                ?: return -5
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(pipe, null)
+                0
+            } else {
+                val callback: suspend (com.TTT.Pipe.MultimodalContent?) -> com.TTT.Pipe.MultimodalContent? = { mmc ->
+                    val raw = NativeCallbackDispatcher.fireMmcMmc(token, mmc)
+                    if (raw == 0L) mmc else mmc // TODO: wrap raw C pointer in a Kotlin MMC
+                }
+                field.set(pipe, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= P2P recursive methods (Cycle 37) ===================================
     //
     // Cycle 37 ships the P2PInterface recursive mutators that don't need the

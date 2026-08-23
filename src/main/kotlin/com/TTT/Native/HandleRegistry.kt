@@ -79,6 +79,16 @@ object HandleRegistry {
     }
 
     /**
+     * Release a handle by raw long. Used by callers that received the handle
+     * as a `Long` from the dispatcher (e.g. MMC handles passed across the
+     * FFM boundary). No-op for the null sentinel.
+     */
+    fun releaseByRaw(raw: Long) {
+        if (raw == 0L) return
+        release(TpipeHandle.fromRaw(raw))
+    }
+
+    /**
      * Iterate all live entries. Used by [com.TTT.Native.TpipeNative.shutdown] to
      * release everything. The callback may freely call [release] on each entry
      * (the iteration is a snapshot of the keys at the time of the call).

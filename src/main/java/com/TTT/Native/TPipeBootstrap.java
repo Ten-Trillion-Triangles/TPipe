@@ -20519,6 +20519,57 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Pipe Lambda FFI (Cycle 150) ====================================
+    //
+    // Cycle 150 closes the first 6 of the 13 Lambda FFI candidates on Pipe.
+    // Each setter binds a C callback token (registered via
+    // TPipe_RegisterLambda) to a function-typed `var` on Pipe via reflection.
+    //
+    // 6 new entry points:
+    //   - TPipe_Pipe_setPreInitFunctionCallback    (MMC) -> Unit
+    //   - TPipe_Pipe_setPostGenerateFunctionCallback (MMC) -> Unit
+    //   - TPipe_Pipe_setFinalCaptureFunctionCallback (MMC) -> Unit
+    //   - TPipe_Pipe_setPreInvokeFunctionCallback  (MMC) -> Boolean
+    //   - TPipe_Pipe_setValidatorFunctionCallback  (MMC) -> Boolean
+    //   - TPipe_Pipe_setTransformationFunctionCallback (MMC) -> MMC (placeholder)
+
+    @CEntryPoint(name = "TPipe_Pipe_setPreInitFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setPreInitFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetPreInitFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_setPostGenerateFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setPostGenerateFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetPostGenerateFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_setFinalCaptureFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setFinalCaptureFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetFinalCaptureFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_setPreInvokeFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setPreInvokeFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetPreInvokeFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_setValidatorFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setValidatorFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetValidatorFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_setTransformationFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_setTransformationFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeSetTransformationFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P recursive methods (Cycle 37) ===================================
     //
     // 9 enablePipeTimeoutRecursive entries (one per container type that overrides

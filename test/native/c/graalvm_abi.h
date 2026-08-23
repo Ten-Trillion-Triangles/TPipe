@@ -78,6 +78,13 @@ extern "C" {
 #define TPIPE_CALLBACK_KIND_P2P_REQUEST      5
 #define TPIPE_CALLBACK_KIND_VALIDATION       6
 #define TPIPE_CALLBACK_KIND_TRANSFORMATION   7
+#define TPIPE_CALLBACK_KIND_BOOL_STRING      8
+#define TPIPE_CALLBACK_KIND_VOID_STRING      9
+#define TPIPE_CALLBACK_KIND_HANDLE_NOARGS   10
+#define TPIPE_CALLBACK_KIND_STRING_STRING   11
+#define TPIPE_CALLBACK_KIND_VOID_MMC        12
+#define TPIPE_CALLBACK_KIND_BOOL_MMC        13
+#define TPIPE_CALLBACK_KIND_MMC_MMC         14
 #define TPIPE_CALLBACK_KIND_GENERIC          99
 
 /*============================================= Enum ordinals (Cycle 23) ==============================*/
@@ -4047,6 +4054,19 @@ int TPipe_Pipe_setModelReasoningSettingsV3(graal_isolatethread_t* thread, tpipe_
 int TPipe_Pipe_getN(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Pipe_setN(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 int TPipe_Pipe_getPipeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+/*  Cycle 150: 6 new TPipe_Pipe_setXxxCallback entry points. The C
+ *  function is registered via TPipe_RegisterLambda; the C function
+ *  receives (uint64_t token, long mmc_handle) where mmc_handle is
+ *  a tpipe_handle_t of HandleKind.CONTENT, valid only for the
+ *  duration of the call. */
+
+int TPipe_Pipe_setPreInitFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setPostGenerateFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setFinalCaptureFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setPreInvokeFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setValidatorFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Pipe_setTransformationFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
 #ifdef __cplusplus
 }

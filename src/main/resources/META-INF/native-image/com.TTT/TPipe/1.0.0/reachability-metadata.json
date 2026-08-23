@@ -183,7 +183,13 @@
         {"name": "parentPipeRef", "allowUnsafeAccess": true},
         {"name": "streamingCallbackManager", "allowUnsafeAccess": true},
         {"name": "pcpContext", "allowUnsafeAccess": true},
-        {"name": "killSwitch", "allowUnsafeAccess": true}
+        {"name": "killSwitch", "allowUnsafeAccess": true},
+        {"name": "preInitFunction", "allowUnsafeAccess": true},
+        {"name": "postGenerateFunction", "allowUnsafeAccess": true},
+        {"name": "finalCaptureFunction", "allowUnsafeAccess": true},
+        {"name": "preInvokeFunction", "allowUnsafeAccess": true},
+        {"name": "validatorFunction", "allowUnsafeAccess": true},
+        {"name": "transformationFunction", "allowUnsafeAccess": true}
       ]
     },
     {

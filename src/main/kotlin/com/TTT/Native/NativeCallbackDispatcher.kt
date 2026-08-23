@@ -187,6 +187,57 @@ object NativeCallbackDispatcher {
     private val STRING_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(STRING_STRING_DESCRIPTOR)
 
+    // -- Cycle 150: MultimodalContent lambda callbacks ----------------------------
+
+    /**
+     * `void fn(uint64_t token, long mmc_handle)` — for
+     * [CallbackRegistry.CallbackKind.VOID_MMC_CALLBACK]. The C function
+     * receives a handle to the MultimodalContent and returns void. The
+     * handle is valid only for the duration of the call; the Kotlin side
+     * allocates it just before invoking the downcall and releases it
+     * after.
+     */
+    @JvmField
+    val VOID_MMC_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
+        ValueLayout.JAVA_LONG,  // token
+        ValueLayout.JAVA_LONG   // mmc_handle
+    )
+
+    /**
+     * `int32_t fn(uint64_t token, long mmc_handle)` — for
+     * [CallbackRegistry.CallbackKind.BOOL_MMC_CALLBACK]. The C function
+     * receives a handle to the MultimodalContent and returns 0 (false)
+     * or non-zero (true).
+     */
+    @JvmField
+    val BOOL_MMC_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_INT,   // return int32_t
+        ValueLayout.JAVA_LONG,  // token
+        ValueLayout.JAVA_LONG   // mmc_handle
+    )
+
+    /**
+     * `long fn(uint64_t token, long mmc_handle)` — for
+     * [CallbackRegistry.CallbackKind.MMC_MMC_CALLBACK]. The C function
+     * receives the input MMC handle and returns a new MMC handle
+     * (typically a freshly-created [com.TTT.Pipe.MultimodalContent]). The
+     * Kotlin side wraps the returned pointer in a new HandleRegistry
+     * entry. Returns 0 if the C side signals "no result".
+     */
+    @JvmField
+    val MMC_MMC_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_LONG,  // return tpipe_handle_t (the new MMC handle)
+        ValueLayout.JAVA_LONG,  // token
+        ValueLayout.JAVA_LONG   // mmc_handle
+    )
+
+    private val VOID_MMC_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(VOID_MMC_DESCRIPTOR)
+    private val BOOL_MMC_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(BOOL_MMC_DESCRIPTOR)
+    private val MMC_MMC_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(MMC_MMC_DESCRIPTOR)
+
     // -- libc free (used to free malloc'd C strings returned by STRING_STRING) --
 
     /**
@@ -423,6 +474,99 @@ object NativeCallbackDispatcher {
             }
         } catch (t: Throwable) {
             null
+        }
+    }
+
+    /**
+     * Cycle 150: Fire a VOID_MMC_CALLBACK. The C function takes a
+     * MultimodalContent handle and returns void. The Kotlin side
+     * allocates a handle for the input MMC, invokes the downcall, then
+     * releases the handle.
+     * Returns true on success, false on kind-mismatch / exception /
+     * token-not-found.
+     */
+    fun fireVoidMmc(token: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean {
+        val entry = CallbackRegistry.lookup(token) ?: return false
+        if (entry.kind != CallbackRegistry.CallbackKind.VOID_MMC_CALLBACK) return false
+        return try {
+            if (mmc == null) {
+                invokeDowncall(VOID_MMC_DOWNCALL, entry.function, arrayOf(token, 0L))
+            } else {
+                val mmcHandle = HandleRegistry.allocate(HandleKind.CONTENT, mmc).raw
+                try {
+                    invokeDowncall(VOID_MMC_DOWNCALL, entry.function, arrayOf(token, mmcHandle))
+                } finally {
+                    HandleRegistry.releaseByRaw(mmcHandle)
+                }
+            }
+            true
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * Cycle 150: Fire a BOOL_MMC_CALLBACK. The C function takes a
+     * MultimodalContent handle and returns 0 (false) or non-zero (true).
+     * Returns null on kind-mismatch / exception / token-not-found.
+     */
+    fun fireBoolMmc(token: Long, mmc: com.TTT.Pipe.MultimodalContent?): Boolean? {
+        val entry = CallbackRegistry.lookup(token) ?: return null
+        if (entry.kind != CallbackRegistry.CallbackKind.BOOL_MMC_CALLBACK) return null
+        return try {
+            val mmcHandle: Long
+            if (mmc == null) {
+                mmcHandle = 0L
+                val result = invokeDowncall(BOOL_MMC_DOWNCALL, entry.function, arrayOf(token, mmcHandle)) as Int
+                return result != 0
+            } else {
+                mmcHandle = HandleRegistry.allocate(HandleKind.CONTENT, mmc).raw
+            }
+            try {
+                val result = invokeDowncall(BOOL_MMC_DOWNCALL, entry.function, arrayOf(token, mmcHandle)) as Int
+                result != 0
+            } finally {
+                HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    /**
+     * Cycle 150: Fire a MMC_MMC_CALLBACK. The C function takes an input
+     * MMC handle and returns a new MMC handle. The Kotlin side allocates
+     * a handle for the input MMC, invokes the downcall, releases the
+     * input, and returns the new handle. The C side is responsible for
+     * creating a fresh MultimodalContent and exposing it through some
+     * getter so the Kotlin side can wrap it.
+     *
+     * For simplicity, this implementation currently just returns 0 —
+     * wrapping a raw C pointer in a Kotlin MultimodalContent requires
+     * extra plumbing (the MMC constructor expects a text/binary payload,
+     * not a raw pointer). Future cycles can add a callback-result
+     * registry if C-side MMC construction becomes a requirement.
+     */
+    fun fireMmcMmc(token: Long, mmc: com.TTT.Pipe.MultimodalContent?): Long {
+        val entry = CallbackRegistry.lookup(token) ?: return 0L
+        if (entry.kind != CallbackRegistry.CallbackKind.MMC_MMC_CALLBACK) return 0L
+        return try {
+            val mmcHandle: Long
+            if (mmc == null) {
+                mmcHandle = 0L
+                val newPtr = invokeDowncall(MMC_MMC_DOWNCALL, entry.function, arrayOf(token, mmcHandle)) as Long
+                return if (newPtr == 0L) 0L else 0L  // see doc above — result registry TODO
+            } else {
+                mmcHandle = HandleRegistry.allocate(HandleKind.CONTENT, mmc).raw
+            }
+            try {
+                val newPtr = invokeDowncall(MMC_MMC_DOWNCALL, entry.function, arrayOf(token, mmcHandle)) as Long
+                if (newPtr == 0L) 0L else 0L  // see doc above — result registry TODO
+            } finally {
+                HandleRegistry.releaseByRaw(mmcHandle)
+            }
+        } catch (t: Throwable) {
+            0L
         }
     }
 }
