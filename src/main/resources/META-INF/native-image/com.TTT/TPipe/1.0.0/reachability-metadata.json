@@ -933,6 +933,19 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.P2P.P2PRegistry",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {"name": "globalAuthMechanism", "allowUnsafeAccess": true}
+      ]
+    },
+    {
+      "type": "com.TTT.P2P.P2PRegistry$Companion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.P2P.P2PHostedListingLease",
       "allDeclaredFields": true,
       "allDeclaredMethods": true

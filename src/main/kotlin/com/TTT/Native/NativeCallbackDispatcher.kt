@@ -122,6 +122,54 @@ object NativeCallbackDispatcher {
     private val GENERIC_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(GENERIC_DESCRIPTOR)
 
+    // -- Cycle 146: New function descriptors for function-typed field bindings -----
+
+    /**
+     * `int32_t fn(uint64_t token, const char* arg, size_t arg_len)` — for
+     * [CallbackRegistry.CallbackKind.BOOL_STRING_CALLBACK]. The C function
+     * receives a UTF-8 string argument (e.g. an authBody) and returns
+     * non-zero (true) or zero (false).
+     */
+    @JvmField
+    val BOOL_STRING_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_INT,    // return int32_t
+        ValueLayout.JAVA_LONG,   // token
+        ValueLayout.ADDRESS,     // const char* arg
+        ValueLayout.JAVA_LONG    // size_t arg_len
+    )
+
+    /**
+     * `void fn(uint64_t token, const char* arg, size_t arg_len)` — for
+     * [CallbackRegistry.CallbackKind.VOID_STRING_CALLBACK]. The C function
+     * receives a UTF-8 string argument (e.g. a serialized exception class
+     * name + message) and returns void.
+     */
+    @JvmField
+    val VOID_STRING_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
+        ValueLayout.JAVA_LONG,   // token
+        ValueLayout.ADDRESS,     // const char* arg
+        ValueLayout.JAVA_LONG    // size_t arg_len
+    )
+
+    /**
+     * `tpipe_handle_t fn(uint64_t token)` — for
+     * [CallbackRegistry.CallbackKind.HANDLE_NOARGS_CALLBACK]. The C function
+     * takes no arguments and returns a tpipe_handle_t (e.g. a freshly
+     * created P2PInterface handle).
+     */
+    @JvmField
+    val HANDLE_NOARGS_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_LONG,   // return tpipe_handle_t
+        ValueLayout.JAVA_LONG    // token
+    )
+
+    private val BOOL_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(BOOL_STRING_DESCRIPTOR)
+    private val VOID_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(VOID_STRING_DESCRIPTOR)
+    private val HANDLE_NOARGS_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(HANDLE_NOARGS_DESCRIPTOR)
+
     /**
      * Wrap a function pointer (raw 64-bit address) into a MemorySegment and
      * invoke the downcall with the given args (after the MemorySegment).
@@ -234,6 +282,65 @@ object NativeCallbackDispatcher {
         if (entry.kind != CallbackRegistry.CallbackKind.TRANSFORMATION) return 0L
         return try {
             invokeDowncall(TRANSFORMATION_DOWNCALL, entry.function, arrayOf(token, contentHandle)) as Long
+        } catch (t: Throwable) {
+            0L
+        }
+    }
+
+    /**
+     * Cycle 146: Fire a BOOL_STRING_CALLBACK. The C function takes a UTF-8
+     * string argument and returns an int32_t (0 = false, non-zero = true).
+     * Returns null on kind-mismatch / exception / token-not-found.
+     */
+    fun fireBoolString(token: Long, arg: String): Boolean? {
+        val entry = CallbackRegistry.lookup(token) ?: return null
+        if (entry.kind != CallbackRegistry.CallbackKind.BOOL_STRING_CALLBACK) return null
+        return try {
+            val bytes = arg.toByteArray(Charsets.UTF_8)
+            val result = Arena.ofConfined().use { arena ->
+                val seg = arena.allocate(bytes.size.toLong(), 1)
+                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                invokeDowncall(BOOL_STRING_DOWNCALL, entry.function, arrayOf(token, seg, bytes.size.toLong())) as Int
+            }
+            result != 0
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    /**
+     * Cycle 146: Fire a VOID_STRING_CALLBACK. The C function takes a UTF-8
+     * string argument and returns void.
+     * Returns true on success, false on kind-mismatch / exception.
+     */
+    fun fireVoidString(token: Long, arg: String): Boolean {
+        val entry = CallbackRegistry.lookup(token) ?: return false
+        if (entry.kind != CallbackRegistry.CallbackKind.VOID_STRING_CALLBACK) return false
+        return try {
+            val bytes = arg.toByteArray(Charsets.UTF_8)
+            Arena.ofConfined().use { arena ->
+                val seg = arena.allocate(bytes.size.toLong(), 1)
+                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                invokeDowncall(VOID_STRING_DOWNCALL, entry.function, arrayOf(token, seg, bytes.size.toLong()))
+            }
+            true
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * Cycle 146: Fire a HANDLE_NOARGS_CALLBACK. The C function takes no
+     * arguments and returns a tpipe_handle_t.
+     * Returns the C-side handle, or 0 on kind-mismatch / exception.
+     * The handle is owned by the C side; the C side is responsible for
+     * releasing it via TPipe_ReleaseXxx when done.
+     */
+    fun fireHandleNoArgs(token: Long): Long {
+        val entry = CallbackRegistry.lookup(token) ?: return 0L
+        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_NOARGS_CALLBACK) return 0L
+        return try {
+            invokeDowncall(HANDLE_NOARGS_DOWNCALL, entry.function, arrayOf(token)) as Long
         } catch (t: Throwable) {
             0L
         }

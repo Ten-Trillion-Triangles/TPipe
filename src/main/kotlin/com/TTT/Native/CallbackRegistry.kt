@@ -46,6 +46,9 @@ object CallbackRegistry {
         P2P_REQUEST(5),            // tpipe_handle_t fn(uint64_t, tpipe_handle_t)
         VALIDATION(6),             // int32_t fn(uint64_t, tpipe_handle_t)
         TRANSFORMATION(7),         // tpipe_handle_t fn(uint64_t, tpipe_handle_t)
+        BOOL_STRING_CALLBACK(8),   // int32_t fn(uint64_t, const char*, size_t) — for (String) -> Boolean lambdas
+        VOID_STRING_CALLBACK(9),   // void fn(uint64_t, const char*, size_t) — for (String) -> Unit lambdas
+        HANDLE_NOARGS_CALLBACK(10), // tpipe_handle_t fn(uint64_t) — for () -> Handle lambdas (e.g. P2PRegistry.factory)
         GENERIC(99);               // void fn(uint64_t, void*, size_t)
 
         companion object {

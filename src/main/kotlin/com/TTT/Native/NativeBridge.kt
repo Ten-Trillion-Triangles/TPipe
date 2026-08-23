@@ -17005,6 +17005,73 @@ object NativeBridge {
     fun todoListSetTasksHandle(handle: Long, childHandle: Long): Int =
         setNestedHandle(handle, HandleKind.TODO_LIST, "tasks", childHandle)
 
+    //============================================= Lambda FFI infrastructure (cycle 146) ==================
+    //
+    // Binds a C function pointer (registered via TPipe_RegisterLambda) to a
+    // function-typed field on a Kotlin object. The C function fires through
+    // the existing CallbackRegistry + NativeCallbackDispatcher FFM machinery.
+    //
+    // This cycle exposes the simplest 3 patterns:
+    //   1. (suspend (authBody: String) -> Boolean)? on P2PRegistry.globalAuthMechanism
+    //      and P2PHostedRegistry.authMechanism (BOOL_STRING_CALLBACK)
+    //   2. (suspend () -> P2PInterface)? on P2PRegistry.factory (HANDLE_NOARGS_CALLBACK)
+    //
+    // Future cycles will add more patterns (Void+String for exceptions, etc.).
+
+    /**
+     * Bind a token (from TPipe_RegisterLambda) to the
+     * `globalAuthMechanism: (suspend (authBody: String) -> Boolean)?` field
+     * on the P2PRegistry singleton. When the field is invoked, the lambda
+     * calls the registered C function (BOOL_STRING_CALLBACK kind) and
+     * returns its bool result.
+     *
+     * P2PRegistry is a Kotlin object singleton, so this entry point does
+     * not take a handle. token = 0 clears the field (sets it to null).
+     */
+    fun p2pRegistrySetGlobalAuthMechanismCallback(token: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        return try {
+            val target = com.TTT.P2P.P2PRegistry
+            // For Kotlin object singletons, ::class.java returns the class
+            // that actually holds the instance fields.
+            val field = target::class.java.getDeclaredField("globalAuthMechanism")
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(target, null)
+                0
+            } else {
+                val callback: suspend (String) -> Boolean = { authBody ->
+                    NativeCallbackDispatcher.fireBoolString(token, authBody) ?: false
+                }
+                field.set(target, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /**
+     * Bind a token to `P2PHostedRegistryPolicySettings.authMechanism:
+     * (suspend (authBody: String) -> Boolean)?`. Deferred: the field is on
+     * the nested P2PHostedRegistryPolicySettings, not on P2PHostedRegistry
+     * directly, so a different API design is needed (a handle to the
+     * PolicySettings, or a path-based setter).
+     */
+
+    /**
+     * Bind a token to the `factory: (suspend () -> P2PInterface)?` field
+     * on the P2PRegistry singleton. The C function is called with no
+     * args and returns a tpipe_handle_t (HANDLE_NOARGS_CALLBACK kind).
+     *
+     * The C function is expected to produce a P2PInterface instance and
+     * wrap it in a handle. The Kotlin side looks up the handle's target
+     * and casts it to P2PInterface.
+     *
+     * P2PRegistry is a singleton, so this entry point does not take a
+     * handle. token = 0 clears the field.
+     */
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

@@ -3472,6 +3472,18 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount(
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Cycle 146: 1 new TPipe_* export. Binds a C function pointer
+ *  (registered via TPipe_RegisterLambda) to a function-typed field on a
+ *  Kotlin object. The C function fires through the existing
+ *  CallbackRegistry + NativeCallbackDispatcher FFM machinery.
+ *  token=0 clears the field (sets it to null).
+ *  P2PRegistry is a singleton (no handle).
+ *  P2PHostedRegistry.authMechanism is deferred: the field is on the
+ *  nested P2PHostedRegistryPolicySettings, not on P2PHostedRegistry
+ *  directly, so a different API design is needed. */
+
+int TPipe_P2PRegistry_setGlobalAuthMechanismCallback(graal_isolatethread_t* thread, tpipe_callback_token_t token);
+
 /*  Adds 4 new HandleKinds (closes the audit follow-up):
  *  KeyBundle (5 var; passthroughFunction deferred),
  *  StorageMetadata (5 val + 1 var version),

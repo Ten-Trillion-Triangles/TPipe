@@ -8734,6 +8734,11 @@ public final class TPipeBootstrap {
         try { byte[] outBuf = readOutBuf(buffer, bufferSize.read()); int[] sizeArr = new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+    @CEntryPoint(name = "TPipe_P2PRegistry_setGlobalAuthMechanismCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRegistry_setGlobalAuthMechanismCallback(IsolateThread thread, long token) {
+        try { return NativeBridge.INSTANCE.p2pRegistrySetGlobalAuthMechanismCallback(token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     @CEntryPoint(name = "TPipe_KeyBundle_setKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_KeyBundle_setKeys(IsolateThread thread, long handle, CCharPointer value) {
         try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.keyBundleSetKeys(handle, s.getBytes(StandardCharsets.UTF_8)); }
