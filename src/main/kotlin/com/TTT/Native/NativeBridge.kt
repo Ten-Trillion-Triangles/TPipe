@@ -17072,6 +17072,41 @@ object NativeBridge {
      * P2PRegistry is a singleton, so this entry point does not take a
      * handle. token = 0 clears the field.
      */
+
+    /**
+     * Cycle 147: Bind a token to the
+     * `summarizer: ((String) -> String)?` field on a
+     * DistributionGridMemoryPolicy. The C function (STRING_STRING_CALLBACK
+     * kind) takes a UTF-8 string and returns a malloc'd UTF-8 C string.
+     * The Kotlin side copies the result to a String and frees the original.
+     * token = 0 clears the field.
+     */
+    fun distributionGridMemoryPolicySetSummarizerCallback(handle: Long, token: Long): Int {
+        val entry = HandleRegistry.lookup(TpipeHandle.fromRaw(handle)) ?: run {
+            TpipeNative.setLastError(-2, "Invalid or released handle: 0x${handle.toString(16)}")
+            return -2
+        }
+        if (entry.kind != HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY) return -2
+        return try {
+            val target = entry.target as com.TTT.Pipeline.DistributionGridMemoryPolicy
+            val field = target.javaClass.getDeclaredField("summarizer")
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(target, null)
+                0
+            } else {
+                val callback: (String) -> String? = { text ->
+                    NativeCallbackDispatcher.fireStringString(token, text)
+                }
+                field.set(target, callback)
+                0
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= PumpStation scalars batch 4 (cycle 105) ================
 
     /**

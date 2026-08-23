@@ -14121,6 +14121,30 @@ static void test_lambda_ffi_infrastructure_cycle146_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Lambda FFI continued (cycle 147) ======================*/
+/*  1 new TPipe_* export: TPipe_DistributionGridMemoryPolicy_setSummarizerCallback
+ *  for the `summarizer: ((String) -> String)?` field. */
+
+static void test_lambda_ffi_continued_cycle147_lifecycle(void) {
+    printf("\n[lambda ffi continued cycle 147]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    {
+        tpipe_handle_t h = TPipe_DistributionGridMemoryPolicy_create(g_thread);
+        EXPECT_NONZERO(h);
+
+        /* token = 0: clear the field (idempotent on default null state) */
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setSummarizerCallback(g_thread, h, 0L), TPIPE_OK);
+
+        /* Invalid handle returns -2 */
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setSummarizerCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
+
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_release(g_thread, h), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17072,6 +17096,7 @@ int main(void) {
     test_context_var_subset_cycle143_lifecycle();
     test_final_4_context_types_cycle144_lifecycle();
     test_lambda_ffi_infrastructure_cycle146_lifecycle();
+    test_lambda_ffi_continued_cycle147_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

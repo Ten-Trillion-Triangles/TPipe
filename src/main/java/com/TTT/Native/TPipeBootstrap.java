@@ -8739,6 +8739,16 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.p2pRegistrySetGlobalAuthMechanismCallback(token); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= Lambda FFI continued (cycle 147) ====================
+    // 1 new TPipe_* export: DistributionGridMemoryPolicy.summarizer (String -> String).
+    // New CallbackKind: STRING_STRING_CALLBACK (11).
+
+    @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setSummarizerCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridMemoryPolicy_setSummarizerCallback(IsolateThread thread, long handle, long token) {
+        try { return NativeBridge.INSTANCE.distributionGridMemoryPolicySetSummarizerCallback(handle, token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     @CEntryPoint(name = "TPipe_KeyBundle_setKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_KeyBundle_setKeys(IsolateThread thread, long handle, CCharPointer value) {
         try { String s = value.isNull() ? "" : CTypeConversion.toJavaString(value); return NativeBridge.INSTANCE.keyBundleSetKeys(handle, s.getBytes(StandardCharsets.UTF_8)); }

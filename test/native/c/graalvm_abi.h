@@ -3484,6 +3484,14 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(gra
 
 int TPipe_P2PRegistry_setGlobalAuthMechanismCallback(graal_isolatethread_t* thread, tpipe_callback_token_t token);
 
+/*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
+ *  summarizer field on DistributionGridMemoryPolicy (String -> String).
+ *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)
+ *  The C side must return a malloc'd C string; the Kotlin side copies the
+ *  result to a String and calls free() on the original. */
+
+int TPipe_DistributionGridMemoryPolicy_setSummarizerCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
 /*  Adds 4 new HandleKinds (closes the audit follow-up):
  *  KeyBundle (5 var; passthroughFunction deferred),
  *  StorageMetadata (5 val + 1 var version),

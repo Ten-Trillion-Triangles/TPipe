@@ -38,5 +38,8 @@ public class TpipeAbiForeignRegistrationFeature implements Feature {
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.BOOL_STRING_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.VOID_STRING_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_NOARGS_DESCRIPTOR);
+        // Cycle 147: Lambda FFI additional descriptor
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.STRING_STRING_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.LIBC_FREE_DESCRIPTOR);
     }
 }

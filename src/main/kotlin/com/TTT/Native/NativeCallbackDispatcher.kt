@@ -163,12 +163,46 @@ object NativeCallbackDispatcher {
         ValueLayout.JAVA_LONG    // token
     )
 
+    /**
+     * `const char* fn(uint64_t token, const char* arg, size_t arg_len)` — for
+     * [CallbackRegistry.CallbackKind.STRING_STRING_CALLBACK]. The C function
+     * receives a UTF-8 string argument and returns a malloc'd UTF-8 C string.
+     * The Kotlin side copies the result to a String and calls `free()` on it.
+     * Returns null on kind-mismatch / exception / token-not-found.
+     */
+    @JvmField
+    val STRING_STRING_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.ADDRESS,     // return const char* (heap-allocated)
+        ValueLayout.JAVA_LONG,   // token
+        ValueLayout.ADDRESS,     // const char* arg
+        ValueLayout.JAVA_LONG    // size_t arg_len
+    )
+
     private val BOOL_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(BOOL_STRING_DESCRIPTOR)
     private val VOID_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(VOID_STRING_DESCRIPTOR)
     private val HANDLE_NOARGS_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(HANDLE_NOARGS_DESCRIPTOR)
+    private val STRING_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(STRING_STRING_DESCRIPTOR)
+
+    // -- libc free (used to free malloc'd C strings returned by STRING_STRING) --
+
+    /**
+     * `void free(void* ptr)` — libc's free() function. Used by
+     * [fireStringString] to release the malloc'd C string returned by the
+     * C callback. Exposed with @JvmField so the AOT
+     * [com.TTT.Native.TpipeAbiForeignRegistrationFeature] can register it
+     * with [RuntimeForeignAccess.registerForDowncall].
+     */
+    @JvmField
+    val LIBC_FREE_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
+        ValueLayout.ADDRESS
+    )
+
+    private val LIBC_FREE_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(linker.defaultLookup().find("free").orElseThrow(), LIBC_FREE_DESCRIPTOR)
 
     /**
      * Wrap a function pointer (raw 64-bit address) into a MemorySegment and
@@ -343,6 +377,52 @@ object NativeCallbackDispatcher {
             invokeDowncall(HANDLE_NOARGS_DOWNCALL, entry.function, arrayOf(token)) as Long
         } catch (t: Throwable) {
             0L
+        }
+    }
+
+    /**
+     * Cycle 147: Fire a STRING_STRING_CALLBACK. The C function takes a
+     * UTF-8 string argument and returns a malloc'd UTF-8 C string.
+     * The Kotlin side copies the result to a String and calls libc's
+     * `free()` on the original.
+     * Returns null on kind-mismatch / exception / token-not-found.
+     */
+    fun fireStringString(token: Long, arg: String): String? {
+        val entry = CallbackRegistry.lookup(token) ?: return null
+        if (entry.kind != CallbackRegistry.CallbackKind.STRING_STRING_CALLBACK) return null
+        return try {
+            val bytes = arg.toByteArray(Charsets.UTF_8)
+            val resultPtr = Arena.ofConfined().use { arena ->
+                val seg = arena.allocate(bytes.size.toLong(), 1)
+                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                invokeDowncall(STRING_STRING_DOWNCALL, entry.function, arrayOf(token, seg, bytes.size.toLong())) as Long
+            }
+            if (resultPtr == 0L) {
+                null
+            } else {
+                try {
+                    // Read the null-terminated UTF-8 C string. MemorySegment.getString(0)
+                    // is the JDK 22+ API for reading a NUL-terminated string with
+                    // UTF-8 charset; the reinterpret(MAX_VALUE) gives the segment
+                    // a "as large as needed" size so the read can find the terminator.
+                    val resultSeg = MemorySegment.ofAddress(resultPtr).reinterpret(Long.MAX_VALUE)
+                    val resultStr = resultSeg.getString(0)
+                    resultStr
+                } finally {
+                    // Free the malloc'd C string via the registered libc free
+                    // downcall. We can't use sun.misc.Unsafe.freeMemory() in
+                    // GraalVM Native Image without a special substitution, and
+                    // mixing allocators (malloc vs Unsafe) is unsafe, so we use
+                    // the matching libc free.
+                    try {
+                        LIBC_FREE_DOWNCALL.invokeWithArguments(MemorySegment.ofAddress(resultPtr))
+                    } catch (_: Throwable) {
+                        // best-effort free
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            null
         }
     }
 }

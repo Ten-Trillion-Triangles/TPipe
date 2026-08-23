@@ -49,6 +49,7 @@ object CallbackRegistry {
         BOOL_STRING_CALLBACK(8),   // int32_t fn(uint64_t, const char*, size_t) — for (String) -> Boolean lambdas
         VOID_STRING_CALLBACK(9),   // void fn(uint64_t, const char*, size_t) — for (String) -> Unit lambdas
         HANDLE_NOARGS_CALLBACK(10), // tpipe_handle_t fn(uint64_t) — for () -> Handle lambdas (e.g. P2PRegistry.factory)
+        STRING_STRING_CALLBACK(11), // const char* fn(uint64_t, const char*, size_t) — for (String) -> String lambdas (caller frees the result)
         GENERIC(99);               // void fn(uint64_t, void*, size_t)
 
         companion object {
