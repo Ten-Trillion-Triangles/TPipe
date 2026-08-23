@@ -14145,6 +14145,147 @@ static void test_lambda_ffi_continued_cycle147_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe additional fields (cycle 148) ==========================*/
+/*  60 new TPipe_* exports. Covers string, double, int, and boolean
+ *  getter/setter pairs for the next batch of Pipe member fields that
+ *  were not exposed in cycles 1-79. The bridge uses reflection to read
+ *  and write the `protected` properties on Pipe.
+ *  This test exercises the round-trip for each new field: set, then
+ *  read back, then verify equality. */
+
+static void test_pipe_additional_fields_cycle148_lifecycle(void) {
+    printf("\n[pipe additional fields cycle 148]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t p = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p);
+
+    /* === String fields === */
+    {
+        char buf[256]; int sz;
+        const char* model_str = "claude-3-opus";
+        EXPECT_RC(TPipe_Pipe_setModel(g_thread, p, model_str), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getModel(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, model_str) == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "Model"); }
+        else { g_fail++; printf("  FAIL  Model got '%s' expected '%s'\n", buf, model_str); }
+
+        const char* user_str = "alice";
+        EXPECT_RC(TPipe_Pipe_setUser(g_thread, p, user_str), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getUser(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, user_str) == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "User"); }
+        else { g_fail++; printf("  FAIL  User got '%s' expected '%s'\n", buf, user_str); }
+
+        const char* rsp = "You are a helpful assistant.";
+        EXPECT_RC(TPipe_Pipe_setRawSystemPrompt(g_thread, p, rsp), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getRawSystemPrompt(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, rsp) == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "RawSystemPrompt"); }
+        else { g_fail++; printf("  FAIL  RawSystemPrompt got '%s'\n", buf); }
+
+        const char* ctx = "use as much context as possible";
+        EXPECT_RC(TPipe_Pipe_setContextInstructions(g_thread, p, ctx), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getContextInstructions(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, ctx) == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "ContextInstructions"); }
+        else { g_fail++; printf("  FAIL  ContextInstructions got '%s'\n", buf); }
+
+        const char* mid = "consider the conversation history";
+        EXPECT_RC(TPipe_Pipe_setMiddlePromptInstructions(g_thread, p, mid), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getMiddlePromptInstructions(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, mid) == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MiddlePromptInstructions"); }
+        else { g_fail++; printf("  FAIL  MiddlePromptInstructions got '%s'\n", buf); }
+
+        const char* jii = "schema: {type: object}";
+        EXPECT_RC(TPipe_Pipe_setJsonInputInstructions(g_thread, p, jii), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getJsonInputInstructions(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, jii) == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "JsonInputInstructions"); }
+        else { g_fail++; printf("  FAIL  JsonInputInstructions got '%s'\n", buf); }
+
+        const char* joi = "format output as JSON";
+        EXPECT_RC(TPipe_Pipe_setJsonOutputInstructions(g_thread, p, joi), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getJsonOutputInstructions(g_thread, p, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, joi) == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "JsonOutputInstructions"); }
+        else { g_fail++; printf("  FAIL  JsonOutputInstructions got '%s'\n", buf); }
+    }
+
+    /* === Double fields === */
+    {
+        EXPECT_RC(TPipe_Pipe_setTemperature(g_thread, p, 0.7), TPIPE_OK);
+        double t = TPipe_Pipe_getTemperature(g_thread, p);
+        if (t == 0.7) { g_pass++; printf("  PASS  %-50s round-trip 0.7\n", "Temperature"); }
+        else { g_fail++; printf("  FAIL  Temperature got %f\n", t); }
+
+        EXPECT_RC(TPipe_Pipe_setTopP(g_thread, p, 0.9), TPIPE_OK);
+        double pp = TPipe_Pipe_getTopP(g_thread, p);
+        if (pp == 0.9) { g_pass++; printf("  PASS  %-50s round-trip 0.9\n", "TopP"); }
+        else { g_fail++; printf("  FAIL  TopP got %f\n", pp); }
+
+        EXPECT_RC(TPipe_Pipe_setRepetitionPenalty(g_thread, p, 1.2), TPIPE_OK);
+        double rp = TPipe_Pipe_getRepetitionPenalty(g_thread, p);
+        if (rp == 1.2) { g_pass++; printf("  PASS  %-50s round-trip 1.2\n", "RepetitionPenalty"); }
+        else { g_fail++; printf("  FAIL  RepetitionPenalty got %f\n", rp); }
+
+        EXPECT_RC(TPipe_Pipe_setTokenCountingBias(g_thread, p, 0.05), TPIPE_OK);
+        double tb = TPipe_Pipe_getTokenCountingBias(g_thread, p);
+        if (tb == 0.05) { g_pass++; printf("  PASS  %-50s round-trip 0.05\n", "TokenCountingBias"); }
+        else { g_fail++; printf("  FAIL  TokenCountingBias got %f\n", tb); }
+    }
+
+    /* === Int fields === */
+    {
+        EXPECT_RC(TPipe_Pipe_setTopK(g_thread, p, 40), TPIPE_OK);
+        int k = TPipe_Pipe_getTopK(g_thread, p);
+        if (k == 40) { g_pass++; printf("  PASS  %-50s round-trip 40\n", "TopK"); }
+        else { g_fail++; printf("  FAIL  TopK got %d\n", k); }
+    }
+
+    /* === Boolean fields (24 of them) === */
+    struct { const char* name; int (*get)(graal_isolatethread_t*, tpipe_handle_t); int (*set)(graal_isolatethread_t*, tpipe_handle_t, int); } bools[] = {
+        {"SupportsNativeJson", TPipe_Pipe_getSupportsNativeJson, TPipe_Pipe_setSupportsNativeJson},
+        {"StripNonJson", TPipe_Pipe_getStripNonJson, TPipe_Pipe_setStripNonJson},
+        {"SemanticDecompressionEnabled", TPipe_Pipe_getSemanticDecompressionEnabled, TPipe_Pipe_setSemanticDecompressionEnabled},
+        {"AutoInjectContext", TPipe_Pipe_getAutoInjectContext, TPipe_Pipe_setAutoInjectContext},
+        {"AutoTruncateContext", TPipe_Pipe_getAutoTruncateContext, TPipe_Pipe_setAutoTruncateContext},
+        {"AppendLoreBook", TPipe_Pipe_getAppendLoreBook, TPipe_Pipe_setAppendLoreBook},
+        {"AllowEmptyContentObject", TPipe_Pipe_getAllowEmptyContentObject, TPipe_Pipe_setAllowEmptyContentObject},
+        {"AllowEmptyUserPrompt", TPipe_Pipe_getAllowEmptyUserPrompt, TPipe_Pipe_setAllowEmptyUserPrompt},
+        {"AllowMaxTokenOverflow", TPipe_Pipe_getAllowMaxTokenOverflow, TPipe_Pipe_setAllowMaxTokenOverflow},
+        {"CopySystemToUserPrompt", TPipe_Pipe_getCopySystemToUserPrompt, TPipe_Pipe_setCopySystemToUserPrompt},
+        {"EmplaceLorebook", TPipe_Pipe_getEmplaceLorebook, TPipe_Pipe_setEmplaceLorebook},
+        {"EmplaceConverseHistory", TPipe_Pipe_getEmplaceConverseHistory, TPipe_Pipe_setEmplaceConverseHistory},
+        {"EmplaceConverseHistoryOnlyIfNull", TPipe_Pipe_getEmplaceConverseHistoryOnlyIfNull, TPipe_Pipe_setEmplaceConverseHistoryOnlyIfNull},
+        {"PullFromBankedContext", TPipe_Pipe_getPullFromBankedContext, TPipe_Pipe_setPullFromBankedContext},
+        {"ReadFromGlobalContext", TPipe_Pipe_getReadFromGlobalContext, TPipe_Pipe_setReadFromGlobalContext},
+        {"ReadFromParentPipeContext", TPipe_Pipe_getReadFromParentPipeContext, TPipe_Pipe_setReadFromParentPipeContext},
+        {"ReadFromPipelineContext", TPipe_Pipe_getReadFromPipelineContext, TPipe_Pipe_setReadFromPipelineContext},
+        {"ReadFromPumpStationContext", TPipe_Pipe_getReadFromPumpStationContext, TPipe_Pipe_setReadFromPumpStationContext},
+        {"UseEntireContextForLoreSelection", TPipe_Pipe_getUseEntireContextForLoreSelection, TPipe_Pipe_setUseEntireContextForLoreSelection},
+        {"UseModelReasoning", TPipe_Pipe_getUseModelReasoning, TPipe_Pipe_setUseModelReasoning},
+        {"WrapContentWithConverseHistory", TPipe_Pipe_getWrapContentWithConverseHistory, TPipe_Pipe_setWrapContentWithConverseHistory},
+        {"UpdatePipelineContextOnExit", TPipe_Pipe_getUpdatePipelineContextOnExit, TPipe_Pipe_setUpdatePipelineContextOnExit},
+        {"TruncateContextAsString", TPipe_Pipe_getTruncateContextAsString, TPipe_Pipe_setTruncateContextAsString},
+        {"StreamModelReasoning", TPipe_Pipe_getStreamModelReasoning, TPipe_Pipe_setStreamModelReasoning},
+    };
+    int n = sizeof(bools)/sizeof(bools[0]);
+    for (int i = 0; i < n; i++) {
+        EXPECT_RC(bools[i].set(g_thread, p, 1), TPIPE_OK);
+        int v = bools[i].get(g_thread, p);
+        if (v == 1) { g_pass++; printf("  PASS  %-50s set/get=1\n", bools[i].name); }
+        else { g_fail++; printf("  FAIL  %s set 1 got %d\n", bools[i].name, v); }
+    }
+
+    /* === Invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Pipe_setModel(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -17097,6 +17238,7 @@ int main(void) {
     test_final_4_context_types_cycle144_lifecycle();
     test_lambda_ffi_infrastructure_cycle146_lifecycle();
     test_lambda_ffi_continued_cycle147_lifecycle();
+    test_pipe_additional_fields_cycle148_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

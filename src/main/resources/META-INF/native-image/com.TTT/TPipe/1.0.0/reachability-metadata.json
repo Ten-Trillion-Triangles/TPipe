@@ -113,13 +113,55 @@
     },
     {
       "type": "com.TTT.Pipe.Pipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
       "fields": [
         {
           "name": "lastError"
         },
         {
           "name": "userPrompt"
-        }
+        },
+        {"name": "model", "allowUnsafeAccess": true},
+        {"name": "user", "allowUnsafeAccess": true},
+        {"name": "rawSystemPrompt", "allowUnsafeAccess": true},
+        {"name": "contextInstructions", "allowUnsafeAccess": true},
+        {"name": "middlePromptInstructions", "allowUnsafeAccess": true},
+        {"name": "jsonInputInstructions", "allowUnsafeAccess": true},
+        {"name": "jsonOutputInstructions", "allowUnsafeAccess": true},
+        {"name": "mergedPcpJsonInstructions", "allowUnsafeAccess": true},
+        {"name": "metaPageKeys", "allowUnsafeAccess": true},
+        {"name": "p2pAgentRequestsDescription", "allowUnsafeAccess": true},
+        {"name": "pcpDescription", "allowUnsafeAccess": true},
+        {"name": "temperature", "allowUnsafeAccess": true},
+        {"name": "topP", "allowUnsafeAccess": true},
+        {"name": "topK", "allowUnsafeAccess": true},
+        {"name": "repetitionPenalty", "allowUnsafeAccess": true},
+        {"name": "tokenCountingBias", "allowUnsafeAccess": true},
+        {"name": "supportsNativeJson", "allowUnsafeAccess": true},
+        {"name": "stripNonJson", "allowUnsafeAccess": true},
+        {"name": "semanticDecompressionEnabled", "allowUnsafeAccess": true},
+        {"name": "autoInjectContext", "allowUnsafeAccess": true},
+        {"name": "autoTruncateContext", "allowUnsafeAccess": true},
+        {"name": "appendLoreBook", "allowUnsafeAccess": true},
+        {"name": "allowEmptyContentObject", "allowUnsafeAccess": true},
+        {"name": "allowEmptyUserPrompt", "allowUnsafeAccess": true},
+        {"name": "allowMaxTokenOverflow", "allowUnsafeAccess": true},
+        {"name": "copySystemToUserPrompt", "allowUnsafeAccess": true},
+        {"name": "emplaceLorebook", "allowUnsafeAccess": true},
+        {"name": "emplaceConverseHistory", "allowUnsafeAccess": true},
+        {"name": "emplaceConverseHistoryOnlyIfNull", "allowUnsafeAccess": true},
+        {"name": "pullFromBankedContext", "allowUnsafeAccess": true},
+        {"name": "readFromGlobalContext", "allowUnsafeAccess": true},
+        {"name": "readFromParentPipeContext", "allowUnsafeAccess": true},
+        {"name": "readFromPipelineContext", "allowUnsafeAccess": true},
+        {"name": "readFromPumpStationContext", "allowUnsafeAccess": true},
+        {"name": "useEntireContextForLoreSelection", "allowUnsafeAccess": true},
+        {"name": "useModelReasoning", "allowUnsafeAccess": true},
+        {"name": "wrapContentWithConverseHistory", "allowUnsafeAccess": true},
+        {"name": "updatePipelineContextOnExit", "allowUnsafeAccess": true},
+        {"name": "truncateContextAsString", "allowUnsafeAccess": true},
+        {"name": "streamModelReasoning", "allowUnsafeAccess": true}
       ]
     },
     {

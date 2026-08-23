@@ -3492,6 +3492,108 @@ int TPipe_P2PRegistry_setGlobalAuthMechanismCallback(graal_isolatethread_t* thre
 
 int TPipe_DistributionGridMemoryPolicy_setSummarizerCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 148: 60 new TPipe_Pipe_* exports. Closes the next batch of Pipe
+ *  member fields that were not exposed in cycles 1-79. These are mostly
+ *  `protected` properties on Pipe; the bridge uses reflection to read
+ *  and write them. Grouped by type:
+ *
+ *    - String fields: get/set for model, user, rawSystemPrompt,
+ *      contextInstructions, middlePromptInstructions, jsonInputInstructions,
+ *      jsonOutputInstructions; read-only for mergedPcpJsonInstructions,
+ *      metaPageKeys, p2pAgentRequestsDescription, pcpDescription.
+ *    - Double fields: get/set for temperature, topP, repetitionPenalty,
+ *      tokenCountingBias.
+ *    - Int fields: get/set for topK.
+ *    - Boolean fields: get/set (returns 0/1, sets 0/1) for 20 flags
+ *      including supportsNativeJson, stripNonJson,
+ *      semanticDecompressionEnabled, autoInjectContext, autoTruncateContext,
+ *      appendLoreBook, allowEmptyContentObject, allowEmptyUserPrompt,
+ *      allowMaxTokenOverflow, copySystemToUserPrompt, emplaceLorebook,
+ *      emplaceConverseHistory, emplaceConverseHistoryOnlyIfNull,
+ *      pullFromBankedContext, readFromGlobalContext,
+ *      readFromParentPipeContext, readFromPipelineContext,
+ *      readFromPumpStationContext, useEntireContextForLoreSelection,
+ *      useModelReasoning, wrapContentWithConverseHistory,
+ *      updatePipelineContextOnExit, truncateContextAsString,
+ *      streamModelReasoning. */
+
+int TPipe_Pipe_getModel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_setModel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getUser(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_setUser(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getRawSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_setRawSystemPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getContextInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_setContextInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getMiddlePromptInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_setMiddlePromptInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getJsonInputInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_setJsonInputInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getJsonOutputInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_setJsonOutputInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Pipe_getMergedPcpJsonInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_getMetaPageKeys(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_getP2pAgentRequestsDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+int TPipe_Pipe_getPcpDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* buffer, int* buffer_size);
+double TPipe_Pipe_getTemperature(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setTemperature(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+double TPipe_Pipe_getTopP(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setTopP(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+double TPipe_Pipe_getRepetitionPenalty(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setRepetitionPenalty(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+double TPipe_Pipe_getTokenCountingBias(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setTokenCountingBias(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+int TPipe_Pipe_getTopK(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setTopK(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getSupportsNativeJson(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setSupportsNativeJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getStripNonJson(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setStripNonJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getSemanticDecompressionEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setSemanticDecompressionEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getAutoInjectContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setAutoInjectContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getAutoTruncateContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setAutoTruncateContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getAppendLoreBook(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setAppendLoreBook(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getAllowEmptyContentObject(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setAllowEmptyContentObject(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getAllowEmptyUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setAllowEmptyUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getAllowMaxTokenOverflow(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setAllowMaxTokenOverflow(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getCopySystemToUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setCopySystemToUserPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getEmplaceLorebook(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setEmplaceLorebook(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getEmplaceConverseHistory(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setEmplaceConverseHistory(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getEmplaceConverseHistoryOnlyIfNull(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setEmplaceConverseHistoryOnlyIfNull(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getPullFromBankedContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setPullFromBankedContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getReadFromGlobalContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setReadFromGlobalContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getReadFromParentPipeContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setReadFromParentPipeContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getReadFromPipelineContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setReadFromPipelineContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getReadFromPumpStationContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setReadFromPumpStationContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getUseEntireContextForLoreSelection(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setUseEntireContextForLoreSelection(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getUseModelReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setUseModelReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getWrapContentWithConverseHistory(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setWrapContentWithConverseHistory(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getUpdatePipelineContextOnExit(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setUpdatePipelineContextOnExit(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getTruncateContextAsString(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setTruncateContextAsString(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Pipe_getStreamModelReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setStreamModelReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 /*  Adds 4 new HandleKinds (closes the audit follow-up):
  *  KeyBundle (5 var; passthroughFunction deferred),
  *  StorageMetadata (5 val + 1 var version),

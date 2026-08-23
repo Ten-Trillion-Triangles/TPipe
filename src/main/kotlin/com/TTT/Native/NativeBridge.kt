@@ -9044,6 +9044,537 @@ object NativeBridge {
         return copyStringOut("{$pairs}", buffer, bufferSize)
     }
 
+    //============================================= Pipe additional fields (Cycle 148) ===========================
+    //
+    // Cycle 148 closes the next batch of Pipe member fields that were not
+    // exposed in cycles 1-79. These are mostly `protected` (not public)
+    // properties on Pipe, so the bridge uses reflection (setter via
+    // getDeclaredField + setAccessible + set) rather than direct property
+    // access. Each entry point follows the same pattern: get returns the
+    // current value as a JSON-encoded string (or 0/1 for bools), set
+    // accepts the same encoding.
+    //
+    // 30 new symbols covering: model, temperature, topP, topK,
+    // repetitionPenalty, tokenCountingBias, rawSystemPrompt, user,
+    // contextInstructions, middlePromptInstructions, jsonInputInstructions,
+    // jsonOutputInstructions, mergedPcpJsonInstructions, metaPageKeys,
+    // p2pAgentRequestsDescription, pcpDescription, supportsNativeJson,
+    // stripNonJson, semanticDecompressionEnabled, autoInjectContext,
+    // autoTruncateContext, appendLoreBook, allowEmptyContentObject,
+    // allowEmptyUserPrompt, allowMaxTokenOverflow, copySystemToUserPrompt,
+    // emplaceLorebook, emplaceConverseHistory, emplaceConverseHistoryOnlyIfNull,
+    // pullFromBankedContext, readFromGlobalContext, readFromParentPipeContext,
+    // readFromPipelineContext, readFromPumpStationContext, useEntireContextForLoreSelection,
+    // useModelReasoning, wrapContentWithConverseHistory, updatePipelineContextOnExit,
+    // truncateContextAsString.
+
+    /** Helper: find a (possibly inherited) field on the Pipe instance by walking
+     *  up the class hierarchy. Returns null if not found. */
+    private fun findPipeField(pipe: Any, fieldName: String): java.lang.reflect.Field? {
+        var cls: Class<*>? = pipe.javaClass
+        while (cls != null) {
+            try {
+                return cls.getDeclaredField(fieldName).also { it.isAccessible = true }
+            } catch (_: NoSuchFieldException) {
+                cls = cls.superclass
+            }
+        }
+        return null
+    }
+
+    /** Helper: read a `protected` boolean field on the Pipe instance via reflection. */
+    private fun pipeGetBoolField(pipe: com.TTT.Pipe.Pipe, fieldName: String): Int {
+        return try {
+            val f = findPipeField(pipe, fieldName)
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${pipe.javaClass.name}") }
+            if (f.getBoolean(pipe)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Helper: write a `protected` boolean field on the Pipe instance via reflection. */
+    private fun pipeSetBoolField(pipe: com.TTT.Pipe.Pipe, fieldName: String, value: Int): Int {
+        return try {
+            val f = findPipeField(pipe, fieldName)
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${pipe.javaClass.name}") }
+            f.setBoolean(pipe, value != 0)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Helper: read a `protected` Double field on the Pipe instance via reflection. */
+    private fun pipeGetDoubleField(pipe: com.TTT.Pipe.Pipe, fieldName: String): Double {
+        return try {
+            val f = findPipeField(pipe, fieldName)
+                ?: return 0.0
+            f.getDouble(pipe)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0.0
+        }
+    }
+
+    /** Helper: write a `protected` Double field on the Pipe instance via reflection. */
+    private fun pipeSetDoubleField(pipe: com.TTT.Pipe.Pipe, fieldName: String, value: Double): Int {
+        return try {
+            val f = findPipeField(pipe, fieldName)
+                ?: return -5
+            f.setDouble(pipe, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Helper: read a `protected` Int field on the Pipe instance via reflection. */
+    private fun pipeGetIntField(pipe: com.TTT.Pipe.Pipe, fieldName: String): Int {
+        return try {
+            val f = findPipeField(pipe, fieldName)
+                ?: return 0
+            f.getInt(pipe)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0
+        }
+    }
+
+    /** Helper: write a `protected` Int field on the Pipe instance via reflection. */
+    private fun pipeSetIntField(pipe: com.TTT.Pipe.Pipe, fieldName: String, value: Int): Int {
+        return try {
+            val f = findPipeField(pipe, fieldName)
+                ?: return -5
+            f.setInt(pipe, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Helper: read a `protected` String field on the Pipe instance via reflection. */
+    private fun pipeGetStringField(pipe: com.TTT.Pipe.Pipe, fieldName: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        return try {
+            val f = findPipeField(pipe, fieldName)
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${pipe.javaClass.name}") }
+            val v = f.get(pipe) as? String ?: ""
+            copyStringOut(v, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /** Helper: write a `protected` String field on the Pipe instance via reflection. */
+    private fun pipeSetStringField(pipe: com.TTT.Pipe.Pipe, fieldName: String, value: ByteArray): Int {
+        return try {
+            val f = findPipeField(pipe, fieldName)
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${pipe.javaClass.name}") }
+            f.set(pipe, value.toString(Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    // === String fields ===
+
+    @JvmName("pipeGetModel") fun pipeGetModel(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "model", buffer, bufferSize)
+    }
+    @JvmName("pipeSetModel") fun pipeSetModel(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetStringField(entry.target as com.TTT.Pipe.Pipe, "model", value)
+    }
+    @JvmName("pipeGetUser") fun pipeGetUser(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "user", buffer, bufferSize)
+    }
+    @JvmName("pipeSetUser") fun pipeSetUser(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetStringField(entry.target as com.TTT.Pipe.Pipe, "user", value)
+    }
+    @JvmName("pipeGetRawSystemPrompt") fun pipeGetRawSystemPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "rawSystemPrompt", buffer, bufferSize)
+    }
+    @JvmName("pipeSetRawSystemPrompt") fun pipeSetRawSystemPrompt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetStringField(entry.target as com.TTT.Pipe.Pipe, "rawSystemPrompt", value)
+    }
+    @JvmName("pipeGetContextInstructions") fun pipeGetContextInstructions(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "contextInstructions", buffer, bufferSize)
+    }
+    @JvmName("pipeSetContextInstructions") fun pipeSetContextInstructions(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetStringField(entry.target as com.TTT.Pipe.Pipe, "contextInstructions", value)
+    }
+    @JvmName("pipeGetMiddlePromptInstructions") fun pipeGetMiddlePromptInstructions(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "middlePromptInstructions", buffer, bufferSize)
+    }
+    @JvmName("pipeSetMiddlePromptInstructions") fun pipeSetMiddlePromptInstructions(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetStringField(entry.target as com.TTT.Pipe.Pipe, "middlePromptInstructions", value)
+    }
+    @JvmName("pipeGetJsonInputInstructions") fun pipeGetJsonInputInstructions(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "jsonInputInstructions", buffer, bufferSize)
+    }
+    @JvmName("pipeSetJsonInputInstructions") fun pipeSetJsonInputInstructions(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetStringField(entry.target as com.TTT.Pipe.Pipe, "jsonInputInstructions", value)
+    }
+    @JvmName("pipeGetJsonOutputInstructions") fun pipeGetJsonOutputInstructions(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "jsonOutputInstructions", buffer, bufferSize)
+    }
+    @JvmName("pipeSetJsonOutputInstructions") fun pipeSetJsonOutputInstructions(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetStringField(entry.target as com.TTT.Pipe.Pipe, "jsonOutputInstructions", value)
+    }
+    @JvmName("pipeGetMergedPcpJsonInstructions") fun pipeGetMergedPcpJsonInstructions(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "mergedPcpJsonInstructions", buffer, bufferSize)
+    }
+    @JvmName("pipeGetMetaPageKeys") fun pipeGetMetaPageKeys(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "metaPageKeys", buffer, bufferSize)
+    }
+    @JvmName("pipeGetP2pAgentRequestsDescription") fun pipeGetP2pAgentRequestsDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "p2pAgentRequestsDescription", buffer, bufferSize)
+    }
+    @JvmName("pipeGetPcpDescription") fun pipeGetPcpDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetStringField(entry.target as com.TTT.Pipe.Pipe, "pcpDescription", buffer, bufferSize)
+    }
+
+    // === Number fields (Double) ===
+
+    @JvmName("pipeGetTemperature") fun pipeGetTemperature(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2.0
+        return pipeGetDoubleField(entry.target as com.TTT.Pipe.Pipe, "temperature")
+    }
+    @JvmName("pipeSetTemperature") fun pipeSetTemperature(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetDoubleField(entry.target as com.TTT.Pipe.Pipe, "temperature", value)
+    }
+    @JvmName("pipeGetTopP") fun pipeGetTopP(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2.0
+        return pipeGetDoubleField(entry.target as com.TTT.Pipe.Pipe, "topP")
+    }
+    @JvmName("pipeSetTopP") fun pipeSetTopP(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetDoubleField(entry.target as com.TTT.Pipe.Pipe, "topP", value)
+    }
+    @JvmName("pipeGetRepetitionPenalty") fun pipeGetRepetitionPenalty(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2.0
+        return pipeGetDoubleField(entry.target as com.TTT.Pipe.Pipe, "repetitionPenalty")
+    }
+    @JvmName("pipeSetRepetitionPenalty") fun pipeSetRepetitionPenalty(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetDoubleField(entry.target as com.TTT.Pipe.Pipe, "repetitionPenalty", value)
+    }
+    @JvmName("pipeGetTokenCountingBias") fun pipeGetTokenCountingBias(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2.0
+        return pipeGetDoubleField(entry.target as com.TTT.Pipe.Pipe, "tokenCountingBias")
+    }
+    @JvmName("pipeSetTokenCountingBias") fun pipeSetTokenCountingBias(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetDoubleField(entry.target as com.TTT.Pipe.Pipe, "tokenCountingBias", value)
+    }
+
+    // === Number fields (Int) ===
+
+    @JvmName("pipeGetTopK") fun pipeGetTopK(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetIntField(entry.target as com.TTT.Pipe.Pipe, "topK")
+    }
+    @JvmName("pipeSetTopK") fun pipeSetTopK(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetIntField(entry.target as com.TTT.Pipe.Pipe, "topK", value)
+    }
+
+    // === Boolean fields (one entry point per access, returns 0/1) ===
+
+    @JvmName("pipeGetSupportsNativeJson") fun pipeGetSupportsNativeJson(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "supportsNativeJson")
+    }
+    @JvmName("pipeSetSupportsNativeJson") fun pipeSetSupportsNativeJson(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "supportsNativeJson", value)
+    }
+    @JvmName("pipeGetStripNonJson") fun pipeGetStripNonJson(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "stripNonJson")
+    }
+    @JvmName("pipeSetStripNonJson") fun pipeSetStripNonJson(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "stripNonJson", value)
+    }
+    @JvmName("pipeGetSemanticDecompressionEnabled") fun pipeGetSemanticDecompressionEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "semanticDecompressionEnabled")
+    }
+    @JvmName("pipeSetSemanticDecompressionEnabled") fun pipeSetSemanticDecompressionEnabled(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "semanticDecompressionEnabled", value)
+    }
+    @JvmName("pipeGetAutoInjectContext") fun pipeGetAutoInjectContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "autoInjectContext")
+    }
+    @JvmName("pipeSetAutoInjectContext") fun pipeSetAutoInjectContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "autoInjectContext", value)
+    }
+    @JvmName("pipeGetAutoTruncateContext") fun pipeGetAutoTruncateContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "autoTruncateContext")
+    }
+    @JvmName("pipeSetAutoTruncateContext") fun pipeSetAutoTruncateContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "autoTruncateContext", value)
+    }
+    @JvmName("pipeGetAppendLoreBook") fun pipeGetAppendLoreBook(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "appendLoreBook")
+    }
+    @JvmName("pipeSetAppendLoreBook") fun pipeSetAppendLoreBook(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "appendLoreBook", value)
+    }
+    @JvmName("pipeGetAllowEmptyContentObject") fun pipeGetAllowEmptyContentObject(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "allowEmptyContentObject")
+    }
+    @JvmName("pipeSetAllowEmptyContentObject") fun pipeSetAllowEmptyContentObject(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "allowEmptyContentObject", value)
+    }
+    @JvmName("pipeGetAllowEmptyUserPrompt") fun pipeGetAllowEmptyUserPrompt(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "allowEmptyUserPrompt")
+    }
+    @JvmName("pipeSetAllowEmptyUserPrompt") fun pipeSetAllowEmptyUserPrompt(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "allowEmptyUserPrompt", value)
+    }
+    @JvmName("pipeGetAllowMaxTokenOverflow") fun pipeGetAllowMaxTokenOverflow(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "allowMaxTokenOverflow")
+    }
+    @JvmName("pipeSetAllowMaxTokenOverflow") fun pipeSetAllowMaxTokenOverflow(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "allowMaxTokenOverflow", value)
+    }
+    @JvmName("pipeGetCopySystemToUserPrompt") fun pipeGetCopySystemToUserPrompt(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "copySystemToUserPrompt")
+    }
+    @JvmName("pipeSetCopySystemToUserPrompt") fun pipeSetCopySystemToUserPrompt(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "copySystemToUserPrompt", value)
+    }
+    @JvmName("pipeGetEmplaceLorebook") fun pipeGetEmplaceLorebook(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "emplaceLorebook")
+    }
+    @JvmName("pipeSetEmplaceLorebook") fun pipeSetEmplaceLorebook(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "emplaceLorebook", value)
+    }
+    @JvmName("pipeGetEmplaceConverseHistory") fun pipeGetEmplaceConverseHistory(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "emplaceConverseHistory")
+    }
+    @JvmName("pipeSetEmplaceConverseHistory") fun pipeSetEmplaceConverseHistory(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "emplaceConverseHistory", value)
+    }
+    @JvmName("pipeGetEmplaceConverseHistoryOnlyIfNull") fun pipeGetEmplaceConverseHistoryOnlyIfNull(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "emplaceConverseHistoryOnlyIfNull")
+    }
+    @JvmName("pipeSetEmplaceConverseHistoryOnlyIfNull") fun pipeSetEmplaceConverseHistoryOnlyIfNull(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "emplaceConverseHistoryOnlyIfNull", value)
+    }
+    @JvmName("pipeGetPullFromBankedContext") fun pipeGetPullFromBankedContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "pullFromBankedContext")
+    }
+    @JvmName("pipeSetPullFromBankedContext") fun pipeSetPullFromBankedContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "pullFromBankedContext", value)
+    }
+    @JvmName("pipeGetReadFromGlobalContext") fun pipeGetReadFromGlobalContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "readFromGlobalContext")
+    }
+    @JvmName("pipeSetReadFromGlobalContext") fun pipeSetReadFromGlobalContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "readFromGlobalContext", value)
+    }
+    @JvmName("pipeGetReadFromParentPipeContext") fun pipeGetReadFromParentPipeContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "readFromParentPipeContext")
+    }
+    @JvmName("pipeSetReadFromParentPipeContext") fun pipeSetReadFromParentPipeContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "readFromParentPipeContext", value)
+    }
+    @JvmName("pipeGetReadFromPipelineContext") fun pipeGetReadFromPipelineContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "readFromPipelineContext")
+    }
+    @JvmName("pipeSetReadFromPipelineContext") fun pipeSetReadFromPipelineContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "readFromPipelineContext", value)
+    }
+    @JvmName("pipeGetReadFromPumpStationContext") fun pipeGetReadFromPumpStationContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "readFromPumpStationContext")
+    }
+    @JvmName("pipeSetReadFromPumpStationContext") fun pipeSetReadFromPumpStationContext(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "readFromPumpStationContext", value)
+    }
+    @JvmName("pipeGetUseEntireContextForLoreSelection") fun pipeGetUseEntireContextForLoreSelection(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "useEntireContextForLoreSelection")
+    }
+    @JvmName("pipeSetUseEntireContextForLoreSelection") fun pipeSetUseEntireContextForLoreSelection(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "useEntireContextForLoreSelection", value)
+    }
+    @JvmName("pipeGetUseModelReasoning") fun pipeGetUseModelReasoning(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "useModelReasoning")
+    }
+    @JvmName("pipeSetUseModelReasoning") fun pipeSetUseModelReasoning(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "useModelReasoning", value)
+    }
+    @JvmName("pipeGetWrapContentWithConverseHistory") fun pipeGetWrapContentWithConverseHistory(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "wrapContentWithConverseHistory")
+    }
+    @JvmName("pipeSetWrapContentWithConverseHistory") fun pipeSetWrapContentWithConverseHistory(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "wrapContentWithConverseHistory", value)
+    }
+    @JvmName("pipeGetUpdatePipelineContextOnExit") fun pipeGetUpdatePipelineContextOnExit(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "updatePipelineContextOnExit")
+    }
+    @JvmName("pipeSetUpdatePipelineContextOnExit") fun pipeSetUpdatePipelineContextOnExit(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "updatePipelineContextOnExit", value)
+    }
+    @JvmName("pipeGetTruncateContextAsString") fun pipeGetTruncateContextAsString(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "truncateContextAsString")
+    }
+    @JvmName("pipeSetTruncateContextAsString") fun pipeSetTruncateContextAsString(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "truncateContextAsString", value)
+    }
+    @JvmName("pipeGetStreamModelReasoning") fun pipeGetStreamModelReasoning(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeGetBoolField(entry.target as com.TTT.Pipe.Pipe, "streamModelReasoning")
+    }
+    @JvmName("pipeSetStreamModelReasoning") fun pipeSetStreamModelReasoning(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        return pipeSetBoolField(entry.target as com.TTT.Pipe.Pipe, "streamModelReasoning", value)
+    }
+
     //============================================= P2P recursive methods (Cycle 37) ===================================
     //
     // Cycle 37 ships the P2PInterface recursive mutators that don't need the
