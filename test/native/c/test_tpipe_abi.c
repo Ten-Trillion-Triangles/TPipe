@@ -15901,6 +15901,37 @@ static void test_junction_discussion_state_deferred_cycle172_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= VotingResult per-field setters (cycle 178) ========*/
+/*  5 new TPipe_Junction_setVotingResult* entry points for the
+ *  5 fields of com.TTT.Pipeline.VotingResult.
+ *
+ *  Tests:
+ *   1. Setter returns -5 when the index is out of range
+ *   2. Setter succeeds when the index is valid */
+
+static void test_voting_result_per_field_cycle178_lifecycle(void) {
+    printf("\n[voting result per-field setters cycle 178]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: setter returns -5 when the index is out of range === */
+    EXPECT_RC(TPipe_Junction_setVotingResultOption(g_thread, j, 99, "no-such-index"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* === Phase 2: create a vote result via JSON, then update a field === */
+    {
+        const char *votesJson = "[{\"option\":\"yes\",\"weight\":1.0,\"percentage\":1.0,\"supporters\":[],\"thresholdMet\":false}]";
+        EXPECT_RC(TPipe_Junction_setDiscussionDecisionVoteResultsJson(g_thread, j, votesJson), TPIPE_OK);
+
+        /* Now set a field at index 0 — should succeed. */
+        EXPECT_RC(TPipe_Junction_setVotingResultOption(g_thread, j, 0, "Updated option"), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= ParticipantOpinion per-field setters (cycle 177) =====*/
 /*  7 new TPipe_Junction_setParticipantOpinion* entry points for
  *  the 7 fields of com.TTT.Pipeline.ParticipantOpinion.
@@ -19320,6 +19351,7 @@ int main(void) {
     test_junction_workflow_state_text_cycle175_lifecycle();
     test_discussion_decision_per_field_cycle176_lifecycle();
     test_participant_opinion_per_field_cycle177_lifecycle();
+    test_voting_result_per_field_cycle178_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

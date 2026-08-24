@@ -4582,6 +4582,30 @@ int TPipe_Junction_setParticipantOpinionConfidence(graal_isolatethread_t* thread
 int TPipe_Junction_setParticipantOpinionReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* participant_name, const char* value);
 int TPipe_Junction_setParticipantOpinionRawOutput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* participant_name, const char* value);
 
+/*  Cycle 178: 5 new TPipe_Junction_setVotingResult* entry points
+ *  for the 5 fields of com.TTT.Pipeline.VotingResult. The C side
+ *  provides an int index (into the voteResults list) and a
+ *  new value.
+ *
+ *  If the index is out of range, returns -5. The C side must
+ *  first create entries via
+ *  TPipe_Junction_setDiscussionDecisionVoteResultsJson.
+ *
+ *  Fields (5):
+ *   - 1 string setter (option)
+ *   - 2 double setters (weight, percentage)
+ *   - 1 bool setter (thresholdMet)
+ *   - 1 list JSON setter (supporters: MutableList<String>)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on out-of-range
+ *  index, -7 when PIPELINE feature is disabled. */
+
+int TPipe_Junction_setVotingResultOption(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, const char* value);
+int TPipe_Junction_setVotingResultWeight(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, double value);
+int TPipe_Junction_setVotingResultPercentage(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, double value);
+int TPipe_Junction_setVotingResultSupportersJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, const char* json);
+int TPipe_Junction_setVotingResultThresholdMet(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, int value);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

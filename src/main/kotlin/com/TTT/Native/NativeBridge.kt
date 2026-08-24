@@ -3063,6 +3063,62 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= VotingResult per-field setters (Cycle 178) =============
+    //
+    // 5 new TPipe_Junction_setVotingResult* entry points for the
+    // 5 fields of com.TTT.Pipeline.VotingResult. The VotingResult
+    // is a value type in the
+    // DiscussionDecision.voteResults: MutableList<VotingResult> list.
+    //
+    // The C side provides an int index (into the voteResults list)
+    // and a new value. If the index is out of range, returns -5.
+    //
+    // Fields (5):
+    //   - 1 string setter (option)
+    //   - 2 double setters (weight, percentage)
+    //   - 1 bool setter (thresholdMet)
+    //   - 1 list JSON setter (supporters: MutableList<String>)
+
+    private fun junctionGetVotingResults(handle: TpipeHandle): com.TTT.Pipeline.JunctionWorkflowState? {
+        if (TpipeAbiFeature.PIPELINE.not()) return null
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return null
+        return junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+    }
+
+    fun junctionSetVotingResultOption(handle: TpipeHandle, index: Int, value: ByteArray): Int {
+        val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
+        if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
+        ws.discussionDecision.voteResults[index].option = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetVotingResultWeight(handle: TpipeHandle, index: Int, value: Double): Int {
+        val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
+        if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
+        ws.discussionDecision.voteResults[index].weight = value
+        return 0
+    }
+    fun junctionSetVotingResultPercentage(handle: TpipeHandle, index: Int, value: Double): Int {
+        val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
+        if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
+        ws.discussionDecision.voteResults[index].percentage = value
+        return 0
+    }
+    fun junctionSetVotingResultSupportersJson(handle: TpipeHandle, index: Int, value: ByteArray): Int {
+        val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
+        if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+        ws.discussionDecision.voteResults[index].supporters = list
+        return 0
+    }
+    fun junctionSetVotingResultThresholdMet(handle: TpipeHandle, index: Int, value: Boolean): Int {
+        val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
+        if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
+        ws.discussionDecision.voteResults[index].thresholdMet = value
+        return 0
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing

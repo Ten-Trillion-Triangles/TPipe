@@ -13870,6 +13870,61 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= VotingResult per-field setters (Cycle 178) ===========
+    //
+    // 5 new TPipe_Junction_setVotingResult* entry points for the
+    // 5 fields of com.TTT.Pipeline.VotingResult. The C side
+    // provides an int index (into the voteResults list) and a
+    // new value.
+    //
+    // If the index is out of range, returns -5. The C side must
+    // first create entries via
+    // TPipe_Junction_setDiscussionDecisionVoteResultsJson.
+
+    @CEntryPoint(name = "TPipe_Junction_setVotingResultOption", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setVotingResultOption(IsolateThread thread, long handle, int index, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetVotingResultOption(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index,
+                s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setVotingResultWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setVotingResultWeight(IsolateThread thread, long handle, int index, double value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetVotingResultWeight(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setVotingResultPercentage", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setVotingResultPercentage(IsolateThread thread, long handle, int index, double value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetVotingResultPercentage(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setVotingResultSupportersJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setVotingResultSupportersJson(IsolateThread thread, long handle, int index, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetVotingResultSupportersJson(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index,
+                s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setVotingResultThresholdMet", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setVotingResultThresholdMet(IsolateThread thread, long handle, int index, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetVotingResultThresholdMet(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, value != 0); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                pn.getBytes(StandardCharsets.UTF_8),
+                s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose
