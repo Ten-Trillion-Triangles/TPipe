@@ -23825,6 +23825,144 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-TraceServer HealthTracesInfo (Cycle 241) ===========
+    //
+    // 5 new TPipe_HealthTracesInfo* entry points for the
+    // HealthTracesInfo data class from TPipe-TraceServer.
+
+    @CEntryPoint(name = "TPipe_HealthTracesInfo_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_HealthTracesInfo_create(IsolateThread thread, int total, int tenants) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHealthTracesInfo(total, tenants)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_HealthTracesInfo_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthTracesInfo_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseHealthTracesInfo(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthTracesInfo_getTotal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthTracesInfo_getTotal(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthTracesInfoGetTotal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthTracesInfo_setTotal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthTracesInfo_setTotal(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthTracesInfoSetTotal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthTracesInfo_getTenants", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthTracesInfo_getTenants(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthTracesInfoGetTenants(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthTracesInfo_setTenants", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthTracesInfo_setTenants(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthTracesInfoSetTenants(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    //============================================= TPipe-TraceServer AuthConfigEnvelope (Cycle 241) ==========
+    //
+    // 3 new TPipe_AuthConfigEnvelope* entry points for the
+    // AuthConfigEnvelope data class from TPipe-TraceServer.
+
+    @CEntryPoint(name = "TPipe_AuthConfigEnvelope_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_AuthConfigEnvelope_create(IsolateThread thread, byte[] mode) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createAuthConfigEnvelope(mode)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_AuthConfigEnvelope_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthConfigEnvelope_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseAuthConfigEnvelope(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_AuthConfigEnvelope_getMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthConfigEnvelope_getMode(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.authConfigEnvelopeGetMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_AuthConfigEnvelope_setMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_AuthConfigEnvelope_setMode(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.authConfigEnvelopeSetMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    //============================================= TPipe-TraceServer HashedPassword (Cycle 241) ==============
+    //
+    // 9 new TPipe_HashedPassword* entry points for the
+    // com.TTT.TraceServer.auth.HashedPassword data class.
+
+    @CEntryPoint(name = "TPipe_HashedPassword_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_HashedPassword_create(IsolateThread thread, byte[] algorithm, byte[] salt, int iterations, byte[] hash) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHashedPassword(algorithm, salt, iterations, hash)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_HashedPassword_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HashedPassword_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseHashedPassword(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HashedPassword_getAlgorithm", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HashedPassword_getAlgorithm(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hashedPasswordGetAlgorithm(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HashedPassword_setAlgorithm", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HashedPassword_setAlgorithm(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hashedPasswordSetAlgorithm(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HashedPassword_getSalt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HashedPassword_getSalt(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hashedPasswordGetSalt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HashedPassword_setSalt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HashedPassword_setSalt(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hashedPasswordSetSalt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HashedPassword_getIterations", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HashedPassword_getIterations(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hashedPasswordGetIterations(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HashedPassword_setIterations", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HashedPassword_setIterations(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hashedPasswordSetIterations(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HashedPassword_getHash", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HashedPassword_getHash(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hashedPasswordGetHash(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HashedPassword_setHash", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HashedPassword_setHash(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hashedPasswordSetHash(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7

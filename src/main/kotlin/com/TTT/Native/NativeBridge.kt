@@ -22848,6 +22848,258 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-TraceServer HealthTracesInfo (Cycle 241) ==================
+    //
+    // 5 new TPipe_HealthTracesInfo* entry points for the
+    // HealthTracesInfo data class from TPipe-TraceServer.
+    //
+    //   - 1 factory:  createHealthTracesInfo
+    //   - 1 release:  releaseHealthTracesInfo
+    //   - 2 total:    healthTracesInfoGetTotal, _setTotal (Int)
+    //   - 2 tenants:  healthTracesInfoGetTenants, _setTenants (Int)
+
+    @JvmName("createHealthTracesInfo")
+    fun createHealthTracesInfo(total: Int, tenants: Int): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.HealthTracesInfo")
+            val ctor = cls.getDeclaredConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            val obj = ctor.newInstance(total, tenants)
+            HandleRegistry.allocate(HandleKind.HEALTH_TRACES_INFO, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseHealthTracesInfo")
+    fun releaseHealthTracesInfo(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_TRACES_INFO) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("healthTracesInfoGetTotal")
+    fun healthTracesInfoGetTotal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_TRACES_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("total")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthTracesInfoSetTotal")
+    fun healthTracesInfoSetTotal(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_TRACES_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("total")
+            f.isAccessible = true
+            f.setInt(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthTracesInfoGetTenants")
+    fun healthTracesInfoGetTenants(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_TRACES_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tenants")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthTracesInfoSetTenants")
+    fun healthTracesInfoSetTenants(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_TRACES_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tenants")
+            f.isAccessible = true
+            f.setInt(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //=========================================TPipe-TraceServer AuthConfigEnvelope (Cycle 241) =================
+    //
+    // 3 new TPipe_AuthConfigEnvelope* entry points for the
+    // AuthConfigEnvelope data class from TPipe-TraceServer.
+    //
+    //   - 1 factory:  createAuthConfigEnvelope
+    //   - 1 release:  releaseAuthConfigEnvelope
+    //   - 2 mode:     authConfigEnvelopeGetMode, _setMode (String)
+
+    @JvmName("createAuthConfigEnvelope")
+    fun createAuthConfigEnvelope(mode: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.AuthConfigEnvelope")
+            val ctor = cls.getDeclaredConstructor(String::class.java)
+            val obj = ctor.newInstance(String(mode, Charsets.UTF_8))
+            HandleRegistry.allocate(HandleKind.AUTH_CONFIG_ENVELOPE, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseAuthConfigEnvelope")
+    fun releaseAuthConfigEnvelope(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.AUTH_CONFIG_ENVELOPE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("authConfigEnvelopeGetMode")
+    fun authConfigEnvelopeGetMode(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.AUTH_CONFIG_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("mode")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("authConfigEnvelopeSetMode")
+    fun authConfigEnvelopeSetMode(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.AUTH_CONFIG_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("mode")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //=========================================TPipe-TraceServer HashedPassword (Cycle 241) ===================
+    //
+    // 9 new TPipe_HashedPassword* entry points for the
+    // com.TTT.TraceServer.auth.HashedPassword data class.
+    //
+    //   - 1 factory:       createHashedPassword
+    //   - 1 release:       releaseHashedPassword
+    //   - 2 algorithm:     hashedPasswordGetAlgorithm, _setAlgorithm (String)
+    //   - 2 salt:          hashedPasswordGetSalt, _setSalt (String)
+    //   - 2 iterations:    hashedPasswordGetIterations, _setIterations (Int)
+    //   - 2 hash:          hashedPasswordGetHash, _setHash (String)
+
+    @JvmName("createHashedPassword")
+    fun createHashedPassword(algorithm: ByteArray, salt: ByteArray, iterations: Int, hash: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.auth.HashedPassword")
+            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java, Int::class.javaPrimitiveType, String::class.java)
+            val obj = ctor.newInstance(String(algorithm, Charsets.UTF_8), String(salt, Charsets.UTF_8), iterations, String(hash, Charsets.UTF_8))
+            HandleRegistry.allocate(HandleKind.HASHED_PASSWORD, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseHashedPassword")
+    fun releaseHashedPassword(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HASHED_PASSWORD) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("hashedPasswordGetAlgorithm")
+    fun hashedPasswordGetAlgorithm(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HASHED_PASSWORD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("algorithm")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hashedPasswordSetAlgorithm")
+    fun hashedPasswordSetAlgorithm(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HASHED_PASSWORD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("algorithm")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hashedPasswordGetSalt")
+    fun hashedPasswordGetSalt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HASHED_PASSWORD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("salt")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hashedPasswordSetSalt")
+    fun hashedPasswordSetSalt(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HASHED_PASSWORD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("salt")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hashedPasswordGetIterations")
+    fun hashedPasswordGetIterations(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HASHED_PASSWORD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("iterations")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hashedPasswordSetIterations")
+    fun hashedPasswordSetIterations(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HASHED_PASSWORD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("iterations")
+            f.isAccessible = true
+            f.setInt(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hashedPasswordGetHash")
+    fun hashedPasswordGetHash(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HASHED_PASSWORD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("hash")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hashedPasswordSetHash")
+    fun hashedPasswordSetHash(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HASHED_PASSWORD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("hash")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

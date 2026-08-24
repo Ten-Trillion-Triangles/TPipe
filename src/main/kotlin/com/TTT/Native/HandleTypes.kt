@@ -723,6 +723,24 @@ enum class HandleKind {
     DISTRIBUTION_GRID_ROLE_SEED,
 
     /**
+     * A [com.TTT.TraceServer.HealthTracesInfo] instance.
+     * Added in cycle 241.
+     */
+    HEALTH_TRACES_INFO,
+
+    /**
+     * A [com.TTT.TraceServer.AuthConfigEnvelope] instance.
+     * Added in cycle 241.
+     */
+    AUTH_CONFIG_ENVELOPE,
+
+    /**
+     * A [com.TTT.TraceServer.auth.HashedPassword] instance.
+     * Added in cycle 241.
+     */
+    HASHED_PASSWORD,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

@@ -21994,6 +21994,236 @@ static void test_distribution_grid_role_seed_cycle240_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TraceServer HealthTracesInfo (cycle 241) ===============*/
+/*  5 new TPipe_HealthTracesInfo* entry points for the
+ *  HealthTracesInfo data class from TPipe-TraceServer.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default + set + get total
+ *   3. Default + set + get tenants
+ *   4. Invalid handle returns -2
+ */
+
+static void test_health_traces_info_cycle241_lifecycle(void) {
+    printf("\n[health traces info cycle 241]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t info = TPipe_HealthTracesInfo_create(g_thread, 100, 5);
+    EXPECT_NONZERO(info);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HealthTracesInfo_create", info);
+
+    /* === Phase 2: get + set total === */
+    {
+        int t = TPipe_HealthTracesInfo_getTotal(g_thread, info);
+        if (t == 100) {
+            g_pass++; printf("  PASS  %-50s default 100\n", "TPipe_HealthTracesInfo_getTotal");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HealthTracesInfo_getTotal = %d (expected 100)\n", t);
+        }
+    }
+    EXPECT_RC(TPipe_HealthTracesInfo_setTotal(g_thread, info, 250), TPIPE_OK);
+    {
+        int t = TPipe_HealthTracesInfo_getTotal(g_thread, info);
+        if (t == 250) {
+            g_pass++; printf("  PASS  %-50s set works\n", "TPipe_HealthTracesInfo_getTotal");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HealthTracesInfo_getTotal = %d (expected 250)\n", t);
+        }
+    }
+
+    /* === Phase 3: get + set tenants === */
+    {
+        int n = TPipe_HealthTracesInfo_getTenants(g_thread, info);
+        if (n == 5) {
+            g_pass++; printf("  PASS  %-50s default 5\n", "TPipe_HealthTracesInfo_getTenants");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HealthTracesInfo_getTenants = %d (expected 5)\n", n);
+        }
+    }
+    EXPECT_RC(TPipe_HealthTracesInfo_setTenants(g_thread, info, 12), TPIPE_OK);
+    {
+        int n = TPipe_HealthTracesInfo_getTenants(g_thread, info);
+        if (n == 12) {
+            g_pass++; printf("  PASS  %-50s set works\n", "TPipe_HealthTracesInfo_getTenants");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HealthTracesInfo_getTenants = %d (expected 12)\n", n);
+        }
+    }
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_HealthTracesInfo_setTotal(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_HealthTracesInfo_getTenants(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_HealthTracesInfo_release(g_thread, info), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer AuthConfigEnvelope (cycle 241) ==============*/
+/*  3 new TPipe_AuthConfigEnvelope* entry points for the
+ *  AuthConfigEnvelope data class from TPipe-TraceServer.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default mode
+ *   3. Set + get mode
+ *   4. Invalid handle returns -2
+ */
+
+static void test_auth_config_envelope_cycle241_lifecycle(void) {
+    printf("\n[auth config envelope cycle 241]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t env = TPipe_AuthConfigEnvelope_create(g_thread, "password");
+    EXPECT_NONZERO(env);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_AuthConfigEnvelope_create", env);
+
+    /* === Phase 2: default mode === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_AuthConfigEnvelope_getMode(g_thread, env, buf, &sz);
+        if (rc == 0 && strcmp(buf, "password") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'password'\n", "TPipe_AuthConfigEnvelope_getMode");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_AuthConfigEnvelope_getMode rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get mode === */
+    EXPECT_RC(TPipe_AuthConfigEnvelope_setMode(g_thread, env, "open"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_AuthConfigEnvelope_getMode(g_thread, env, buf, &sz);
+        if (rc == 0 && strcmp(buf, "open") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_AuthConfigEnvelope_getMode");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_AuthConfigEnvelope_getMode rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_AuthConfigEnvelope_setMode(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_AuthConfigEnvelope_getMode(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+
+    EXPECT_RC(TPipe_AuthConfigEnvelope_release(g_thread, env), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer HashedPassword (cycle 241) ==================*/
+/*  9 new TPipe_HashedPassword* entry points for the
+ *  com.TTT.TraceServer.auth.HashedPassword data class.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default + set + get algorithm
+ *   3. Default + set + get salt
+ *   4. Default + set + get iterations
+ *   5. Default + set + get hash
+ *   6. Invalid handle returns -2
+ */
+
+static void test_hashed_password_cycle241_lifecycle(void) {
+    printf("\n[hashed password cycle 241]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t hp = TPipe_HashedPassword_create(g_thread, "PBKDF2WithHmacSHA256", "base64salt==", 600000, "base64hash==");
+    EXPECT_NONZERO(hp);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HashedPassword_create", hp);
+
+    /* === Phase 2: algorithm === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_HashedPassword_getAlgorithm(g_thread, hp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "PBKDF2WithHmacSHA256") == 0) {
+            g_pass++; printf("  PASS  %-50s default 'PBKDF2WithHmacSHA256'\n", "TPipe_HashedPassword_getAlgorithm");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HashedPassword_getAlgorithm rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_HashedPassword_setAlgorithm(g_thread, hp, "Argon2id"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_HashedPassword_getAlgorithm(g_thread, hp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "Argon2id") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_HashedPassword_getAlgorithm");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HashedPassword_getAlgorithm rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: salt === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_HashedPassword_getSalt(g_thread, hp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "base64salt==") == 0) {
+            g_pass++; printf("  PASS  %-50s default\n", "TPipe_HashedPassword_getSalt");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HashedPassword_getSalt rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_HashedPassword_setSalt(g_thread, hp, "newbase64salt=="), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_HashedPassword_getSalt(g_thread, hp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "newbase64salt==") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_HashedPassword_getSalt");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HashedPassword_getSalt rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: iterations === */
+    {
+        int n = TPipe_HashedPassword_getIterations(g_thread, hp);
+        if (n == 600000) {
+            g_pass++; printf("  PASS  %-50s default 600000\n", "TPipe_HashedPassword_getIterations");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HashedPassword_getIterations = %d (expected 600000)\n", n);
+        }
+    }
+    EXPECT_RC(TPipe_HashedPassword_setIterations(g_thread, hp, 100000), TPIPE_OK);
+    {
+        int n = TPipe_HashedPassword_getIterations(g_thread, hp);
+        if (n == 100000) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_HashedPassword_getIterations");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HashedPassword_getIterations = %d (expected 100000)\n", n);
+        }
+    }
+
+    /* === Phase 5: hash === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_HashedPassword_getHash(g_thread, hp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "base64hash==") == 0) {
+            g_pass++; printf("  PASS  %-50s default\n", "TPipe_HashedPassword_getHash");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HashedPassword_getHash rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_HashedPassword_setHash(g_thread, hp, "newbase64hash=="), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_HashedPassword_getHash(g_thread, hp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "newbase64hash==") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_HashedPassword_getHash");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_HashedPassword_getHash rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_HashedPassword_setSalt(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_HashedPassword_getHash(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_HashedPassword_setIterations(g_thread, 0xdeadbeefL, 1), -2);
+
+    EXPECT_RC(TPipe_HashedPassword_release(g_thread, hp), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -25586,6 +25816,9 @@ int main(void) {
     test_bedrock_grid_config_credentials_cycle238_lifecycle();
     test_public_listing_defaults_cycle239_lifecycle();
     test_distribution_grid_role_seed_cycle240_lifecycle();
+    test_health_traces_info_cycle241_lifecycle();
+    test_auth_config_envelope_cycle241_lifecycle();
+    test_hashed_password_cycle241_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

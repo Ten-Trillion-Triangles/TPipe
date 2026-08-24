@@ -6184,6 +6184,54 @@ int TPipe_DistributionGridRoleSeed_setDescriptorHandle(graal_isolatethread_t* th
 long TPipe_DistributionGridRoleSeed_getRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_DistributionGridRoleSeed_setRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
 
+/*  Cycle 241: 17 new TPipe_* entry points for 3 simple
+ *  TPipe-TraceServer data classes:
+ *   - HealthTracesInfo (5)
+ *   - AuthConfigEnvelope (3)
+ *   - HashedPassword (9)
+ *
+ *  HealthTracesInfo:
+ *   - 1 factory:  TPipe_HealthTracesInfo_create
+ *   - 1 release:  TPipe_HealthTracesInfo_release
+ *   - 2 total:    TPipe_HealthTracesInfo_getTotal, _setTotal
+ *   - 2 tenants:  TPipe_HealthTracesInfo_getTenants, _setTenants
+ *
+ *  AuthConfigEnvelope:
+ *   - 1 factory:  TPipe_AuthConfigEnvelope_create
+ *   - 1 release:  TPipe_AuthConfigEnvelope_release
+ *   - 2 mode:     TPipe_AuthConfigEnvelope_getMode, _setMode
+ *
+ *  HashedPassword:
+ *   - 1 factory:    TPipe_HashedPassword_create
+ *   - 1 release:    TPipe_HashedPassword_release
+ *   - 2 algorithm:  TPipe_HashedPassword_getAlgorithm, _setAlgorithm
+ *   - 2 salt:       TPipe_HashedPassword_getSalt, _setSalt
+ *   - 2 iterations: TPipe_HashedPassword_getIterations, _setIterations
+ *   - 2 hash:       TPipe_HashedPassword_getHash, _setHash */
+
+tpipe_handle_t TPipe_HealthTracesInfo_create(graal_isolatethread_t* thread, int total, int tenants);
+int TPipe_HealthTracesInfo_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthTracesInfo_getTotal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthTracesInfo_setTotal(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_HealthTracesInfo_getTenants(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthTracesInfo_setTenants(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+tpipe_handle_t TPipe_AuthConfigEnvelope_create(graal_isolatethread_t* thread, const char* mode);
+int TPipe_AuthConfigEnvelope_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_AuthConfigEnvelope_getMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_AuthConfigEnvelope_setMode(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+tpipe_handle_t TPipe_HashedPassword_create(graal_isolatethread_t* thread, const char* algorithm, const char* salt, int iterations, const char* hash);
+int TPipe_HashedPassword_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HashedPassword_getAlgorithm(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HashedPassword_setAlgorithm(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HashedPassword_getSalt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HashedPassword_setSalt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HashedPassword_getIterations(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HashedPassword_setIterations(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_HashedPassword_getHash(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HashedPassword_setHash(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif
