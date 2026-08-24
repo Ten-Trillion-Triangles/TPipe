@@ -15547,6 +15547,52 @@ static void test_p2p_hosted_registry_policy_settings_cycle163_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Manifold currentTaskProgress getter (cycle 164) ==========*/
+/*  1 new TPipe_Manifold_getCurrentTaskProgressHandle entry point
+ *  closing the deferred currentTaskProgress field on Manifold.
+ *
+ *  currentTaskProgress: TaskProgress (private, non-null)
+ *    Reuses the same cross-handle getter pattern as traceConfig
+ *    (cycle 156). The TaskProgress class is added as a new
+ *    HandleKind (MANIFOLD_TASK_PROGRESS) so the C side can hold
+ *    a handle to it.
+ *
+ *  Tests:
+ *   1. Default — a fresh Manifold has a non-null currentTaskProgress
+ *      (default-constructed TaskProgress), so the getter returns a
+ *      valid handle.
+ *   2. Invalid handle returns -2.
+ *   3. Identity preservation — calling the getter twice returns the
+ *      same handle (HandleRegistry.findByTarget preserves identity). */
+
+static void test_manifold_current_task_progress_cycle164_lifecycle(void) {
+    printf("\n[manifold currentTaskProgress cycle 164]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* === Phase 1: default — non-null currentTaskProgress === */
+    {
+        long h = TPipe_Manifold_getCurrentTaskProgressHandle(g_thread, m);
+        if (h != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "Manifold.currentTaskProgress handle"); }
+        else { g_fail++; printf("  FAIL  Manifold.currentTaskProgress default returned 0\n"); }
+
+        /* === Phase 3: identity preservation === */
+        if (h != 0L) {
+            long h2 = TPipe_Manifold_getCurrentTaskProgressHandle(g_thread, m);
+            if (h == h2) { g_pass++; printf("  PASS  %-50s same handle on repeat\n", "Manifold.currentTaskProgress identity"); }
+            else { g_fail++; printf("  FAIL  Manifold.currentTaskProgress identity not preserved: h=%ld h2=%ld\n", h, h2); }
+        }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Manifold_getCurrentTaskProgressHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -18515,6 +18561,7 @@ int main(void) {
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
     test_p2p_hosted_registry_policy_settings_cycle163_lifecycle();
+    test_manifold_current_task_progress_cycle164_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

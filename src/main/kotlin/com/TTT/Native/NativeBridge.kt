@@ -2284,6 +2284,44 @@ object NativeBridge {
             "traceConfig", HandleKind.TRACING_CONFIG
         )
 
+    //============================================= Manifold currentTaskProgress getter (Cycle 164) ===============
+    //
+    // 1 new TPipe_Manifold_getCurrentTaskProgressHandle entry point
+    // closing the deferred currentTaskProgress field on Manifold.
+    //
+    // currentTaskProgress: TaskProgress (private, non-null)
+    //   Reuses the same cross-handle getter pattern as traceConfig
+    //   (cycle 156). The TaskProgress class is added as a new
+    //   HandleKind (MANIFOLD_TASK_PROGRESS) so the C side can hold
+    //   a handle to it.
+    //
+    // The C side can read the underlying TaskProgress fields via
+    // the standard TPipe_*_get*Json pattern, which would be added
+    // in a future cycle if needed. For cycle 164, the handle is
+    // sufficient for identity tracking.
+
+    @JvmName("manifoldGetCurrentTaskProgressHandle")
+    fun manifoldGetCurrentTaskProgressHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2L
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("currentTaskProgress")
+            f.isAccessible = true
+            val tp = f.get(m) ?: return 0L
+            val existing = HandleRegistry.findByTarget(tp)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.MANIFOLD_TASK_PROGRESS, tp)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    //============================================= P2P additional cross-handle getters (Cycle 157) ==================
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================
     //
     // Cycle 157 adds 7 new cross-handle getters on P2P fields whose

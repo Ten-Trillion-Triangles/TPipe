@@ -12836,6 +12836,27 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Manifold currentTaskProgress getter (Cycle 164) =======
+    //
+    // 1 new TPipe_Manifold_getCurrentTaskProgressHandle entry point
+    // closing the deferred currentTaskProgress field on Manifold.
+    //
+    // currentTaskProgress: TaskProgress (private, non-null)
+    //   The C side receives a handle to the TaskProgress. The handle
+    //   can be used for identity tracking; field-level access would
+    //   be added in a future cycle if needed.
+    //
+    // Returns 0 if the field is null (shouldn't happen since
+    // currentTaskProgress is non-null with a default), -2 on invalid
+    // handle, -7 when PIPELINE feature is disabled.
+
+    @CEntryPoint(name = "TPipe_Manifold_getCurrentTaskProgressHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Manifold_getCurrentTaskProgressHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetCurrentTaskProgressHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose

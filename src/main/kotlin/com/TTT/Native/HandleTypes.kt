@@ -474,4 +474,7 @@ enum class HandleKind {
 
     /** A [com.TTT.Debug.TraceConfig] instance. Added in cycle 156. */
     TRACING_CONFIG,
+
+    /** A [com.TTT.Pipeline.TaskProgress] instance. Added in cycle 164. */
+    MANIFOLD_TASK_PROGRESS,
 }

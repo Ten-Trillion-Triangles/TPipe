@@ -4291,6 +4291,18 @@ tpipe_handle_t TPipe_Junction_getWorkflowStateHandle(graal_isolatethread_t* thre
 tpipe_handle_t TPipe_Junction_getJunctionMemoryPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_Manifold_getTraceConfigHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 164: 1 new TPipe_Manifold_getCurrentTaskProgressHandle entry
+ *  point closing the deferred currentTaskProgress field on Manifold.
+ *
+ *  currentTaskProgress: TaskProgress (private, non-null) → MANIFOLD_TASK_PROGRESS
+ *
+ *  Returns 0 if the field is null, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. The handle can be used for identity
+ *  tracking; field-level access (taskDescription, nextTaskInstructions,
+ *  taskProgressStatus, isTaskComplete) can be added in a future cycle. */
+
+tpipe_handle_t TPipe_Manifold_getCurrentTaskProgressHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

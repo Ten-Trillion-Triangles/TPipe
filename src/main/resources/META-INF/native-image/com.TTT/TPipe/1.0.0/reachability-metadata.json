@@ -302,6 +302,11 @@
       ]
     },
     {
+      "type": "com.TTT.Pipeline.TaskProgress",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.Junction",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
