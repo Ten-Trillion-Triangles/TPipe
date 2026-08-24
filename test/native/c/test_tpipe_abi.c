@@ -15991,6 +15991,59 @@ static void test_splitter_killswitch_accumulators_cycle180_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Manifold additional private fields (cycle 181) =====*/
+/*  5 new TPipe_Manifold_* entry points for Manifold's private
+ *  fields.
+ *
+ *  Tests:
+ *   1. Defaults — autoTruncateContext=false, managerContextWindowOverride=0
+ *   2. Set + get round-trip for autoTruncateContext, managerContextWindowOverride
+ *   3. Invalid handle returns -2 */
+
+static void test_manifold_additional_private_fields_cycle181_lifecycle(void) {
+    printf("\n[manifold additional private fields cycle 181]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* === Phase 1: defaults === */
+    {
+        int v = TPipe_Manifold_getAutoTruncateContext(g_thread, m);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default false\n", "autoTruncateContext default"); }
+        else { g_fail++; printf("  FAIL  autoTruncateContext default = %d\n", v); }
+
+        v = TPipe_Manifold_getManagerContextWindowOverride(g_thread, m);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "managerContextWindowOverride default"); }
+        else { g_fail++; printf("  FAIL  managerContextWindowOverride default = %d\n", v); }
+    }
+
+    /* === Phase 2: set + get round-trip === */
+    {
+        EXPECT_RC(TPipe_Manifold_setAutoTruncateContext(g_thread, m, 1), TPIPE_OK);
+        int v = TPipe_Manifold_getAutoTruncateContext(g_thread, m);
+        if (v == 1) { g_pass++; printf("  PASS  %-50s set+get\n", "autoTruncateContext"); }
+        else { g_fail++; printf("  FAIL  autoTruncateContext after set = %d\n", v); }
+
+        EXPECT_RC(TPipe_Manifold_setManagerContextWindowOverride(g_thread, m, 8192), TPIPE_OK);
+        v = TPipe_Manifold_getManagerContextWindowOverride(g_thread, m);
+        if (v == 8192) { g_pass++; printf("  PASS  %-50s set+get\n", "managerContextWindowOverride"); }
+        else { g_fail++; printf("  FAIL  managerContextWindowOverride after set = %d\n", v); }
+
+        /* Reset to null via 0 */
+        EXPECT_RC(TPipe_Manifold_setManagerContextWindowOverride(g_thread, m, 0), TPIPE_OK);
+        v = TPipe_Manifold_getManagerContextWindowOverride(g_thread, m);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s clear to null\n", "managerContextWindowOverride"); }
+        else { g_fail++; printf("  FAIL  managerContextWindowOverride after clear = %d\n", v); }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Manifold_getAutoTruncateContext(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19444,6 +19497,7 @@ int main(void) {
     test_voting_result_per_field_cycle178_lifecycle();
     test_pump_station_agent_handles_cycle179_lifecycle();
     test_splitter_killswitch_accumulators_cycle180_lifecycle();
+    test_manifold_additional_private_fields_cycle181_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

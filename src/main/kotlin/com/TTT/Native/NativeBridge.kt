@@ -3291,6 +3291,168 @@ object NativeBridge {
         }
     }
 
+    //============================================= Manifold additional private fields (Cycle 181) =================
+    //
+    // 5 new TPipe_Manifold_* entry points for Manifold's private
+    // fields that were not previously exposed:
+    //   - agentPipeNames: MutableList<String> → JSON get/set
+    //   - autoTruncateContext: Boolean → bool get/set
+    //   - truncationMethod: enum → int ordinal get + int ordinal set
+    //   - managerTokenBudget: TokenBudgetSettings? → cross-handle getter
+    //   - managerContextWindowOverride: Int? → int get + int set (null = 0)
+    //
+    // The fields are private and accessed via reflection.
+
+    @JvmName("manifoldGetAgentPipeNamesJson")
+    fun manifoldGetAgentPipeNamesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("agentPipeNames")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(m) as? MutableList<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldSetAgentPipeNamesJson")
+    fun manifoldSetAgentPipeNamesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("agentPipeNames")
+            f.isAccessible = true
+            val jsonStr = value.toString(Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(m, list)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldGetAutoTruncateContext")
+    fun manifoldGetAutoTruncateContext(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("autoTruncateContext")
+            f.isAccessible = true
+            if (f.getBoolean(m)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldSetAutoTruncateContext")
+    fun manifoldSetAutoTruncateContext(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("autoTruncateContext")
+            f.isAccessible = true
+            f.setBoolean(m, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldGetTruncationMethod")
+    fun manifoldGetTruncationMethod(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("truncationMethod")
+            f.isAccessible = true
+            val enumVal = f.get(m) as? Enum<*> ?: return -5
+            enumVal.ordinal
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldSetTruncationMethod")
+    fun manifoldSetTruncationMethod(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("truncationMethod")
+            f.isAccessible = true
+            val enumClass = com.TTT.Context.ContextWindowSettings.TruncateTop::class.java
+            // Find the enum class dynamically from the field type
+            val actualType = f.type
+            if (!actualType.isEnum) return -5
+            val enumConstants = actualType.enumConstants
+            if (ordinal < 0 || ordinal >= enumConstants.size) return -5
+            f.set(m, enumConstants[ordinal])
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldGetManagerTokenBudgetHandle")
+    fun manifoldGetManagerTokenBudgetHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2L
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("managerTokenBudget")
+            f.isAccessible = true
+            val tb = f.get(m) ?: return 0L
+            val existing = HandleRegistry.findByTarget(tb)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.TOKEN_BUDGET, tb)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    @JvmName("manifoldGetManagerContextWindowOverride")
+    fun manifoldGetManagerContextWindowOverride(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("managerContextWindowOverride")
+            f.isAccessible = true
+            val v = f.get(m) as? Int ?: return 0
+            v
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+    @JvmName("manifoldSetManagerContextWindowOverride")
+    fun manifoldSetManagerContextWindowOverride(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("managerContextWindowOverride")
+            f.isAccessible = true
+            if (value == 0) f.set(m, null) else f.set(m, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing

@@ -1786,6 +1786,30 @@ int TPipe_Splitter_getKillSwitchOutputAccumulator(graal_isolatethread_t* thread,
 long TPipe_Splitter_getKillSwitchExecutionStartTime(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_Splitter_getParentInterfaceHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 181: 5 new TPipe_Manifold_* entry points for Manifold's
+ *  private fields that were not previously exposed:
+ *   - agentPipeNames: MutableList<String> → JSON get/set
+ *   - autoTruncateContext: Boolean → bool get/set
+ *   - truncationMethod: enum → int ordinal get/set
+ *   - managerTokenBudget: TokenBudgetSettings? → cross-handle
+ *   - managerContextWindowOverride: Int? → int get/set
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on type
+ *  mismatch, -7 when PIPELINE feature is disabled. The bool setter
+ *  takes int (0/1). The truncationMethod setter takes int ordinal.
+ *  The managerContextWindowOverride setter takes 0 to clear (null)
+ *  or positive to set. */
+
+int TPipe_Manifold_getAgentPipeNamesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_setAgentPipeNamesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Manifold_getAutoTruncateContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setAutoTruncateContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Manifold_getTruncationMethod(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setTruncationMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+tpipe_handle_t TPipe_Manifold_getManagerTokenBudgetHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getManagerContextWindowOverride(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_setManagerContextWindowOverride(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 /*============================================= Junction binding handle getters (Cycle 94) =====================*/
 /*  5 read-only accessors that return 0L (NULL handle) when the
  *  binding slot is unset, or a valid tpipe_handle_t aliasing the
