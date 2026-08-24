@@ -26769,6 +26769,214 @@ object NativeBridge {
             TpipeNative.setLastError(t); -1
         }
     }
+
+    //=========================================TPipe-Defaults OllamaConfiguration (Cycle 220) ===========
+    //
+    // OllamaConfiguration is the data class from TPipe-Defaults
+    // that holds Ollama provider settings. Cycle 220 adds
+    // 14 new TPipe_OllamaConfig* entry points:
+    //   - 1 factory:    createOllamaConfiguration
+    //   - 1 release:    releaseOllamaConfiguration
+    //   - 2 model:      ollamaConfigGetModel, ollamaConfigSetModel
+    //   - 2 pipeCount:  ollamaConfigGetPipeCount, ollamaConfigSetPipeCount
+    //   - 2 host:       ollamaConfigGetHost, ollamaConfigSetHost
+    //   - 2 port:       ollamaConfigGetPort, ollamaConfigSetPort
+    //   - 2 timeout:    ollamaConfigGetTimeout, ollamaConfigSetTimeout
+    //   - 2 useHttps:   ollamaConfigGetUseHttps, ollamaConfigSetUseHttps
+    //
+    // The `manifoldMemory: ManifoldMemoryConfiguration` field
+    // is deferred (would need a MANIFOLD_MEMORY_CONFIGURATION
+    // HandleKind).
+
+    @JvmName("createOllamaConfiguration")
+    fun createOllamaConfiguration(model: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.OllamaConfiguration")
+            val ctor = cls.getDeclaredConstructors().first { it.parameterCount == 7 || it.parameterCount == 6 }
+            val cfg = if (ctor.parameterCount == 7) {
+                val mmCls = Class.forName("Defaults.ManifoldMemoryConfiguration")
+                val mmCtor = mmCls.getDeclaredConstructor()
+                val mm = mmCtor.newInstance()
+                ctor.newInstance(String(model, Charsets.UTF_8), 2, "localhost", 11434, 30000L, false, mm)
+            } else {
+                ctor.newInstance(String(model, Charsets.UTF_8), 2, "localhost", 11434, 30000L, false)
+            }
+            HandleRegistry.allocate(HandleKind.OLLAMA_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseOllamaConfiguration")
+    fun releaseOllamaConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("ollamaConfigGetModel")
+    fun ollamaConfigGetModel(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigSetModel")
+    fun ollamaConfigSetModel(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigGetPipeCount")
+    fun ollamaConfigGetPipeCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigSetPipeCount")
+    fun ollamaConfigSetPipeCount(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigGetHost")
+    fun ollamaConfigGetHost(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("host")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigSetHost")
+    fun ollamaConfigSetHost(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("host")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigGetPort")
+    fun ollamaConfigGetPort(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("port")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigSetPort")
+    fun ollamaConfigSetPort(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("port")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigGetTimeout")
+    fun ollamaConfigGetTimeout(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("timeout")
+            f.isAccessible = true
+            (f.get(entry.target) as? Long) ?: 0L
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("ollamaConfigSetTimeout")
+    fun ollamaConfigSetTimeout(handle: TpipeHandle, value: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("timeout")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigGetUseHttps")
+    fun ollamaConfigGetUseHttps(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("useHttps")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaConfigSetUseHttps")
+    fun ollamaConfigSetUseHttps(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("useHttps")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
 }
 
 /**

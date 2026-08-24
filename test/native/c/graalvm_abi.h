@@ -5587,6 +5587,32 @@ int TPipe_OllamaPipe_setUseMmap(graal_isolatethread_t* thread, tpipe_handle_t ha
 int TPipe_OllamaPipe_getUseMlock(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
 int TPipe_OllamaPipe_setUseMlock(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 
+/*  Cycle 220: 14 new TPipe_OllamaConfig* entry points for
+ *  the OllamaConfiguration data class from TPipe-Defaults.
+ *   - 1 factory:    TPipe_OllamaConfig_create
+ *  - 1 release:    TPipe_OllamaConfig_release
+ *  - 2 model:      TPipe_OllamaConfig_getModel/setModel
+ *  - 2 pipeCount:  TPipe_OllamaConfig_getPipeCount/setPipeCount
+ *  - 2 host:       TPipe_OllamaConfig_getHost/setHost
+ *  - 2 port:       TPipe_OllamaConfig_getPort/setPort
+ *  - 2 timeout:    TPipe_OllamaConfig_getTimeout (long) /setTimeout
+ *  - 2 useHttps:   TPipe_OllamaConfig_getUseHttps/setUseHttps */
+
+tpipe_handle_t TPipe_OllamaConfig_create(graal_isolatethread_t* thread, const char* model);
+int TPipe_OllamaConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaConfig_getModel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OllamaConfig_setModel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OllamaConfig_getPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaConfig_setPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_OllamaConfig_getHost(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OllamaConfig_setHost(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OllamaConfig_getPort(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaConfig_setPort(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+long TPipe_OllamaConfig_getTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaConfig_setTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle, long value);
+int TPipe_OllamaConfig_getUseHttps(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaConfig_setUseHttps(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 #ifdef __cplusplus
 }
 #endif

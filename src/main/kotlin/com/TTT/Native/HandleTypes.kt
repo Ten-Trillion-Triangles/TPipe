@@ -596,7 +596,8 @@ enum class HandleKind {
 
     /**
      * A [Defaults.OllamaConfiguration] instance.
-     * Added in cycle 214.
+     * Added in cycle 214 (HandleKind reserved) and cycle 220
+     * (per-field accessors implemented).
      */
     OLLAMA_CONFIGURATION,
 

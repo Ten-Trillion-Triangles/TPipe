@@ -19519,6 +19519,162 @@ static void test_ollama_pipe_remaining_fields_cycle219_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-Defaults OllamaConfiguration (cycle 220) =====*/
+/*  14 new TPipe_OllamaConfig* entry points for the
+ *  OllamaConfiguration data class from TPipe-Defaults.
+ *
+ *  Tests:
+ *   1. Create + release with model
+ *   2. Default model is set
+ *   3. Set + get model
+ *   4. Default pipeCount is 2
+ *   5. Default host is "localhost"
+ *   6. Set + get host
+ *   7. Default port is 11434
+ *   8. Set + get port
+ *   9. Default timeout is 30000
+ *  10. Set + get timeout
+ *  11. Default useHttps is false
+ *  12. Set + get useHttps
+ *  13. Invalid handle returns -2
+ */
+
+static void test_defaults_ollama_config_cycle220_lifecycle(void) {
+    printf("\n[tpipe-defaults ollama configuration cycle 220]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t cfg = TPipe_OllamaConfig_create(g_thread, "llama3.1:8b");
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OllamaConfig_create", cfg);
+
+    /* === Phase 2: default model === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "llama3.1:8b") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'llama3.1:8b'\n", "TPipe_OllamaConfig_getModel default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get model === */
+    EXPECT_RC(TPipe_OllamaConfig_setModel(g_thread, cfg, "qwen2.5:7b"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "qwen2.5:7b") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'qwen2.5:7b'\n", "TPipe_OllamaConfig_getModel after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: default pipeCount is 2 === */
+    {
+        int p = TPipe_OllamaConfig_getPipeCount(g_thread, cfg);
+        if (p == 2) {
+            g_pass++; printf("  PASS  %-50s = 2\n", "TPipe_OllamaConfig_getPipeCount default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getPipeCount = %d (expected 2)\n", p);
+        }
+    }
+
+    /* === Phase 5: default host === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaConfig_getHost(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "localhost") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'localhost'\n", "TPipe_OllamaConfig_getHost default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getHost rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: set + get host === */
+    EXPECT_RC(TPipe_OllamaConfig_setHost(g_thread, cfg, "192.168.1.100"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaConfig_getHost(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "192.168.1.100") == 0) {
+            g_pass++; printf("  PASS  %-50s = '192.168.1.100'\n", "TPipe_OllamaConfig_getHost after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getHost rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 7: default port === */
+    {
+        int p = TPipe_OllamaConfig_getPort(g_thread, cfg);
+        if (p == 11434) {
+            g_pass++; printf("  PASS  %-50s = 11434\n", "TPipe_OllamaConfig_getPort default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getPort = %d (expected 11434)\n", p);
+        }
+    }
+
+    /* === Phase 8: set + get port === */
+    EXPECT_RC(TPipe_OllamaConfig_setPort(g_thread, cfg, 8080), TPIPE_OK);
+    {
+        int p = TPipe_OllamaConfig_getPort(g_thread, cfg);
+        if (p == 8080) {
+            g_pass++; printf("  PASS  %-50s = 8080\n", "TPipe_OllamaConfig_getPort after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getPort = %d (expected 8080)\n", p);
+        }
+    }
+
+    /* === Phase 9: default timeout is 30000 === */
+    {
+        long t = TPipe_OllamaConfig_getTimeout(g_thread, cfg);
+        if (t == 30000L) {
+            g_pass++; printf("  PASS  %-50s = 30000\n", "TPipe_OllamaConfig_getTimeout default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getTimeout = %ld (expected 30000)\n", t);
+        }
+    }
+
+    /* === Phase 10: set + get timeout === */
+    EXPECT_RC(TPipe_OllamaConfig_setTimeout(g_thread, cfg, 60000L), TPIPE_OK);
+    {
+        long t = TPipe_OllamaConfig_getTimeout(g_thread, cfg);
+        if (t == 60000L) {
+            g_pass++; printf("  PASS  %-50s = 60000\n", "TPipe_OllamaConfig_getTimeout after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getTimeout = %ld (expected 60000)\n", t);
+        }
+    }
+
+    /* === Phase 11: default useHttps is false === */
+    {
+        int v = TPipe_OllamaConfig_getUseHttps(g_thread, cfg);
+        if (v == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (false)\n", "TPipe_OllamaConfig_getUseHttps default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getUseHttps = %d (expected 0)\n", v);
+        }
+    }
+
+    /* === Phase 12: set + get useHttps === */
+    EXPECT_RC(TPipe_OllamaConfig_setUseHttps(g_thread, cfg, 1), TPIPE_OK);
+    {
+        int v = TPipe_OllamaConfig_getUseHttps(g_thread, cfg);
+        if (v == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaConfig_getUseHttps after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getUseHttps = %d (expected 1)\n", v);
+        }
+    }
+
+    /* === Phase 13: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_OllamaConfig_setHost(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_OllamaConfig_setPort(g_thread, 0xdeadbeefL, 1), -2);
+
+    EXPECT_RC(TPipe_OllamaConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -23011,6 +23167,7 @@ int main(void) {
     test_bedrock_pipe_deeper_coverage_cycle217_lifecycle();
     test_ollama_pipe_deeper_coverage_cycle218_lifecycle();
     test_ollama_pipe_remaining_fields_cycle219_lifecycle();
+    test_defaults_ollama_config_cycle220_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
