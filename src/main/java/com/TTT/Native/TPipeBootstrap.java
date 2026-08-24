@@ -24092,6 +24092,30 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= BedrockMultimodalPipe (Cycle 228) =======================
+    //
+    // 3 new TPipe_BedrockMultimodalPipe_* entry points for
+    // the BedrockMultimodalPipe subclass.
+
+    @CEntryPoint(name = "TPipe_BedrockMultimodalPipe_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_BedrockMultimodalPipe_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createBedrockMultimodalPipe()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockMultimodalPipe_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockMultimodalPipe_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseBedrockMultimodalPipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockMultimodalPipe_isMultimodal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockMultimodalPipe_isMultimodal(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockMultimodalPipeIsMultimodal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-Ollama provider module (Cycle 210) ==================
     //
     // 18 new TPipe_Ollama* entry points for the TPipe-Ollama

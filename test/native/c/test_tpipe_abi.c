@@ -20578,6 +20578,79 @@ static void test_bedrock_call_metadata_list_counts_cycle227_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= BedrockMultimodalPipe (cycle 228) =====================*/
+/*  3 new TPipe_BedrockMultimodalPipe_* entry points.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. isMultimodal returns 1 for a BedrockMultimodalPipe
+ *   3. isMultimodal returns 0 for a plain BedrockPipe
+ *   4. Existing TPipe_BedrockPipe_* accessors work on
+ *      BedrockMultimodalPipe handles (via the BEDROCK_PIPE
+ *      HandleKind)
+ *   5. Invalid handle returns -2
+ */
+
+static void test_bedrock_multimodal_pipe_cycle228_lifecycle(void) {
+    printf("\n[bedrock multimodal pipe cycle 228]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create BedrockMultimodalPipe === */
+    tpipe_handle_t bmp = TPipe_BedrockMultimodalPipe_create(g_thread);
+    EXPECT_NONZERO(bmp);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockMultimodalPipe_create", bmp);
+
+    /* === Phase 2: isMultimodal returns 1 === */
+    {
+        int m = TPipe_BedrockMultimodalPipe_isMultimodal(g_thread, bmp);
+        if (m == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (multimodal)\n", "TPipe_BedrockMultimodalPipe_isMultimodal");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockMultimodalPipe_isMultimodal = %d (expected 1)\n", m);
+        }
+    }
+
+    /* === Phase 3: existing BedrockPipe accessors work === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockPipe_getRegion(g_thread, bmp, buf, &sz);
+        if (rc == 0) {
+            g_pass++; printf("  PASS  %-50s works on multimodal\n", "TPipe_BedrockPipe_getRegion");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getRegion rc=%d\n", rc);
+        }
+    }
+    {
+        long to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, bmp);
+        if (to == 3600L) {
+            g_pass++; printf("  PASS  %-50s = 3600 on multimodal\n", "TPipe_BedrockPipe_getReadTimeoutSeconds");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %ld (expected 3600)\n", to);
+        }
+    }
+
+    EXPECT_RC(TPipe_BedrockMultimodalPipe_release(g_thread, bmp), TPIPE_OK);
+
+    /* === Phase 4: plain BedrockPipe isMultimodal returns 0 === */
+    tpipe_handle_t bp = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bp);
+    {
+        int m = TPipe_BedrockMultimodalPipe_isMultimodal(g_thread, bp);
+        if (m == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (plain BedrockPipe)\n", "TPipe_BedrockMultimodalPipe_isMultimodal");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockMultimodalPipe_isMultimodal = %d (expected 0)\n", m);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
+
+    /* === Phase 5: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockMultimodalPipe_release(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_BedrockMultimodalPipe_isMultimodal(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -24078,6 +24151,7 @@ int main(void) {
     test_mcp_tool_resource_prompt_cycle225_lifecycle();
     test_traceserver_event_summary_cycle226_lifecycle();
     test_bedrock_call_metadata_list_counts_cycle227_lifecycle();
+    test_bedrock_multimodal_pipe_cycle228_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

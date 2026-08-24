@@ -5808,6 +5808,21 @@ int TPipe_BedrockCallMetadata_getToolUseCount(graal_isolatethread_t* thread, tpi
 int TPipe_BedrockCallMetadata_getCitationsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_BedrockCallMetadata_getGuardAssessmentsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 228: 3 new TPipe_BedrockMultimodalPipe_* entry
+ *  points for the BedrockMultimodalPipe subclass.
+ *
+ *  - 1 factory:    TPipe_BedrockMultimodalPipe_create
+ *  - 1 release:    TPipe_BedrockMultimodalPipe_release
+ *  - 1 isMulti:    TPipe_BedrockMultimodalPipe_isMultimodal (1 if BedrockMultimodalPipe, 0 if BedrockPipe)
+ *
+ *  BedrockMultimodalPipe is allocated under BEDROCK_PIPE
+ *  HandleKind so the existing TPipe_BedrockPipe_* accessors
+ *  work on the handle. */
+
+tpipe_handle_t TPipe_BedrockMultimodalPipe_create(graal_isolatethread_t* thread);
+int TPipe_BedrockMultimodalPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockMultimodalPipe_isMultimodal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif

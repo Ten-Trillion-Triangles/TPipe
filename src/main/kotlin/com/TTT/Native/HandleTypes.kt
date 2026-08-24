@@ -527,6 +527,19 @@ enum class HandleKind {
     BEDROCK_CALL_METADATA,
 
     /**
+     * A [bedrockPipe.BedrockMultimodalPipe] instance.
+     * Added in cycle 228.
+     *
+     * BedrockMultimodalPipe is a BedrockPipe subclass that
+     * adds multimodal content support (image/document
+     * formats). The C side uses BEDROCK_PIPE for the
+     * underlying type (since BedrockMultimodalPipe IS-A
+     * BedrockPipe); the BEDROCK_MULTIMODAL_PIPE HandleKind
+     * exists for type discrimination.
+     */
+    BEDROCK_MULTIMODAL_PIPE,
+
+    /**
      * An [ollamaPipe.OllamaPipe] instance. Added in cycle 210.
      *
      * OllamaPipe is a Pipe subclass that targets a local Ollama

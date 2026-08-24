@@ -24527,6 +24527,52 @@ object NativeBridge {
         }
     }
 
+    //=========================================BedrockMultimodalPipe (Cycle 228) ===========================
+    //
+    // 3 new TPipe_BedrockMultimodalPipe_* entry points:
+    //   - 1 factory:    createBedrockMultimodalPipe
+    //   - 1 release:    releaseBedrockMultimodalPipe
+    //   - 1 isMulti:    bedrockMultimodalPipeIsMultimodal (type check)
+    //
+    // BedrockMultimodalPipe is a BedrockPipe subclass with
+    // multimodal content support. Since it IS-A BedrockPipe,
+    // the C side can use the existing TPipe_BedrockPipe_*
+    // accessors on the handle. The type check function lets
+    // the C side discriminate between BedrockPipe and
+    // BedrockMultimodalPipe.
+
+    @JvmName("createBedrockMultimodalPipe")
+    fun createBedrockMultimodalPipe(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val pipe = Class.forName("bedrockPipe.BedrockMultimodalPipe").getDeclaredConstructor().newInstance() as com.TTT.Pipe.Pipe
+            // Note: we allocate as BEDROCK_PIPE so existing accessors work,
+            // but the handle's underlying target is a BedrockMultimodalPipe.
+            HandleRegistry.allocate(HandleKind.BEDROCK_PIPE, pipe)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseBedrockMultimodalPipe")
+    fun releaseBedrockMultimodalPipe(handle: TpipeHandle): Int {
+        // Same as releaseBedrockPipe — BedrockMultimodalPipe
+        // is allocated under BEDROCK_PIPE HandleKind.
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        PipeResultStash.remove(entry.target as com.TTT.Pipe.Pipe)
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("bedrockMultimodalPipeIsMultimodal")
+    fun bedrockMultimodalPipeIsMultimodal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return if (p::class.qualifiedName == "bedrockPipe.BedrockMultimodalPipe") 1 else 0
+    }
+
     //=========================================TPipe-Ollama provider module (Cycle 210) ===================
     //
     // OllamaPipe is a Pipe subclass that targets a local Ollama
