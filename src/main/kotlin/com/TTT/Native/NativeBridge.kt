@@ -3743,6 +3743,151 @@ object NativeBridge {
         }
     }
 
+    //============================================= Junction additional private fields (Cycle 186) ==============
+    //
+    // 2 new TPipe_Junction_* entry points for Junction's private
+    // fields that were not previously exposed:
+    //   - killSwitch: KillSwitch? → cross-handle
+    //   - junctionId: String → JSON get (val)
+    //
+    // All fields are private and accessed via reflection through
+    // findJunctionField (walks class hierarchy).
+
+    @JvmName("junctionGetKillSwitchHandle")
+    fun junctionGetKillSwitchHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "killSwitch", HandleKind.KILL_SWITCH
+        )
+
+    @JvmName("junctionGetJunctionIdJson")
+    fun junctionGetJunctionIdJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = findJunctionField(j, "junctionId")
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: junctionId") }
+            val id = f.get(j) as? String ?: return -5
+            val json = com.TTT.Util.serialize(id)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    //============================================= MultiConnector private fields (Cycle 186) =============
+    //
+    // 8 new TPipe_MultiConnector_* entry points for MultiConnector's
+    // private fields that were not previously exposed:
+    //   - p2pDescriptor: P2PDescriptor? → cross-handle
+    //   - p2pTransport: P2PTransport? → cross-handle
+    //   - p2PRequirements: P2PRequirements? → cross-handle
+    //   - containerObject: Any? → cross-handle (PUMP_STATION stand-in)
+    //   - parentInterface: P2PInterface? → cross-handle (PUMP_STATION stand-in)
+    //   - killSwitchInputAccumulator: Int → int getter
+    //   - killSwitchOutputAccumulator: Int → int getter
+    //   - killSwitchExecutionStartTime: Long → long getter
+    //
+    // The cross-handle getters use the same HandleKind dispatch as
+    // cycles 30/156/180/184. The killSwitch accumulators mirror
+    // cycle 180/184/185.
+
+    @JvmName("multiConnectorGetP2pDescriptorHandle")
+    fun multiConnectorGetP2pDescriptorHandle(handle: TpipeHandle): Long =
+        multiConnectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2).target as com.TTT.Pipeline.MultiConnector,
+            "p2pDescriptor", HandleKind.P2P_DESCRIPTOR
+        )
+
+    @JvmName("multiConnectorGetP2pTransportHandle")
+    fun multiConnectorGetP2pTransportHandle(handle: TpipeHandle): Long =
+        multiConnectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2).target as com.TTT.Pipeline.MultiConnector,
+            "p2pTransport", HandleKind.P2P_TRANSPORT
+        )
+
+    @JvmName("multiConnectorGetP2PRequirementsHandle")
+    fun multiConnectorGetP2PRequirementsHandle(handle: TpipeHandle): Long =
+        multiConnectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2).target as com.TTT.Pipeline.MultiConnector,
+            "p2PRequirements", HandleKind.P2P_REQUIREMENTS
+        )
+
+    @JvmName("multiConnectorGetContainerObjectHandle")
+    fun multiConnectorGetContainerObjectHandle(handle: TpipeHandle): Long =
+        multiConnectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2).target as com.TTT.Pipeline.MultiConnector,
+            "containerObject", HandleKind.PUMP_STATION
+        )
+
+    @JvmName("multiConnectorGetParentInterfaceHandle")
+    fun multiConnectorGetParentInterfaceHandle(handle: TpipeHandle): Long =
+        multiConnectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2).target as com.TTT.Pipeline.MultiConnector,
+            "parentInterface", HandleKind.PUMP_STATION
+        )
+
+    @JvmName("multiConnectorGetKillSwitchInputAccumulator")
+    fun multiConnectorGetKillSwitchInputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.MultiConnector
+        return try {
+            val f = com.TTT.Pipeline.MultiConnector::class.java.getDeclaredField("killSwitchInputAccumulator")
+            f.isAccessible = true
+            f.getInt(m)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("multiConnectorGetKillSwitchOutputAccumulator")
+    fun multiConnectorGetKillSwitchOutputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.MultiConnector
+        return try {
+            val f = com.TTT.Pipeline.MultiConnector::class.java.getDeclaredField("killSwitchOutputAccumulator")
+            f.isAccessible = true
+            f.getInt(m)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("multiConnectorGetKillSwitchExecutionStartTime")
+    fun multiConnectorGetKillSwitchExecutionStartTime(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR) ?: return -2L
+        val m = entry.target as com.TTT.Pipeline.MultiConnector
+        return try {
+            val f = com.TTT.Pipeline.MultiConnector::class.java.getDeclaredField("killSwitchExecutionStartTime")
+            f.isAccessible = true
+            f.getLong(m)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1L
+        }
+    }
+
+    /** Helper: extract a child handle from a MultiConnector private `var` of a known HandleKind. */
+    private fun multiConnectorGetChildHandle(m: com.TTT.Pipeline.MultiConnector, fieldName: String, kind: HandleKind): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val f = try {
+            com.TTT.Pipeline.MultiConnector::class.java.getDeclaredField(fieldName).also { it.isAccessible = true }
+        } catch (_: NoSuchFieldException) {
+            return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${m.javaClass.name}") }
+        }
+        val child = f.get(m) ?: return 0L
+        val newHandle = HandleRegistry.allocate(kind, child)
+        if (newHandle.isNull) return -6L
+        return newHandle.raw
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing

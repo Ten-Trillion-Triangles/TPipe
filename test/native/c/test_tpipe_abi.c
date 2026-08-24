@@ -16212,6 +16212,118 @@ static void test_connector_killswitch_accumulators_cycle185_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction additional private fields (cycle 186) ======*/
+/*  2 new TPipe_Junction_* entry points for Junction's private
+ *  fields that were not previously exposed:
+ *   - killSwitch: KillSwitch? → cross-handle (long)
+ *   - junctionId: String → JSON get
+ *
+ *  Tests:
+ *   1. killSwitch handle is 0 (no kill switch attached by default)
+ *   2. junctionId is non-empty
+ *   3. invalid handle returns -2 */
+
+static void test_junction_killswitch_and_id_cycle186_lifecycle(void) {
+    printf("\n[junction killSwitch + id cycle 186]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: killSwitch handle is 0 (no kill switch attached) === */
+    {
+        long ks = TPipe_Junction_getKillSwitchHandle(g_thread, j);
+        if (ks == 0) { g_pass++; printf("  PASS  %-50s = 0 (no kill switch)\n", "TPipe_Junction_getKillSwitchHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getKillSwitchHandle = %ld\n", ks); }
+    }
+
+    /* === Phase 2: junctionId is non-empty === */
+    {
+        char buf[128]; int sz = sizeof(buf);
+        int rc = TPipe_Junction_getJunctionIdJson(g_thread, j, buf, &sz);
+        if (rc == 0 && buf[0] == '"') {
+            g_pass++; printf("  PASS  %-50s rc=0 starts with '\"'\n", "TPipe_Junction_getJunctionIdJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Junction_getJunctionIdJson rc=%d buf=%s\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Junction_getKillSwitchHandle(g_thread, 0xdeadbeefL), -2L);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getJunctionIdJson(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= MultiConnector private fields (cycle 186) ======*/
+/*  8 new TPipe_MultiConnector_* entry points for MultiConnector's
+ *  private fields that were not previously exposed:
+ *   - p2pDescriptor / p2pTransport / p2PRequirements → cross-handle
+ *   - containerObject / parentInterface → cross-handle (PUMP_STATION stand-in)
+ *   - killSwitchInputAccumulator / killSwitchOutputAccumulator / killSwitchExecutionStartTime
+ *
+ *  Tests:
+ *   1. Cross-handle getters return 0 (no value set) for unset fields
+ *   2. KillSwitch accumulators default to 0
+ *   3. Invalid handle returns -2 */
+
+static void test_multi_connector_private_fields_cycle186_lifecycle(void) {
+    printf("\n[multi-connector private fields cycle 186]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_MultiConnector_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* === Phase 1: cross-handle getters return 0 (no value set) === */
+    {
+        long h = TPipe_MultiConnector_getP2pDescriptorHandle(g_thread, m);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getP2pDescriptorHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getP2pDescriptorHandle = %ld\n", h); }
+
+        h = TPipe_MultiConnector_getP2pTransportHandle(g_thread, m);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getP2pTransportHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getP2pTransportHandle = %ld\n", h); }
+
+        h = TPipe_MultiConnector_getP2PRequirementsHandle(g_thread, m);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getP2PRequirementsHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getP2PRequirementsHandle = %ld\n", h); }
+
+        h = TPipe_MultiConnector_getContainerObjectHandle(g_thread, m);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getContainerObjectHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getContainerObjectHandle = %ld\n", h); }
+
+        h = TPipe_MultiConnector_getParentInterfaceHandle(g_thread, m);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getParentInterfaceHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getParentInterfaceHandle = %ld\n", h); }
+    }
+
+    /* === Phase 2: killSwitch accumulators default to 0 === */
+    {
+        int v = TPipe_MultiConnector_getKillSwitchInputAccumulator(g_thread, m);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchInputAccumulator default"); }
+        else { g_fail++; printf("  FAIL  killSwitchInputAccumulator default = %d\n", v); }
+
+        v = TPipe_MultiConnector_getKillSwitchOutputAccumulator(g_thread, m);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchOutputAccumulator default"); }
+        else { g_fail++; printf("  FAIL  killSwitchOutputAccumulator default = %d\n", v); }
+
+        long lv = TPipe_MultiConnector_getKillSwitchExecutionStartTime(g_thread, m);
+        if (lv == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchExecutionStartTime default"); }
+        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %ld\n", lv); }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_MultiConnector_getP2pDescriptorHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_MultiConnector_getKillSwitchInputAccumulator(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_MultiConnector_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19670,6 +19782,8 @@ int main(void) {
     test_distribution_grid_private_fields_cycle183_lifecycle();
     test_junction_killswitch_accumulators_cycle184_lifecycle();
     test_connector_killswitch_accumulators_cycle185_lifecycle();
+    test_junction_killswitch_and_id_cycle186_lifecycle();
+    test_multi_connector_private_fields_cycle186_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
