@@ -3936,6 +3936,23 @@ int TPipe_PumpStation_getCompactionBackupsCount(graal_isolatethread_t* thread, t
 int TPipe_PumpStation_getPipeSettingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_PumpStation_getExtraPrePruneTransformsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 206: 5 new TPipe_Pipe_* entry points for the 5 fields of
+ *  com.TTT.Pipe.PipeError (excluding `exception` and `message`):
+ *   - TPipe_Pipe_getLastErrorEventTypeOrdinal (int)
+ *   - TPipe_Pipe_getLastErrorPhaseOrdinal (int)
+ *   - TPipe_Pipe_getLastErrorPipeNameJson (JSON)
+ *   - TPipe_Pipe_getLastErrorPipeIdJson (JSON)
+ *   - TPipe_Pipe_getLastErrorTimestamp (long)
+ *
+ *  Returns 0 on success, -2 on invalid handle / no lastError,
+ *  -5 on missing field, -7 when PIPE feature is disabled. */
+
+int TPipe_Pipe_getLastErrorEventTypeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getLastErrorPhaseOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getLastErrorPipeNameJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_getLastErrorPipeIdJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+long TPipe_Pipe_getLastErrorTimestamp(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 199: 2 new TPipe_Manifold_* entry points for the
  *  remaining Manifold private fields:
  *   - TPipe_Manifold_getWorkerComponentsByAgentNameJson (JSON object name → handle)

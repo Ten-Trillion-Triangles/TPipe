@@ -23799,6 +23799,47 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= PipeError per-field accessors (Cycle 206) ==========
+    //
+    // 5 new TPipe_Pipe_* entry points for the 5 fields of
+    // com.TTT.Pipe.PipeError (excluding `exception` and `message`):
+    //   - TPipe_Pipe_getLastErrorEventTypeOrdinal (int)
+    //   - TPipe_Pipe_getLastErrorPhaseOrdinal (int)
+    //   - TPipe_Pipe_getLastErrorPipeNameJson (JSON)
+    //   - TPipe_Pipe_getLastErrorPipeIdJson (JSON)
+    //   - TPipe_Pipe_getLastErrorTimestamp (long)
+
+    @CEntryPoint(name = "TPipe_Pipe_getLastErrorEventTypeOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getLastErrorEventTypeOrdinal(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeGetLastErrorEventTypeOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_getLastErrorPhaseOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getLastErrorPhaseOrdinal(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeGetLastErrorPhaseOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_getLastErrorPipeNameJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getLastErrorPipeNameJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeGetLastErrorPipeNameJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_getLastErrorPipeIdJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipe_getLastErrorPipeIdJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeGetLastErrorPipeIdJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipe_getLastErrorTimestamp", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Pipe_getLastErrorTimestamp(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipeGetLastErrorTimestamp(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     //============================================= Manifold remaining private fields (Cycle 199) ==========
     //
     // 2 new TPipe_Manifold_* entry points for the 2 remaining

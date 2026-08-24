@@ -12346,6 +12346,96 @@ object NativeBridge {
         return copyStringOut(json, buffer, bufferSize)
     }
 
+    //============================================= PipeError per-field accessors (Cycle 206) ==========
+    //
+    // 5 new TPipe_Pipe_* entry points for the 5 fields of
+    // com.TTT.Pipe.PipeError (excluding the unserializable
+    // `exception: Throwable?` field which is @Transient, and the
+    // `message` field which is already exposed via
+    // pipeGetLastErrorMessage):
+    //   - eventType: TraceEventType → int ordinal
+    //   - phase: TracePhase → int ordinal
+    //   - pipeName: String → JSON
+    //   - pipeId: String → JSON
+    //   - timestamp: Long → long
+    //
+    // All 5 accessors return -2 (or 0L for the long field) when
+    // there is no current lastError, and -7 when PIPE feature is
+    // disabled.
+
+    private fun pipeGetErrorField(handle: TpipeHandle, fieldName: String, asOrdinal: Boolean = false): Any? {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("lastError")
+        f.isAccessible = true
+        val errObj = f.get(entry.target as com.TTT.Pipe.Pipe) ?: return -2
+        val errClass = com.TTT.Pipe.PipeError::class.java
+        val ef = errClass.getDeclaredField(fieldName)
+        ef.isAccessible = true
+        val v = ef.get(errObj)
+        return if (asOrdinal && v is Enum<*>) v.ordinal else v
+    }
+
+    @JvmName("pipeGetLastErrorEventTypeOrdinal")
+    fun pipeGetLastErrorEventTypeOrdinal(handle: TpipeHandle): Int {
+        val v = pipeGetErrorField(handle, "eventType", asOrdinal = true)
+        return when (v) {
+            is Int -> v
+            is Long -> v.toInt()
+            else -> -2
+        }
+    }
+
+    @JvmName("pipeGetLastErrorPhaseOrdinal")
+    fun pipeGetLastErrorPhaseOrdinal(handle: TpipeHandle): Int {
+        val v = pipeGetErrorField(handle, "phase", asOrdinal = true)
+        return when (v) {
+            is Int -> v
+            is Long -> v.toInt()
+            else -> -2
+        }
+    }
+
+    @JvmName("pipeGetLastErrorPipeNameJson")
+    fun pipeGetLastErrorPipeNameJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("lastError")
+        f.isAccessible = true
+        val errObj = f.get(entry.target as com.TTT.Pipe.Pipe) ?: return copyStringOut("null", buffer, bufferSize)
+        val ef = com.TTT.Pipe.PipeError::class.java.getDeclaredField("pipeName")
+        ef.isAccessible = true
+        val v = ef.get(errObj) as? String ?: return -5
+        val json = com.TTT.Util.serialize(v)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("pipeGetLastErrorPipeIdJson")
+    fun pipeGetLastErrorPipeIdJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("lastError")
+        f.isAccessible = true
+        val errObj = f.get(entry.target as com.TTT.Pipe.Pipe) ?: return copyStringOut("null", buffer, bufferSize)
+        val ef = com.TTT.Pipe.PipeError::class.java.getDeclaredField("pipeId")
+        ef.isAccessible = true
+        val v = ef.get(errObj) as? String ?: return -5
+        val json = com.TTT.Util.serialize(v)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("pipeGetLastErrorTimestamp")
+    fun pipeGetLastErrorTimestamp(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2L
+        val f = com.TTT.Pipe.Pipe::class.java.getDeclaredField("lastError")
+        f.isAccessible = true
+        val errObj = f.get(entry.target as com.TTT.Pipe.Pipe) ?: return 0L
+        val ef = com.TTT.Pipe.PipeError::class.java.getDeclaredField("timestamp")
+        ef.isAccessible = true
+        return (ef.get(errObj) as? Long) ?: 0L
+    }
+
     /**
      * Serialize the pipe's `pipeMetadata` map (typed MutableMap<Any,Any>)
      * as a JSON object. The keys are coerced to strings; values that

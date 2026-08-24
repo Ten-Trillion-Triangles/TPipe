@@ -17410,6 +17410,66 @@ static void test_pump_station_remaining_fields_cycle205_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PipeError per-field (cycle 206) ==================*/
+/*  5 new TPipe_Pipe_* entry points for the 5 fields of
+ *  com.TTT.Pipe.PipeError (excluding `exception` and `message`).
+ *  On a fresh Pipe (no lastError), all 5 accessors should
+ *  return the no-error indicator (-2 for ints, 0L for the
+ *  long, "null" for JSON).
+ *
+ *  Tests:
+ *   1. Defaults — all 5 accessors return -2 or 0L or "null"
+ *   2. Invalid handle returns -2 */
+
+static void test_pipe_error_per_field_cycle206_lifecycle(void) {
+    printf("\n[pipe error per-field cycle 206]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t p = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p);
+
+    /* === Phase 1: defaults — no lastError yet === */
+    {
+        int v = TPipe_Pipe_getLastErrorEventTypeOrdinal(g_thread, p);
+        if (v == -2) { g_pass++; printf("  PASS  %-50s = -2 (no lastError)\n", "TPipe_Pipe_getLastErrorEventTypeOrdinal default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getLastErrorEventTypeOrdinal = %d (expected -2)\n", v); }
+
+        v = TPipe_Pipe_getLastErrorPhaseOrdinal(g_thread, p);
+        if (v == -2) { g_pass++; printf("  PASS  %-50s = -2 (no lastError)\n", "TPipe_Pipe_getLastErrorPhaseOrdinal default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getLastErrorPhaseOrdinal = %d (expected -2)\n", v); }
+
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_Pipe_getLastErrorPipeNameJson(g_thread, p, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = \"null\" (no lastError)\n", "TPipe_Pipe_getLastErrorPipeNameJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Pipe_getLastErrorPipeNameJson rc=%d buf=%s\n", rc, buf);
+        }
+
+        sz = sizeof(buf);
+        rc = TPipe_Pipe_getLastErrorPipeIdJson(g_thread, p, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = \"null\" (no lastError)\n", "TPipe_Pipe_getLastErrorPipeIdJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Pipe_getLastErrorPipeIdJson rc=%d buf=%s\n", rc, buf);
+        }
+
+        long lv = TPipe_Pipe_getLastErrorTimestamp(g_thread, p);
+        if (lv == 0L) { g_pass++; printf("  PASS  %-50s = 0L (no lastError)\n", "TPipe_Pipe_getLastErrorTimestamp default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getLastErrorTimestamp = %ld (expected 0L)\n", lv); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Pipe_getLastErrorEventTypeOrdinal(g_thread, 0xdeadbeefL), -2);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getLastErrorPipeNameJson(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20888,6 +20948,7 @@ int main(void) {
     test_junction_participant_binding_setters_cycle203_lifecycle();
     test_failure_analysis_per_field_cycle204_lifecycle();
     test_pump_station_remaining_fields_cycle205_lifecycle();
+    test_pipe_error_per_field_cycle206_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
