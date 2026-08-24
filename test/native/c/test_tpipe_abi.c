@@ -24040,6 +24040,90 @@ static void test_mcp_conversion_result_cycle255_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_mcp_tool_icons_annotations_cycle256_lifecycle(void) {
+    printf("\n[mcp tool icons/annotations cycle 256]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create a McpTool with a name and input schema === */
+    tpipe_handle_t tool = TPipe_MCP_createMcpTool(g_thread, "myTool", "{}");
+    EXPECT_NONZERO(tool);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpTool", tool);
+
+    /* === Phase 2: default annotations cross-handle is 0 (null) === */
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpToolAnnotationsHandle(g_thread, tool);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "TPipe_MCP_getMcpToolAnnotationsHandle"); }
+        else { g_fail++; printf("  FAIL  expected 0, got %ld\n", h); }
+    }
+
+    /* === Phase 3: default icons cross-handle is 0 (null/empty) === */
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpToolIconsHandle(g_thread, tool);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default=0 (null/empty)\n", "TPipe_MCP_getMcpToolIconsHandle"); }
+        else { g_fail++; printf("  FAIL  expected 0, got %ld\n", h); }
+    }
+
+    /* === Phase 4: create a McpAnnotations, set as annotations on the McpTool === */
+    tpipe_handle_t annotations = TPipe_MCP_createMcpAnnotations(g_thread);
+    EXPECT_NONZERO(annotations);
+    EXPECT_RC(TPipe_MCP_setMcpToolAnnotationsHandle(g_thread, tool, annotations), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_MCP_setMcpToolAnnotationsHandle");
+
+    /* === Phase 5: getAnnotationsHandle returns the same handle === */
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpToolAnnotationsHandle(g_thread, tool);
+        if (h == annotations) { g_pass++; printf("  PASS  %-50s identity preserved\n", "TPipe_MCP_getMcpToolAnnotationsHandle (after set)"); }
+        else { g_fail++; printf("  FAIL  expected %ld got %ld\n", annotations, h); }
+    }
+
+    /* === Phase 6: set annotations to child_handle=0 to clear === */
+    EXPECT_RC(TPipe_MCP_setMcpToolAnnotationsHandle(g_thread, tool, 0), TPIPE_OK);
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpToolAnnotationsHandle(g_thread, tool);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s cleared after child_handle=0\n", "TPipe_MCP_getMcpToolAnnotationsHandle"); }
+        else { g_fail++; printf("  FAIL  expected 0 after clear, got %ld\n", h); }
+    }
+
+    /* === Phase 7: create a McpIcon, set as first icon on the McpTool === */
+    tpipe_handle_t icon = TPipe_MCP_createMcpIcon(g_thread, "icon://my-tool");
+    EXPECT_NONZERO(icon);
+    EXPECT_RC(TPipe_MCP_setMcpToolIconsHandle(g_thread, tool, icon), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_MCP_setMcpToolIconsHandle");
+
+    /* === Phase 8: getIconsHandle returns the same handle === */
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpToolIconsHandle(g_thread, tool);
+        if (h == icon) { g_pass++; printf("  PASS  %-50s identity preserved\n", "TPipe_MCP_getMcpToolIconsHandle (after set)"); }
+        else { g_fail++; printf("  FAIL  expected %ld got %ld\n", icon, h); }
+    }
+
+    /* === Phase 9: set icons to child_handle=0 to clear === */
+    EXPECT_RC(TPipe_MCP_setMcpToolIconsHandle(g_thread, tool, 0), TPIPE_OK);
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpToolIconsHandle(g_thread, tool);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s cleared after child_handle=0\n", "TPipe_MCP_getMcpToolIconsHandle"); }
+        else { g_fail++; printf("  FAIL  expected 0 after clear, got %ld\n", h); }
+    }
+
+    /* === Phase 10: invalid handle returns -2 === */
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpToolIconsHandle(g_thread, 0xdeadbeefL);
+        if (h == (tpipe_handle_t)(int64_t)-2) { g_pass++; printf("  PASS  %-50s invalid handle returns -2\n", "TPipe_MCP_getMcpToolIconsHandle"); }
+        else { g_fail++; printf("  FAIL  expected -2, got %llu\n", (unsigned long long)h); }
+        h = TPipe_MCP_getMcpToolAnnotationsHandle(g_thread, 0xdeadbeefL);
+        if (h == (tpipe_handle_t)(int64_t)-2) { g_pass++; printf("  PASS  %-50s invalid handle returns -2\n", "TPipe_MCP_getMcpToolAnnotationsHandle"); }
+        else { g_fail++; printf("  FAIL  expected -2, got %llu\n", (unsigned long long)h); }
+    }
+    EXPECT_RC(TPipe_MCP_setMcpToolIconsHandle(g_thread, 0xdeadbeefL, 0L), -2);
+    EXPECT_RC(TPipe_MCP_setMcpToolAnnotationsHandle(g_thread, 0xdeadbeefL, 0L), -2);
+
+    /* Cleanup */
+    EXPECT_RC(TPipe_MCP_releaseMcpIcon(g_thread, icon), TPIPE_OK);
+    EXPECT_RC(TPipe_MCP_releaseMcpAnnotations(g_thread, annotations), TPIPE_OK);
+    EXPECT_RC(TPipe_MCP_releaseMcpTool(g_thread, tool), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -27651,6 +27735,7 @@ int main(void) {
     test_trace_node_cycle252_lifecycle();
     test_bedrock_pipe_deferred_cycle254_lifecycle();
     test_mcp_conversion_result_cycle255_lifecycle();
+    test_mcp_tool_icons_annotations_cycle256_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

@@ -29750,6 +29750,101 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-MCP McpTool icons/annotations (Cycle 256) ==================
+    //
+    // 4 new TPipe_MCP_* entry points for the 2 cross-handle fields
+    // on McpTool: icons (List<McpIcon>?) and annotations (McpAnnotations?).
+    //
+    //   - 1 icons getter:  TPipe_MCP_getMcpToolIconsHandle
+    //                     (returns MCP_ICON handle, 0 if null)
+    //   - 1 icons setter:  TPipe_MCP_setMcpToolIconsHandle
+    //                     (parent_handle, child_handle; 0 clears)
+    //   - 1 annot getter:  TPipe_MCP_getMcpToolAnnotationsHandle
+    //                     (returns MCP_ANNOTATIONS handle, 0 if null)
+    //   - 1 annot setter:  TPipe_MCP_setMcpToolAnnotationsHandle
+    //                     (parent_handle, child_handle; 0 clears)
+    //
+    // Note: McpTool.icons is List<McpIcon>? but the C ABI exposes it
+    // as a single cross-handle (the first McpIcon handle, since the C
+    // side already has per-field access to McpIcon from cycle 230).
+    // For multi-icon support, the user can serialize the full list
+    // via the existing getMcpToolIconsJson pattern from cycle 230.
+
+    @JvmName("mcpGetMcpToolIconsHandle")
+    fun mcpGetMcpToolIconsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_TOOL) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("icons")
+            f.isAccessible = true
+            val list = f.get(entry.target) as? List<*> ?: return 0L
+            if (list.isEmpty()) return 0L
+            val target = list.first() ?: return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.MCP_ICON, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("mcpSetMcpToolIconsHandle")
+    fun mcpSetMcpToolIconsHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.MCP_TOOL) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("icons")
+            f.isAccessible = true
+            if (childHandle == 0L) {
+                f.set(entry.target, null)
+            } else {
+                val childTarget = (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.MCP_ICON)
+                    ?: return -2).target
+                f.set(entry.target, listOf(childTarget))
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpToolAnnotationsHandle")
+    fun mcpGetMcpToolAnnotationsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_TOOL) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("annotations")
+            f.isAccessible = true
+            val target = f.get(entry.target) ?: return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.MCP_ANNOTATIONS, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("mcpSetMcpToolAnnotationsHandle")
+    fun mcpSetMcpToolAnnotationsHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.MCP_TOOL) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.MCP_ANNOTATIONS)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("annotations")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     @JvmName("createMcpResource")
     fun createMcpResource(uri: ByteArray, name: ByteArray): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL

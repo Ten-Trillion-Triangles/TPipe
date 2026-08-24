@@ -26498,6 +26498,44 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.mcpGetMcpToolOutputSchemaJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+    //============================================= TPipe-MCP McpTool icons/annotations (Cycle 256) ==========
+    //
+    // 4 new TPipe_MCP_* entry points for the 2 cross-handle fields
+    // on McpTool: icons (List<McpIcon>?) and annotations (McpAnnotations?).
+    //
+    //   - 1 icons getter:  TPipe_MCP_getMcpToolIconsHandle (returns long)
+    //   - 1 icons setter:  TPipe_MCP_setMcpToolIconsHandle (returns int)
+    //   - 1 annot getter:  TPipe_MCP_getMcpToolAnnotationsHandle (returns long)
+    //   - 1 annot setter:  TPipe_MCP_setMcpToolAnnotationsHandle (returns int)
+    //
+    // Long-returning functions use the raw long directly (no
+    // TpipeHandleJvm.toRaw wrap) because the bridge returns the
+    // raw handle, not a TpipeHandle. Setters take a parent handle
+    // (long) and a child handle (long).
+    @CEntryPoint(name = "TPipe_MCP_getMcpToolIconsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_getMcpToolIconsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.mcpGetMcpToolIconsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpToolIconsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpToolIconsHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpToolIconsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpToolAnnotationsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_getMcpToolAnnotationsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.mcpGetMcpToolAnnotationsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpToolAnnotationsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpToolAnnotationsHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpToolAnnotationsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     @CEntryPoint(name = "TPipe_MCP_createMcpResource", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpResource(IsolateThread thread, byte[] uri, byte[] name) {
         if (!TpipeAbiFeatures.PIPE) return 0L;

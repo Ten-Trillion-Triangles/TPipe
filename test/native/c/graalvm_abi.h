@@ -6688,6 +6688,30 @@ int TPipe_MCP_mcpConversionResultSetErrorsJson(graal_isolatethread_t* thread, tp
 int TPipe_MCP_mcpConversionResultGetWarningsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_MCP_mcpConversionResultSetWarningsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  McpTool icons/annotations cross-handle fields. 4 new exports.
+ *  The 2 deferred cross-handle fields on McpTool (icons:
+ *  List<McpIcon>? and annotations: McpAnnotations?) are now
+ *  addressable from the C ABI as handle pairs. The icons
+ *  cross-handle exposes the first McpIcon in the list (the
+ *  C side already has per-field access to McpIcon from cycle
+ *  230). For full multi-icon support, C clients can serialize
+ *  the list via the existing getMcpToolIconsJson pattern from
+ *  cycle 230.
+ *
+ *  - 1 icons getter:   TPipe_MCP_getMcpToolIconsHandle (returns long, 0 if null/empty)
+ *  - 1 icons setter:   TPipe_MCP_setMcpToolIconsHandle (parent_handle, child_handle; 0 clears)
+ *  - 1 annot getter:   TPipe_MCP_getMcpToolAnnotationsHandle (returns long, 0 if null)
+ *  - 1 annot setter:   TPipe_MCP_setMcpToolAnnotationsHandle (parent_handle, child_handle; 0 clears)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -3 on null parent
+ *  argument, -6 on allocation failure, -7 when PIPE feature is
+ *  disabled. */
+
+tpipe_handle_t TPipe_MCP_getMcpToolIconsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_setMcpToolIconsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_MCP_getMcpToolAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_setMcpToolAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+
 #ifdef __cplusplus
 }
 #endif
