@@ -22265,6 +22265,118 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-Defaults BedrockGridConfig credentials (Cycle 238) ====
+    //
+    // 8 new TPipe_BedrockGridConfig_* entry points for the 4
+    // nullable credential String fields on BedrockGridConfiguration:
+    //   - 2 accessKey:    bedrockGridConfigGetAccessKey (nullable String),
+    //                     bedrockGridConfigSetAccessKey (nullable String)
+    //   - 2 secretKey:    bedrockGridConfigGetSecretKey (nullable String),
+    //                     bedrockGridConfigSetSecretKey (nullable String)
+    //   - 2 sessionToken: bedrockGridConfigGetSessionToken (nullable String),
+    //                     bedrockGridConfigSetSessionToken (nullable String)
+    //   - 2 profileName:  bedrockGridConfigGetProfileName (nullable String),
+    //                     bedrockGridConfigSetProfileName (nullable String)
+    //
+    // Same nullable String pattern as BedrockConfiguration credentials
+    // (this section) above.
+
+    @JvmName("bedrockGridConfigGetAccessKey")
+    fun bedrockGridConfigGetAccessKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("accessKey")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigSetAccessKey")
+    fun bedrockGridConfigSetAccessKey(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("accessKey")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigGetSecretKey")
+    fun bedrockGridConfigGetSecretKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("secretKey")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigSetSecretKey")
+    fun bedrockGridConfigSetSecretKey(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("secretKey")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigGetSessionToken")
+    fun bedrockGridConfigGetSessionToken(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("sessionToken")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigSetSessionToken")
+    fun bedrockGridConfigSetSessionToken(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("sessionToken")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigGetProfileName")
+    fun bedrockGridConfigGetProfileName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("profileName")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigSetProfileName")
+    fun bedrockGridConfigSetProfileName(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("profileName")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //=========================================TPipe-Defaults OllamaGridConfig (Cycle 237) =================
     //
     // 16 new TPipe_OllamaGridConfig* entry points for the
@@ -28711,6 +28823,123 @@ object NativeBridge {
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
         }
+    }
+
+    //=========================================TPipe-Defaults BedrockConfiguration credentials (Cycle 238) =
+    //
+    // 8 new TPipe_BedrockConfig_* entry points for the 4 nullable
+    // credential String fields on BedrockConfiguration:
+    //   - 2 accessKey:    bedrockConfigGetAccessKey (nullable String),
+    //                     bedrockConfigSetAccessKey (nullable String)
+    //   - 2 secretKey:    bedrockConfigGetSecretKey (nullable String),
+    //                     bedrockConfigSetSecretKey (nullable String)
+    //   - 2 sessionToken: bedrockConfigGetSessionToken (nullable String),
+    //                     bedrockConfigSetSessionToken (nullable String)
+    //   - 2 profileName:  bedrockConfigGetProfileName (nullable String),
+    //                     bedrockConfigSetProfileName (nullable String)
+    //
+    // Nullable String pattern:
+    //   - getter returns the string "null" when the field is null
+    //   - setter accepts a hasValue: Int parameter; hasValue=0 sets
+    //     the field to null, hasValue=1 sets it to the UTF-8 string
+    //
+    // This matches the cycle 221 OpenRouterPipe openRouterUser and
+    // the cycle 222 OpenRouterConfig reasoningEffort patterns.
+
+    @JvmName("bedrockConfigGetAccessKey")
+    fun bedrockConfigGetAccessKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("accessKey")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockConfigSetAccessKey")
+    fun bedrockConfigSetAccessKey(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("accessKey")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockConfigGetSecretKey")
+    fun bedrockConfigGetSecretKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("secretKey")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockConfigSetSecretKey")
+    fun bedrockConfigSetSecretKey(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("secretKey")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockConfigGetSessionToken")
+    fun bedrockConfigGetSessionToken(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("sessionToken")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockConfigSetSessionToken")
+    fun bedrockConfigSetSessionToken(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("sessionToken")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockConfigGetProfileName")
+    fun bedrockConfigGetProfileName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("profileName")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockConfigSetProfileName")
+    fun bedrockConfigSetProfileName(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("profileName")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
     //=========================================TPipe-TraceServer TracePayload (Cycle 215) =================

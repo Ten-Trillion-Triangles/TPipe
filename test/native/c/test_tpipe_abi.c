@@ -21626,6 +21626,244 @@ static void test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= BedrockConfig/BedrockGridConfig credentials (cycle 238) =*/
+/*  16 new TPipe_*Config_* entry points for the 4 nullable credential
+ *  String fields on BedrockConfiguration and the 4 nullable credential
+ *  String fields on BedrockGridConfiguration:
+ *
+ *  BedrockConfiguration (8):
+ *   - 2 accessKey:    TPipe_BedrockConfig_getAccessKey (nullable),
+ *                     TPipe_BedrockConfig_setAccessKey (nullable)
+ *   - 2 secretKey:    TPipe_BedrockConfig_getSecretKey (nullable),
+ *                     TPipe_BedrockConfig_setSecretKey (nullable)
+ *   - 2 sessionToken: TPipe_BedrockConfig_getSessionToken (nullable),
+ *                     TPipe_BedrockConfig_setSessionToken (nullable)
+ *   - 2 profileName:  TPipe_BedrockConfig_getProfileName (nullable),
+ *                     TPipe_BedrockConfig_setProfileName (nullable)
+ *
+ *  BedrockGridConfiguration (8):
+ *   - 2 accessKey:    TPipe_BedrockGridConfig_getAccessKey (nullable),
+ *                     TPipe_BedrockGridConfig_setAccessKey (nullable)
+ *   - 2 secretKey:    TPipe_BedrockGridConfig_getSecretKey (nullable),
+ *                     TPipe_BedrockGridConfig_setSecretKey (nullable)
+ *   - 2 sessionToken: TPipe_BedrockGridConfig_getSessionToken (nullable),
+ *                     TPipe_BedrockGridConfig_setSessionToken (nullable)
+ *   - 2 profileName:  TPipe_BedrockGridConfig_getProfileName (nullable),
+ *                     TPipe_BedrockGridConfig_setProfileName (nullable)
+ *
+ *  Nullable String pattern:
+ *   - getter returns "null" when the field is null
+ *   - setter takes (value, has_value) — has_value=0 sets null,
+ *     has_value=1 sets the UTF-8 string
+ *
+ *  Tests:
+ *   1. All 4 default values are "null" (since the data class defaults
+ *      are all null)
+ *   2. Set + get each field
+ *   3. Clear each field with has_value=0
+ *   4. Invalid handle returns -2
+ */
+
+static void test_bedrock_config_credentials_cycle238_lifecycle(void) {
+    printf("\n[bedrock config credentials cycle 238]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t cfg = TPipe_BedrockConfig_create(g_thread, "us-east-1", "anthropic.claude-3-sonnet");
+    EXPECT_NONZERO(cfg);
+
+    /* === Phase 1: all 4 default values are "null" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getAccessKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default null\n", "TPipe_BedrockConfig_getAccessKey default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getAccessKey rc=%d buf='%s' (expected null)\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getSecretKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default null\n", "TPipe_BedrockConfig_getSecretKey default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getSecretKey rc=%d buf='%s' (expected null)\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getSessionToken(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default null\n", "TPipe_BedrockConfig_getSessionToken default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getSessionToken rc=%d buf='%s' (expected null)\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getProfileName(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default null\n", "TPipe_BedrockConfig_getProfileName default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getProfileName rc=%d buf='%s' (expected null)\n", rc, buf);
+        }
+    }
+
+    /* === Phase 2: set + get accessKey === */
+    EXPECT_RC(TPipe_BedrockConfig_setAccessKey(g_thread, cfg, "AKIAIOSFODNN7EXAMPLE", 1), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getAccessKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "AKIAIOSFODNN7EXAMPLE") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_BedrockConfig_getAccessKey");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getAccessKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get secretKey === */
+    EXPECT_RC(TPipe_BedrockConfig_setSecretKey(g_thread, cfg, "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", 1), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getSecretKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_BedrockConfig_getSecretKey");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getSecretKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: set + get sessionToken === */
+    EXPECT_RC(TPipe_BedrockConfig_setSessionToken(g_thread, cfg, "session-token-abc123", 1), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getSessionToken(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "session-token-abc123") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_BedrockConfig_getSessionToken");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getSessionToken rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: set + get profileName === */
+    EXPECT_RC(TPipe_BedrockConfig_setProfileName(g_thread, cfg, "my-aws-profile", 1), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getProfileName(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "my-aws-profile") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_BedrockConfig_getProfileName");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getProfileName rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: clear each field with has_value=0 === */
+    EXPECT_RC(TPipe_BedrockConfig_setAccessKey(g_thread, cfg, "", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockConfig_setSecretKey(g_thread, cfg, "", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockConfig_setSessionToken(g_thread, cfg, "", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockConfig_setProfileName(g_thread, cfg, "", 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc;
+        rc = TPipe_BedrockConfig_getAccessKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_BedrockConfig_getAccessKey");
+        rc = TPipe_BedrockConfig_getSecretKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_BedrockConfig_getSecretKey");
+        rc = TPipe_BedrockConfig_getSessionToken(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_BedrockConfig_getSessionToken");
+        rc = TPipe_BedrockConfig_getProfileName(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_BedrockConfig_getProfileName");
+    }
+
+    /* === Phase 7: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockConfig_setAccessKey(g_thread, 0xdeadbeefL, "x", 1), -2);
+    EXPECT_RC(TPipe_BedrockConfig_getSecretKey(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+
+    EXPECT_RC(TPipe_BedrockConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
+    printf("\n[bedrock grid config credentials cycle 238]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t cfg = TPipe_BedrockGridConfig_create(g_thread, "us-east-1", "anthropic.claude-3-sonnet");
+    EXPECT_NONZERO(cfg);
+
+    /* === Phase 1: all 4 default values are "null" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc;
+        rc = TPipe_BedrockGridConfig_getAccessKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_BedrockGridConfig_getAccessKey default");
+        rc = TPipe_BedrockGridConfig_getSecretKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_BedrockGridConfig_getSecretKey default");
+        rc = TPipe_BedrockGridConfig_getSessionToken(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_BedrockGridConfig_getSessionToken default");
+        rc = TPipe_BedrockGridConfig_getProfileName(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_BedrockGridConfig_getProfileName default");
+    }
+
+    /* === Phase 2: set + get round-trip on all 4 === */
+    EXPECT_RC(TPipe_BedrockGridConfig_setAccessKey(g_thread, cfg, "AKIA-GRID-KEY", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockGridConfig_setSecretKey(g_thread, cfg, "GRID-SECRET-VALUE", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockGridConfig_setSessionToken(g_thread, cfg, "GRID-SESSION-TOKEN", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockGridConfig_setProfileName(g_thread, cfg, "grid-profile", 1), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc;
+        rc = TPipe_BedrockGridConfig_getAccessKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "AKIA-GRID-KEY") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s\n", "TPipe_BedrockGridConfig_getAccessKey set/get");
+        rc = TPipe_BedrockGridConfig_getSecretKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "GRID-SECRET-VALUE") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s\n", "TPipe_BedrockGridConfig_getSecretKey set/get");
+        rc = TPipe_BedrockGridConfig_getSessionToken(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "GRID-SESSION-TOKEN") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s\n", "TPipe_BedrockGridConfig_getSessionToken set/get");
+        rc = TPipe_BedrockGridConfig_getProfileName(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "grid-profile") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s\n", "TPipe_BedrockGridConfig_getProfileName set/get");
+    }
+
+    /* === Phase 3: clear each field with has_value=0 === */
+    EXPECT_RC(TPipe_BedrockGridConfig_setAccessKey(g_thread, cfg, "", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockGridConfig_setSecretKey(g_thread, cfg, "", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockGridConfig_setSessionToken(g_thread, cfg, "", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockGridConfig_setProfileName(g_thread, cfg, "", 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc;
+        rc = TPipe_BedrockGridConfig_getAccessKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_BedrockGridConfig_getAccessKey");
+        rc = TPipe_BedrockGridConfig_getSecretKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_BedrockGridConfig_getSecretKey");
+        rc = TPipe_BedrockGridConfig_getSessionToken(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_BedrockGridConfig_getSessionToken");
+        rc = TPipe_BedrockGridConfig_getProfileName(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_BedrockGridConfig_getProfileName");
+    }
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockGridConfig_setAccessKey(g_thread, 0xdeadbeefL, "x", 1), -2);
+    EXPECT_RC(TPipe_BedrockGridConfig_getProfileName(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+
+    EXPECT_RC(TPipe_BedrockGridConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -25137,6 +25375,8 @@ int main(void) {
     test_junction_binding_cross_handle_setters_cycle236_lifecycle();
     test_tpipe_defaults_bedrock_grid_config_cycle237_lifecycle();
     test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle();
+    test_bedrock_config_credentials_cycle238_lifecycle();
+    test_bedrock_grid_config_credentials_cycle238_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

@@ -6089,6 +6089,54 @@ int TPipe_OllamaGridConfig_setPipeCount(graal_isolatethread_t* thread, tpipe_han
 int TPipe_OllamaGridConfig_getUseBearerAuth(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
 int TPipe_OllamaGridConfig_setUseBearerAuth(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 
+/*  Cycle 238: 16 new TPipe_*Config_* entry points for the
+ *  4 nullable credential String fields on BedrockConfiguration
+ *  and the 4 nullable credential String fields on
+ *  BedrockGridConfiguration.
+ *
+ *  BedrockConfiguration credentials (8):
+ *   - 2 accessKey:    TPipe_BedrockConfig_getAccessKey (nullable String),
+ *                     TPipe_BedrockConfig_setAccessKey (nullable String)
+ *   - 2 secretKey:    TPipe_BedrockConfig_getSecretKey (nullable String),
+ *                     TPipe_BedrockConfig_setSecretKey (nullable String)
+ *   - 2 sessionToken: TPipe_BedrockConfig_getSessionToken (nullable String),
+ *                     TPipe_BedrockConfig_setSessionToken (nullable String)
+ *   - 2 profileName:  TPipe_BedrockConfig_getProfileName (nullable String),
+ *                     TPipe_BedrockConfig_setProfileName (nullable String)
+ *
+ *  BedrockGridConfiguration credentials (8):
+ *   - 2 accessKey:    TPipe_BedrockGridConfig_getAccessKey (nullable String),
+ *                     TPipe_BedrockGridConfig_setAccessKey (nullable String)
+ *   - 2 secretKey:    TPipe_BedrockGridConfig_getSecretKey (nullable String),
+ *                     TPipe_BedrockGridConfig_setSecretKey (nullable String)
+ *   - 2 sessionToken: TPipe_BedrockGridConfig_getSessionToken (nullable String),
+ *                     TPipe_BedrockGridConfig_setSessionToken (nullable String)
+ *   - 2 profileName:  TPipe_BedrockGridConfig_getProfileName (nullable String),
+ *                     TPipe_BedrockGridConfig_setProfileName (nullable String)
+ *
+ *  Nullable String pattern:
+ *   - getter returns the string "null" when the field is null
+ *   - setter takes (value, has_value) — has_value=0 sets the
+ *     field to null, has_value=1 sets it to the UTF-8 string */
+
+int TPipe_BedrockConfig_getAccessKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockConfig_setAccessKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_BedrockConfig_getSecretKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockConfig_setSecretKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_BedrockConfig_getSessionToken(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockConfig_setSessionToken(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_BedrockConfig_getProfileName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockConfig_setProfileName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+
+int TPipe_BedrockGridConfig_getAccessKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockGridConfig_setAccessKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_BedrockGridConfig_getSecretKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockGridConfig_setSecretKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_BedrockGridConfig_getSessionToken(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockGridConfig_setSessionToken(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_BedrockGridConfig_getProfileName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockGridConfig_setProfileName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

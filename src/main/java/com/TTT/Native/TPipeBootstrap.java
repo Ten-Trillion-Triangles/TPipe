@@ -23542,6 +23542,67 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults BedrockGridConfig credentials (Cycle 238) =
+    //
+    // 8 new TPipe_BedrockGridConfig_* entry points for the 4 nullable
+    // credential String fields on BedrockGridConfiguration:
+    //   - 2 accessKey:    _getAccessKey (nullable), _setAccessKey (nullable)
+    //   - 2 secretKey:    _getSecretKey (nullable), _setSecretKey (nullable)
+    //   - 2 sessionToken: _getSessionToken (nullable), _setSessionToken (nullable)
+    //   - 2 profileName:  _getProfileName (nullable), _setProfileName (nullable)
+    //
+    // Nullable String pattern: getter returns "null" when null;
+    // setter takes (value, hasValue) — hasValue=0 sets the field to null.
+
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_getAccessKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_getAccessKey(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_setAccessKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_setAccessKey(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigSetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_getSecretKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_getSecretKey(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_setSecretKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_setSecretKey(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigSetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_getSessionToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_getSessionToken(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_setSessionToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_setSessionToken(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigSetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_getProfileName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_getProfileName(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_setProfileName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_setProfileName(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigSetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-Defaults OllamaGridConfiguration (Cycle 237) =====
     //
     // 16 new TPipe_OllamaGridConfig* entry points for the
@@ -25903,6 +25964,67 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockConfig_setUseConverseApi(IsolateThread thread, long handle, int value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try { return NativeBridge.INSTANCE.bedrockConfigSetUseConverseApi(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    //============================================= TPipe-Defaults BedrockConfig credentials (Cycle 238) ====
+    //
+    // 8 new TPipe_BedrockConfig_* entry points for the 4 nullable
+    // credential String fields on BedrockConfiguration:
+    //   - 2 accessKey:    _getAccessKey (nullable), _setAccessKey (nullable)
+    //   - 2 secretKey:    _getSecretKey (nullable), _setSecretKey (nullable)
+    //   - 2 sessionToken: _getSessionToken (nullable), _setSessionToken (nullable)
+    //   - 2 profileName:  _getProfileName (nullable), _setProfileName (nullable)
+    //
+    // Nullable String pattern: getter returns "null" when null;
+    // setter takes (value, hasValue) — hasValue=0 sets the field to null.
+
+    @CEntryPoint(name = "TPipe_BedrockConfig_getAccessKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockConfig_getAccessKey(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockConfig_setAccessKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockConfig_setAccessKey(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockConfigSetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockConfig_getSecretKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockConfig_getSecretKey(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockConfig_setSecretKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockConfig_setSecretKey(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockConfigSetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockConfig_getSessionToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockConfig_getSessionToken(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockConfig_setSessionToken", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockConfig_setSessionToken(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockConfigSetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockConfig_getProfileName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockConfig_getProfileName(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockConfig_setProfileName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockConfig_setProfileName(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockConfigSetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
