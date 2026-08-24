@@ -30583,6 +30583,373 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-Context Context package audit (Cycle 250) ==============
+    //
+    // 24 new TPipe_Context* entry points for 4 Context data classes
+    // that had reserved HandleKinds but no per-field accessors.
+    //
+    //   MemoryErrorResponse (5):
+    //   - 1 factory:    createMemoryErrorResponse
+    //   - 1 release:    releaseMemoryErrorResponse
+    //   - 2 errorType:  memoryErrorResponseGetErrorType (String as enum name),
+    //                   _setErrorType
+    //   - 2 message:    _getMessage, _setMessage (String)
+    //
+    //   ContextElementSearchResult (5):
+    //   - 1 factory:    createContextElementSearchResult
+    //   - 1 release:    releaseContextElementSearchResult
+    //   - 2 element:    _getElement, _setElement (String)
+    //   - 2 extraction: _getExtraction, _setExtraction (String)
+    //
+    //   MemorySearchResult (5):
+    //   - 1 factory:    createMemorySearchResult
+    //   - 1 release:    releaseMemorySearchResult
+    //   - 2 lorebook:   _getLorebookMatchesJson, _setLorebookMatchesJson
+    //                   (List<LoreBookQueryResult> as JSON)
+    //   - 2 element:    _getElementMatchesJson, _setElementMatchesJson
+    //                   (List<ContextElementSearchResult> as JSON)
+    //
+    //   MemoryIntrospectionConfig (9):
+    //   - 1 factory:          createMemoryIntrospectionConfig
+    //   - 1 release:          releaseMemoryIntrospectionConfig
+    //   - 2 allowedPageKeys:  _getAllowedPageKeysJson, _setAllowedPageKeysJson
+    //                         (MutableSet<String> as JSON)
+    //   - 2 allowPageCreation: _getAllowPageCreation, _setAllowPageCreation (Boolean)
+    //   - 2 allowRead:        _getAllowRead, _setAllowRead (Boolean)
+    //   - 2 allowWrite:       _getAllowWrite, _setAllowWrite (Boolean)
+
+    @JvmName("createMemoryErrorResponse")
+    fun createMemoryErrorResponse(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Context.MemoryErrorResponse")
+            val ctor = cls.getDeclaredConstructor()
+            val obj = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.MEMORY_ERROR_RESPONSE, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMemoryErrorResponse")
+    fun releaseMemoryErrorResponse(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("memoryErrorResponseGetErrorType")
+    fun memoryErrorResponseGetErrorType(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("errorType")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Enum<*>
+            copyStringOut(v?.name ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryErrorResponseSetErrorType")
+    fun memoryErrorResponseSetErrorType(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("errorType")
+            f.isAccessible = true
+            val name = String(value, Charsets.UTF_8)
+            val enumCls = Class.forName("com.TTT.Context.MemoryErrorType")
+            val enumValue = enumCls.getMethod("valueOf", String::class.java).invoke(null, name)
+            f.set(entry.target, enumValue)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryErrorResponseGetMessage")
+    fun memoryErrorResponseGetMessage(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("message")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryErrorResponseSetMessage")
+    fun memoryErrorResponseSetMessage(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("message")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("createContextElementSearchResult")
+    fun createContextElementSearchResult(element: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Context.ContextElementSearchResult")
+            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java)
+            val obj = ctor.newInstance(String(element, Charsets.UTF_8), "")
+            HandleRegistry.allocate(HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseContextElementSearchResult")
+    fun releaseContextElementSearchResult(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("contextElementSearchResultGetElement")
+    fun contextElementSearchResultGetElement(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("element")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("contextElementSearchResultSetElement")
+    fun contextElementSearchResultSetElement(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("element")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("contextElementSearchResultGetExtraction")
+    fun contextElementSearchResultGetExtraction(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("extraction")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("contextElementSearchResultSetExtraction")
+    fun contextElementSearchResultSetExtraction(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("extraction")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("createMemorySearchResult")
+    fun createMemorySearchResult(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Context.MemorySearchResult")
+            val ctor = cls.getDeclaredConstructor(List::class.java, List::class.java)
+            val obj = ctor.newInstance(emptyList<Any>(), emptyList<Any>())
+            HandleRegistry.allocate(HandleKind.MEMORY_SEARCH_RESULT, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMemorySearchResult")
+    fun releaseMemorySearchResult(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("memorySearchResultGetLorebookMatchesJson")
+    fun memorySearchResultGetLorebookMatchesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("lorebookMatches")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memorySearchResultSetLorebookMatchesJson")
+    fun memorySearchResultSetLorebookMatchesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("lorebookMatches")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memorySearchResultGetElementMatchesJson")
+    fun memorySearchResultGetElementMatchesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("elementMatches")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memorySearchResultSetElementMatchesJson")
+    fun memorySearchResultSetElementMatchesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("elementMatches")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("createMemoryIntrospectionConfig")
+    fun createMemoryIntrospectionConfig(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Context.MemoryIntrospectionConfig")
+            val ctor = cls.getDeclaredConstructor()
+            val obj = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.MEMORY_INTROSPECTION_CONFIG, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMemoryIntrospectionConfig")
+    fun releaseMemoryIntrospectionConfig(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("memoryIntrospectionConfigGetAllowedPageKeysJson")
+    fun memoryIntrospectionConfigGetAllowedPageKeysJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("allowedPageKeys")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? MutableSet<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryIntrospectionConfigSetAllowedPageKeysJson")
+    fun memoryIntrospectionConfigSetAllowedPageKeysJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("allowedPageKeys")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableSet<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryIntrospectionConfigGetAllowPageCreation")
+    fun memoryIntrospectionConfigGetAllowPageCreation(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("allowPageCreation")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryIntrospectionConfigSetAllowPageCreation")
+    fun memoryIntrospectionConfigSetAllowPageCreation(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("allowPageCreation")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryIntrospectionConfigGetAllowRead")
+    fun memoryIntrospectionConfigGetAllowRead(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("allowRead")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryIntrospectionConfigSetAllowRead")
+    fun memoryIntrospectionConfigSetAllowRead(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("allowRead")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryIntrospectionConfigGetAllowWrite")
+    fun memoryIntrospectionConfigGetAllowWrite(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("allowWrite")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("memoryIntrospectionConfigSetAllowWrite")
+    fun memoryIntrospectionConfigSetAllowWrite(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("allowWrite")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //=========================================TPipe-TraceServer Auth* data classes (Cycle 235) ==========
     //
     // 22 new TPipe_Trace* entry points for the 5 core

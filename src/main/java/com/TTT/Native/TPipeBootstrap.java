@@ -26773,6 +26773,213 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Context Context package audit (Cycle 250) ==========
+    //
+    // 24 new TPipe_Context_* entry points for 4 Context data classes
+    // that had reserved HandleKinds but no per-field accessors.
+    //
+    //   MemoryErrorResponse (5):
+    //   - 1 factory:    TPipe_Context_createMemoryErrorResponse (no-arg)
+    //   - 1 release:    TPipe_Context_releaseMemoryErrorResponse
+    //   - 2 errorType:  _getErrorType (String as enum name), _setErrorType
+    //   - 2 message:    _getMessage (String), _setMessage
+    //
+    //   ContextElementSearchResult (5):
+    //   - 1 factory:    TPipe_Context_createContextElementSearchResult (element)
+    //   - 1 release:    TPipe_Context_releaseContextElementSearchResult
+    //   - 2 element:    _getElement (String), _setElement
+    //   - 2 extraction: _getExtraction (String), _setExtraction
+    //
+    //   MemorySearchResult (5):
+    //   - 1 factory:    TPipe_Context_createMemorySearchResult (no-arg)
+    //   - 1 release:    TPipe_Context_releaseMemorySearchResult
+    //   - 2 lorebook:   _getLorebookMatchesJson, _setLorebookMatchesJson
+    //   - 2 element:    _getElementMatchesJson, _setElementMatchesJson
+    //
+    //   MemoryIntrospectionConfig (9):
+    //   - 1 factory:          TPipe_Context_createMemoryIntrospectionConfig (no-arg)
+    //   - 1 release:          TPipe_Context_releaseMemoryIntrospectionConfig
+    //   - 2 allowedPageKeys:  _getAllowedPageKeysJson, _setAllowedPageKeysJson
+    //   - 2 allowPageCreation: _getAllowPageCreation, _setAllowPageCreation (int)
+    //   - 2 allowRead:        _getAllowRead, _setAllowRead (int)
+    //   - 2 allowWrite:       _getAllowWrite, _setAllowWrite (int)
+
+    // --- MemoryErrorResponse ---
+    @CEntryPoint(name = "TPipe_Context_createMemoryErrorResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Context_createMemoryErrorResponse(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return com.TTT.Native.TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMemoryErrorResponse()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_Context_releaseMemoryErrorResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_releaseMemoryErrorResponse(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseMemoryErrorResponse(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryErrorResponseGetErrorType", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryErrorResponseGetErrorType(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryErrorResponseGetErrorType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryErrorResponseSetErrorType", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryErrorResponseSetErrorType(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryErrorResponseSetErrorType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryErrorResponseGetMessage", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryErrorResponseGetMessage(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryErrorResponseGetMessage(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryErrorResponseSetMessage", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryErrorResponseSetMessage(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryErrorResponseSetMessage(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // --- ContextElementSearchResult ---
+    @CEntryPoint(name = "TPipe_Context_createContextElementSearchResult", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Context_createContextElementSearchResult(IsolateThread thread, byte[] element) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return com.TTT.Native.TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createContextElementSearchResult(element)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_Context_releaseContextElementSearchResult", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_releaseContextElementSearchResult(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseContextElementSearchResult(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_contextElementSearchResultGetElement", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_contextElementSearchResultGetElement(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.contextElementSearchResultGetElement(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_contextElementSearchResultSetElement", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_contextElementSearchResultSetElement(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.contextElementSearchResultSetElement(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_contextElementSearchResultGetExtraction", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_contextElementSearchResultGetExtraction(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.contextElementSearchResultGetExtraction(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_contextElementSearchResultSetExtraction", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_contextElementSearchResultSetExtraction(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.contextElementSearchResultSetExtraction(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // --- MemorySearchResult ---
+    @CEntryPoint(name = "TPipe_Context_createMemorySearchResult", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Context_createMemorySearchResult(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return com.TTT.Native.TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMemorySearchResult()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_Context_releaseMemorySearchResult", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_releaseMemorySearchResult(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseMemorySearchResult(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memorySearchResultGetLorebookMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memorySearchResultGetLorebookMatchesJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memorySearchResultGetLorebookMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memorySearchResultSetLorebookMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memorySearchResultSetLorebookMatchesJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memorySearchResultSetLorebookMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memorySearchResultGetElementMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memorySearchResultGetElementMatchesJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memorySearchResultGetElementMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memorySearchResultSetElementMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memorySearchResultSetElementMatchesJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memorySearchResultSetElementMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    // --- MemoryIntrospectionConfig ---
+    @CEntryPoint(name = "TPipe_Context_createMemoryIntrospectionConfig", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Context_createMemoryIntrospectionConfig(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return com.TTT.Native.TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMemoryIntrospectionConfig()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_Context_releaseMemoryIntrospectionConfig", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_releaseMemoryIntrospectionConfig(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseMemoryIntrospectionConfig(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryIntrospectionConfigGetAllowedPageKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigSetAllowedPageKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryIntrospectionConfigSetAllowedPageKeysJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryIntrospectionConfigSetAllowedPageKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryIntrospectionConfigGetAllowPageCreation(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigSetAllowPageCreation", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryIntrospectionConfigSetAllowPageCreation(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryIntrospectionConfigSetAllowPageCreation(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigGetAllowRead", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryIntrospectionConfigGetAllowRead(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryIntrospectionConfigGetAllowRead(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigSetAllowRead", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryIntrospectionConfigSetAllowRead(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryIntrospectionConfigSetAllowRead(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigGetAllowWrite", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryIntrospectionConfigGetAllowWrite(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryIntrospectionConfigGetAllowWrite(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigSetAllowWrite", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Context_memoryIntrospectionConfigSetAllowWrite(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.memoryIntrospectionConfigSetAllowWrite(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-TraceServer Auth* data classes (Cycle 235) ===
     //
     // 22 new TPipe_Trace* entry points for AuthRequest,

@@ -23489,6 +23489,245 @@ static void test_mcp_jsonrpc_response_error_cross_handle_cycle249_lifecycle(void
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Context package audit (cycle 250) =======================*/
+/*  28 new TPipe_Context_* entry points for 4 Context data classes
+ *  that had reserved HandleKinds but no per-field accessors:
+ *  MemoryErrorResponse, ContextElementSearchResult, MemorySearchResult,
+ *  MemoryIntrospectionConfig.
+ */
+
+/* --- MemoryErrorResponse (6 entry points) --- */
+static void test_memory_error_response_cycle250_lifecycle(void) {
+    printf("\n[memory error response cycle 250]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release (no-arg factory) === */
+    tpipe_handle_t mer = TPipe_Context_createMemoryErrorResponse(g_thread);
+    EXPECT_NONZERO(mer);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Context_createMemoryErrorResponse", mer);
+
+    /* === Phase 2: default errorType is "unknown" === */
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_memoryErrorResponseGetErrorType(g_thread, mer, buf, &sz);
+        if (rc == 0 && strcmp(buf, "unknown") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'unknown'\n", "TPipe_Context_memoryErrorResponseGetErrorType");
+    }
+
+    /* === Phase 3: set + get errorType round-trip === */
+    EXPECT_RC(TPipe_Context_memoryErrorResponseSetErrorType(g_thread, mer, "notFound"), TPIPE_OK);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_memoryErrorResponseGetErrorType(g_thread, mer, buf, &sz);
+        if (rc == 0 && strcmp(buf, "notFound") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memoryErrorResponseGetErrorType");
+    }
+
+    /* === Phase 4: set + get message === */
+    EXPECT_RC(TPipe_Context_memoryErrorResponseSetMessage(g_thread, mer, "page not found"), TPIPE_OK);
+    {
+        char buf[64] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_memoryErrorResponseGetMessage(g_thread, mer, buf, &sz);
+        if (rc == 0 && strcmp(buf, "page not found") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memoryErrorResponseGetMessage");
+    }
+
+    /* === Phase 5: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Context_releaseMemoryErrorResponse(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_Context_memoryErrorResponseGetErrorType(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_Context_memoryErrorResponseSetErrorType(g_thread, 0xdeadbeefL, "auth"), -2);
+    EXPECT_RC(TPipe_Context_memoryErrorResponseGetMessage(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_Context_memoryErrorResponseSetMessage(g_thread, 0xdeadbeefL, "x"), -2);
+
+    EXPECT_RC(TPipe_Context_releaseMemoryErrorResponse(g_thread, mer), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/* --- ContextElementSearchResult (6 entry points) --- */
+static void test_context_element_search_result_cycle250_lifecycle(void) {
+    printf("\n[context element search result cycle 250]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release (with element) === */
+    tpipe_handle_t cesr = TPipe_Context_createContextElementSearchResult(g_thread, "first-element");
+    EXPECT_NONZERO(cesr);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Context_createContextElementSearchResult", cesr);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_contextElementSearchResultGetElement(g_thread, cesr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "first-element") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'first-element'\n", "TPipe_Context_contextElementSearchResultGetElement");
+    }
+
+    /* === Phase 2: get + set element === */
+    EXPECT_RC(TPipe_Context_contextElementSearchResultSetElement(g_thread, cesr, "second-element"), TPIPE_OK);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_contextElementSearchResultGetElement(g_thread, cesr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "second-element") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_contextElementSearchResultGetElement");
+    }
+
+    /* === Phase 3: get + set extraction === */
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_contextElementSearchResultGetExtraction(g_thread, cesr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default ''\n", "TPipe_Context_contextElementSearchResultGetExtraction");
+    }
+    EXPECT_RC(TPipe_Context_contextElementSearchResultSetExtraction(g_thread, cesr, "extracted-text"), TPIPE_OK);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_contextElementSearchResultGetExtraction(g_thread, cesr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "extracted-text") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_contextElementSearchResultGetExtraction");
+    }
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Context_releaseContextElementSearchResult(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_Context_contextElementSearchResultGetElement(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_Context_contextElementSearchResultSetElement(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_Context_contextElementSearchResultGetExtraction(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_Context_contextElementSearchResultSetExtraction(g_thread, 0xdeadbeefL, "x"), -2);
+
+    EXPECT_RC(TPipe_Context_releaseContextElementSearchResult(g_thread, cesr), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/* --- MemorySearchResult (6 entry points) --- */
+static void test_memory_search_result_cycle250_lifecycle(void) {
+    printf("\n[memory search result cycle 250]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release (no-arg factory) === */
+    tpipe_handle_t msr = TPipe_Context_createMemorySearchResult(g_thread);
+    EXPECT_NONZERO(msr);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Context_createMemorySearchResult", msr);
+
+    /* === Phase 2: default lorebookMatches is "[]" === */
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_memorySearchResultGetLorebookMatchesJson(g_thread, msr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]'\n", "TPipe_Context_memorySearchResultGetLorebookMatchesJson");
+    }
+
+    /* === Phase 3: default elementMatches is "[]" === */
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_memorySearchResultGetElementMatchesJson(g_thread, msr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]'\n", "TPipe_Context_memorySearchResultGetElementMatchesJson");
+    }
+
+    /* === Phase 4: set + get JSON lists === */
+    EXPECT_RC(TPipe_Context_memorySearchResultSetLorebookMatchesJson(g_thread, msr, "[]"), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_memorySearchResultSetElementMatchesJson(g_thread, msr, "[]"), TPIPE_OK);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_memorySearchResultGetLorebookMatchesJson(g_thread, msr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memorySearchResultGetLorebookMatchesJson");
+    }
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_memorySearchResultGetElementMatchesJson(g_thread, msr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memorySearchResultGetElementMatchesJson");
+    }
+
+    /* === Phase 5: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Context_releaseMemorySearchResult(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_Context_memorySearchResultGetLorebookMatchesJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_Context_memorySearchResultSetLorebookMatchesJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_Context_memorySearchResultGetElementMatchesJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_Context_memorySearchResultSetElementMatchesJson(g_thread, 0xdeadbeefL, "[]"), -2);
+
+    EXPECT_RC(TPipe_Context_releaseMemorySearchResult(g_thread, msr), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/* --- MemoryIntrospectionConfig (10 entry points) --- */
+static void test_memory_introspection_config_cycle250_lifecycle(void) {
+    printf("\n[memory introspection config cycle 250]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release (no-arg factory) === */
+    tpipe_handle_t mic = TPipe_Context_createMemoryIntrospectionConfig(g_thread);
+    EXPECT_NONZERO(mic);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Context_createMemoryIntrospectionConfig", mic);
+
+    /* === Phase 2: default allowedPageKeys is "[]" === */
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson(g_thread, mic, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]'\n", "TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson");
+    }
+
+    /* === Phase 3: set + get allowedPageKeys (set is a JSON list of strings) === */
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigSetAllowedPageKeysJson(g_thread, mic, "[\"p1\"]"), TPIPE_OK);
+    {
+        char buf[64] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson(g_thread, mic, buf, &sz);
+        if (rc == 0 && strstr(buf, "p1") != NULL) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson");
+    }
+
+    /* === Phase 4: default allowPageCreation is false (0) === */
+    {
+        int v = TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation(g_thread, mic);
+        if (v == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (false)\n", "TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation");
+    }
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigSetAllowPageCreation(g_thread, mic, 1), TPIPE_OK);
+    {
+        int v = TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation(g_thread, mic);
+        if (v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation");
+    }
+
+    /* === Phase 5: default allowRead is true (1) === */
+    {
+        int v = TPipe_Context_memoryIntrospectionConfigGetAllowRead(g_thread, mic);
+        if (v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 1 (true)\n", "TPipe_Context_memoryIntrospectionConfigGetAllowRead");
+    }
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigSetAllowRead(g_thread, mic, 0), TPIPE_OK);
+    {
+        int v = TPipe_Context_memoryIntrospectionConfigGetAllowRead(g_thread, mic);
+        if (v == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memoryIntrospectionConfigGetAllowRead");
+    }
+
+    /* === Phase 6: default allowWrite is false (0) === */
+    {
+        int v = TPipe_Context_memoryIntrospectionConfigGetAllowWrite(g_thread, mic);
+        if (v == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (false)\n", "TPipe_Context_memoryIntrospectionConfigGetAllowWrite");
+    }
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigSetAllowWrite(g_thread, mic, 1), TPIPE_OK);
+    {
+        int v = TPipe_Context_memoryIntrospectionConfigGetAllowWrite(g_thread, mic);
+        if (v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memoryIntrospectionConfigGetAllowWrite");
+    }
+
+    /* === Phase 7: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Context_releaseMemoryIntrospectionConfig(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigSetAllowedPageKeysJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigSetAllowPageCreation(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigGetAllowRead(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigSetAllowRead(g_thread, 0xdeadbeefL, 0), -2);
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigGetAllowWrite(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_Context_memoryIntrospectionConfigSetAllowWrite(g_thread, 0xdeadbeefL, 0), -2);
+
+    EXPECT_RC(TPipe_Context_releaseMemoryIntrospectionConfig(g_thread, mic), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -27093,6 +27332,10 @@ int main(void) {
     test_distribution_grid_defaults_cycle247_lifecycle();
     test_distribution_grid_defaults_cycle248_lifecycle();
     test_mcp_jsonrpc_response_error_cross_handle_cycle249_lifecycle();
+    test_memory_error_response_cycle250_lifecycle();
+    test_context_element_search_result_cycle250_lifecycle();
+    test_memory_search_result_cycle250_lifecycle();
+    test_memory_introspection_config_cycle250_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

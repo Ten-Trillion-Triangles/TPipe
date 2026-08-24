@@ -6529,6 +6529,73 @@ int TPipe_DistributionGridDefaults_setDurableStoreHandle(graal_isolatethread_t* 
 long TPipe_MCP_getMcpJsonRpcResponseErrorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_MCP_setMcpJsonRpcResponseErrorHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
 
+/*  Cycle 250: 24 new TPipe_Context_* entry points for 4 Context
+ *  data classes that had reserved HandleKinds but no per-field
+ *  accessors: MemoryErrorResponse, ContextElementSearchResult,
+ *  MemorySearchResult, MemoryIntrospectionConfig.
+ *
+ *   MemoryErrorResponse (5):
+ *   - 1 factory:    TPipe_Context_createMemoryErrorResponse (no-arg)
+ *   - 1 release:    TPipe_Context_releaseMemoryErrorResponse
+ *   - 2 errorType:  _getErrorType (String as enum name), _setErrorType
+ *   - 2 message:    _getMessage (String), _setMessage
+ *
+ *   ContextElementSearchResult (5):
+ *   - 1 factory:    TPipe_Context_createContextElementSearchResult (element)
+ *   - 1 release:    TPipe_Context_releaseContextElementSearchResult
+ *   - 2 element:    _getElement (String), _setElement
+ *   - 2 extraction: _getExtraction (String), _setExtraction
+ *
+ *   MemorySearchResult (5):
+ *   - 1 factory:    TPipe_Context_createMemorySearchResult (no-arg)
+ *   - 1 release:    TPipe_Context_releaseMemorySearchResult
+ *   - 2 lorebook:   _getLorebookMatchesJson, _setLorebookMatchesJson
+ *   - 2 element:    _getElementMatchesJson, _setElementMatchesJson
+ *
+ *   MemoryIntrospectionConfig (9):
+ *   - 1 factory:          TPipe_Context_createMemoryIntrospectionConfig (no-arg)
+ *   - 1 release:          TPipe_Context_releaseMemoryIntrospectionConfig
+ *   - 2 allowedPageKeys:  _getAllowedPageKeysJson, _setAllowedPageKeysJson
+ *   - 2 allowPageCreation: _getAllowPageCreation, _setAllowPageCreation (int)
+ *   - 2 allowRead:        _getAllowRead, _setAllowRead (int)
+ *   - 2 allowWrite:       _getAllowWrite, _setAllowWrite (int) */
+
+/* --- MemoryErrorResponse --- */
+tpipe_handle_t TPipe_Context_createMemoryErrorResponse(graal_isolatethread_t* thread);
+int TPipe_Context_releaseMemoryErrorResponse(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Context_memoryErrorResponseGetErrorType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Context_memoryErrorResponseSetErrorType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Context_memoryErrorResponseGetMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Context_memoryErrorResponseSetMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/* --- ContextElementSearchResult --- */
+tpipe_handle_t TPipe_Context_createContextElementSearchResult(graal_isolatethread_t* thread, const char* element);
+int TPipe_Context_releaseContextElementSearchResult(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Context_contextElementSearchResultGetElement(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Context_contextElementSearchResultSetElement(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Context_contextElementSearchResultGetExtraction(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Context_contextElementSearchResultSetExtraction(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/* --- MemorySearchResult --- */
+tpipe_handle_t TPipe_Context_createMemorySearchResult(graal_isolatethread_t* thread);
+int TPipe_Context_releaseMemorySearchResult(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Context_memorySearchResultGetLorebookMatchesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Context_memorySearchResultSetLorebookMatchesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Context_memorySearchResultGetElementMatchesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Context_memorySearchResultSetElementMatchesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/* --- MemoryIntrospectionConfig --- */
+tpipe_handle_t TPipe_Context_createMemoryIntrospectionConfig(graal_isolatethread_t* thread);
+int TPipe_Context_releaseMemoryIntrospectionConfig(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Context_memoryIntrospectionConfigSetAllowedPageKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Context_memoryIntrospectionConfigSetAllowPageCreation(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Context_memoryIntrospectionConfigGetAllowRead(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Context_memoryIntrospectionConfigSetAllowRead(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Context_memoryIntrospectionConfigGetAllowWrite(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Context_memoryIntrospectionConfigSetAllowWrite(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 #ifdef __cplusplus
 }
 #endif
