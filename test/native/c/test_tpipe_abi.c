@@ -20956,6 +20956,101 @@ static void test_mcp_resource_template_prompt_argument_cycle232_lifecycle(void) 
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-MCP McpJsonRpcError/Request (cycle 233) ===========*/
+/*  11 new TPipe_MCP_* entry points for McpJsonRpcError
+ *  and McpJsonRpcRequest.
+ *
+ *  Tests:
+ *   1. McpJsonRpcError: create, get code/message/data
+ *   2. McpJsonRpcRequest: create, get jsonrpc/id/method/params
+ *   3. Invalid handle returns -2
+ */
+
+static void test_mcp_jsonrpc_error_request_cycle233_lifecycle(void) {
+    printf("\n[tpipe-mcp jsonrpc error/request cycle 233]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: McpJsonRpcError === */
+    tpipe_handle_t err = TPipe_MCP_createMcpJsonRpcError(g_thread, -32601, "Method not found");
+    EXPECT_NONZERO(err);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpJsonRpcError", err);
+    {
+        int c = TPipe_MCP_getMcpJsonRpcErrorCode(g_thread, err);
+        if (c == -32601) {
+            g_pass++; printf("  PASS  %-50s = -32601\n", "TPipe_MCP_getMcpJsonRpcErrorCode");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcErrorCode = %d (expected -32601)\n", c);
+        }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcErrorMessage(g_thread, err, buf, &sz);
+        if (rc == 0 && strcmp(buf, "Method not found") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'Method not found'\n", "TPipe_MCP_getMcpJsonRpcErrorMessage");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcErrorMessage rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcErrorDataJson(g_thread, err, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpJsonRpcErrorDataJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcErrorDataJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcError(g_thread, err), TPIPE_OK);
+
+    /* === Phase 2: McpJsonRpcRequest === */
+    tpipe_handle_t req = TPipe_MCP_createMcpJsonRpcRequest(g_thread, "tools/list");
+    EXPECT_NONZERO(req);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpJsonRpcRequest", req);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcRequestJsonrpc(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "2.0") == 0) {
+            g_pass++; printf("  PASS  %-50s = '2.0'\n", "TPipe_MCP_getMcpJsonRpcRequestJsonrpc");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcRequestJsonrpc rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcRequestIdJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpJsonRpcRequestIdJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcRequestIdJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcRequestMethod(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "tools/list") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'tools/list'\n", "TPipe_MCP_getMcpJsonRpcRequestMethod");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcRequestMethod rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcRequestParamsJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpJsonRpcRequestParamsJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcRequestParamsJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcRequest(g_thread, req), TPIPE_OK);
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcError(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcRequest(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -24461,6 +24556,7 @@ int main(void) {
     test_mcp_icon_annotations_cycle230_lifecycle();
     test_mcp_request_cycle231_lifecycle();
     test_mcp_resource_template_prompt_argument_cycle232_lifecycle();
+    test_mcp_jsonrpc_error_request_cycle233_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

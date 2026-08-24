@@ -649,6 +649,24 @@ enum class HandleKind {
     MCP_PROMPT_ARGUMENT,
 
     /**
+     * A [com.TTT.MCP.Models.McpJsonRpcError] instance.
+     * Added in cycle 233.
+     */
+    MCP_JSON_RPC_ERROR_V2,
+
+    /**
+     * A [com.TTT.MCP.Models.McpJsonRpcRequest] instance.
+     * Added in cycle 233.
+     */
+    MCP_JSON_RPC_REQUEST_V2,
+
+    /**
+     * A [com.TTT.MCP.Models.McpJsonRpcResponse] instance.
+     * Added in cycle 233.
+     */
+    MCP_JSON_RPC_RESPONSE_V2,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

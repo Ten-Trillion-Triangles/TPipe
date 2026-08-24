@@ -5906,6 +5906,38 @@ int TPipe_MCP_getMcpPromptArgumentName(graal_isolatethread_t* thread, tpipe_hand
 int TPipe_MCP_getMcpPromptArgumentDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_MCP_getMcpPromptArgumentRequired(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 233: 11 new TPipe_MCP_* entry points for
+ *  McpJsonRpcError (3 per-field + 2 lifecycle = 5) and
+ *  McpJsonRpcRequest (4 per-field + 2 lifecycle = 6).
+ *  McpJsonRpcResponse is deferred.
+ *
+ *  McpJsonRpcError:
+ *   - 1 factory: TPipe_MCP_createMcpJsonRpcError
+ *   - 1 release: TPipe_MCP_releaseMcpJsonRpcError
+ *   - 1 code:    TPipe_MCP_getMcpJsonRpcErrorCode
+ *   - 1 message: TPipe_MCP_getMcpJsonRpcErrorMessage
+ *   - 1 data:    TPipe_MCP_getMcpJsonRpcErrorDataJson (nullable)
+ *
+ *  McpJsonRpcRequest:
+ *   - 1 factory: TPipe_MCP_createMcpJsonRpcRequest
+ *   - 1 release: TPipe_MCP_releaseMcpJsonRpcRequest
+ *   - 1 jsonrpc: TPipe_MCP_getMcpJsonRpcRequestJsonrpc
+ *   - 1 id:      TPipe_MCP_getMcpJsonRpcRequestIdJson (nullable)
+ *   - 1 method:  TPipe_MCP_getMcpJsonRpcRequestMethod
+ *   - 1 params:  TPipe_MCP_getMcpJsonRpcRequestParamsJson (nullable) */
+
+tpipe_handle_t TPipe_MCP_createMcpJsonRpcError(graal_isolatethread_t* thread, int code, const char* message);
+int TPipe_MCP_releaseMcpJsonRpcError(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpJsonRpcErrorCode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpJsonRpcErrorMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpJsonRpcErrorDataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_MCP_createMcpJsonRpcRequest(graal_isolatethread_t* thread, const char* method);
+int TPipe_MCP_releaseMcpJsonRpcRequest(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpJsonRpcRequestJsonrpc(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpJsonRpcRequestIdJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpJsonRpcRequestMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpJsonRpcRequestParamsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif
