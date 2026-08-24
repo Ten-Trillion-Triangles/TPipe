@@ -34227,6 +34227,122 @@ private object PipeCallbackTokens {
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
+
+    //=========================================TPipe-MCP JsonRpcBatch types (Cycle 264) =====================
+    //
+    // 6 new TPipe_MCP_* entry points for the 2 batch RPC data classes
+    // from TPipe-MCP: JsonRpcBatchRequest (wraps List<JsonRpcRequest>)
+    // and JsonRpcBatchResponse (wraps List<JsonRpcResponse>).
+    //
+    //   JsonRpcBatchRequest (3):
+    //   - 1 factory:    createJsonRpcBatchRequest (no-arg)
+    //   - 1 release:    releaseJsonRpcBatchRequest
+    //   - 2 requests:   _getRequestsJson (List<JsonRpcRequest> as JSON),
+    //                   _setRequestsJson
+    //
+    //   JsonRpcBatchResponse (3):
+    //   - 1 factory:    createJsonRpcBatchResponse (no-arg)
+    //   - 1 release:    releaseJsonRpcBatchResponse
+    //   - 2 responses:  _getResponsesJson (List<JsonRpcResponse> as JSON),
+    //                   _setResponsesJson
+
+    @JvmName("createJsonRpcBatchRequest")
+    fun createJsonRpcBatchRequest(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcBatchRequest")
+            val ctor = cls.getDeclaredConstructor(List::class.java)
+            val obj = ctor.newInstance(emptyList<Any>())
+            HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_BATCH_REQUEST, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseJsonRpcBatchRequest")
+    fun releaseJsonRpcBatchRequest(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_REQUEST) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("getJsonRpcBatchRequestRequestsJson")
+    fun getJsonRpcBatchRequestRequestsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("requests")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("setJsonRpcBatchRequestRequestsJson")
+    fun setJsonRpcBatchRequestRequestsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("requests")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("createJsonRpcBatchResponse")
+    fun createJsonRpcBatchResponse(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcBatchResponse")
+            val ctor = cls.getDeclaredConstructor(List::class.java)
+            val obj = ctor.newInstance(emptyList<Any>())
+            HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_BATCH_RESPONSE, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseJsonRpcBatchResponse")
+    fun releaseJsonRpcBatchResponse(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_RESPONSE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("getJsonRpcBatchResponseResponsesJson")
+    fun getJsonRpcBatchResponseResponsesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("responses")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("setJsonRpcBatchResponseResponsesJson")
+    fun setJsonRpcBatchResponseResponsesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("responses")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
 }
 
 /**

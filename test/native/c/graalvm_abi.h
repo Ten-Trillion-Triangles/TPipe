@@ -6962,6 +6962,56 @@ int TPipe_BedrockCallMetadata_setCitationsJson(graal_isolatethread_t* thread, tp
 int TPipe_BedrockCallMetadata_getGuardAssessmentsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_BedrockCallMetadata_setGuardAssessmentsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  JsonRpcBatchRequest / JsonRpcBatchResponse. 8 new exports.
+ *  Cycle 264 completes the McpModels JSON-RPC batch
+ *  surface by adding factory + release + JSON accessors
+ *  for the 2 list-wrapper data classes that batch the
+ *  individual JsonRpcRequest / JsonRpcResponse types:
+ *
+ *  JsonRpcBatchRequest (4):
+ *   - 1 factory:     TPipe_MCP_createJsonRpcBatchRequest (no-arg)
+ *   - 1 release:     TPipe_MCP_releaseJsonRpcBatchRequest
+ *   - 1 requests:    TPipe_MCP_getJsonRpcBatchRequestRequestsJson
+ *                    (List<JsonRpcRequest> as JSON),
+ *                    TPipe_MCP_setJsonRpcBatchRequestRequestsJson
+ *
+ *  JsonRpcBatchResponse (4):
+ *   - 1 factory:     TPipe_MCP_createJsonRpcBatchResponse (no-arg)
+ *   - 1 release:     TPipe_MCP_releaseJsonRpcBatchResponse
+ *   - 1 responses:   TPipe_MCP_getJsonRpcBatchResponseResponsesJson
+ *                    (List<JsonRpcResponse> as JSON),
+ *                    TPipe_MCP_setJsonRpcBatchResponseResponsesJson
+ *
+ *  Both types are simple `data class ListWrapper(val list: List<T>)`
+ *  shapes with a single field each. The factory returns
+ *  a non-zero handle with the field initialized to
+ *  `emptyList()`. The getter dumps a NUL-terminated JSON
+ *  string into the caller-provided buffer; the setter
+ *  accepts a NUL-terminated JSON string and replaces the
+ *  list wholesale.
+ *
+ *  The element types (JsonRpcRequest, JsonRpcResponse)
+ *  ARE registered for AOT serialization (via the
+ *  kotlinx-serialization @Serializable annotation
+ *  picked up by the existing Util.serialize /
+ *  deserialize helpers), so real roundtrips of non-empty
+ *  lists work without any reachability-metadata updates.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -4 on
+ *  buffer too small (getter), -5 on invalid JSON
+ *  (setter), -7 when the PIPE feature is disabled. The
+ *  _create functions return a non-zero handle on success
+ *  or 0 on failure. */
+
+tpipe_handle_t TPipe_MCP_createJsonRpcBatchRequest(graal_isolatethread_t* thread);
+int TPipe_MCP_releaseJsonRpcBatchRequest(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getJsonRpcBatchRequestRequestsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_setJsonRpcBatchRequestRequestsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+tpipe_handle_t TPipe_MCP_createJsonRpcBatchResponse(graal_isolatethread_t* thread);
+int TPipe_MCP_releaseJsonRpcBatchResponse(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getJsonRpcBatchResponseResponsesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_setJsonRpcBatchResponseResponsesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

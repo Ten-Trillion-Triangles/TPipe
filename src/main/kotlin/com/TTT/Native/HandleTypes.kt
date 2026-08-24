@@ -795,6 +795,18 @@ enum class HandleKind {
     MCP_CONVERSION_RESULT,
 
     /**
+     * A [com.TTT.MCP.Models.JsonRpcBatchRequest] instance.
+     * Added in cycle 264.
+     */
+    MCP_JSON_RPC_BATCH_REQUEST,
+
+    /**
+     * A [com.TTT.MCP.Models.JsonRpcBatchResponse] instance.
+     * Added in cycle 264.
+     */
+    MCP_JSON_RPC_BATCH_RESPONSE,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

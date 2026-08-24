@@ -25195,6 +25195,120 @@ static void test_bedrock_call_metadata_list_json_cycle263_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*  Cycle 264 — JsonRpcBatchRequest / JsonRpcBatchResponse
+ *  Tests the 8 new TPipe_MCP_* entry points (2 batches
+ *  of 4) for the JsonRpcBatchRequest and
+ *  JsonRpcBatchResponse data classes from TPipe-MCP.
+ *  Both classes are simple list wrappers — a single
+ *  List<Any> field each — so the test exercises
+ *  factory + release + JSON getter + JSON setter
+ *  for each, plus the standard error paths:
+ *
+ *   1. Create JsonRpcBatchRequest
+ *   2. Default requests is "[]"
+ *   3. Set requests to "[]" (roundtrip — should still be empty)
+ *   4. Set requests to invalid JSON and verify it returns -5
+ *   5. Release JsonRpcBatchRequest
+ *   6. Create JsonRpcBatchResponse
+ *   7. Default responses is "[]"
+ *   8. Set responses to "[]" (roundtrip)
+ *   9. Set responses to invalid JSON and verify it returns -5
+ *  10. Release JsonRpcBatchResponse
+ *  11. Invalid handle returns -2 for both setters and both getters
+ */
+static void test_mcp_jsonrpc_batch_types_cycle264_lifecycle(void) {
+    printf("\n[mcp jsonrpc batch types cycle 264]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create a JsonRpcBatchRequest === */
+    tpipe_handle_t batch_req = TPipe_MCP_createJsonRpcBatchRequest(g_thread);
+    EXPECT_NONZERO(batch_req);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createJsonRpcBatchRequest", batch_req);
+
+    /* === Phase 2: default requests is "[]" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcBatchRequestRequestsJson(g_thread, batch_req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_MCP_getJsonRpcBatchRequestRequestsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcBatchRequestRequestsJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 3: set requests to "[]" (roundtrip — should still be "[]") === */
+    EXPECT_RC(TPipe_MCP_setJsonRpcBatchRequestRequestsJson(g_thread, batch_req, "[]"), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_setJsonRpcBatchRequestRequestsJson \"[]\"");
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcBatchRequestRequestsJson(g_thread, batch_req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip '[]'\n", "TPipe_MCP_getJsonRpcBatchRequestRequestsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcBatchRequestRequestsJson roundtrip rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 4: set requests to invalid JSON and verify it returns -5 === */
+    {
+        int rc = TPipe_MCP_setJsonRpcBatchRequestRequestsJson(g_thread, batch_req, "not-valid-json");
+        if (rc == -5) { g_pass++; printf("  PASS  %-50s = -5\n", "TPipe_MCP_setJsonRpcBatchRequestRequestsJson invalid JSON"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_setJsonRpcBatchRequestRequestsJson invalid JSON rc=%d (expected -5)\n", rc); }
+    }
+
+    /* === Phase 5: release the JsonRpcBatchRequest === */
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcBatchRequest(g_thread, batch_req), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_releaseJsonRpcBatchRequest");
+
+    /* === Phase 6: create a JsonRpcBatchResponse === */
+    tpipe_handle_t batch_res = TPipe_MCP_createJsonRpcBatchResponse(g_thread);
+    EXPECT_NONZERO(batch_res);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createJsonRpcBatchResponse", batch_res);
+
+    /* === Phase 7: default responses is "[]" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcBatchResponseResponsesJson(g_thread, batch_res, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_MCP_getJsonRpcBatchResponseResponsesJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcBatchResponseResponsesJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 8: set responses to "[]" (roundtrip) === */
+    EXPECT_RC(TPipe_MCP_setJsonRpcBatchResponseResponsesJson(g_thread, batch_res, "[]"), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_setJsonRpcBatchResponseResponsesJson \"[]\"");
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcBatchResponseResponsesJson(g_thread, batch_res, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip '[]'\n", "TPipe_MCP_getJsonRpcBatchResponseResponsesJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcBatchResponseResponsesJson roundtrip rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 9: set responses to invalid JSON and verify it returns -5 === */
+    {
+        int rc = TPipe_MCP_setJsonRpcBatchResponseResponsesJson(g_thread, batch_res, "not-valid-json");
+        if (rc == -5) { g_pass++; printf("  PASS  %-50s = -5\n", "TPipe_MCP_setJsonRpcBatchResponseResponsesJson invalid JSON"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_setJsonRpcBatchResponseResponsesJson invalid JSON rc=%d (expected -5)\n", rc); }
+    }
+
+    /* === Phase 10: invalid handle returns -2 for both setters and both getters === */
+    EXPECT_RC(TPipe_MCP_setJsonRpcBatchRequestRequestsJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_MCP_setJsonRpcBatchResponseResponsesJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (2 setters)\n", "TPipe_MCP_setJsonRpcBatch*Json invalid handle");
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcBatchRequestRequestsJson(g_thread, 0xdeadbeefL, buf, &sz);
+        if (rc == -2) { g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_MCP_getJsonRpcBatchRequestRequestsJson invalid handle"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcBatchRequestRequestsJson invalid handle rc=%d (expected -2)\n", rc); }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcBatchResponseResponsesJson(g_thread, 0xdeadbeefL, buf, &sz);
+        if (rc == -2) { g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_MCP_getJsonRpcBatchResponseResponsesJson invalid handle"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcBatchResponseResponsesJson invalid handle rc=%d (expected -2)\n", rc); }
+    }
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcBatchRequest(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcBatchResponse(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (2 releases)\n", "TPipe_MCP_releaseJsonRpcBatch* invalid handle");
+
+    /* Cleanup */
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcBatchResponse(g_thread, batch_res), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -28814,6 +28928,7 @@ int main(void) {
     test_mcp_icon_annotations_cycle261_lifecycle();
     test_mcp_jsonrpc_error_code_constants_cycle262_lifecycle();
     test_bedrock_call_metadata_list_json_cycle263_lifecycle();
+    test_mcp_jsonrpc_batch_types_cycle264_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
