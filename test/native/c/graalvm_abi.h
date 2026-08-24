@@ -6030,6 +6030,65 @@ int TPipe_JunctionBinding_setDescriptorHandle(graal_isolatethread_t* thread, tpi
 int TPipe_JunctionBinding_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
 int TPipe_JunctionBinding_setRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
 
+/*  Cycle 237: 26 new TPipe_*GridConfig_* entry points for the
+ *  Defaults.BedrockGridConfiguration and Defaults.OllamaGridConfiguration
+ *  data classes from TPipe-Defaults.
+ *
+ *  BedrockGridConfiguration (10):
+ *   - 1 factory:    TPipe_BedrockGridConfig_create (region, model)
+ *   - 1 release:    TPipe_BedrockGridConfig_release
+ *   - 2 model:      TPipe_BedrockGridConfig_getModel, _setModel
+ *   - 2 region:     TPipe_BedrockGridConfig_getRegion, _setRegion
+ *   - 2 pipeCount:  TPipe_BedrockGridConfig_getPipeCount, _setPipeCount
+ *   - 2 inference:  TPipe_BedrockGridConfig_getInferenceProfile, _setInferenceProfile
+ *   - 1 useConverse: TPipe_BedrockGridConfig_getUseConverseApi (read-only)
+ *
+ *  OllamaGridConfiguration (16):
+ *   - 1 factory:    TPipe_OllamaGridConfig_create
+ *   - 1 release:    TPipe_OllamaGridConfig_release
+ *   - 2 model:      TPipe_OllamaGridConfig_getModel, _setModel
+ *   - 2 host:       TPipe_OllamaGridConfig_getHost, _setHost
+ *   - 2 port:       TPipe_OllamaGridConfig_getPort, _setPort
+ *   - 2 timeout:    TPipe_OllamaGridConfig_getTimeout (Long), _setTimeout
+ *   - 2 useHttps:   TPipe_OllamaGridConfig_getUseHttps, _setUseHttps
+ *   - 2 pipeCount:  TPipe_OllamaGridConfig_getPipeCount, _setPipeCount
+ *   - 2 useBearer:  TPipe_OllamaGridConfig_getUseBearerAuth (nullable Boolean),
+ *                   _setUseBearerAuth
+ *
+ *  The 4 nullable credential String fields on BedrockGridConfiguration
+ *  (accessKey, secretKey, sessionToken, profileName) and the
+ *  bearerToken String field on OllamaGridConfiguration are deferred
+ *  to a follow-up cycle (full nullable String setters). */
+
+tpipe_handle_t TPipe_BedrockGridConfig_create(graal_isolatethread_t* thread, const char* region, const char* model);
+int TPipe_BedrockGridConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockGridConfig_getModel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockGridConfig_setModel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockGridConfig_getRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockGridConfig_setRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockGridConfig_getPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockGridConfig_setPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_BedrockGridConfig_getInferenceProfile(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockGridConfig_setInferenceProfile(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockGridConfig_getUseConverseApi(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+tpipe_handle_t TPipe_OllamaGridConfig_create(graal_isolatethread_t* thread, const char* model);
+int TPipe_OllamaGridConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaGridConfig_getModel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OllamaGridConfig_setModel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OllamaGridConfig_getHost(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OllamaGridConfig_setHost(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OllamaGridConfig_getPort(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaGridConfig_setPort(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+long TPipe_OllamaGridConfig_getTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaGridConfig_setTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle, long value);
+int TPipe_OllamaGridConfig_getUseHttps(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaGridConfig_setUseHttps(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_OllamaGridConfig_getPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaGridConfig_setPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_OllamaGridConfig_getUseBearerAuth(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaGridConfig_setUseBearerAuth(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

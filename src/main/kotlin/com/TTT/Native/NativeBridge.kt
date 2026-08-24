@@ -22119,6 +22119,353 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-Defaults BedrockGridConfig (Cycle 237) ================
+    //
+    // 10 new TPipe_BedrockGridConfig* entry points for the
+    // BedrockGridConfiguration data class.
+    //
+    //   - 1 factory:    createBedrockGridConfiguration
+    //   - 1 release:    releaseBedrockGridConfiguration
+    //   - 2 model:      bedrockGridConfigGetModel, bedrockGridConfigSetModel
+    //   - 2 region:     bedrockGridConfigGetRegion, bedrockGridConfigSetRegion
+    //   - 2 pipeCount:  bedrockGridConfigGetPipeCount, bedrockGridConfigSetPipeCount
+    //   - 2 inference:  bedrockGridConfigGetInferenceProfile, bedrockGridConfigSetInferenceProfile
+    //   - 1 useConverse: bedrockGridConfigGetUseConverseApi (read-only)
+    //
+    // The 4 nullable credential fields (accessKey, secretKey,
+    // sessionToken, profileName) are deferred — they would
+    // need full String nullable setters (similar to cycle 221).
+
+    @JvmName("createBedrockGridConfiguration")
+    fun createBedrockGridConfiguration(region: ByteArray, model: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.BedrockGridConfiguration")
+            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
+            val args = arrayOfNulls<Any>(ctor.parameterCount)
+            // Constructor signature: (region, model, ...defaults).
+            // Required fields: region, model. Default fields follow.
+            args[0] = String(region, Charsets.UTF_8)
+            args[1] = String(model, Charsets.UTF_8)
+            for (i in 2 until ctor.parameterCount) args[i] = null
+            val cfg = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.BEDROCK_GRID_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseBedrockGridConfiguration")
+    fun releaseBedrockGridConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("bedrockGridConfigGetModel")
+    fun bedrockGridConfigGetModel(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigSetModel")
+    fun bedrockGridConfigSetModel(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigGetRegion")
+    fun bedrockGridConfigGetRegion(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("region")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigSetRegion")
+    fun bedrockGridConfigSetRegion(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("region")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigGetPipeCount")
+    fun bedrockGridConfigGetPipeCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigSetPipeCount")
+    fun bedrockGridConfigSetPipeCount(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigGetInferenceProfile")
+    fun bedrockGridConfigGetInferenceProfile(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("inferenceProfile")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigSetInferenceProfile")
+    fun bedrockGridConfigSetInferenceProfile(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("inferenceProfile")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockGridConfigGetUseConverseApi")
+    fun bedrockGridConfigGetUseConverseApi(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("useConverseApi")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //=========================================TPipe-Defaults OllamaGridConfig (Cycle 237) =================
+    //
+    // 16 new TPipe_OllamaGridConfig* entry points for the
+    // OllamaGridConfiguration data class.
+    //
+    //   - 1 factory:  createOllamaGridConfiguration
+    //   - 1 release:  releaseOllamaGridConfiguration
+    //   - 2 model:    ollamaGridConfigGetModel, setModel
+    //   - 2 host:     ollamaGridConfigGetHost, setHost
+    //   - 2 port:     ollamaGridConfigGetPort, setPort
+    //   - 2 timeout:  ollamaGridConfigGetTimeout, setTimeout
+    //   - 2 useHttps: ollamaGridConfigGetUseHttps, setUseHttps
+    //   - 2 pipeCount: ollamaGridConfigGetPipeCount, setPipeCount
+    //   - 2 useBearer: ollamaGridConfigGetUseBearerAuth (nullable), setUseBearerAuth
+
+    @JvmName("createOllamaGridConfiguration")
+    fun createOllamaGridConfiguration(model: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.OllamaGridConfiguration")
+            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
+            val args = arrayOfNulls<Any>(ctor.parameterCount)
+            args[0] = String(model, Charsets.UTF_8)
+            for (i in 1 until ctor.parameterCount) args[i] = null
+            val cfg = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.OLLAMA_GRID_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseOllamaGridConfiguration")
+    fun releaseOllamaGridConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("ollamaGridConfigGetModel")
+    fun ollamaGridConfigGetModel(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigSetModel")
+    fun ollamaGridConfigSetModel(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigGetHost")
+    fun ollamaGridConfigGetHost(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("host")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigSetHost")
+    fun ollamaGridConfigSetHost(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("host")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigGetPort")
+    fun ollamaGridConfigGetPort(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("port")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigSetPort")
+    fun ollamaGridConfigSetPort(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("port")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigGetTimeout")
+    fun ollamaGridConfigGetTimeout(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("timeout")
+            f.isAccessible = true
+            (f.get(entry.target) as? Long) ?: 0L
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("ollamaGridConfigSetTimeout")
+    fun ollamaGridConfigSetTimeout(handle: TpipeHandle, value: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("timeout")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigGetUseHttps")
+    fun ollamaGridConfigGetUseHttps(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("useHttps")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigSetUseHttps")
+    fun ollamaGridConfigSetUseHttps(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("useHttps")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigGetPipeCount")
+    fun ollamaGridConfigGetPipeCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigSetPipeCount")
+    fun ollamaGridConfigSetPipeCount(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigGetUseBearerAuth")
+    fun ollamaGridConfigGetUseBearerAuth(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("useBearerAuth")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("ollamaGridConfigSetUseBearerAuth")
+    fun ollamaGridConfigSetUseBearerAuth(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("useBearerAuth")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

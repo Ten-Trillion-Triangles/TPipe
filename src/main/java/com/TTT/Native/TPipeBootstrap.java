@@ -23470,6 +23470,180 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults BedrockGridConfiguration (Cycle 237) =
+    //
+    // 10 new TPipe_BedrockGridConfig* entry points for the
+    // BedrockGridConfiguration data class.
+
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_BedrockGridConfig_create(IsolateThread thread, byte[] region, byte[] model) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createBedrockGridConfiguration(region, model)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseBedrockGridConfiguration(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_getModel(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigGetModel(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_setModel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_setModel(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigSetModel(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_getRegion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_getRegion(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigGetRegion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_setRegion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_setRegion(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigSetRegion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_getPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_getPipeCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigGetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_setPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_setPipeCount(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigSetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_getInferenceProfile", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_getInferenceProfile(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigGetInferenceProfile(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_setInferenceProfile", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_setInferenceProfile(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigSetInferenceProfile(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockGridConfig_getUseConverseApi", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockGridConfig_getUseConverseApi(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockGridConfigGetUseConverseApi(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    //============================================= TPipe-Defaults OllamaGridConfiguration (Cycle 237) =====
+    //
+    // 16 new TPipe_OllamaGridConfig* entry points for the
+    // OllamaGridConfiguration data class.
+
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_OllamaGridConfig_create(IsolateThread thread, byte[] model) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createOllamaGridConfiguration(model)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseOllamaGridConfiguration(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_getModel(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigGetModel(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_setModel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_setModel(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigSetModel(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_getHost", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_getHost(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigGetHost(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_setHost", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_setHost(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigSetHost(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_getPort", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_getPort(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigGetPort(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_setPort", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_setPort(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigSetPort(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_getTimeout", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_OllamaGridConfig_getTimeout(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigGetTimeout(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_setTimeout", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_setTimeout(IsolateThread thread, long handle, long value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigSetTimeout(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_getUseHttps", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_getUseHttps(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigGetUseHttps(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_setUseHttps", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_setUseHttps(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigSetUseHttps(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_getPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_getPipeCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigGetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_setPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_setPipeCount(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigSetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_getUseBearerAuth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_getUseBearerAuth(IsolateThread thread, long handle, int[] outValue, int[] outHasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigGetUseBearerAuth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outValue, outHasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaGridConfig_setUseBearerAuth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaGridConfig_setUseBearerAuth(IsolateThread thread, long handle, int value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaGridConfigSetUseBearerAuth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7

@@ -16324,7 +16324,7 @@ static void test_multi_connector_private_fields_cycle186_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
-/*============================================= Connector p2p*/killSwitch cross-handle (cycle 187) ======*/
+/*============================================= Connector p2p cross-handle (cycle 187) =================*/
 /*  5 new TPipe_Connector_* entry points for Connector's private
  *  fields that were not previously exposed:
  *   - p2pDescriptor / p2pTransport / p2PRequirements → cross-handle
@@ -21270,6 +21270,362 @@ static void test_junction_binding_cross_handle_setters_cycle236_lifecycle(void) 
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-Defaults BedrockGridConfig (cycle 237) ==========*/
+/*  10 new TPipe_BedrockGridConfig* entry points for the
+ *  BedrockGridConfiguration data class from TPipe-Defaults.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default region/model
+ *   3. Set + get region
+ *   4. Set + get model
+ *   5. Default pipeCount is 1
+ *   6. Set + get pipeCount
+ *   7. Default inferenceProfile is ""
+ *   8. Set + get inferenceProfile
+ *   9. Default useConverseApi is true
+ *  10. Invalid handle returns -2
+ */
+
+static void test_tpipe_defaults_bedrock_grid_config_cycle237_lifecycle(void) {
+    printf("\n[tpipe-defaults bedrock grid config cycle 237]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    /* Note: factory takes (region, model) matching the underlying
+     *  constructor signature order, same as BedrockConfiguration. */
+    tpipe_handle_t cfg = TPipe_BedrockGridConfig_create(g_thread, "us-east-1", "anthropic.claude-3-sonnet");
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockGridConfig_create", cfg);
+
+    /* === Phase 2: default region/model === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockGridConfig_getRegion(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "us-east-1") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'us-east-1'\n", "TPipe_BedrockGridConfig_getRegion default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getRegion rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockGridConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "anthropic.claude-3-sonnet") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'anthropic.claude-3-sonnet'\n", "TPipe_BedrockGridConfig_getModel default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get region === */
+    EXPECT_RC(TPipe_BedrockGridConfig_setRegion(g_thread, cfg, "us-west-2"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockGridConfig_getRegion(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "us-west-2") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'us-west-2'\n", "TPipe_BedrockGridConfig_getRegion after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getRegion rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: set + get model === */
+    EXPECT_RC(TPipe_BedrockGridConfig_setModel(g_thread, cfg, "anthropic.claude-3-haiku"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockGridConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "anthropic.claude-3-haiku") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'anthropic.claude-3-haiku'\n", "TPipe_BedrockGridConfig_getModel after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: default pipeCount is 1 (not 2) — this is the
+     *  BedrockGridConfig variant of BedrockConfig which uses pipeCount=1
+     *  in toProviderConfiguration (it spawns a DistributionGrid). */
+    {
+        int p = TPipe_BedrockGridConfig_getPipeCount(g_thread, cfg);
+        if (p == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_BedrockGridConfig_getPipeCount default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getPipeCount = %d (expected 1)\n", p);
+        }
+    }
+
+    /* === Phase 6: set + get pipeCount === */
+    EXPECT_RC(TPipe_BedrockGridConfig_setPipeCount(g_thread, cfg, 4), TPIPE_OK);
+    {
+        int p = TPipe_BedrockGridConfig_getPipeCount(g_thread, cfg);
+        if (p == 4) {
+            g_pass++; printf("  PASS  %-50s = 4\n", "TPipe_BedrockGridConfig_getPipeCount after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getPipeCount = %d (expected 4)\n", p);
+        }
+    }
+
+    /* === Phase 7: default inferenceProfile is "" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockGridConfig_getInferenceProfile(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_BedrockGridConfig_getInferenceProfile default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getInferenceProfile rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 8: set + get inferenceProfile === */
+    EXPECT_RC(TPipe_BedrockGridConfig_setInferenceProfile(g_thread, cfg, "arn:aws:bedrock:us-west-2:123:application-inference-profile/abc"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockGridConfig_getInferenceProfile(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strstr(buf, "application-inference-profile/abc") != NULL) {
+            g_pass++; printf("  PASS  %-50s set works\n", "TPipe_BedrockGridConfig_getInferenceProfile");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getInferenceProfile rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 9: default useConverseApi is true === */
+    {
+        int v = TPipe_BedrockGridConfig_getUseConverseApi(g_thread, cfg);
+        if (v == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_BedrockGridConfig_getUseConverseApi default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getUseConverseApi = %d (expected 1)\n", v);
+        }
+    }
+
+    /* === Phase 10: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockGridConfig_setRegion(g_thread, 0xdeadbeefL, "us-east-1"), -2);
+    EXPECT_RC(TPipe_BedrockGridConfig_setPipeCount(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_BedrockGridConfig_getModel(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+
+    EXPECT_RC(TPipe_BedrockGridConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TPipe-Defaults OllamaGridConfig (cycle 237) ===========*/
+/*  16 new TPipe_OllamaGridConfig* entry points for the
+ *  OllamaGridConfiguration data class from TPipe-Defaults.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default model
+ *   3. Default host is "localhost"
+ *   4. Set + get host
+ *   5. Default port is 11434
+ *   6. Set + get port
+ *   7. Default timeout is 30000
+ *   8. Set + get timeout (long)
+ *   9. Default useHttps is false
+ *  10. Set + get useHttps
+ *  11. Default pipeCount is 1
+ *  12. Set + get pipeCount
+ *  13. Default useBearerAuth is null
+ *  14. Set + get useBearerAuth (nullable Boolean)
+ *  15. Clear useBearerAuth with has_value=0
+ *  16. Invalid handle returns -2
+ */
+
+static void test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle(void) {
+    printf("\n[tpipe-defaults ollama grid config cycle 237]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t cfg = TPipe_OllamaGridConfig_create(g_thread, "llama3.1:8b");
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OllamaGridConfig_create", cfg);
+
+    /* === Phase 2: default model === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaGridConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "llama3.1:8b") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'llama3.1:8b'\n", "TPipe_OllamaGridConfig_getModel default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get model === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setModel(g_thread, cfg, "qwen2.5:7b"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaGridConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "qwen2.5:7b") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'qwen2.5:7b'\n", "TPipe_OllamaGridConfig_getModel after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: default host is "localhost" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaGridConfig_getHost(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "localhost") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'localhost'\n", "TPipe_OllamaGridConfig_getHost default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getHost rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: set + get host === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setHost(g_thread, cfg, "192.168.1.100"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaGridConfig_getHost(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "192.168.1.100") == 0) {
+            g_pass++; printf("  PASS  %-50s = '192.168.1.100'\n", "TPipe_OllamaGridConfig_getHost after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getHost rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: default port is 11434 === */
+    {
+        int p = TPipe_OllamaGridConfig_getPort(g_thread, cfg);
+        if (p == 11434) {
+            g_pass++; printf("  PASS  %-50s = 11434\n", "TPipe_OllamaGridConfig_getPort default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getPort = %d (expected 11434)\n", p);
+        }
+    }
+
+    /* === Phase 7: set + get port === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setPort(g_thread, cfg, 8080), TPIPE_OK);
+    {
+        int p = TPipe_OllamaGridConfig_getPort(g_thread, cfg);
+        if (p == 8080) {
+            g_pass++; printf("  PASS  %-50s = 8080\n", "TPipe_OllamaGridConfig_getPort after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getPort = %d (expected 8080)\n", p);
+        }
+    }
+
+    /* === Phase 8: default timeout is 30000 === */
+    {
+        long t = TPipe_OllamaGridConfig_getTimeout(g_thread, cfg);
+        if (t == 30000L) {
+            g_pass++; printf("  PASS  %-50s = 30000\n", "TPipe_OllamaGridConfig_getTimeout default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getTimeout = %ld (expected 30000)\n", t);
+        }
+    }
+
+    /* === Phase 9: set + get timeout (long) === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setTimeout(g_thread, cfg, 60000L), TPIPE_OK);
+    {
+        long t = TPipe_OllamaGridConfig_getTimeout(g_thread, cfg);
+        if (t == 60000L) {
+            g_pass++; printf("  PASS  %-50s = 60000\n", "TPipe_OllamaGridConfig_getTimeout after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getTimeout = %ld (expected 60000)\n", t);
+        }
+    }
+
+    /* === Phase 10: default useHttps is false === */
+    {
+        int v = TPipe_OllamaGridConfig_getUseHttps(g_thread, cfg);
+        if (v == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (false)\n", "TPipe_OllamaGridConfig_getUseHttps default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseHttps = %d (expected 0)\n", v);
+        }
+    }
+
+    /* === Phase 11: set + get useHttps === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setUseHttps(g_thread, cfg, 1), TPIPE_OK);
+    {
+        int v = TPipe_OllamaGridConfig_getUseHttps(g_thread, cfg);
+        if (v == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaGridConfig_getUseHttps after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseHttps = %d (expected 1)\n", v);
+        }
+    }
+
+    /* === Phase 12: default pipeCount is 1 (not 2) — DistributionGrid
+     *  variant of OllamaConfig which uses pipeCount=1. */
+    {
+        int p = TPipe_OllamaGridConfig_getPipeCount(g_thread, cfg);
+        if (p == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_OllamaGridConfig_getPipeCount default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getPipeCount = %d (expected 1)\n", p);
+        }
+    }
+
+    /* === Phase 13: set + get pipeCount === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setPipeCount(g_thread, cfg, 3), TPIPE_OK);
+    {
+        int p = TPipe_OllamaGridConfig_getPipeCount(g_thread, cfg);
+        if (p == 3) {
+            g_pass++; printf("  PASS  %-50s = 3\n", "TPipe_OllamaGridConfig_getPipeCount after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getPipeCount = %d (expected 3)\n", p);
+        }
+    }
+
+    /* === Phase 14: default useBearerAuth is null === */
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaGridConfig_getUseBearerAuth default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth rc=%d v=%d hv=%d (expected null)\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 15: set + get useBearerAuth (true) === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setUseBearerAuth(g_thread, cfg, 1, 1), TPIPE_OK);
+    {
+        int v = 0; int hv = 0;
+        int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 1) {
+            g_pass++; printf("  PASS  %-50s = true\n", "TPipe_OllamaGridConfig_getUseBearerAuth after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 16: set + get useBearerAuth (false) === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setUseBearerAuth(g_thread, cfg, 0, 1), TPIPE_OK);
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 0) {
+            g_pass++; printf("  PASS  %-50s = false\n", "TPipe_OllamaGridConfig_getUseBearerAuth false");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth false rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 17: clear useBearerAuth with has_value=0 === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setUseBearerAuth(g_thread, cfg, 0, 0), TPIPE_OK);
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null (cleared)\n", "TPipe_OllamaGridConfig_getUseBearerAuth");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth clear rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 18: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_OllamaGridConfig_setHost(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_OllamaGridConfig_setPort(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_OllamaGridConfig_getModel(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+
+    EXPECT_RC(TPipe_OllamaGridConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -24779,6 +25135,8 @@ int main(void) {
     test_mcp_jsonrpc_response_cycle234_lifecycle();
     test_traceserver_auth_classes_cycle235_lifecycle();
     test_junction_binding_cross_handle_setters_cycle236_lifecycle();
+    test_tpipe_defaults_bedrock_grid_config_cycle237_lifecycle();
+    test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

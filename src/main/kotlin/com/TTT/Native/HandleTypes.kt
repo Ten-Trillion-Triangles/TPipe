@@ -699,6 +699,18 @@ enum class HandleKind {
     TRACE_ERROR_ENVELOPE,
 
     /**
+     * A [Defaults.BedrockGridConfiguration] instance.
+     * Added in cycle 237.
+     */
+    BEDROCK_GRID_CONFIGURATION,
+
+    /**
+     * A [Defaults.OllamaGridConfiguration] instance.
+     * Added in cycle 237.
+     */
+    OLLAMA_GRID_CONFIGURATION,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */
