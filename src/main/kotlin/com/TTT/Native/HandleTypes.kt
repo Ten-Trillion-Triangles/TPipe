@@ -637,6 +637,18 @@ enum class HandleKind {
     MCP_REQUEST,
 
     /**
+     * A [com.TTT.MCP.Models.McpResourceTemplate] instance.
+     * Added in cycle 232.
+     */
+    MCP_RESOURCE_TEMPLATE,
+
+    /**
+     * A [com.TTT.MCP.Models.McpPromptArgument] instance.
+     * Added in cycle 232.
+     */
+    MCP_PROMPT_ARGUMENT,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

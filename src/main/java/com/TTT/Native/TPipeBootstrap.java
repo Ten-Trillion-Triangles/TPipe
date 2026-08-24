@@ -25214,6 +25214,78 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-MCP McpResourceTemplate/McpPromptArgument (Cycle 232)
+    //
+    // 14 new TPipe_MCP_* entry points for the 2 MCP data class
+    // types: McpResourceTemplate, McpPromptArgument.
+
+    @CEntryPoint(name = "TPipe_MCP_createMcpResourceTemplate", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_createMcpResourceTemplate(IsolateThread thread, byte[] uriTemplate, byte[] name) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpResourceTemplate(uriTemplate, name)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_releaseMcpResourceTemplate", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_releaseMcpResourceTemplate(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseMcpResourceTemplate(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpResourceTemplateUriTemplate", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpResourceTemplateUriTemplate(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetMcpResourceTemplateUriTemplate(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpResourceTemplateName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpResourceTemplateName(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetMcpResourceTemplateName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpResourceTemplateDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpResourceTemplateDescription(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetMcpResourceTemplateDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpResourceTemplateMimeType", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpResourceTemplateMimeType(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetMcpResourceTemplateMimeType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_createMcpPromptArgument", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_createMcpPromptArgument(IsolateThread thread, byte[] name) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpPromptArgument(name)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_releaseMcpPromptArgument", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_releaseMcpPromptArgument(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseMcpPromptArgument(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpPromptArgumentName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpPromptArgumentName(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetMcpPromptArgumentName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpPromptArgumentDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpPromptArgumentDescription(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetMcpPromptArgumentDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpPromptArgumentRequired", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpPromptArgumentRequired(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetMcpPromptArgumentRequired(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-TraceServer TraceEvent/TraceSummary (Cycle 226) =
     //
     // 13 new TPipe_Trace* entry points for the 2 core

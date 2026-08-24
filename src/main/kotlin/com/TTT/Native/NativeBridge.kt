@@ -27227,6 +27227,173 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-MCP McpResourceTemplate/McpPromptArgument (Cycle 232) ==
+    //
+    // 14 new TPipe_MCP_* entry points for the 2 MCP data class
+    // types: McpResourceTemplate, McpPromptArgument.
+    //
+    // McpResourceTemplate (4 per-field + 2 lifecycle = 6):
+    //   - 1 factory:    TPipe_MCP_createMcpResourceTemplate
+    //   - 1 release:    TPipe_MCP_releaseMcpResourceTemplate
+    //   - 1 uriTemplate: TPipe_MCP_getMcpResourceTemplateUriTemplate
+    //   - 1 name:       TPipe_MCP_getMcpResourceTemplateName
+    //   - 1 description: TPipe_MCP_getMcpResourceTemplateDescription (nullable)
+    //   - 1 mimeType:   TPipe_MCP_getMcpResourceTemplateMimeType (nullable)
+    //
+    // McpPromptArgument (3 per-field + 2 lifecycle = 5):
+    //   - 1 factory:    TPipe_MCP_createMcpPromptArgument
+    //   - 1 release:    TPipe_MCP_releaseMcpPromptArgument
+    //   - 1 name:       TPipe_MCP_getMcpPromptArgumentName
+    //   - 1 description: TPipe_MCP_getMcpPromptArgumentDescription (nullable)
+    //   - 1 required:   TPipe_MCP_getMcpPromptArgumentRequired (Boolean)
+
+    @JvmName("createMcpResourceTemplate")
+    fun createMcpResourceTemplate(uriTemplate: ByteArray, name: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.McpResourceTemplate")
+            val ctor = cls.getDeclaredConstructors().first { it.parameterCount == 5 || it.parameterCount == 2 }
+            val uriStr = String(uriTemplate, Charsets.UTF_8)
+            val nameStr = String(name, Charsets.UTF_8)
+            val args = if (ctor.parameterCount == 5) {
+                arrayOf<Any?>(uriStr, nameStr, null, null, null)
+            } else {
+                arrayOf<Any?>(uriStr, nameStr, null, null, null)
+            }
+            val rt = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.MCP_RESOURCE_TEMPLATE, rt)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpResourceTemplate")
+    fun releaseMcpResourceTemplate(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE_TEMPLATE) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpGetMcpResourceTemplateUriTemplate")
+    fun mcpGetMcpResourceTemplateUriTemplate(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE_TEMPLATE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("uriTemplate")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpResourceTemplateName")
+    fun mcpGetMcpResourceTemplateName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE_TEMPLATE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpResourceTemplateDescription")
+    fun mcpGetMcpResourceTemplateDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE_TEMPLATE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("description")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpResourceTemplateMimeType")
+    fun mcpGetMcpResourceTemplateMimeType(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE_TEMPLATE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("mimeType")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("createMcpPromptArgument")
+    fun createMcpPromptArgument(name: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.McpPromptArgument")
+            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
+            val nameStr = String(name, Charsets.UTF_8)
+            val args = arrayOfNulls<Any>(ctor.parameterCount)
+            args[0] = nameStr
+            for (i in 1 until ctor.parameterCount) args[i] = if (ctor.parameterTypes[i] == java.lang.Boolean.TYPE) false else null
+            val arg = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.MCP_PROMPT_ARGUMENT, arg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpPromptArgument")
+    fun releaseMcpPromptArgument(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT_ARGUMENT) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpGetMcpPromptArgumentName")
+    fun mcpGetMcpPromptArgumentName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT_ARGUMENT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpPromptArgumentDescription")
+    fun mcpGetMcpPromptArgumentDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT_ARGUMENT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("description")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpPromptArgumentRequired")
+    fun mcpGetMcpPromptArgumentRequired(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT_ARGUMENT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("required")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //=========================================TPipe-TraceServer TraceEvent/TraceSummary (Cycle 226) ====
     //
     // 13 new TPipe_Trace* entry points for the 2 core

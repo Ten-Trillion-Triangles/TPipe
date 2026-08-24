@@ -5875,6 +5875,37 @@ int TPipe_MCP_getMcpRequestResourcesCount(graal_isolatethread_t* thread, tpipe_h
 int TPipe_MCP_getMcpRequestResourceTemplatesCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_MCP_getMcpRequestPromptsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 232: 14 new TPipe_MCP_* entry points for
+ *  McpResourceTemplate (4 per-field + 2 lifecycle = 6) and
+ *  McpPromptArgument (3 per-field + 2 lifecycle = 5).
+ *
+ *  McpResourceTemplate:
+ *   - 1 factory: TPipe_MCP_createMcpResourceTemplate
+ *   - 1 release: TPipe_MCP_releaseMcpResourceTemplate
+ *   - 1 uri:     TPipe_MCP_getMcpResourceTemplateUriTemplate
+ *   - 1 name:    TPipe_MCP_getMcpResourceTemplateName
+ *   - 1 descr:   TPipe_MCP_getMcpResourceTemplateDescription (nullable)
+ *   - 1 mime:    TPipe_MCP_getMcpResourceTemplateMimeType (nullable)
+ *
+ *  McpPromptArgument:
+ *   - 1 factory: TPipe_MCP_createMcpPromptArgument
+ *   - 1 release: TPipe_MCP_releaseMcpPromptArgument
+ *   - 1 name:    TPipe_MCP_getMcpPromptArgumentName
+ *   - 1 descr:   TPipe_MCP_getMcpPromptArgumentDescription (nullable)
+ *   - 1 req:     TPipe_MCP_getMcpPromptArgumentRequired (Boolean) */
+
+tpipe_handle_t TPipe_MCP_createMcpResourceTemplate(graal_isolatethread_t* thread, const char* uri_template, const char* name);
+int TPipe_MCP_releaseMcpResourceTemplate(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpResourceTemplateUriTemplate(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpResourceTemplateName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpResourceTemplateDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpResourceTemplateMimeType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_MCP_createMcpPromptArgument(graal_isolatethread_t* thread, const char* name);
+int TPipe_MCP_releaseMcpPromptArgument(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpPromptArgumentName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpPromptArgumentDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpPromptArgumentRequired(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif
