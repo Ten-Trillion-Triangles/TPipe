@@ -15497,6 +15497,58 @@ static void test_pump_station_reveal_when_lambda_cycle168_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Splitter traceConfig + splitterId (cycle 169) =========*/
+/*  2 new TPipe_Splitter_* entry points:
+ *   - TPipe_Splitter_getTraceConfigHandle (cross-handle → TRACING_CONFIG)
+ *   - TPipe_Splitter_getSplitterId (read the private val splitterId)
+ *
+ *  Tests:
+ *   1. Default splitterId — a fresh Splitter has a non-null
+ *      splitterId (default = UUID.randomUUID().toString()), so the
+ *      getter returns a valid string.
+ *   2. Default traceConfig — a fresh Splitter has a non-null
+ *      traceConfig (default-constructed), so the getter returns
+ *      a valid handle.
+ *   3. Identity preservation — calling the traceConfig getter twice
+ *      returns the same handle.
+ *   4. Invalid handle returns -2. */
+
+static void test_splitter_trace_config_splitter_id_cycle169_lifecycle(void) {
+    printf("\n[splitter traceConfig + splitterId cycle 169]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t s = TPipe_Splitter_create(g_thread);
+    EXPECT_NONZERO(s);
+
+    /* === Phase 1: default splitterId — non-null UUID === */
+    {
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Splitter_getSplitterId(g_thread, s, buf, &sz), TPIPE_OK);
+        if (sz > 1) { g_pass++; printf("  PASS  %-50s non-empty UUID\n", "Splitter.splitterId default"); }
+        else { g_fail++; printf("  FAIL  Splitter.splitterId default empty\n"); }
+    }
+
+    /* === Phase 2: default traceConfig — non-null handle === */
+    {
+        long h = TPipe_Splitter_getTraceConfigHandle(g_thread, s);
+        if (h != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "Splitter.traceConfig handle"); }
+        else { g_fail++; printf("  FAIL  Splitter.traceConfig default returned 0\n"); }
+
+        if (h != 0L) {
+            long h2 = TPipe_Splitter_getTraceConfigHandle(g_thread, s);
+            if (h == h2) { g_pass++; printf("  PASS  %-50s same handle on repeat\n", "Splitter.traceConfig identity"); }
+            else { g_fail++; printf("  FAIL  Splitter.traceConfig identity not preserved: h=%ld h2=%ld\n", h, h2); }
+        }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Splitter_getTraceConfigHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Splitter_release(g_thread, s), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= P2PHostedRegistryPolicySettings (cycle 163) ==========*/
 /*  11 new TPipe_* entry points covering all 7 fields of
  *  P2PHostedRegistryPolicySettings.
@@ -18824,6 +18876,7 @@ int main(void) {
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
+    test_splitter_trace_config_splitter_id_cycle169_lifecycle();
     test_pump_station_reveal_when_lambda_cycle168_lifecycle();
     test_p2p_hosted_registry_policy_settings_cycle163_lifecycle();
     test_manifold_current_task_progress_cycle164_lifecycle();

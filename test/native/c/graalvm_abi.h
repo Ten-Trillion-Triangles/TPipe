@@ -624,6 +624,16 @@ int TPipe_Splitter_executeWithCompletionCallback(graal_isolatethread_t* thread, 
 int TPipe_Splitter_setOnPipeLineFinishCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Splitter_setOnSplitterFinishCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 169: 2 new TPipe_Splitter_* entry points:
+ *  - TPipe_Splitter_getTraceConfigHandle
+ *      traceConfig: TraceConfig (private var) → TRACING_CONFIG
+ *  - TPipe_Splitter_getSplitterId
+ *      splitterId: String (private val, default = UUID)
+ *      Returns the splitter's unique ID. */
+
+tpipe_handle_t TPipe_Splitter_getTraceConfigHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_getSplitterId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*  Cycle 162: 1 new TPipe_PumpStation_setOutputCaptureFunctionCallback
  *  entry point closing the deferred outputCaptureFunction lambda field
  *  on PumpStation's PathObject class.

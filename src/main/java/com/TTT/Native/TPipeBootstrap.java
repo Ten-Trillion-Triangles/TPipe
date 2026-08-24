@@ -19516,6 +19516,33 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Splitter traceConfig + splitterId (Cycle 169) =====
+    //
+    // 2 new TPipe_Splitter_* entry points:
+    //   - TPipe_Splitter_getTraceConfigHandle — cross-handle getter
+    //     returning a TRACING_CONFIG handle.
+    //   - TPipe_Splitter_getSplitterId — read the private val
+    //     splitterId (default = UUID.randomUUID().toString()).
+
+    @CEntryPoint(name = "TPipe_Splitter_getTraceConfigHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Splitter_getTraceConfigHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetTraceConfigHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_Splitter_getSplitterId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getSplitterId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.splitterGetSplitterId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     @CEntryPoint(name = "TPipe_PumpStation_getKillSwitchJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_getKillSwitchJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;

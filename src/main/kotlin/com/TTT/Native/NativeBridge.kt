@@ -20804,6 +20804,54 @@ object NativeBridge {
     fun splitterClearKillSwitch(handle: TpipeHandle): Int =
         killSwitchClearForKind(handle, HandleKind.SPLITTER)
 
+    //============================================= Splitter traceConfig + splitterId (Cycle 169) ===========
+    //
+    // 2 new cross-handle / cross-value getters on Splitter:
+    //   - splitterGetTraceConfigHandle → TRACING_CONFIG (HandleKind
+    //     added in cycle 156)
+    //   - splitterGetSplitterId → String (splitterId is `private val`,
+    //     default = UUID.randomUUID().toString())
+    //
+    // The traceConfig field is `private var`, so reflection is used.
+    // The splitterId field is `private val`, so we just read it
+    // directly via reflection.
+
+    @JvmName("splitterGetTraceConfigHandle")
+    fun splitterGetTraceConfigHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2L
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("traceConfig")
+            f.isAccessible = true
+            val tc = f.get(s) ?: return 0L
+            val existing = HandleRegistry.findByTarget(tc)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.TRACING_CONFIG, tc)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    @JvmName("splitterGetSplitterId")
+    fun splitterGetSplitterId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("splitterId")
+            f.isAccessible = true
+            val id = f.get(s) as? String ?: return -5
+            copyStringOut(id, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     // PumpStation
     @JvmName("pumpStationGetKillSwitchJson")
     fun pumpStationGetKillSwitchJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
