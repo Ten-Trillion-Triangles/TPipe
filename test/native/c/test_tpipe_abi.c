@@ -25935,6 +25935,60 @@ static void test_pump_station_interrupt_snapshot_cycle271_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_mcp_jsonrpc_setters_cycle272_lifecycle(void) {
+    printf("\n[mcp jsonrpc setters cycle 272]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: McpJsonRpcRequest factory + setters === */
+    tpipe_handle_t req = TPipe_MCP_createMcpJsonRpcRequest(g_thread, "ping");
+    EXPECT_NONZERO(req);
+    if (req != 0) {
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcRequestMethod(g_thread, req, "tools/list"), TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcRequestJsonrpc(g_thread, req, "2.0"), TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcRequestIdJson(g_thread, req, "42"), TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcRequestParamsJson(g_thread, req, "{}"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_setMcpJsonRpcRequest setters");
+        EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcRequest(g_thread, req), TPIPE_OK);
+    }
+
+    /* === Phase 2: McpJsonRpcError factory + setters === */
+    tpipe_handle_t err = TPipe_MCP_createMcpJsonRpcError(g_thread, 1, "x");
+    EXPECT_NONZERO(err);
+    if (err != 0) {
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcErrorCode(g_thread, err, 32601), TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcErrorMessage(g_thread, err, "Method not found"), TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcErrorDataJson(g_thread, err, "null"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_setMcpJsonRpcError setters");
+        EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcError(g_thread, err), TPIPE_OK);
+    }
+
+    /* === Phase 3: McpJsonRpcResponse factory + setters + cross-handle error === */
+    tpipe_handle_t resp = TPipe_MCP_createMcpJsonRpcResponse(g_thread, "1", 1, "{}", 1);
+    EXPECT_NONZERO(resp);
+    if (resp != 0) {
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseJsonrpc(g_thread, resp, "2.0"), TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseIdJson(g_thread, resp, "99"), TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseResultJson(g_thread, resp, "{\"ok\":true}"), TPIPE_OK);
+
+        /* Create an error and attach as the response's error */
+        tpipe_handle_t e = TPipe_MCP_createMcpJsonRpcError(g_thread, 1, "x");
+        if (e != 0) {
+            EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseErrorHandle(g_thread, resp, e), TPIPE_OK);
+            g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_setMcpJsonRpcResponseErrorHandle");
+            EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseErrorHandle(g_thread, resp, 0L), TPIPE_OK);
+            g_pass++; printf("  PASS  %-50s = 0 (clear)\n", "TPipe_MCP_setMcpJsonRpcResponseErrorHandle 0L");
+            EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcError(g_thread, e), TPIPE_OK);
+        }
+        EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcResponse(g_thread, resp), TPIPE_OK);
+    }
+
+    /* === Phase 4: invalid handle rejection === */
+    EXPECT_RC(TPipe_MCP_setMcpJsonRpcRequestMethod(g_thread, 0xdeadbeefL, "x"), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_MCP_setMcpJsonRpcRequestMethod (invalid)");
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -29561,6 +29615,7 @@ int main(void) {
     test_pipeline_workflow_path_classes_cycle269_lifecycle();
     test_path_object_factory_cycle270_lifecycle();
     test_pump_station_interrupt_snapshot_cycle271_lifecycle();
+    test_mcp_jsonrpc_setters_cycle272_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

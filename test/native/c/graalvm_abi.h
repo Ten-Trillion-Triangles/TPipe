@@ -7346,6 +7346,28 @@ int TPipe_PumpStationInterruptSnapshot_getOriginalInputJson(graal_isolatethread_
 int TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_PumpStationInterruptSnapshot_setTurnHistoryCopyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/* ------------------------------------------------------------------ *
+ *  Cycle 272: McpJsonRpc per-field setters.
+ *
+ *  12 new TPipe_MCP_* setter entry points. The McpJsonRpc
+ *  types (Request, Error, Response) already had factory +
+ *  getter coverage from cycles 233/234; cycle 272 adds the
+ *  missing per-field setters so the C side can fully mutate
+ *  a McpJsonRpc envelope before sending it. Cross-handle
+ *  setter on Response.error uses a child_handle of 0 to clear. */
+
+int TPipe_MCP_setMcpJsonRpcRequestMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpJsonRpcRequestJsonrpc(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpJsonRpcRequestIdJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpJsonRpcRequestParamsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpJsonRpcErrorCode(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_MCP_setMcpJsonRpcErrorMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpJsonRpcErrorDataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpJsonRpcResponseIdJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpJsonRpcResponseResultJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpJsonRpcResponseErrorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
+int TPipe_MCP_setMcpJsonRpcResponseJsonrpc(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

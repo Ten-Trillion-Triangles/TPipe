@@ -36128,6 +36128,130 @@ private object PipeCallbackTokens {
             f.set(entry.target, list); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
+
+    //=========================================TPipe-MCP McpJsonRpcRequest + Response + Error setters (Cycle 272)
+    //
+    // 12 new TPipe_MCP_* setter entry points. The McpJsonRpc types
+    // already have factory + getter coverage from cycles 233/234;
+    // cycle 272 adds the missing per-field setters so the C side
+    // can fully mutate a McpJsonRpc envelope before sending it.
+
+    @JvmName("mcpJsonRpcRequestSetMethod")
+    fun mcpJsonRpcRequestSetMethod(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("method").apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcRequestSetJsonrpc")
+    fun mcpJsonRpcRequestSetJsonrpc(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("jsonrpc").apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcRequestSetIdJson")
+    fun mcpJsonRpcRequestSetIdJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("id").apply { isAccessible = true }
+            val json = String(value, Charsets.UTF_8)
+            val element = if (json == "null") null
+                          else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonElement>(json)
+            f.set(entry.target, element); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcRequestSetParamsJson")
+    fun mcpJsonRpcRequestSetParamsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("params").apply { isAccessible = true }
+            val json = String(value, Charsets.UTF_8)
+            val obj = if (json == "null") null
+                      else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonObject>(json)
+            f.set(entry.target, obj); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcErrorSetCode")
+    fun mcpJsonRpcErrorSetCode(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_ERROR_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("code").apply { isAccessible = true }
+            f.setInt(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcErrorSetMessage")
+    fun mcpJsonRpcErrorSetMessage(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_ERROR_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("message").apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcErrorSetDataJson")
+    fun mcpJsonRpcErrorSetDataJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_ERROR_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("data").apply { isAccessible = true }
+            val json = String(value, Charsets.UTF_8)
+            val element = if (json == "null") null
+                          else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonElement>(json)
+            f.set(entry.target, element); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcResponseSetIdJson")
+    fun mcpJsonRpcResponseSetIdJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("id").apply { isAccessible = true }
+            val json = String(value, Charsets.UTF_8)
+            val element = if (json == "null") null
+                          else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonElement>(json)
+            f.set(entry.target, element); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcResponseSetResultJson")
+    fun mcpJsonRpcResponseSetResultJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("result").apply { isAccessible = true }
+            val json = String(value, Charsets.UTF_8)
+            val obj = if (json == "null") null
+                      else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonObject>(json)
+            f.set(entry.target, obj); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcResponseSetErrorHandle")
+    fun mcpJsonRpcResponseSetErrorHandle(handle: TpipeHandle, childHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2
+        val resolved = if (childHandle == 0L) null
+                       else TpipeNative.resolveHandle(childHandle, HandleKind.MCP_JSON_RPC_ERROR_V2)
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("error").apply { isAccessible = true }
+            f.set(entry.target, resolved?.target); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("mcpJsonRpcResponseSetJsonrpc")
+    fun mcpJsonRpcResponseSetJsonrpc(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("jsonrpc").apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
 }
 
 /**
