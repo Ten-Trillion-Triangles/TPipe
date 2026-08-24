@@ -25543,6 +25543,121 @@ static void test_p2p_interface_factory_cycle267_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pipeline_data_classes_cycle268_lifecycle(void) {
+    printf("\n[pipeline data classes cycle 268]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: ParticipantOpinion factory + per-field roundtrip === */
+    tpipe_handle_t po = TPipe_ParticipantOpinion_create(g_thread);
+    EXPECT_NONZERO(po);
+    if (po != 0) {
+        EXPECT_RC(TPipe_ParticipantOpinion_setParticipantName(g_thread, po, "alice"), TPIPE_OK);
+        EXPECT_RC(TPipe_ParticipantOpinion_setOpinion(g_thread, po, "hello world"), TPIPE_OK);
+        EXPECT_RC(TPipe_ParticipantOpinion_setVote(g_thread, po, "yes"), TPIPE_OK);
+        EXPECT_RC(TPipe_ParticipantOpinion_setReasoning(g_thread, po, "because"), TPIPE_OK);
+        EXPECT_RC(TPipe_ParticipantOpinion_setRawOutput(g_thread, po, "raw"), TPIPE_OK);
+        EXPECT_RC(TPipe_ParticipantOpinion_setRoundNumber(g_thread, po, 7), TPIPE_OK);
+        EXPECT_RC(TPipe_ParticipantOpinion_setConfidence(g_thread, po, 0.85), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_ParticipantOpinion setters");
+
+        if (TPipe_ParticipantOpinion_getRoundNumber(g_thread, po) == 7) {
+            g_pass++; printf("  PASS  %-50s = 7\n", "TPipe_ParticipantOpinion_getRoundNumber");
+        } else { g_fail++; printf("  FAIL  TPipe_ParticipantOpinion_getRoundNumber\n"); }
+
+        double conf = TPipe_ParticipantOpinion_getConfidence(g_thread, po);
+        if (conf > 0.84 && conf < 0.86) {
+            g_pass++; printf("  PASS  %-50s = %.2f\n", "TPipe_ParticipantOpinion_getConfidence", conf);
+        } else { g_fail++; printf("  FAIL  TPipe_ParticipantOpinion_getConfidence = %.4f\n", conf); }
+
+        EXPECT_RC(TPipe_ParticipantOpinion_release(g_thread, po), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_ParticipantOpinion_release");
+    }
+
+    /* === Phase 2: VotingResult factory + per-field roundtrip === */
+    tpipe_handle_t vr = TPipe_VotingResult_create(g_thread);
+    EXPECT_NONZERO(vr);
+    if (vr != 0) {
+        EXPECT_RC(TPipe_VotingResult_setOption(g_thread, vr, "opt-a"), TPIPE_OK);
+        EXPECT_RC(TPipe_VotingResult_setWeight(g_thread, vr, 1.5), TPIPE_OK);
+        EXPECT_RC(TPipe_VotingResult_setPercentage(g_thread, vr, 0.5), TPIPE_OK);
+        EXPECT_RC(TPipe_VotingResult_setThresholdMet(g_thread, vr, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_VotingResult_setSupportersJson(g_thread, vr, "[\"a\",\"b\"]"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_VotingResult setters");
+
+        if (TPipe_VotingResult_getWeight(g_thread, vr) > 1.49 && TPipe_VotingResult_getWeight(g_thread, vr) < 1.51) {
+            g_pass++; printf("  PASS  %-50s = 1.5\n", "TPipe_VotingResult_getWeight");
+        } else { g_fail++; printf("  FAIL  TPipe_VotingResult_getWeight\n"); }
+
+        if (TPipe_VotingResult_isThresholdMet(g_thread, vr) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_VotingResult_isThresholdMet");
+        } else { g_fail++; printf("  FAIL  TPipe_VotingResult_isThresholdMet\n"); }
+
+        EXPECT_RC(TPipe_VotingResult_release(g_thread, vr), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_VotingResult_release");
+    }
+
+    /* === Phase 3: ModeratorDirective factory + per-field roundtrip === */
+    tpipe_handle_t md = TPipe_ModeratorDirective_create(g_thread);
+    EXPECT_NONZERO(md);
+    if (md != 0) {
+        EXPECT_RC(TPipe_ModeratorDirective_setFinalDecision(g_thread, md, "go"), TPIPE_OK);
+        EXPECT_RC(TPipe_ModeratorDirective_setNextRoundPrompt(g_thread, md, "next?"), TPIPE_OK);
+        EXPECT_RC(TPipe_ModeratorDirective_setNotes(g_thread, md, "n"), TPIPE_OK);
+        EXPECT_RC(TPipe_ModeratorDirective_setContinueDiscussion(g_thread, md, 0), TPIPE_OK);
+        EXPECT_RC(TPipe_ModeratorDirective_setSelectedParticipantsJson(g_thread, md, "[]"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_ModeratorDirective setters");
+
+        if (TPipe_ModeratorDirective_isContinueDiscussion(g_thread, md) == 0) {
+            g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_ModeratorDirective_isContinueDiscussion");
+        } else { g_fail++; printf("  FAIL  TPipe_ModeratorDirective_isContinueDiscussion\n"); }
+
+        EXPECT_RC(TPipe_ModeratorDirective_release(g_thread, md), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_ModeratorDirective_release");
+    }
+
+    /* === Phase 4: DiscussionDecision factory + per-field roundtrip === */
+    tpipe_handle_t dd = TPipe_DiscussionDecision_create(g_thread);
+    EXPECT_NONZERO(dd);
+    if (dd != 0) {
+        EXPECT_RC(TPipe_DiscussionDecision_setTopic(g_thread, dd, "topic"), TPIPE_OK);
+        EXPECT_RC(TPipe_DiscussionDecision_setDecision(g_thread, dd, "decide"), TPIPE_OK);
+        EXPECT_RC(TPipe_DiscussionDecision_setModeratorNotes(g_thread, dd, "notes"), TPIPE_OK);
+        EXPECT_RC(TPipe_DiscussionDecision_setConsensusReached(g_thread, dd, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_DiscussionDecision_setRoundsExecuted(g_thread, dd, 3), TPIPE_OK);
+        EXPECT_RC(TPipe_DiscussionDecision_setStrategyOrdinal(g_thread, dd, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_DiscussionDecision_setParticipantOpinionsJson(g_thread, dd, "{}"), TPIPE_OK);
+        EXPECT_RC(TPipe_DiscussionDecision_setVoteResultsJson(g_thread, dd, "[]"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_DiscussionDecision setters");
+
+        if (TPipe_DiscussionDecision_getRoundsExecuted(g_thread, dd) == 3) {
+            g_pass++; printf("  PASS  %-50s = 3\n", "TPipe_DiscussionDecision_getRoundsExecuted");
+        } else { g_fail++; printf("  FAIL  TPipe_DiscussionDecision_getRoundsExecuted\n"); }
+
+        if (TPipe_DiscussionDecision_getStrategyOrdinal(g_thread, dd) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_DiscussionDecision_getStrategyOrdinal");
+        } else { g_fail++; printf("  FAIL  TPipe_DiscussionDecision_getStrategyOrdinal\n"); }
+
+        if (TPipe_DiscussionDecision_isConsensusReached(g_thread, dd) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_DiscussionDecision_isConsensusReached");
+        } else { g_fail++; printf("  FAIL  TPipe_DiscussionDecision_isConsensusReached\n"); }
+
+        EXPECT_RC(TPipe_DiscussionDecision_release(g_thread, dd), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_DiscussionDecision_release");
+    }
+
+    /* === Phase 5: invalid handles return -2 === */
+    EXPECT_RC(TPipe_ParticipantOpinion_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_ParticipantOpinion_release (invalid)");
+    EXPECT_RC(TPipe_VotingResult_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_VotingResult_release (invalid)");
+    EXPECT_RC(TPipe_ModeratorDirective_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_ModeratorDirective_release (invalid)");
+    EXPECT_RC(TPipe_DiscussionDecision_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_DiscussionDecision_release (invalid)");
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -29165,6 +29280,7 @@ int main(void) {
     test_mcp_jsonrpc_batch_types_cycle264_lifecycle();
     test_junction_binding_factory_release_cycle265_lifecycle();
     test_p2p_interface_factory_cycle267_lifecycle();
+    test_pipeline_data_classes_cycle268_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

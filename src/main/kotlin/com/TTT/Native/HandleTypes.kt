@@ -866,4 +866,116 @@ enum class HandleKind {
      * kind.
      */
     TRACE_PAYLOAD,
+
+    /**
+     * A [com.TTT.Pipeline.ParticipantOpinion] instance.
+     * Added in cycle 268.
+     *
+     * ParticipantOpinion captures one participant's contribution
+     * during a Junction round. Previously only accessible as part
+     * of DiscussionState.participantOpinions via JSON; the
+     * standalone handle enables per-field inspection.
+     */
+    PARTICIPANT_OPINION,
+
+    /**
+     * A [com.TTT.Pipeline.VotingResult] instance.
+     * Added in cycle 268.
+     *
+     * VotingResult stores the tally for one vote option in a
+     * Junction round. Previously only accessible as part of
+     * DiscussionState.voteResults via JSON.
+     */
+    VOTING_RESULT,
+
+    /**
+     * A [com.TTT.Pipeline.ModeratorDirective] instance.
+     * Added in cycle 268.
+     *
+     * ModeratorDirective is emitted by the moderator pipeline to
+     * control the next Junction step. Previously had no handle
+     * representation; cycle 268 adds factory + 5 per-field
+     * accessors + 1 list accessor.
+     */
+    MODERATOR_DIRECTIVE,
+
+    /**
+     * A [com.TTT.Pipeline.DiscussionDecision] instance.
+     * Added in cycle 268.
+     *
+     * DiscussionDecision is the final structured decision
+     * artifact emitted by the Junction harness. Per-field
+     * accessors already existed on Junction (cycle 176);
+     * cycle 268 adds standalone factory/release for
+     * constructing detached decisions.
+     */
+    DISCUSSION_DECISION,
+
+    /**
+     * A [com.TTT.Pipeline.JunctionWorkflowPhaseResult] instance.
+     * Added in cycle 268.
+     *
+     * JunctionWorkflowPhaseResult captures one workflow
+     * phase result. Previously only accessible as part of
+     * JunctionWorkflowState.phaseResults via JSON.
+     */
+    JUNCTION_WORKFLOW_PHASE_RESULT,
+
+    /**
+     * A [com.TTT.Pipeline.JunctionWorkflowOutcome] instance.
+     * Added in cycle 268.
+     *
+     * JunctionWorkflowOutcome is the final structured
+     * workflow artifact. Previously had no C ABI
+     * representation at all.
+     */
+    JUNCTION_WORKFLOW_OUTCOME,
+
+    /**
+     * A [com.TTT.Pipeline.PathDescriptionData] instance.
+     * Added in cycle 268.
+     *
+     * PathDescriptionData is the immutable record produced
+     * by PathObject.init() capturing the fully initialized
+     * path configuration. 7 fields exposed per-field.
+     */
+    PATH_DESCRIPTION_DATA,
+
+    /**
+     * A [com.TTT.Pipeline.PathDescriptionList] instance.
+     * Added in cycle 268.
+     *
+     * PathDescriptionList is the container for all path
+     * descriptors used for serialization.
+     */
+    PATH_DESCRIPTION_LIST,
+
+    /**
+     * A [com.TTT.Pipeline.PathRequest] instance.
+     * Added in cycle 268.
+     *
+     * PathRequest is the request object called by the LLM
+     * to invoke a given path. 3 fields exposed per-field.
+     */
+    PATH_REQUEST,
+
+    /**
+     * A [com.TTT.Pipeline.MemoryActionResult] instance.
+     * Added in cycle 268.
+     *
+     * MemoryActionResult defines the harness state of
+     * memory after a memory management push.
+     */
+    MEMORY_ACTION_RESULT,
+
+    /**
+     * A [com.TTT.Debug.FailureAnalysis] instance.
+     * Added in cycle 268.
+     *
+     * FailureAnalysis is the result of pipeline.getFailureAnalysis().
+     * The fields are also exposed as JSON accessors on the
+     * Pipeline/Manifold/Junction/etc. parents, but the standalone
+     * handle enables direct inspection.
+     */
+    FAILURE_ANALYSIS,
 }

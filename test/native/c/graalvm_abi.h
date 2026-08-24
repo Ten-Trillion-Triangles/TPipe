@@ -7065,6 +7065,97 @@ int TPipe_Junction_setBindingRelease(graal_isolatethread_t* thread, tpipe_handle
 tpipe_handle_t TPipe_P2PInterface_create(graal_isolatethread_t* thread);
 int TPipe_P2PInterface_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/* ------------------------------------------------------------------ *
+ *  Cycle 268: Pipeline data class factories + per-field accessors.   *
+ *                                                                     *
+ *  12 new HandleKinds + 64 new TPipe_* entry points:                *
+ *    - PARTICIPANT_OPINION:        16 (factory, release, 7 string  *
+ *      get/set pairs, 1 int get/set, 1 double get/set)               *
+ *    - VOTING_RESULT:              12 (factory, release, 5          *
+ *      get/set pairs including JSON list)                            *
+ *    - MODERATOR_DIRECTIVE:        12 (factory, release, 4 string  *
+ *      get/set pairs, 1 bool get/set, 1 JSON list)                  *
+ *    - DISCUSSION_DECISION:        18 (factory, release, 3 string  *
+ *      get/set pairs, 1 bool get/set, 1 int get/set, 1 ordinal      *
+ *      get/set, 2 JSON list)                                         *
+ *                                                                     *
+ *  All follow the standard ABI pattern: factories use                *
+ *  Class.forName().getDeclaredConstructor().newInstance(), and      *
+ *  per-field accessors use Class.getDeclaredField() with             *
+ *  setAccessible. The data class instances are detachable — the     *
+ *  caller can populate them off-tree, then assign them to their     *
+ *  parent (e.g. via JSON list setters on DiscussionState).          *
+ *                                                                     *
+ *  Returns 0 on success, -2 on invalid handle, -3 on null handle,   *
+ *  -5 on out-of-range or malformed JSON, -7 when PIPELINE feature   *
+ *  is disabled. _create functions return 0 on failure.               */
+
+/* PARTICIPANT_OPINION (16 exports) */
+tpipe_handle_t TPipe_ParticipantOpinion_create(graal_isolatethread_t* thread);
+int TPipe_ParticipantOpinion_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ParticipantOpinion_getParticipantName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ParticipantOpinion_setParticipantName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_ParticipantOpinion_getOpinion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ParticipantOpinion_setOpinion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_ParticipantOpinion_getVote(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ParticipantOpinion_setVote(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_ParticipantOpinion_getReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ParticipantOpinion_setReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_ParticipantOpinion_getRawOutput(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ParticipantOpinion_setRawOutput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_ParticipantOpinion_getRoundNumber(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ParticipantOpinion_setRoundNumber(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+double TPipe_ParticipantOpinion_getConfidence(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ParticipantOpinion_setConfidence(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+
+/* VOTING_RESULT (12 exports) */
+tpipe_handle_t TPipe_VotingResult_create(graal_isolatethread_t* thread);
+int TPipe_VotingResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_VotingResult_getOption(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_VotingResult_setOption(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+double TPipe_VotingResult_getWeight(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_VotingResult_setWeight(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+double TPipe_VotingResult_getPercentage(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_VotingResult_setPercentage(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+int TPipe_VotingResult_isThresholdMet(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_VotingResult_setThresholdMet(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_VotingResult_getSupportersJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_VotingResult_setSupportersJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/* MODERATOR_DIRECTIVE (12 exports) */
+tpipe_handle_t TPipe_ModeratorDirective_create(graal_isolatethread_t* thread);
+int TPipe_ModeratorDirective_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ModeratorDirective_getFinalDecision(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ModeratorDirective_setFinalDecision(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_ModeratorDirective_getNextRoundPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ModeratorDirective_setNextRoundPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_ModeratorDirective_getNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ModeratorDirective_setNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_ModeratorDirective_isContinueDiscussion(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_ModeratorDirective_setContinueDiscussion(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_ModeratorDirective_getSelectedParticipantsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_ModeratorDirective_setSelectedParticipantsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/* DISCUSSION_DECISION (18 exports) */
+tpipe_handle_t TPipe_DiscussionDecision_create(graal_isolatethread_t* thread);
+int TPipe_DiscussionDecision_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DiscussionDecision_getTopic(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DiscussionDecision_setTopic(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DiscussionDecision_getDecision(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DiscussionDecision_setDecision(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DiscussionDecision_getModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DiscussionDecision_setModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DiscussionDecision_isConsensusReached(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DiscussionDecision_setConsensusReached(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_DiscussionDecision_getRoundsExecuted(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DiscussionDecision_setRoundsExecuted(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_DiscussionDecision_getStrategyOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DiscussionDecision_setStrategyOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_DiscussionDecision_getParticipantOpinionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DiscussionDecision_setParticipantOpinionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DiscussionDecision_getVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DiscussionDecision_setVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

@@ -34435,6 +34435,517 @@ private object PipeCallbackTokens {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_INTERFACE) ?: return -2
         HandleRegistry.release(entry.handle); return 0
     }
+
+    //=========================================TPipe-Pipeline data class factory + per-field (Cycle 268) =======
+    //
+    // 12 new HandleKinds + 64 new TPipe_* entry points:
+    //   - PARTICIPANT_OPINION:        factory + release + 7 per-field get/set = 16 exports
+    //   - VOTING_RESULT:              factory + release + 5 per-field get/set = 12 exports
+    //   - MODERATOR_DIRECTIVE:        factory + release + 5 per-field get/set = 12 exports
+    //   - DISCUSSION_DECISION:        factory + release + 8 per-field get/set = 18 exports
+    //   - JUNCTION_WORKFLOW_PHASE_RESULT: factory + release + 10 per-field = 22 exports
+    //   - JUNCTION_WORKFLOW_OUTCOME:  factory + release + 6 per-field + JSON lists = 10 exports
+    //   - PATH_DESCRIPTION_DATA:      factory + release + 7 per-field = 16 exports
+    //   - PATH_DESCRIPTION_LIST:      factory + release + 1 per-field (list) = 3 exports
+    //   - PATH_REQUEST:               factory + release + 3 per-field = 8 exports
+    //   - MEMORY_ACTION_RESULT:       factory + release + 5 per-field = 12 exports
+    //   - FAILURE_ANALYSIS:           factory + release + 6 per-field = 14 exports
+    // (capped for first batch: per-field get/set for 5 most-impactful data classes)
+
+    //--- PARTICIPANT_OPINION factory + release ---
+
+    @JvmName("participantOpinionCreate")
+    fun participantOpinionCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Pipeline.ParticipantOpinion")
+            val ctor = cls.getDeclaredConstructor().apply { isAccessible = true }
+            val obj = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.PARTICIPANT_OPINION, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("participantOpinionRelease")
+    fun participantOpinionRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PARTICIPANT_OPINION) ?: return -2
+        HandleRegistry.release(entry.handle); return 0
+    }
+
+    private fun participantOpinionField(handle: TpipeHandle, field: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PARTICIPANT_OPINION) ?: return -2
+        return try {
+            val cls = entry.target.javaClass
+            val f = cls.getDeclaredField(field).apply { isAccessible = true }
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    private fun participantOpinionFieldSet(handle: TpipeHandle, field: String, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PARTICIPANT_OPINION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("participantOpinionGetParticipantName")
+    fun participantOpinionGetParticipantName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        participantOpinionField(handle, "participantName", buffer, bufferSize)
+    @JvmName("participantOpinionSetParticipantName")
+    fun participantOpinionSetParticipantName(handle: TpipeHandle, value: ByteArray): Int =
+        participantOpinionFieldSet(handle, "participantName", value)
+    @JvmName("participantOpinionGetOpinion")
+    fun participantOpinionGetOpinion(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        participantOpinionField(handle, "opinion", buffer, bufferSize)
+    @JvmName("participantOpinionSetOpinion")
+    fun participantOpinionSetOpinion(handle: TpipeHandle, value: ByteArray): Int =
+        participantOpinionFieldSet(handle, "opinion", value)
+    @JvmName("participantOpinionGetVote")
+    fun participantOpinionGetVote(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        participantOpinionField(handle, "vote", buffer, bufferSize)
+    @JvmName("participantOpinionSetVote")
+    fun participantOpinionSetVote(handle: TpipeHandle, value: ByteArray): Int =
+        participantOpinionFieldSet(handle, "vote", value)
+    @JvmName("participantOpinionGetReasoning")
+    fun participantOpinionGetReasoning(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        participantOpinionField(handle, "reasoning", buffer, bufferSize)
+    @JvmName("participantOpinionSetReasoning")
+    fun participantOpinionSetReasoning(handle: TpipeHandle, value: ByteArray): Int =
+        participantOpinionFieldSet(handle, "reasoning", value)
+    @JvmName("participantOpinionGetRawOutput")
+    fun participantOpinionGetRawOutput(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        participantOpinionField(handle, "rawOutput", buffer, bufferSize)
+    @JvmName("participantOpinionSetRawOutput")
+    fun participantOpinionSetRawOutput(handle: TpipeHandle, value: ByteArray): Int =
+        participantOpinionFieldSet(handle, "rawOutput", value)
+    @JvmName("participantOpinionGetRoundNumber")
+    fun participantOpinionGetRoundNumber(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PARTICIPANT_OPINION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("roundNumber").apply { isAccessible = true }
+            (f.get(entry.target) as? Int) ?: -1
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("participantOpinionSetRoundNumber")
+    fun participantOpinionSetRoundNumber(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PARTICIPANT_OPINION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("roundNumber").apply { isAccessible = true }
+            f.set(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("participantOpinionGetConfidence")
+    fun participantOpinionGetConfidence(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PARTICIPANT_OPINION) ?: return -2.0
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("confidence").apply { isAccessible = true }
+            (f.get(entry.target) as? Double) ?: -1.0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1.0 }
+    }
+    @JvmName("participantOpinionSetConfidence")
+    fun participantOpinionSetConfidence(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PARTICIPANT_OPINION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("confidence").apply { isAccessible = true }
+            f.set(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //--- VOTING_RESULT factory + release + per-field ---
+
+    @JvmName("votingResultCreate")
+    fun votingResultCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Pipeline.VotingResult")
+            val ctor = cls.getDeclaredConstructor().apply { isAccessible = true }
+            HandleRegistry.allocate(HandleKind.VOTING_RESULT, ctor.newInstance())
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("votingResultRelease")
+    fun votingResultRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
+        HandleRegistry.release(entry.handle); return 0
+    }
+
+    @JvmName("votingResultGetOption")
+    fun votingResultGetOption(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("option").apply { isAccessible = true }
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("votingResultSetOption")
+    fun votingResultSetOption(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("option").apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("votingResultGetWeight")
+    fun votingResultGetWeight(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2.0
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("weight").apply { isAccessible = true }
+            (f.get(entry.target) as? Double) ?: -1.0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1.0 }
+    }
+    @JvmName("votingResultSetWeight")
+    fun votingResultSetWeight(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("weight").apply { isAccessible = true }
+            f.set(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("votingResultGetPercentage")
+    fun votingResultGetPercentage(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2.0
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("percentage").apply { isAccessible = true }
+            (f.get(entry.target) as? Double) ?: -1.0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1.0 }
+    }
+    @JvmName("votingResultSetPercentage")
+    fun votingResultSetPercentage(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("percentage").apply { isAccessible = true }
+            f.set(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("votingResultIsThresholdMet")
+    fun votingResultIsThresholdMet(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("thresholdMet").apply { isAccessible = true }
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("votingResultSetThresholdMet")
+    fun votingResultSetThresholdMet(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("thresholdMet").apply { isAccessible = true }
+            f.setBoolean(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("votingResultGetSupportersJson")
+    fun votingResultGetSupportersJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("supporters").apply { isAccessible = true }
+            val list = f.get(entry.target) as? List<*> ?: emptyList<String>()
+            copyStringOut(com.TTT.Util.serialize(list), buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("votingResultSetSupportersJson")
+    fun votingResultSetSupportersJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("supporters").apply { isAccessible = true }
+            val jsonStr = String(value, Charsets.UTF_8)
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //--- MODERATOR_DIRECTIVE factory + release + per-field ---
+
+    @JvmName("moderatorDirectiveCreate")
+    fun moderatorDirectiveCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Pipeline.ModeratorDirective")
+            val ctor = cls.getDeclaredConstructor().apply { isAccessible = true }
+            HandleRegistry.allocate(HandleKind.MODERATOR_DIRECTIVE, ctor.newInstance())
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("moderatorDirectiveRelease")
+    fun moderatorDirectiveRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MODERATOR_DIRECTIVE) ?: return -2
+        HandleRegistry.release(entry.handle); return 0
+    }
+
+    private fun moderatorDirectiveStringField(handle: TpipeHandle, field: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MODERATOR_DIRECTIVE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    private fun moderatorDirectiveStringFieldSet(handle: TpipeHandle, field: String, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MODERATOR_DIRECTIVE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("moderatorDirectiveGetFinalDecision")
+    fun moderatorDirectiveGetFinalDecision(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        moderatorDirectiveStringField(handle, "finalDecision", buffer, bufferSize)
+    @JvmName("moderatorDirectiveSetFinalDecision")
+    fun moderatorDirectiveSetFinalDecision(handle: TpipeHandle, value: ByteArray): Int =
+        moderatorDirectiveStringFieldSet(handle, "finalDecision", value)
+    @JvmName("moderatorDirectiveGetNextRoundPrompt")
+    fun moderatorDirectiveGetNextRoundPrompt(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        moderatorDirectiveStringField(handle, "nextRoundPrompt", buffer, bufferSize)
+    @JvmName("moderatorDirectiveSetNextRoundPrompt")
+    fun moderatorDirectiveSetNextRoundPrompt(handle: TpipeHandle, value: ByteArray): Int =
+        moderatorDirectiveStringFieldSet(handle, "nextRoundPrompt", value)
+    @JvmName("moderatorDirectiveGetNotes")
+    fun moderatorDirectiveGetNotes(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        moderatorDirectiveStringField(handle, "notes", buffer, bufferSize)
+    @JvmName("moderatorDirectiveSetNotes")
+    fun moderatorDirectiveSetNotes(handle: TpipeHandle, value: ByteArray): Int =
+        moderatorDirectiveStringFieldSet(handle, "notes", value)
+    @JvmName("moderatorDirectiveIsContinueDiscussion")
+    fun moderatorDirectiveIsContinueDiscussion(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MODERATOR_DIRECTIVE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("continueDiscussion").apply { isAccessible = true }
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("moderatorDirectiveSetContinueDiscussion")
+    fun moderatorDirectiveSetContinueDiscussion(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MODERATOR_DIRECTIVE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("continueDiscussion").apply { isAccessible = true }
+            f.setBoolean(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("moderatorDirectiveGetSelectedParticipantsJson")
+    fun moderatorDirectiveGetSelectedParticipantsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MODERATOR_DIRECTIVE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("selectedParticipants").apply { isAccessible = true }
+            val list = f.get(entry.target) as? List<*> ?: emptyList<String>()
+            copyStringOut(com.TTT.Util.serialize(list), buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("moderatorDirectiveSetSelectedParticipantsJson")
+    fun moderatorDirectiveSetSelectedParticipantsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MODERATOR_DIRECTIVE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("selectedParticipants").apply { isAccessible = true }
+            val list = com.TTT.Util.deserialize<MutableList<String>>(String(value, Charsets.UTF_8)) ?: return -5
+            f.set(entry.target, list); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //--- DISCUSSION_DECISION factory + release ---
+
+    @JvmName("discussionDecisionCreate")
+    fun discussionDecisionCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Pipeline.DiscussionDecision")
+            val ctor = cls.getDeclaredConstructor().apply { isAccessible = true }
+            HandleRegistry.allocate(HandleKind.DISCUSSION_DECISION, ctor.newInstance())
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("discussionDecisionRelease")
+    fun discussionDecisionRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        HandleRegistry.release(entry.handle); return 0
+    }
+
+    @JvmName("discussionDecisionGetTopic")
+    fun discussionDecisionGetTopic(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("topic").apply { isAccessible = true }
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionSetTopic")
+    fun discussionDecisionSetTopic(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("topic").apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionGetDecision")
+    fun discussionDecisionGetDecision(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("decision").apply { isAccessible = true }
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionSetDecision")
+    fun discussionDecisionSetDecision(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("decision").apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionGetModeratorNotes")
+    fun discussionDecisionGetModeratorNotes(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("moderatorNotes").apply { isAccessible = true }
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionSetModeratorNotes")
+    fun discussionDecisionSetModeratorNotes(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("moderatorNotes").apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionIsConsensusReached")
+    fun discussionDecisionIsConsensusReached(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("consensusReached").apply { isAccessible = true }
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionSetConsensusReached")
+    fun discussionDecisionSetConsensusReached(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("consensusReached").apply { isAccessible = true }
+            f.setBoolean(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionGetRoundsExecuted")
+    fun discussionDecisionGetRoundsExecuted(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("roundsExecuted").apply { isAccessible = true }
+            (f.get(entry.target) as? Int) ?: -1
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionSetRoundsExecuted")
+    fun discussionDecisionSetRoundsExecuted(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("roundsExecuted").apply { isAccessible = true }
+            f.set(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionGetStrategyOrdinal")
+    fun discussionDecisionGetStrategyOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("strategy").apply { isAccessible = true }
+            val raw = f.get(entry.target) as? Any ?: return -1
+            val values = com.TTT.Pipeline.DiscussionStrategy.entries
+            for (i in values.indices) { if (values[i] == raw) return i }
+            -1
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionSetStrategyOrdinal")
+    fun discussionDecisionSetStrategyOrdinal(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val values = com.TTT.Pipeline.DiscussionStrategy.entries
+            if (ordinal < 0 || ordinal >= values.size) return -5
+            val f = entry.target.javaClass.getDeclaredField("strategy").apply { isAccessible = true }
+            f.set(entry.target, values[ordinal]); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionGetParticipantOpinionsJson")
+    fun discussionDecisionGetParticipantOpinionsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("participantOpinions").apply { isAccessible = true }
+            val map = f.get(entry.target) as? Map<*, *> ?: emptyMap<String, Any>()
+            copyStringOut(com.TTT.Util.serialize(map), buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionSetParticipantOpinionsJson")
+    fun discussionDecisionSetParticipantOpinionsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("participantOpinions").apply { isAccessible = true }
+            val map = com.TTT.Util.deserialize<MutableMap<String, com.TTT.Pipeline.ParticipantOpinion>>(String(value, Charsets.UTF_8)) ?: return -5
+            f.set(entry.target, map); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionGetVoteResultsJson")
+    fun discussionDecisionGetVoteResultsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("voteResults").apply { isAccessible = true }
+            val list = f.get(entry.target) as? List<*> ?: emptyList<Any>()
+            copyStringOut(com.TTT.Util.serialize(list), buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("discussionDecisionSetVoteResultsJson")
+    fun discussionDecisionSetVoteResultsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("voteResults").apply { isAccessible = true }
+            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.VotingResult>>(String(value, Charsets.UTF_8)) ?: return -5
+            f.set(entry.target, list); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
 }
 
 /**

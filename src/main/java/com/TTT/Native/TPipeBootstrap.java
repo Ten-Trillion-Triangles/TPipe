@@ -23551,6 +23551,378 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Pipeline data classes (Cycle 268) ==============
+    //
+    // 64 new TPipe_* entry points across 4 data class families:
+    //   - ParticipantOpinion: 16 (factory, release, 7 string get/set pairs, 1 int get/set pair, 1 double get/set pair)
+    //   - VotingResult: 12 (factory, release, 5 get/set pairs including JSON list)
+    //   - ModeratorDirective: 12 (factory, release, 4 string get/set pairs, 1 bool get/set pair, 1 JSON list get/set pair)
+    //   - DiscussionDecision: 18 (factory, release, 3 string get/set pairs, 1 bool get/set pair, 1 int get/set pair, 1 ordinal get/set, 2 JSON list get/set pairs)
+    //
+    // All follow the established pattern: factory uses Class.forName +
+    // getDeclaredConstructor().newInstance(); per-field accessors use
+    // Class.getDeclaredField with setAccessible.
+
+    //--- PARTICIPANT_OPINION ---
+
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_ParticipantOpinion_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.participantOpinionCreate()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionRelease(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_getParticipantName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_getParticipantName(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionGetParticipantName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_setParticipantName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_setParticipantName(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionSetParticipantName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_getOpinion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_getOpinion(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionGetOpinion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_setOpinion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_setOpinion(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionSetOpinion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_getVote", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_getVote(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionGetVote(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_setVote", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_setVote(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionSetVote(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_getReasoning", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_getReasoning(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionGetReasoning(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_setReasoning", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_setReasoning(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionSetReasoning(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_getRawOutput", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_getRawOutput(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionGetRawOutput(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_setRawOutput", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_setRawOutput(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionSetRawOutput(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_getRoundNumber", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_getRoundNumber(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionGetRoundNumber(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_setRoundNumber", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_setRoundNumber(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionSetRoundNumber(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_getConfidence", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_ParticipantOpinion_getConfidence(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return (double) ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionGetConfidence(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return (double) ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ParticipantOpinion_setConfidence", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ParticipantOpinion_setConfidence(IsolateThread thread, long handle, double value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.participantOpinionSetConfidence(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    //--- VOTING_RESULT ---
+
+    @CEntryPoint(name = "TPipe_VotingResult_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_VotingResult_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.votingResultCreate()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_VotingResult_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultRelease(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_getOption", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_VotingResult_getOption(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultGetOption(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_setOption", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_VotingResult_setOption(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultSetOption(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_getWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_VotingResult_getWeight(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return (double) ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultGetWeight(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return (double) ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_setWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_VotingResult_setWeight(IsolateThread thread, long handle, double value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultSetWeight(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_getPercentage", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_VotingResult_getPercentage(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return (double) ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultGetPercentage(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return (double) ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_setPercentage", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_VotingResult_setPercentage(IsolateThread thread, long handle, double value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultSetPercentage(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_isThresholdMet", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_VotingResult_isThresholdMet(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultIsThresholdMet(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_setThresholdMet", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_VotingResult_setThresholdMet(IsolateThread thread, long handle, boolean value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultSetThresholdMet(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_getSupportersJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_VotingResult_getSupportersJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultGetSupportersJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_VotingResult_setSupportersJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_VotingResult_setSupportersJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.votingResultSetSupportersJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    //--- MODERATOR_DIRECTIVE ---
+
+    @CEntryPoint(name = "TPipe_ModeratorDirective_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_ModeratorDirective_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.moderatorDirectiveCreate()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveRelease(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_getFinalDecision", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_getFinalDecision(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveGetFinalDecision(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_setFinalDecision", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_setFinalDecision(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveSetFinalDecision(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_getNextRoundPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_getNextRoundPrompt(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveGetNextRoundPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_setNextRoundPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_setNextRoundPrompt(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveSetNextRoundPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_getNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_getNotes(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveGetNotes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_setNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_setNotes(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveSetNotes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_isContinueDiscussion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_isContinueDiscussion(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveIsContinueDiscussion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_setContinueDiscussion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_setContinueDiscussion(IsolateThread thread, long handle, boolean value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveSetContinueDiscussion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_getSelectedParticipantsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_getSelectedParticipantsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveGetSelectedParticipantsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_ModeratorDirective_setSelectedParticipantsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_ModeratorDirective_setSelectedParticipantsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.moderatorDirectiveSetSelectedParticipantsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    //--- DISCUSSION_DECISION ---
+
+    @CEntryPoint(name = "TPipe_DiscussionDecision_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DiscussionDecision_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.discussionDecisionCreate()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionRelease(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_getTopic", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_getTopic(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionGetTopic(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_setTopic", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_setTopic(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionSetTopic(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_getDecision", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_getDecision(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionGetDecision(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_setDecision", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_setDecision(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionSetDecision(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_getModeratorNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_getModeratorNotes(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionGetModeratorNotes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_setModeratorNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_setModeratorNotes(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionSetModeratorNotes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_isConsensusReached", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_isConsensusReached(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionIsConsensusReached(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_setConsensusReached", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_setConsensusReached(IsolateThread thread, long handle, boolean value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionSetConsensusReached(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_getRoundsExecuted", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_getRoundsExecuted(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionGetRoundsExecuted(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_setRoundsExecuted", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_setRoundsExecuted(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionSetRoundsExecuted(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_getStrategyOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_getStrategyOrdinal(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionGetStrategyOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_setStrategyOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_setStrategyOrdinal(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionSetStrategyOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_getParticipantOpinionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_getParticipantOpinionsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionGetParticipantOpinionsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_setParticipantOpinionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_setParticipantOpinionsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionSetParticipantOpinionsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_getVoteResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_getVoteResultsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionGetVoteResultsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DiscussionDecision_setVoteResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DiscussionDecision_setVoteResultsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.discussionDecisionSetVoteResultsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-Defaults BedrockGridConfiguration (Cycle 237) =
     //
     // 10 new TPipe_BedrockGridConfig* entry points for the
