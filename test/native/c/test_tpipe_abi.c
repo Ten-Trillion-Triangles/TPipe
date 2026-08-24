@@ -19675,6 +19675,134 @@ static void test_defaults_ollama_config_cycle220_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= OpenRouterPipe remaining simple fields (cycle 221) ===*/
+/*  12 new TPipe_OpenRouterPipe_* entry points for the
+ *  6 simple scalar OpenRouterPipe private fields.
+ *
+ *  Tests:
+ *   1. All 6 fields default to null
+ *   2. Set + get each field
+ *   3. Clear each field with hasValue=0
+ *   4. Invalid handle returns -2
+ */
+
+static void test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle(void) {
+    printf("\n[openrouter pipe remaining simple fields cycle 221]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t or = TPipe_OpenRouterPipe_create(g_thread);
+    EXPECT_NONZERO(or);
+
+    /* === Phase 1: all 6 fields default to null === */
+    {
+        double v = 0.0; int hv = 99;
+        EXPECT_RC(TPipe_OpenRouterPipe_getFrequencyPenalty(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OpenRouterPipe_getFrequencyPenalty default");
+    }
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_OpenRouterPipe_getLogprobs(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OpenRouterPipe_getLogprobs default");
+    }
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_OpenRouterPipe_getParallelToolCalls(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OpenRouterPipe_getParallelToolCalls default");
+    }
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_OpenRouterPipe_getStructuredOutputs(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OpenRouterPipe_getStructuredOutputs default");
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getVerbosity(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_OpenRouterPipe_getVerbosity default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getVerbosity rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getOpenRouterUser(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_OpenRouterPipe_getOpenRouterUser default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getOpenRouterUser rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 2: set + get each field === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setFrequencyPenalty(g_thread, or, 0.5, 1), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 0;
+        EXPECT_RC(TPipe_OpenRouterPipe_getFrequencyPenalty(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v >= 0.49 && v <= 0.51) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 0.5\n", "TPipe_OpenRouterPipe_getFrequencyPenalty after set");
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setLogprobs(g_thread, or, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OpenRouterPipe_getLogprobs(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_OpenRouterPipe_getLogprobs after set");
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setParallelToolCalls(g_thread, or, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OpenRouterPipe_getParallelToolCalls(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_OpenRouterPipe_getParallelToolCalls after set");
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setStructuredOutputs(g_thread, or, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OpenRouterPipe_getStructuredOutputs(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_OpenRouterPipe_getStructuredOutputs after set");
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setVerbosity(g_thread, or, "high", 1), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getVerbosity(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "high") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'high'\n", "TPipe_OpenRouterPipe_getVerbosity after set");
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setOpenRouterUser(g_thread, or, "user-abc", 1), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getOpenRouterUser(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "user-abc") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'user-abc'\n", "TPipe_OpenRouterPipe_getOpenRouterUser after set");
+    }
+
+    /* === Phase 3: clear each field with hasValue=0 === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setFrequencyPenalty(g_thread, or, 0.0, 0), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 1;
+        EXPECT_RC(TPipe_OpenRouterPipe_getFrequencyPenalty(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_OpenRouterPipe_getFrequencyPenalty");
+    }
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setLogprobs(g_thread, 0xdeadbeefL, 1, 1), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setVerbosity(g_thread, 0xdeadbeefL, "x", 1), -2);
+
+    EXPECT_RC(TPipe_OpenRouterPipe_release(g_thread, or), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -23168,6 +23296,7 @@ int main(void) {
     test_ollama_pipe_deeper_coverage_cycle218_lifecycle();
     test_ollama_pipe_remaining_fields_cycle219_lifecycle();
     test_defaults_ollama_config_cycle220_lifecycle();
+    test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

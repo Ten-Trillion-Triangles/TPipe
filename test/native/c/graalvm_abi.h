@@ -5613,6 +5613,29 @@ int TPipe_OllamaConfig_setTimeout(graal_isolatethread_t* thread, tpipe_handle_t 
 int TPipe_OllamaConfig_getUseHttps(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_OllamaConfig_setUseHttps(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*  Cycle 221: 12 new TPipe_OpenRouterPipe_* entry points
+ *  for the 6 simple scalar OpenRouterPipe private fields
+ *  not covered by cycle 211.
+ *   - 2 frequencyPenalty: TPipe_OpenRouterPipe_getFrequencyPenalty (nullable Double) / set
+ *   - 2 logprobs:         TPipe_OpenRouterPipe_getLogprobs (nullable Boolean) / set
+ *   - 2 parallel:         TPipe_OpenRouterPipe_getParallelToolCalls (nullable Boolean) / set
+ *   - 2 structured:       TPipe_OpenRouterPipe_getStructuredOutputs (nullable Boolean) / set
+ *   - 2 verbosity:        TPipe_OpenRouterPipe_getVerbosity (nullable) / set
+ *   - 2 user:             TPipe_OpenRouterPipe_getOpenRouterUser (nullable) / set */
+
+int TPipe_OpenRouterPipe_getFrequencyPenalty(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
+int TPipe_OpenRouterPipe_setFrequencyPenalty(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
+int TPipe_OpenRouterPipe_getLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OpenRouterPipe_setLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OpenRouterPipe_getParallelToolCalls(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OpenRouterPipe_setParallelToolCalls(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OpenRouterPipe_getStructuredOutputs(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OpenRouterPipe_setStructuredOutputs(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OpenRouterPipe_getVerbosity(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterPipe_setVerbosity(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_OpenRouterPipe_getOpenRouterUser(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterPipe_setOpenRouterUser(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif
