@@ -15901,6 +15901,37 @@ static void test_junction_discussion_state_deferred_cycle172_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= ParticipantOpinion per-field setters (cycle 177) =====*/
+/*  7 new TPipe_Junction_setParticipantOpinion* entry points for
+ *  the 7 fields of com.TTT.Pipeline.ParticipantOpinion.
+ *
+ *  Tests:
+ *   1. Setter returns -5 when the participant doesn't exist
+ *   2. Setter succeeds when the participant exists */
+
+static void test_participant_opinion_per_field_cycle177_lifecycle(void) {
+    printf("\n[participant opinion per-field setters cycle 177]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: setter returns -5 when the participant doesn't exist === */
+    EXPECT_RC(TPipe_Junction_setParticipantOpinionRoundNumber(g_thread, j, "no-such-participant", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* === Phase 2: create a participant opinion via JSON, then update a field === */
+    {
+        const char *opinionsJson = "{\"alice\":{\"participantName\":\"alice\",\"roundNumber\":0,\"opinion\":\"initial\",\"vote\":\"\",\"confidence\":0.0,\"reasoning\":\"\",\"rawOutput\":\"\"}}";
+        EXPECT_RC(TPipe_Junction_setDiscussionDecisionParticipantOpinionsJson(g_thread, j, opinionsJson), TPIPE_OK);
+
+        /* Now set a field — should succeed because alice exists. */
+        EXPECT_RC(TPipe_Junction_setParticipantOpinionOpinion(g_thread, j, "alice", "My updated opinion"), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= DiscussionDecision per-field (cycle 176) ============*/
 /*  16 new TPipe_Junction_(get|set)DiscussionDecision* entry points
  *  exposing all 8 fields of com.TTT.Pipeline.DiscussionDecision.
@@ -19288,6 +19319,7 @@ int main(void) {
     test_p2p_agent_listing_factory_lambda_cycle174_lifecycle();
     test_junction_workflow_state_text_cycle175_lifecycle();
     test_discussion_decision_per_field_cycle176_lifecycle();
+    test_participant_opinion_per_field_cycle177_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

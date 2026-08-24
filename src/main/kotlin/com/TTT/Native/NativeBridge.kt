@@ -2992,6 +2992,77 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= ParticipantOpinion per-field accessors (Cycle 177) =====
+    //
+    // 14 new TPipe_Junction_setParticipantOpinion* entry points for
+    // the 7 fields of com.TTT.Pipeline.ParticipantOpinion. Each
+    // setter takes the participant name and a new value, then
+    // updates the corresponding field on the existing
+    // DiscussionDecision.participantOpinions[participantName] entry.
+    //
+    // If the participant does not exist in the map, returns -5.
+    // The C side must first create the entry via
+    // TPipe_Junction_setDiscussionDecisionParticipantOpinionsJson.
+    //
+    // Fields (7):
+    //   - 5 string setters (participantName, opinion, vote, reasoning,
+    //     rawOutput)
+    //   - 1 int setter (roundNumber)
+    //   - 1 double setter (confidence)
+    //
+    // Setters only — the C side reads via the JSON getter on the
+    // whole map (cycle 176). This keeps the API surface minimal
+    // while still allowing the C side to mutate individual fields.
+
+    private fun junctionFindParticipantOpinion(handle: TpipeHandle, participantName: String): com.TTT.Pipeline.ParticipantOpinion? {
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return null
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        return ws.discussionDecision.participantOpinions[participantName]
+    }
+
+    fun junctionSetParticipantOpinionParticipantName(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
+        op.participantName = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetParticipantOpinionRoundNumber(handle: TpipeHandle, participantName: ByteArray, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
+        op.roundNumber = value
+        return 0
+    }
+    fun junctionSetParticipantOpinionOpinion(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
+        op.opinion = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetParticipantOpinionVote(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
+        op.vote = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetParticipantOpinionConfidence(handle: TpipeHandle, participantName: ByteArray, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
+        op.confidence = value
+        return 0
+    }
+    fun junctionSetParticipantOpinionReasoning(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
+        op.reasoning = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetParticipantOpinionRawOutput(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
+        op.rawOutput = value.toString(Charsets.UTF_8)
+        return 0
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing

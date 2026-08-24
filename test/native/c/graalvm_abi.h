@@ -4555,6 +4555,33 @@ int TPipe_Junction_setDiscussionDecisionParticipantOpinionsJson(graal_isolatethr
 int TPipe_Junction_getDiscussionDecisionVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_setDiscussionDecisionVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 
+/*  Cycle 177: 7 new TPipe_Junction_setParticipantOpinion* entry
+ *  points for the 7 fields of com.TTT.Pipeline.ParticipantOpinion.
+ *  Each setter takes the participant name and a new value, then
+ *  updates the corresponding field on the existing
+ *  DiscussionDecision.participantOpinions[participantName] entry.
+ *
+ *  If the participant does not exist in the map, returns -5.
+ *  The C side must first create the entry via
+ *  TPipe_Junction_setDiscussionDecisionParticipantOpinionsJson.
+ *
+ *  Fields (7):
+ *   - 5 string setters (participantName, opinion, vote, reasoning,
+ *     rawOutput)
+ *   - 1 int setter (roundNumber)
+ *   - 1 double setter (confidence)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 if participant
+ *  not found, -7 when PIPELINE feature is disabled. */
+
+int TPipe_Junction_setParticipantOpinionParticipantName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* participant_name, const char* value);
+int TPipe_Junction_setParticipantOpinionRoundNumber(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* participant_name, int value);
+int TPipe_Junction_setParticipantOpinionOpinion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* participant_name, const char* value);
+int TPipe_Junction_setParticipantOpinionVote(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* participant_name, const char* value);
+int TPipe_Junction_setParticipantOpinionConfidence(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* participant_name, double value);
+int TPipe_Junction_setParticipantOpinionReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* participant_name, const char* value);
+int TPipe_Junction_setParticipantOpinionRawOutput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* participant_name, const char* value);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

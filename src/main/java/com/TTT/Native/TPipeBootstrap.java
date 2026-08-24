@@ -13775,6 +13775,101 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= ParticipantOpinion per-field accessors (Cycle 177) ==
+    //
+    // 7 new TPipe_Junction_setParticipantOpinion* entry points for
+    // the 7 fields of com.TTT.Pipeline.ParticipantOpinion. Each
+    // setter takes the participant name and a new value, then
+    // updates the corresponding field on the existing
+    // DiscussionDecision.participantOpinions[participantName] entry.
+    //
+    // If the participant does not exist in the map, returns -5.
+    // The C side must first create the entry via
+    // TPipe_Junction_setDiscussionDecisionParticipantOpinionsJson.
+
+    @CEntryPoint(name = "TPipe_Junction_setParticipantOpinionParticipantName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setParticipantOpinionParticipantName(IsolateThread thread, long handle, CCharPointer participantName, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String pn = participantName.isNull() ? "" : CTypeConversion.toJavaString(participantName);
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetParticipantOpinionParticipantName(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                pn.getBytes(StandardCharsets.UTF_8),
+                s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setParticipantOpinionRoundNumber", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setParticipantOpinionRoundNumber(IsolateThread thread, long handle, CCharPointer participantName, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String pn = participantName.isNull() ? "" : CTypeConversion.toJavaString(participantName);
+            return NativeBridge.INSTANCE.junctionSetParticipantOpinionRoundNumber(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                pn.getBytes(StandardCharsets.UTF_8),
+                value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setParticipantOpinionOpinion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setParticipantOpinionOpinion(IsolateThread thread, long handle, CCharPointer participantName, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String pn = participantName.isNull() ? "" : CTypeConversion.toJavaString(participantName);
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetParticipantOpinionOpinion(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                pn.getBytes(StandardCharsets.UTF_8),
+                s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setParticipantOpinionVote", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setParticipantOpinionVote(IsolateThread thread, long handle, CCharPointer participantName, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String pn = participantName.isNull() ? "" : CTypeConversion.toJavaString(participantName);
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetParticipantOpinionVote(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                pn.getBytes(StandardCharsets.UTF_8),
+                s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setParticipantOpinionConfidence", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setParticipantOpinionConfidence(IsolateThread thread, long handle, CCharPointer participantName, double value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String pn = participantName.isNull() ? "" : CTypeConversion.toJavaString(participantName);
+            return NativeBridge.INSTANCE.junctionSetParticipantOpinionConfidence(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                pn.getBytes(StandardCharsets.UTF_8),
+                value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setParticipantOpinionReasoning", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setParticipantOpinionReasoning(IsolateThread thread, long handle, CCharPointer participantName, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String pn = participantName.isNull() ? "" : CTypeConversion.toJavaString(participantName);
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetParticipantOpinionReasoning(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                pn.getBytes(StandardCharsets.UTF_8),
+                s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setParticipantOpinionRawOutput", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setParticipantOpinionRawOutput(IsolateThread thread, long handle, CCharPointer participantName, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String pn = participantName.isNull() ? "" : CTypeConversion.toJavaString(participantName);
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetParticipantOpinionRawOutput(
+                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
+                pn.getBytes(StandardCharsets.UTF_8),
+                s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose
