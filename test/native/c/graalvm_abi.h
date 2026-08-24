@@ -4419,6 +4419,34 @@ tpipe_handle_t TPipe_Junction_getBindingDescriptorHandle(graal_isolatethread_t* 
 tpipe_handle_t TPipe_Junction_getBindingTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, int slot);
 tpipe_handle_t TPipe_Junction_getBindingRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, int slot);
 
+/*  Cycle 167: 12 new TPipe_Junction_set/getBinding*Json entry points
+ *  for the 6 named binding slots (moderator, planner, actor,
+ *  verifier, adjuster, output). Each setter takes a JSON-encoded
+ *  JunctionBinding (the 7 fields: roleName, component, kind,
+ *  weight, descriptor, transport, requirements) and replaces the
+ *  existing binding on the Junction at the given slot. Each getter
+ *  returns the full binding as a JSON object.
+ *
+ *  The setters use kotlinx.serialization via Util.deserialize<Any>.
+ *  Slot convention matches cycle 101 (0=moderator..5=output).
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on out-of-range
+ *  slot or type mismatch, -7 when PIPELINE feature is disabled. */
+
+int TPipe_Junction_setModeratorBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_setPlannerBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_setActorBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_setVerifierBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_setAdjusterBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_setOutputBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
+int TPipe_Junction_getModeratorBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getPlannerBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getActorBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getVerifierBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getAdjusterBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getOutputBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

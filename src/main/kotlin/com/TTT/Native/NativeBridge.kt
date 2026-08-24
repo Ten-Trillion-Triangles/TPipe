@@ -3562,6 +3562,92 @@ object NativeBridge {
         return newHandle.raw
     }
 
+    //============================================= Junction binding setters (Cycle 167) =====================
+    //
+    // 12 new TPipe_Junction_set/getBinding*Json entry points:
+    //   - 6 setters (one per slot: moderator, planner, actor,
+    //     verifier, adjuster, output) that take a JSON-encoded
+    //     JunctionBinding (7 fields: roleName, component, kind,
+    //     weight, descriptor, transport, requirements) and replace
+    //     the existing binding on the Junction.
+    //   - 6 getters (one per slot) that return the full binding
+    //     as a JSON object for convenience.
+    //
+    // The JunctionBinding class is `private` in Junction.kt but is
+    // accessible via kotlinx.serialization. The bridge uses
+    // com.TTT.Util.deserialize<Any> + the junctionSetBindingInternal
+    // helper to deserialize the JSON and reflectively set the
+    // private binding field.
+    //
+    // Slot convention matches cycle 101 (0=moderator..5=output).
+
+    private fun junctionSetBindingInternal(handle: TpipeHandle, slot: Int, jsonStr: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val j = junctionFromHandle(handle) ?: return -2
+        if (slot < 0 || slot > 5) return -5
+        return try {
+            val bindingClass = Class.forName("com.TTT.Pipeline.Junction\$JunctionBinding")
+            val binding = com.TTT.Util.deserialize<Any>(jsonStr) ?: return -5
+            if (!bindingClass.isInstance(binding)) {
+                return -5
+            }
+            val slotField = com.TTT.Pipeline.Junction::class.java.getDeclaredField(BINDING_SLOT_FIELDS[slot])
+            slotField.isAccessible = true
+            slotField.set(j, binding)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("junctionSetModeratorBindingJson")
+    fun junctionSetModeratorBindingJson(handle: TpipeHandle, value: ByteArray): Int =
+        junctionSetBindingInternal(handle, 0, value.toString(Charsets.UTF_8))
+    @JvmName("junctionSetPlannerBindingJson")
+    fun junctionSetPlannerBindingJson(handle: TpipeHandle, value: ByteArray): Int =
+        junctionSetBindingInternal(handle, 1, value.toString(Charsets.UTF_8))
+    @JvmName("junctionSetActorBindingJson")
+    fun junctionSetActorBindingJson(handle: TpipeHandle, value: ByteArray): Int =
+        junctionSetBindingInternal(handle, 2, value.toString(Charsets.UTF_8))
+    @JvmName("junctionSetVerifierBindingJson")
+    fun junctionSetVerifierBindingJson(handle: TpipeHandle, value: ByteArray): Int =
+        junctionSetBindingInternal(handle, 3, value.toString(Charsets.UTF_8))
+    @JvmName("junctionSetAdjusterBindingJson")
+    fun junctionSetAdjusterBindingJson(handle: TpipeHandle, value: ByteArray): Int =
+        junctionSetBindingInternal(handle, 4, value.toString(Charsets.UTF_8))
+    @JvmName("junctionSetOutputBindingJson")
+    fun junctionSetOutputBindingJson(handle: TpipeHandle, value: ByteArray): Int =
+        junctionSetBindingInternal(handle, 5, value.toString(Charsets.UTF_8))
+
+    private fun junctionGetBindingJsonInternal(handle: TpipeHandle, slot: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val j = junctionFromHandle(handle) ?: return -2
+        if (slot < 0 || slot > 5) return -5
+        val binding = junctionGetBindingObject(handle, slot) ?: return copyStringOut("null", buffer, bufferSize)
+        val json = com.TTT.Util.serialize(binding)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+
+    @JvmName("junctionGetModeratorBindingJson")
+    fun junctionGetModeratorBindingJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        junctionGetBindingJsonInternal(handle, 0, buffer, bufferSize)
+    @JvmName("junctionGetPlannerBindingJson")
+    fun junctionGetPlannerBindingJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        junctionGetBindingJsonInternal(handle, 1, buffer, bufferSize)
+    @JvmName("junctionGetActorBindingJson")
+    fun junctionGetActorBindingJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        junctionGetBindingJsonInternal(handle, 2, buffer, bufferSize)
+    @JvmName("junctionGetVerifierBindingJson")
+    fun junctionGetVerifierBindingJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        junctionGetBindingJsonInternal(handle, 3, buffer, bufferSize)
+    @JvmName("junctionGetAdjusterBindingJson")
+    fun junctionGetAdjusterBindingJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        junctionGetBindingJsonInternal(handle, 4, buffer, bufferSize)
+    @JvmName("junctionGetOutputBindingJson")
+    fun junctionGetOutputBindingJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        junctionGetBindingJsonInternal(handle, 5, buffer, bufferSize)
+
     //============================================= Junction workflow state phase data (cycle 101) ==============
 
     /**

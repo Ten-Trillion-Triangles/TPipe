@@ -15729,6 +15729,85 @@ static void test_trace_config_per_field_cycle166_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= JunctionBinding set/get JSON (cycle 167) ==========*/
+/*  12 new TPipe_Junction_set/getBinding*Json entry points for the
+ *  6 named binding slots. The setters take a JSON-encoded
+ *  JunctionBinding (the 7 fields: roleName, component, kind,
+ *  weight, descriptor, transport, requirements) and replace
+ *  the existing binding on the Junction at the given slot.
+ *
+ *  Tests:
+ *   1. Defaults — all 6 slots return "null" JSON
+ *   2. Set + get round-trip for slot 0 (moderator) — set a JSON
+ *      encoded binding, read back, verify the JSON contains the
+ *      expected fields
+ *   3. Invalid handle returns -2
+ *   4. Out-of-range slot returns -5 */
+
+static void test_junction_binding_set_get_json_cycle167_lifecycle(void) {
+    printf("\n[junction binding set/get JSON cycle 167]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: defaults — all 6 slots return "null" JSON === */
+    for (int slot = 0; slot <= 5; slot++) {
+        char buf[16] = {0};
+        int sz = sizeof(buf);
+        int rc;
+        switch (slot) {
+            case 0: rc = TPipe_Junction_getModeratorBindingJson(g_thread, j, buf, &sz); break;
+            case 1: rc = TPipe_Junction_getPlannerBindingJson(g_thread, j, buf, &sz); break;
+            case 2: rc = TPipe_Junction_getActorBindingJson(g_thread, j, buf, &sz); break;
+            case 3: rc = TPipe_Junction_getVerifierBindingJson(g_thread, j, buf, &sz); break;
+            case 4: rc = TPipe_Junction_getAdjusterBindingJson(g_thread, j, buf, &sz); break;
+            case 5: rc = TPipe_Junction_getOutputBindingJson(g_thread, j, buf, &sz); break;
+            default: rc = -5; break;
+        }
+        if (rc == TPIPE_OK && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default = \"null\"\n", "slot default null");
+        } else {
+            g_fail++; printf("  FAIL  slot %d default = '%s' rc=%d\n", slot, buf, rc);
+        }
+    }
+
+    /* === Phase 2: set + get round-trip for slot 0 (moderator) === */
+    {
+        /* Construct a JSON JunctionBinding. We use a minimal
+         * JunctionBinding with the 7 fields. The component,
+         * descriptor, transport, requirements fields can be
+         * default-constructed JSON objects for the round-trip test. */
+        const char *bindingJson =
+            "{\"roleName\":\"test-mod\","
+             "\"component\":{},"
+             "\"kind\":\"MODERATOR\","
+             "\"weight\":1.5,"
+             "\"descriptor\":{},"
+             "\"transport\":{},"
+             "\"requirements\":{}}";
+        EXPECT_RC(TPipe_Junction_setModeratorBindingJson(g_thread, j, bindingJson), TPIPE_OK);
+
+        char buf[512] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getModeratorBindingJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "test-mod") != NULL && strstr(buf, "MODERATOR") != NULL && strstr(buf, "1.5") != NULL) {
+            g_pass++; printf("  PASS  %-50s set+get\n", "moderator binding round-trip");
+        } else {
+            g_fail++; printf("  FAIL  moderator binding round-trip = '%s'\n", buf);
+        }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Junction_setModeratorBindingJson(g_thread, 0xdeadbeefL, "{}"), TPIPE_ERR_INVALID_HANDLE);
+
+    /* === Phase 4: clear the binding === */
+    EXPECT_RC(TPipe_Junction_setModeratorBindingJson(g_thread, j, "null"), TPIPE_OK);
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -18700,6 +18779,7 @@ int main(void) {
     test_manifold_current_task_progress_cycle164_lifecycle();
     test_task_progress_per_field_cycle165_lifecycle();
     test_trace_config_per_field_cycle166_lifecycle();
+    test_junction_binding_set_get_json_cycle167_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
