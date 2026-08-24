@@ -23783,6 +23783,48 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults DistributionGridRoleSeed (Cycle 240) =======
+    //
+    // 6 new TPipe_DistributionGridRoleSeed* entry points for the
+    // DistributionGridRoleSeed data class.
+
+    @CEntryPoint(name = "TPipe_DistributionGridRoleSeed_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridRoleSeed_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createDistributionGridRoleSeed()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRoleSeed_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRoleSeed_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseDistributionGridRoleSeed(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRoleSeed_getDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridRoleSeed_getDescriptorHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridRoleSeedGetDescriptorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRoleSeed_setDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRoleSeed_setDescriptorHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridRoleSeedSetDescriptorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRoleSeed_getRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridRoleSeed_getRequirementsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridRoleSeedGetRequirementsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridRoleSeed_setRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridRoleSeed_setRequirementsHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridRoleSeedSetRequirementsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7

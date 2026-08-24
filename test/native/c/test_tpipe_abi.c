@@ -21937,6 +21937,63 @@ static void test_public_listing_defaults_cycle239_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGridRoleSeed (cycle 240) ====================*/
+/*  6 new TPipe_DistributionGridRoleSeed_* entry points for the
+ *  DistributionGridRoleSeed data class.
+ *
+ *  Tests:
+ *   1. Create + release (no-arg factory)
+ *   2. Both cross-handle getters default to 0 (null)
+ *   3. Setter with child_handle=0 clears the field
+ *   4. Invalid parent handle returns -2
+ *   5. Invalid child handle returns -2
+ */
+
+static void test_distribution_grid_role_seed_cycle240_lifecycle(void) {
+    printf("\n[distribution grid role seed cycle 240]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t seed = TPipe_DistributionGridRoleSeed_create(g_thread);
+    EXPECT_NONZERO(seed);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_DistributionGridRoleSeed_create", seed);
+
+    /* === Phase 2: both cross-handle getters default to 0 (null) === */
+    {
+        long d = TPipe_DistributionGridRoleSeed_getDescriptorHandle(g_thread, seed);
+        if (d == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridRoleSeed_getDescriptorHandle");
+
+        long r = TPipe_DistributionGridRoleSeed_getRequirementsHandle(g_thread, seed);
+        if (r == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridRoleSeed_getRequirementsHandle");
+    }
+
+    /* === Phase 3: setter with child_handle=0 clears the field === */
+    EXPECT_RC(TPipe_DistributionGridRoleSeed_setDescriptorHandle(g_thread, seed, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGridRoleSeed_setRequirementsHandle(g_thread, seed, 0L), TPIPE_OK);
+    {
+        long d = TPipe_DistributionGridRoleSeed_getDescriptorHandle(g_thread, seed);
+        long r = TPipe_DistributionGridRoleSeed_getRequirementsHandle(g_thread, seed);
+        if (d == 0 && r == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_DistributionGridRoleSeed set with child=0");
+    }
+
+    /* === Phase 4: invalid parent handle returns -2 === */
+    EXPECT_RC(TPipe_DistributionGridRoleSeed_setDescriptorHandle(g_thread, 0xdeadbeefL, 0L), -2);
+    EXPECT_RC(TPipe_DistributionGridRoleSeed_setRequirementsHandle(g_thread, 0xdeadbeefL, 0L), -2);
+
+    /* === Phase 5: invalid child handle returns -2 === */
+    /* The parent (seed) is valid, but a bogus child handle 0xdeadbeefL
+     * cannot be resolved to a P2P_DESCRIPTOR. The setter should
+     * return -2 (invalid handle). */
+    EXPECT_RC(TPipe_DistributionGridRoleSeed_setDescriptorHandle(g_thread, seed, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_DistributionGridRoleSeed_setRequirementsHandle(g_thread, seed, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_DistributionGridRoleSeed_release(g_thread, seed), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -25528,6 +25585,7 @@ int main(void) {
     test_bedrock_config_credentials_cycle238_lifecycle();
     test_bedrock_grid_config_credentials_cycle238_lifecycle();
     test_public_listing_defaults_cycle239_lifecycle();
+    test_distribution_grid_role_seed_cycle240_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

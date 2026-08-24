@@ -717,6 +717,12 @@ enum class HandleKind {
     DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION,
 
     /**
+     * A [Defaults.DistributionGridRoleSeed] instance.
+     * Added in cycle 240.
+     */
+    DISTRIBUTION_GRID_ROLE_SEED,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

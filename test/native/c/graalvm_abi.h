@@ -6165,6 +6165,25 @@ int TPipe_PublicListingDefaults_setTagsJson(graal_isolatethread_t* thread, tpipe
 int TPipe_PublicListingDefaults_getRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PublicListingDefaults_setRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*  Cycle 240: 6 new TPipe_DistributionGridRoleSeed_* entry
+ *  points for the DistributionGridRoleSeed data class.
+ *
+ *   - 1 factory:  TPipe_DistributionGridRoleSeed_create
+ *   - 1 release:  TPipe_DistributionGridRoleSeed_release
+ *   - 2 descriptor:   _getDescriptorHandle (P2P_DESCRIPTOR),
+ *                    _setDescriptorHandle
+ *   - 2 requirements: _getRequirementsHandle (P2P_REQUIREMENTS),
+ *                    _setRequirementsHandle
+ *
+ *  child_handle = 0 clears the field (sets to null). */
+
+tpipe_handle_t TPipe_DistributionGridRoleSeed_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridRoleSeed_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_DistributionGridRoleSeed_getDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRoleSeed_setDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+long TPipe_DistributionGridRoleSeed_getRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridRoleSeed_setRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+
 #ifdef __cplusplus
 }
 #endif

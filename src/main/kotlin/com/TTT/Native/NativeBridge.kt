@@ -22741,6 +22741,113 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-Defaults DistributionGridRoleSeed (Cycle 240) ===========
+    //
+    // 6 new TPipe_DistributionGridRoleSeed* entry points for the
+    // DistributionGridRoleSeed data class.
+    //
+    //   - 1 factory:  createDistributionGridRoleSeed (no-arg)
+    //   - 1 release:  releaseDistributionGridRoleSeed
+    //   - 2 descriptor:   getDescriptorHandle (P2P_DESCRIPTOR), setDescriptorHandle
+    //   - 2 requirements: getRequirementsHandle (P2P_REQUIREMENTS), setRequirementsHandle
+    //
+    // DistributionGridRoleSeed has only 2 fields: descriptor and
+    // requirements, both nullable. Both are exposed as cross-handle
+    // pointers (consistent with JunctionBinding's 4 cross-handle
+    // fields from cycles 191 + 236).
+    //
+    // child_handle = 0 clears the field (sets to null).
+
+    private fun resolveDistributionGridRoleSeed(handle: TpipeHandle): Any? {
+        if (TpipeAbiFeature.PIPE.not()) return null
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_ROLE_SEED) ?: return null
+        return entry.target
+    }
+
+    @JvmName("createDistributionGridRoleSeed")
+    fun createDistributionGridRoleSeed(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.DistributionGridRoleSeed")
+            val ctor = cls.getDeclaredConstructor()
+            val seed = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_ROLE_SEED, seed)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseDistributionGridRoleSeed")
+    fun releaseDistributionGridRoleSeed(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_ROLE_SEED) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("distributionGridRoleSeedGetDescriptorHandle")
+    fun distributionGridRoleSeedGetDescriptorHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val s = resolveDistributionGridRoleSeed(handle) ?: return -2L
+        return try {
+            val f = s.javaClass.getDeclaredField("descriptor")
+            f.isAccessible = true
+            val target = f.get(s)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.P2P_DESCRIPTOR, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridRoleSeedSetDescriptorHandle")
+    fun distributionGridRoleSeedSetDescriptorHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val s = resolveDistributionGridRoleSeed(parentHandle) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_DESCRIPTOR)
+                ?: return -2).target
+        return try {
+            val f = s.javaClass.getDeclaredField("descriptor")
+            f.isAccessible = true
+            f.set(s, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridRoleSeedGetRequirementsHandle")
+    fun distributionGridRoleSeedGetRequirementsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val s = resolveDistributionGridRoleSeed(handle) ?: return -2L
+        return try {
+            val f = s.javaClass.getDeclaredField("requirements")
+            f.isAccessible = true
+            val target = f.get(s)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.P2P_REQUIREMENTS, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridRoleSeedSetRequirementsHandle")
+    fun distributionGridRoleSeedSetRequirementsHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val s = resolveDistributionGridRoleSeed(parentHandle) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_REQUIREMENTS)
+                ?: return -2).target
+        return try {
+            val f = s.javaClass.getDeclaredField("requirements")
+            f.isAccessible = true
+            f.set(s, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's
