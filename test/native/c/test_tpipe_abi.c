@@ -17360,6 +17360,56 @@ static void test_failure_analysis_per_field_cycle204_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation remaining fields (cycle 205) ==========*/
+/*  3 new TPipe_PumpStation_* entry points for the 3 remaining
+ *  PumpStation private fields that were not previously exposed:
+ *   - compactionBackups: int count
+ *   - pipeSettings: JSON or "null"
+ *   - extraPrePruneTransforms: int count
+ *
+ *  Tests:
+ *   1. Defaults — compactionBackups=0, pipeSettings="null",
+ *      extraPrePruneTransforms=0
+ *   2. Invalid handle returns -2 */
+
+static void test_pump_station_remaining_fields_cycle205_lifecycle(void) {
+    printf("\n[pump station remaining fields cycle 205]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* === Phase 1: defaults === */
+    {
+        int v = TPipe_PumpStation_getCompactionBackupsCount(g_thread, ps);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getCompactionBackupsCount default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getCompactionBackupsCount = %d\n", v); }
+
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_PumpStation_getPipeSettingsJson(g_thread, ps, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = \"null\" (default)\n", "TPipe_PumpStation_getPipeSettingsJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PumpStation_getPipeSettingsJson rc=%d buf=%s\n", rc, buf);
+        }
+
+        v = TPipe_PumpStation_getExtraPrePruneTransformsCount(g_thread, ps);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getExtraPrePruneTransformsCount default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getExtraPrePruneTransformsCount = %d\n", v); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_PumpStation_getCompactionBackupsCount(g_thread, 0xdeadbeefL), -2);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getPipeSettingsJson(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+    EXPECT_RC(TPipe_PumpStation_getExtraPrePruneTransformsCount(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20837,6 +20887,7 @@ int main(void) {
     test_pump_station_stash_path_descriptors_cycle201_lifecycle();
     test_junction_participant_binding_setters_cycle203_lifecycle();
     test_failure_analysis_per_field_cycle204_lifecycle();
+    test_pump_station_remaining_fields_cycle205_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

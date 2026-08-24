@@ -22702,6 +22702,66 @@ object NativeBridge {
     fun manifoldGetFailureAnalysisExecutionPath(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
         manifoldFaField(handle, "executionPath", buffer, bufferSize)
 
+    //============================================= PumpStation remaining fields (Cycle 205) ==========
+    //
+    // 3 new TPipe_PumpStation_* entry points for the 3 remaining
+    // PumpStation private fields that were not previously exposed:
+    //   - compactionBackups: ArrayDeque<CompactionBackup> → JSON array
+    //   - pipeSettings: PipeSettings? → JSON (or "null")
+    //   - extraPrePruneTransforms: List<lambda> → int count
+    //
+    // Note: prePruneTransform and compactionRolledBackFunction are
+    // function-typed fields and require new CallbackKinds. They are
+    // deferred to a future cycle.
+
+    @JvmName("pumpStationGetCompactionBackupsCount")
+    fun pumpStationGetCompactionBackupsCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("compactionBackups")
+            f.isAccessible = true
+            val deque = f.get(p) as? ArrayDeque<*> ?: return 0
+            deque.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetPipeSettingsJson")
+    fun pumpStationGetPipeSettingsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("pipeSettings")
+            f.isAccessible = true
+            val ps = f.get(p)
+            if (ps == null) return copyStringOut("null", buffer, bufferSize)
+            val json = com.TTT.Util.serialize(ps)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetExtraPrePruneTransformsCount")
+    fun pumpStationGetExtraPrePruneTransformsCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("extraPrePruneTransforms")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(p) as? List<Any?> ?: return 0
+            list.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //============================================= Manifold remaining private fields (Cycle 199) ==========
     //
     // 2 new TPipe_Manifold_* entry points for the 2 remaining

@@ -3922,6 +3922,20 @@ int TPipe_Manifold_getFailureAnalysisContextAtFailure(graal_isolatethread_t* thr
 int TPipe_Manifold_getFailureAnalysisSuggestedFixes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Manifold_getFailureAnalysisExecutionPath(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 205: 3 new TPipe_PumpStation_* entry points for the
+ *  3 remaining PumpStation private fields that were not
+ *  previously exposed:
+ *   - TPipe_PumpStation_getCompactionBackupsCount (int)
+ *   - TPipe_PumpStation_getPipeSettingsJson (JSON or "null")
+ *   - TPipe_PumpStation_getExtraPrePruneTransformsCount (int)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. */
+
+int TPipe_PumpStation_getCompactionBackupsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getPipeSettingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_getExtraPrePruneTransformsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 199: 2 new TPipe_Manifold_* entry points for the
  *  remaining Manifold private fields:
  *   - TPipe_Manifold_getWorkerComponentsByAgentNameJson (JSON object name → handle)

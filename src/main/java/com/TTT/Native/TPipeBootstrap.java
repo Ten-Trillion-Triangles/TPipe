@@ -23772,6 +23772,33 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= PumpStation remaining fields (Cycle 205) ==========
+    //
+    // 3 new TPipe_PumpStation_* entry points for the 3 remaining
+    // PumpStation private fields that were not previously exposed:
+    //   - compactionBackups: int count
+    //   - pipeSettings: JSON (or "null")
+    //   - extraPrePruneTransforms: int count
+
+    @CEntryPoint(name = "TPipe_PumpStation_getCompactionBackupsCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getCompactionBackupsCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetCompactionBackupsCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getPipeSettingsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getPipeSettingsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetPipeSettingsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getExtraPrePruneTransformsCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getExtraPrePruneTransformsCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetExtraPrePruneTransformsCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Manifold remaining private fields (Cycle 199) ==========
     //
     // 2 new TPipe_Manifold_* entry points for the 2 remaining
