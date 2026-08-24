@@ -6756,6 +6756,36 @@ int TPipe_MCP_setMcpPromptArgumentsHandle(graal_isolatethread_t* thread, tpipe_h
 tpipe_handle_t TPipe_MCP_getMcpPromptAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_MCP_setMcpPromptAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
 
+/*  Cycle 258: 6 new TPipe_BedrockCallMetadata_* entry points:
+ *  the 5 simple setters for BedrockCallMetadata's 5 simple
+ *  nullable fields (latencyMs, cacheReadInputTokens,
+ *  cacheWriteInputTokens, stopReason, serviceTier), plus a
+ *  factory TPipe_BedrockCallMetadata_create that the C side
+ *  can use to construct a BedrockCallMetadata for setter
+ *  tests. The factory was added because, before this cycle,
+ *  the only way to obtain a BedrockCallMetadata handle was
+ *  via TPipe_BedrockPipe_getLastCallMetadataHandle, which is
+ *  null by default.
+ *
+ *  BedrockCallMetadata's fields are all `val` (immutable);
+ *  the setters use reflection to write through the val
+ *  barrier (same pattern as cycles 198, 203, 229, 236, 240-248).
+ *
+ *  - 3 nullable Long setters take (thread, handle, long value, int has_value)
+ *  - 1 nullable String setter takes (thread, handle, const char* value, int has_value)
+ *  - 1 nullable enum ordinal setter takes (thread, handle, int value, int has_value)
+ *  - The factory takes (thread) and returns a tpipe_handle_t.
+ *
+ *  Returns: 0 on success, -2 on invalid handle, -5 on
+ *  out-of-range enum ordinal, -7 when PIPE feature is disabled. */
+
+tpipe_handle_t TPipe_BedrockCallMetadata_create(graal_isolatethread_t* thread);
+int TPipe_BedrockCallMetadata_setLatencyMs(graal_isolatethread_t* thread, tpipe_handle_t handle, long value, int has_value);
+int TPipe_BedrockCallMetadata_setCacheReadInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, long value, int has_value);
+int TPipe_BedrockCallMetadata_setCacheWriteInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, long value, int has_value);
+int TPipe_BedrockCallMetadata_setStopReasonJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_BedrockCallMetadata_setServiceTierOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

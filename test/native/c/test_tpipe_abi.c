@@ -24348,6 +24348,138 @@ static void test_mcp_resource_prompt_deeper_cycle257_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= BedrockCallMetadata setters (cycle 258) ===================*/
+/*  6 new TPipe_BedrockCallMetadata_* entry points:
+ *  the 5 simple setters for BedrockCallMetadata's 5 simple
+ *  nullable fields (latencyMs, cacheReadInputTokens,
+ *  cacheWriteInputTokens, stopReason, serviceTier), plus a
+ *  factory TPipe_BedrockCallMetadata_create that the C side
+ *  can use to construct a BedrockCallMetadata for setter
+ *  tests. The factory was added because, before this cycle,
+ *  the only way to obtain a BedrockCallMetadata handle was
+ *  via TPipe_BedrockPipe_getLastCallMetadataHandle, which is
+ *  null by default.
+ *
+ *  Tests:
+ *   1. Create a BedrockCallMetadata
+ *   2. Default latencyMs is "null" (-2L from getter)
+ *   3. Set latencyMs to 1000L, has_value=1
+ *   4. Clear latencyMs with has_value=0
+ *   5. Set cacheReadInputTokens to 500L
+ *   6. Set cacheWriteInputTokens to 200L
+ *   7. Set stopReason to "end_turn", then clear with has_value=0
+ *   8. Set serviceTier to ordinal 1 (priority), has_value=1
+ *   9. Clear serviceTier with has_value=0
+ *  10. Invalid handle returns -2
+ */
+
+static void test_bedrock_call_metadata_setters_cycle258_lifecycle(void) {
+    printf("\n[bedrock call metadata setters cycle 258]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create a BedrockCallMetadata === */
+    tpipe_handle_t meta = TPipe_BedrockCallMetadata_create(g_thread);
+    EXPECT_NONZERO(meta);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockCallMetadata_create", meta);
+
+    /* === Phase 2: default latencyMs is "null" (-2L from getter) === */
+    {
+        long v = TPipe_BedrockCallMetadata_getLatencyMs(g_thread, meta);
+        if (v == -2L) { g_pass++; printf("  PASS  %-50s default -2 (null)\n", "TPipe_BedrockCallMetadata_getLatencyMs"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getLatencyMs = %ld (expected -2)\n", v); }
+    }
+
+    /* === Phase 3: set latencyMs to 1000L, has_value=1 === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setLatencyMs(g_thread, meta, 1000L, 1), TPIPE_OK);
+    {
+        long v = TPipe_BedrockCallMetadata_getLatencyMs(g_thread, meta);
+        if (v == 1000L) { g_pass++; printf("  PASS  %-50s = 1000\n", "TPipe_BedrockCallMetadata_setLatencyMs roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getLatencyMs = %ld (expected 1000)\n", v); }
+    }
+
+    /* === Phase 4: clear latencyMs with has_value=0 === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setLatencyMs(g_thread, meta, 0L, 0), TPIPE_OK);
+    {
+        long v = TPipe_BedrockCallMetadata_getLatencyMs(g_thread, meta);
+        if (v == -2L) { g_pass++; printf("  PASS  %-50s cleared to -2 (null)\n", "TPipe_BedrockCallMetadata_setLatencyMs"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getLatencyMs = %ld (expected -2 after clear)\n", v); }
+    }
+
+    /* === Phase 5: set cacheReadInputTokens to 500L === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setCacheReadInputTokens(g_thread, meta, 500L, 1), TPIPE_OK);
+    {
+        long v = TPipe_BedrockCallMetadata_getCacheReadInputTokens(g_thread, meta);
+        if (v == 500L) { g_pass++; printf("  PASS  %-50s = 500\n", "TPipe_BedrockCallMetadata_setCacheReadInputTokens roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheReadInputTokens = %ld (expected 500)\n", v); }
+    }
+    /* clear cacheReadInputTokens */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setCacheReadInputTokens(g_thread, meta, 0L, 0), TPIPE_OK);
+    {
+        long v = TPipe_BedrockCallMetadata_getCacheReadInputTokens(g_thread, meta);
+        if (v == -2L) { g_pass++; printf("  PASS  %-50s cleared to -2 (null)\n", "TPipe_BedrockCallMetadata_setCacheReadInputTokens"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheReadInputTokens = %ld (expected -2 after clear)\n", v); }
+    }
+
+    /* === Phase 6: set cacheWriteInputTokens to 200L === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setCacheWriteInputTokens(g_thread, meta, 200L, 1), TPIPE_OK);
+    {
+        long v = TPipe_BedrockCallMetadata_getCacheWriteInputTokens(g_thread, meta);
+        if (v == 200L) { g_pass++; printf("  PASS  %-50s = 200\n", "TPipe_BedrockCallMetadata_setCacheWriteInputTokens roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheWriteInputTokens = %ld (expected 200)\n", v); }
+    }
+    /* clear cacheWriteInputTokens */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setCacheWriteInputTokens(g_thread, meta, 0L, 0), TPIPE_OK);
+    {
+        long v = TPipe_BedrockCallMetadata_getCacheWriteInputTokens(g_thread, meta);
+        if (v == -2L) { g_pass++; printf("  PASS  %-50s cleared to -2 (null)\n", "TPipe_BedrockCallMetadata_setCacheWriteInputTokens"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheWriteInputTokens = %ld (expected -2 after clear)\n", v); }
+    }
+
+    /* === Phase 7: set stopReason to "end_turn", then clear with has_value=0 === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setStopReasonJson(g_thread, meta, "end_turn", 1), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockCallMetadata_getStopReasonJson(g_thread, meta, buf, &sz);
+        if (rc == 0 && strcmp(buf, "end_turn") == 0) { g_pass++; printf("  PASS  %-50s = 'end_turn'\n", "TPipe_BedrockCallMetadata_setStopReasonJson roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getStopReasonJson rc=%d buf='%s'\n", rc, buf); }
+    }
+    /* clear stopReason with has_value=0 */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setStopReasonJson(g_thread, meta, "", 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockCallMetadata_getStopReasonJson(g_thread, meta, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s cleared to 'null'\n", "TPipe_BedrockCallMetadata_setStopReasonJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getStopReasonJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 8: set serviceTier to ordinal 1 (priority), has_value=1 === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setServiceTierOrdinal(g_thread, meta, 1, 1), TPIPE_OK);
+    {
+        int v = TPipe_BedrockCallMetadata_getServiceTierOrdinal(g_thread, meta);
+        if (v == 1) { g_pass++; printf("  PASS  %-50s = 1 (priority)\n", "TPipe_BedrockCallMetadata_setServiceTierOrdinal roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getServiceTierOrdinal = %d (expected 1)\n", v); }
+    }
+
+    /* === Phase 9: clear serviceTier with has_value=0 === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setServiceTierOrdinal(g_thread, meta, 0, 0), TPIPE_OK);
+    {
+        int v = TPipe_BedrockCallMetadata_getServiceTierOrdinal(g_thread, meta);
+        if (v == -2) { g_pass++; printf("  PASS  %-50s cleared to -2 (null)\n", "TPipe_BedrockCallMetadata_setServiceTierOrdinal"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getServiceTierOrdinal = %d (expected -2 after clear)\n", v); }
+    }
+
+    /* === Phase 10: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setLatencyMs(g_thread, 0xdeadbeefL, 100L, 1), -2);
+    EXPECT_RC(TPipe_BedrockCallMetadata_setCacheReadInputTokens(g_thread, 0xdeadbeefL, 100L, 1), -2);
+    EXPECT_RC(TPipe_BedrockCallMetadata_setCacheWriteInputTokens(g_thread, 0xdeadbeefL, 100L, 1), -2);
+    EXPECT_RC(TPipe_BedrockCallMetadata_setStopReasonJson(g_thread, 0xdeadbeefL, "x", 1), -2);
+    EXPECT_RC(TPipe_BedrockCallMetadata_setServiceTierOrdinal(g_thread, 0xdeadbeefL, 1, 1), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (5 setters)\n", "TPipe_BedrockCallMetadata_set* invalid handle");
+
+    EXPECT_RC(TPipe_BedrockCallMetadata_release(g_thread, meta), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -27961,6 +28093,7 @@ int main(void) {
     test_mcp_conversion_result_cycle255_lifecycle();
     test_mcp_tool_icons_annotations_cycle256_lifecycle();
     test_mcp_resource_prompt_deeper_cycle257_lifecycle();
+    test_bedrock_call_metadata_setters_cycle258_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

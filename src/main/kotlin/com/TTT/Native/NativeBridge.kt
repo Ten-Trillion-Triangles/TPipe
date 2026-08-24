@@ -27455,6 +27455,134 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-Bedrock BedrockCallMetadata setters (Cycle 258) =========
+    //
+    // 6 new TPipe_BedrockCallMetadata_* entry points:
+    //   - 1 factory:    createBedrockCallMetadata (so the C side can
+    //                   construct a BedrockCallMetadata for setter tests;
+    //                   the 5 setters below need a real instance to verify)
+    //   - 5 setters:    _setLatencyMs, _setCacheReadInputTokens,
+    //                   _setCacheWriteInputTokens, _setStopReasonJson,
+    //                   _setServiceTierOrdinal
+    //
+    // BedrockCallMetadata's fields are all `val` (immutable); setters
+    // use reflection to write through the val barrier (same pattern
+    // as cycles 198, 203, 229, 236, 240-248).
+    //
+    //   - 2 latencyMs:           _setLatencyMs (nullable Long), _getLatencyMs already exists
+    //   - 2 cacheReadInputTokens: _setCacheReadInputTokens (nullable Long)
+    //   - 2 cacheWriteInputTokens: _setCacheWriteInputTokens (nullable Long)
+    //   - 2 stopReason:          _setStopReasonJson (nullable String)
+    //   - 2 serviceTier:         _setServiceTierOrdinal (nullable enum ordinal)
+
+    @JvmName("createBedrockCallMetadata")
+    fun createBedrockCallMetadata(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("bedrockPipe.BedrockCallMetadata")
+            val ctor = cls.getDeclaredConstructor(
+                Long::class.javaPrimitiveType,
+                Class.forName("kotlin.collections.List"),
+                Class.forName("kotlin.collections.List"),
+                Class.forName("kotlin.collections.List"),
+                Long::class.javaPrimitiveType,
+                Long::class.javaPrimitiveType,
+                Class.forName("software.amazon.awssdk.services.bedrockruntime.model.ServiceTierType"),
+                String::class.java
+            )
+            ctor.isAccessible = true
+            // All-null/empty defaults: latencyMs=null, lists=emptyList(),
+            // serviceTier=null, stopReason=null
+            val emptyList = emptyList<Any?>()
+            val instance = ctor.newInstance(
+                null,            // latencyMs
+                emptyList,       // toolUse
+                emptyList,       // citations
+                emptyList,       // guardAssessments
+                null,            // cacheReadInputTokens
+                null,            // cacheWriteInputTokens
+                null,            // serviceTier
+                null             // stopReason
+            )
+            HandleRegistry.allocate(HandleKind.BEDROCK_CALL_METADATA, instance)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("bedrockCallMetadataSetLatencyMs")
+    fun bedrockCallMetadataSetLatencyMs(handle: TpipeHandle, value: Long, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("latencyMs")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockCallMetadataSetCacheReadInputTokens")
+    fun bedrockCallMetadataSetCacheReadInputTokens(handle: TpipeHandle, value: Long, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("cacheReadInputTokens")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockCallMetadataSetCacheWriteInputTokens")
+    fun bedrockCallMetadataSetCacheWriteInputTokens(handle: TpipeHandle, value: Long, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("cacheWriteInputTokens")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockCallMetadataSetStopReasonJson")
+    fun bedrockCallMetadataSetStopReasonJson(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("stopReason")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockCallMetadataSetServiceTierOrdinal")
+    fun bedrockCallMetadataSetServiceTierOrdinal(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("serviceTier")
+            f.isAccessible = true
+            if (hasValue == 0) {
+                f.set(entry.target, null)
+            } else {
+                // Map ordinal back to a service tier string and create the enum
+                val tierStr = when (value) {
+                    0 -> "standard"
+                    1 -> "priority"
+                    2 -> "default"
+                    else -> return -5
+                }
+                val tierCls = Class.forName("software.amazon.awssdk.services.bedrockruntime.model.ServiceTierType")
+                val tierValue = tierCls.getMethod("fromValue", String::class.java).invoke(null, tierStr)
+                f.set(entry.target, tierValue)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //=========================================BedrockMultimodalPipe (Cycle 228) ===========================
     //
     // 3 new TPipe_BedrockMultimodalPipe_* entry points:

@@ -25557,6 +25557,59 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= BedrockCallMetadata setters (Cycle 258) ==================
+    //
+    // 6 new TPipe_BedrockCallMetadata_* entry points:
+    //   - 1 factory:    TPipe_BedrockCallMetadata_create
+    //   - 5 setters:    _setLatencyMs, _setCacheReadInputTokens,
+    //                   _setCacheWriteInputTokens, _setStopReasonJson,
+    //                   _setServiceTierOrdinal
+    //
+    // BedrockCallMetadata's fields are all `val` (immutable);
+    // the setters use reflection to write through the val barrier.
+    // The factory was added in this cycle so the C side has a way
+    // to construct a BedrockCallMetadata for setter tests;
+    // before this cycle, the only way to obtain a handle was via
+    // TPipe_BedrockPipe_getLastCallMetadataHandle, which is null
+    // by default.
+
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_BedrockCallMetadata_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createBedrockCallMetadata()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_setLatencyMs", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_setLatencyMs(IsolateThread thread, long handle, long value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataSetLatencyMs(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_setCacheReadInputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_setCacheReadInputTokens(IsolateThread thread, long handle, long value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataSetCacheReadInputTokens(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_setCacheWriteInputTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_setCacheWriteInputTokens(IsolateThread thread, long handle, long value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataSetCacheWriteInputTokens(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_setStopReasonJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_setStopReasonJson(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataSetStopReasonJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_setServiceTierOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_setServiceTierOrdinal(IsolateThread thread, long handle, int value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataSetServiceTierOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= BedrockMultimodalPipe (Cycle 228) =======================
     //
     // 3 new TPipe_BedrockMultimodalPipe_* entry points for
