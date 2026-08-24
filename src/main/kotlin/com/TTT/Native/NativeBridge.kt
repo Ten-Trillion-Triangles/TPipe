@@ -2025,6 +2025,69 @@ object NativeBridge {
         }
     }
 
+    //============================================= PumpStation outputCaptureFunction Lambda FFI (Cycle 162) ==
+    //
+    // 1 new TPipe_PumpStation_setOutputCaptureFunctionCallback entry point
+    // closing the deferred outputCaptureFunction lambda field on
+    // PumpStation's PathObject class.
+    //
+    // outputCaptureFunction: (suspend (MultimodalContent) -> Unit)?
+    //   Reuses existing VOID_MMC_CALLBACK (kind 12):
+    //     void fn(uint64_t token, long mmc_handle)
+    //
+    // The revealWhen field (2-arg Boolean) is deferred to a future cycle
+    // because it requires a new CallbackKind (INT_STRING_BOOL or similar)
+    // and AOT registration.
+    //
+    // PathObject is a top-level class in com.TTT.Pipeline (not nested in
+    // PumpStation despite living in PumpStation.kt). The PumpStation has
+    // two internal maps of PathObject: `pathList` and `reservePaths`. The
+    // setter binds the callback to every PathObject in both maps.
+
+    /**
+     * Bind a token to the `outputCaptureFunction` field on every
+     * PathObject in the PumpStation's pathList and reservePaths maps.
+     * The C function receives the MMC handle, returns void.
+     */
+    @JvmName("pumpStationSetOutputCaptureFunctionCallback")
+    fun pumpStationSetOutputCaptureFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as? com.TTT.Pipeline.PumpStation ?: return -2
+        return try {
+            val pathObjClass = com.TTT.Pipeline.PathObject::class.java
+            val f = pathObjClass.getDeclaredField("outputCaptureFunction")
+            f.isAccessible = true
+            val psClass = com.TTT.Pipeline.PumpStation::class.java
+            val pathListField = psClass.getDeclaredField("pathList")
+            pathListField.isAccessible = true
+            val reservePathsField = psClass.getDeclaredField("reservePaths")
+            reservePathsField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val pathList = pathListField.get(ps) as? Map<String, Any> ?: emptyMap()
+            @Suppress("UNCHECKED_CAST")
+            val reservePaths = reservePathsField.get(ps) as? Map<String, Any> ?: emptyMap()
+            val allPathObjs = (pathList.values + reservePaths.values)
+            if (token == 0L) {
+                for (pathObj in allPathObjs) {
+                    f.set(pathObj, null)
+                }
+            } else {
+                val callback: suspend (com.TTT.Pipe.MultimodalContent?) -> Unit = { mmc ->
+                    NativeCallbackDispatcher.fireVoidMmc(token, mmc)
+                }
+                for (pathObj in allPathObjs) {
+                    f.set(pathObj, callback)
+                }
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= Junction additional fields (Cycle 155) =====================
     //
     // Cycle 155 closes 18 of the missing fields on

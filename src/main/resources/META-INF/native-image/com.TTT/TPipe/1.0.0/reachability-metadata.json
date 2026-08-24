@@ -370,6 +370,11 @@
       ]
     },
     {
+      "type": "com.TTT.Pipeline.PathObject",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.PumpStation",
       "fields": [
         {

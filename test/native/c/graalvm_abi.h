@@ -622,6 +622,22 @@ int TPipe_Splitter_executeWithCompletionCallback(graal_isolatethread_t* thread, 
 
 int TPipe_Splitter_setOnPipeLineFinishCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Splitter_setOnSplitterFinishCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
+/*  Cycle 162: 1 new TPipe_PumpStation_setOutputCaptureFunctionCallback
+ *  entry point closing the deferred outputCaptureFunction lambda field
+ *  on PumpStation's PathObject class.
+ *
+ *  outputCaptureFunction: (suspend (MultimodalContent) -> Unit)?
+ *    Reuses existing VOID_MMC_CALLBACK (kind 12). C signature:
+ *      void fn(uint64_t token, long mmc_handle)
+ *
+ *  The Kotlin side binds the callback to every PathObject in the
+ *  PumpStation's pathList and reservePaths maps.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. token = 0 clears the field. */
+
+int TPipe_PumpStation_setOutputCaptureFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_DistributionGrid_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_DistributionGrid_runWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);

@@ -15395,6 +15395,59 @@ static void test_splitter_lambda_ffi_cycle161_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation outputCaptureFunction Lambda FFI (cycle 162) =*/
+/*  1 new TPipe_PumpStation_setOutputCaptureFunctionCallback entry point
+ *  closing the deferred outputCaptureFunction lambda field on
+ *  PumpStation's PathObject class.
+ *
+ *  outputCaptureFunction: (suspend (MultimodalContent) -> Unit)?
+ *    Reuses existing VOID_MMC_CALLBACK (kind 12). C signature:
+ *      void fn(uint64_t token, long mmc_handle)
+ *
+ *  Tests:
+ *   1. token = 0 clears the field (idempotent on default null state)
+ *   2. Invalid handle returns -2
+ *   3. Register VOID_MMC callback (kind 12), bind via
+ *      setOutputCaptureFunctionCallback, then release */
+
+static void cycle162_output_capture_cb(uint64_t token, long mmc) {
+    (void)token; (void)mmc;
+}
+
+static void test_pump_station_output_capture_lambda_cycle162_lifecycle(void) {
+    printf("\n[pump station outputCaptureFunction lambda cycle 162]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* === Phase 1: token = 0 clears the field (idempotent) === */
+    EXPECT_RC(TPipe_PumpStation_setOutputCaptureFunctionCallback(g_thread, ps, 0L), TPIPE_OK);
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_PumpStation_setOutputCaptureFunctionCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
+
+    /* === Phase 3: register, bind, release (kind 12) === */
+    {
+        tpipe_callback_token_t token = TPipe_RegisterLambda(g_thread,
+            TPIPE_CALLBACK_KIND_VOID_MMC, (void*)cycle162_output_capture_cb, 0L);
+        if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "PumpStation.outputCaptureFunction RegisterLambda"); }
+        else { g_fail++; printf("  FAIL  PumpStation.outputCaptureFunction RegisterLambda returned 0\n"); }
+
+        if (token != 0) {
+            int rc = TPipe_PumpStation_setOutputCaptureFunctionCallback(g_thread, ps, token);
+            if (rc == TPIPE_OK) { g_pass++; printf("  PASS  %-50s bound\n", "PumpStation.outputCaptureFunction setCallback"); }
+            else { g_fail++; printf("  FAIL  PumpStation.outputCaptureFunction setCallback returned %d\n", rc); }
+            EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+        }
+        /* Clear the field after the test. */
+        EXPECT_RC(TPipe_PumpStation_setOutputCaptureFunctionCallback(g_thread, ps, 0L), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -18361,6 +18414,7 @@ int main(void) {
     test_junction_binding_cross_handles_cycle159_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
+    test_pump_station_output_capture_lambda_cycle162_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

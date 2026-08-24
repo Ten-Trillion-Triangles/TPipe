@@ -12613,6 +12613,27 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= PumpStation outputCaptureFunction Lambda FFI (Cycle 162) ==
+    //
+    // 1 new TPipe_PumpStation_setOutputCaptureFunctionCallback entry point
+    // closing the deferred outputCaptureFunction lambda field on
+    // PumpStation's PathObject class.
+    //
+    // outputCaptureFunction: (suspend (MultimodalContent) -> Unit)?
+    //   Reuses existing VOID_MMC_CALLBACK (kind 12). C signature:
+    //     void fn(uint64_t token, long mmc_handle)
+    //
+    // The Kotlin side binds the callback to every PathObject in the
+    // PumpStation's pathList and reservePaths maps. token = 0 clears
+    // the field (idempotent on the default null state).
+
+    @CEntryPoint(name = "TPipe_PumpStation_setOutputCaptureFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setOutputCaptureFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetOutputCaptureFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Junction additional fields (Cycle 155) =========================
     //
     // 13 new entry points for the missing fields on
