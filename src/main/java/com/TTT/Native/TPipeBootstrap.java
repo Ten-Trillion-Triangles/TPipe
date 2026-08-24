@@ -12941,6 +12941,182 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TraceConfig per-field accessors (Cycle 166) ============
+    //
+    // 18 new TPipe_*_TraceConfig_* entry points exposing all 9 fields
+    // of com.TTT.Debug.TraceConfig:
+    //   - 5 bool get/set pairs (enabled, autoExport, includeContext,
+    //     includeMetadata, mergeSplitterTraces)
+    //   - 1 int get/set pair (maxHistory)
+    //   - 2 enum get/set pairs (outputFormat, detailLevel) — JSON-encoded
+    //   - 1 string get/set pair (exportPath)
+
+    @CEntryPoint(name = "TPipe_TraceConfig_getEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_getEnabled(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceConfigGetEnabled(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_setEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_setEnabled(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.traceConfigSetEnabled(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_getAutoExport", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_getAutoExport(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceConfigGetAutoExport(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_setAutoExport", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_setAutoExport(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.traceConfigSetAutoExport(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_getIncludeContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_getIncludeContext(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceConfigGetIncludeContext(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_setIncludeContext", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_setIncludeContext(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.traceConfigSetIncludeContext(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_getIncludeMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_getIncludeMetadata(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceConfigGetIncludeMetadata(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_setIncludeMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_setIncludeMetadata(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.traceConfigSetIncludeMetadata(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_getMergeSplitterTraces", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_getMergeSplitterTraces(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceConfigGetMergeSplitterTraces(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_setMergeSplitterTraces", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_setMergeSplitterTraces(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.traceConfigSetMergeSplitterTraces(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_TraceConfig_getMaxHistory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_getMaxHistory(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceConfigGetMaxHistory(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_setMaxHistory", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_setMaxHistory(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.traceConfigSetMaxHistory(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_TraceConfig_getOutputFormat", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_getOutputFormat(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceConfigGetOutputFormat(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_setOutputFormat", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_setOutputFormat(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.traceConfigSetOutputFormat(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_getDetailLevel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_getDetailLevel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceConfigGetDetailLevel(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_setDetailLevel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_setDetailLevel(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.traceConfigSetDetailLevel(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    @CEntryPoint(name = "TPipe_TraceConfig_getExportPath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_getExportPath(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceConfigGetExportPath(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceConfig_setExportPath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceConfig_setExportPath(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.traceConfigSetExportPath(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose

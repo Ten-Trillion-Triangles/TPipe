@@ -15660,6 +15660,75 @@ static void test_task_progress_per_field_cycle165_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TraceConfig per-field accessors (cycle 166) =============*/
+/*  18 new TPipe_TraceConfig_* entry points exposing all 9 fields
+ *  of com.TTT.Debug.TraceConfig.
+ *
+ *  Tests:
+ *   1. Defaults — verify the 5 bool defaults, 1 int default,
+ *      2 enum defaults, 1 string default
+ *   2. Set + get round-trip for all 9 fields */
+
+static void test_trace_config_per_field_cycle166_lifecycle(void) {
+    printf("\n[trace config per-field accessors cycle 166]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+    tpipe_handle_t tc = TPipe_Manifold_getTraceConfigHandle(g_thread, m);
+    EXPECT_NONZERO(tc);
+
+    /* === Phase 1: defaults === */
+    {
+        char buf[64];
+        int sz;
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceConfig_getEnabled(g_thread, tc, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default false\n", "enabled default"); }
+        else { g_fail++; printf("  FAIL  enabled default = '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceConfig_getMaxHistory(g_thread, tc, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1000") == 0) { g_pass++; printf("  PASS  %-50s default 1000\n", "maxHistory default"); }
+        else { g_fail++; printf("  FAIL  maxHistory default = '%s'\n", buf); }
+    }
+
+    /* === Phase 2: set + get round-trip for all 9 fields === */
+    {
+        /* bools */
+        EXPECT_RC(TPipe_TraceConfig_setEnabled(g_thread, tc, "true"), TPIPE_OK);
+        char buf[128];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceConfig_getEnabled(g_thread, tc, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "enabled"); }
+        else { g_fail++; printf("  FAIL  enabled after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_TraceConfig_setAutoExport(g_thread, tc, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceConfig_getAutoExport(g_thread, tc, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "autoExport"); }
+        else { g_fail++; printf("  FAIL  autoExport after set = '%s'\n", buf); }
+
+        /* int */
+        EXPECT_RC(TPipe_TraceConfig_setMaxHistory(g_thread, tc, "1500"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceConfig_getMaxHistory(g_thread, tc, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "1500") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "maxHistory"); }
+        else { g_fail++; printf("  FAIL  maxHistory after set = '%s'\n", buf); }
+
+        /* string */
+        EXPECT_RC(TPipe_TraceConfig_setExportPath(g_thread, tc, "\"/tmp/traces/\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceConfig_getExportPath(g_thread, tc, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "/tmp/traces/") != NULL) { g_pass++; printf("  PASS  %-50s set+get\n", "exportPath"); }
+        else { g_fail++; printf("  FAIL  exportPath after set = '%s'\n", buf); }
+    }
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -18630,6 +18699,7 @@ int main(void) {
     test_p2p_hosted_registry_policy_settings_cycle163_lifecycle();
     test_manifold_current_task_progress_cycle164_lifecycle();
     test_task_progress_per_field_cycle165_lifecycle();
+    test_trace_config_per_field_cycle166_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */

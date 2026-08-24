@@ -2354,6 +2354,68 @@ object NativeBridge {
     fun taskProgressSetIsTaskComplete(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.MANIFOLD_TASK_PROGRESS, "isTaskComplete", value)
 
+    //============================================= TraceConfig per-field accessors (Cycle 166) ======================
+    //
+    // 18 new TPipe_*_TraceConfig_* entry points exposing all 9 fields
+    // of com.TTT.Debug.TraceConfig:
+    //   - 5 bool get/set pairs (enabled, autoExport, includeContext,
+    //     includeMetadata, mergeSplitterTraces)
+    //   - 1 int get/set pair (maxHistory)
+    //   - 2 enum get/set pairs (outputFormat, detailLevel) — JSON-encoded
+    //   - 1 string get/set pair (exportPath)
+    //
+    // The TraceConfig HandleKind (TRACING_CONFIG) was added in cycle
+    // 156 as a cross-handle getter on Manifold. The C side can now
+    // read/write the individual TraceConfig fields.
+    //
+    // All accessors use the standard optionFieldGetJson /
+    // optionFieldSetJson helpers. The int field also uses JSON to
+    // match the standard pattern.
+
+    // --- 5 bool get/set pairs ---
+    fun traceConfigGetEnabled(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRACING_CONFIG, "enabled", buffer, bufferSize)
+    fun traceConfigSetEnabled(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "enabled", value)
+    fun traceConfigGetAutoExport(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRACING_CONFIG, "autoExport", buffer, bufferSize)
+    fun traceConfigSetAutoExport(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "autoExport", value)
+    fun traceConfigGetIncludeContext(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRACING_CONFIG, "includeContext", buffer, bufferSize)
+    fun traceConfigSetIncludeContext(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "includeContext", value)
+    fun traceConfigGetIncludeMetadata(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRACING_CONFIG, "includeMetadata", buffer, bufferSize)
+    fun traceConfigSetIncludeMetadata(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "includeMetadata", value)
+    fun traceConfigGetMergeSplitterTraces(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRACING_CONFIG, "mergeSplitterTraces", buffer, bufferSize)
+    fun traceConfigSetMergeSplitterTraces(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "mergeSplitterTraces", value)
+
+    // --- 1 int get/set pair ---
+    fun traceConfigGetMaxHistory(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRACING_CONFIG, "maxHistory", buffer, bufferSize)
+    fun traceConfigSetMaxHistory(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "maxHistory", value)
+
+    // --- 2 enum get/set pairs (outputFormat, detailLevel) ---
+    fun traceConfigGetOutputFormat(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRACING_CONFIG, "outputFormat", buffer, bufferSize)
+    fun traceConfigSetOutputFormat(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "outputFormat", value)
+    fun traceConfigGetDetailLevel(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRACING_CONFIG, "detailLevel", buffer, bufferSize)
+    fun traceConfigSetDetailLevel(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "detailLevel", value)
+
+    // --- 1 string get/set pair ---
+    fun traceConfigGetExportPath(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.TRACING_CONFIG, "exportPath", buffer, bufferSize)
+    fun traceConfigSetExportPath(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "exportPath", value)
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================
 
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================

@@ -4321,6 +4321,38 @@ int TPipe_TaskProgress_setTaskProgressStatus(graal_isolatethread_t* thread, tpip
 int TPipe_TaskProgress_getIsTaskComplete(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_TaskProgress_setIsTaskComplete(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 
+/*  Cycle 166: 18 new TPipe_TraceConfig_* entry points exposing all 9
+ *  fields of com.TTT.Debug.TraceConfig:
+ *   - 5 bool get/set pairs (enabled, autoExport, includeContext,
+ *     includeMetadata, mergeSplitterTraces)
+ *   - 1 int get/set pair (maxHistory)
+ *   - 2 enum get/set pairs (outputFormat, detailLevel) — JSON-encoded
+ *   - 1 string get/set pair (exportPath)
+ *
+ *  The setters take JSON-encoded values. The int setter takes a
+ *  JSON int (e.g. "1500"). The bool setters take "true" / "false".
+ *  The enum setters take the enum's name as a JSON string
+ *  (e.g. "\"JSON\"" or "\"NORMAL\""). */
+
+int TPipe_TraceConfig_getEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceConfig_setEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TraceConfig_getAutoExport(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceConfig_setAutoExport(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TraceConfig_getIncludeContext(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceConfig_setIncludeContext(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TraceConfig_getIncludeMetadata(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceConfig_setIncludeMetadata(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TraceConfig_getMergeSplitterTraces(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceConfig_setMergeSplitterTraces(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TraceConfig_getMaxHistory(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceConfig_setMaxHistory(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TraceConfig_getOutputFormat(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceConfig_setOutputFormat(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TraceConfig_getDetailLevel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceConfig_setDetailLevel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TraceConfig_getExportPath(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceConfig_setExportPath(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing
