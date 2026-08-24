@@ -1118,6 +1118,11 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.P2P.P2PHostedRegistryPolicySettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridProtocolVersion",
       "allDeclaredFields": true,
       "allDeclaredMethods": true

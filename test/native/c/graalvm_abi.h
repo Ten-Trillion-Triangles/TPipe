@@ -638,6 +638,41 @@ int TPipe_Splitter_setOnSplitterFinishCallback(graal_isolatethread_t* thread, tp
  *  feature is disabled. token = 0 clears the field. */
 
 int TPipe_PumpStation_setOutputCaptureFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
+/*  Cycle 163: 11 new TPipe_P2PHostedRegistryPolicySettings_* entry
+ *  points covering all 7 fields of P2PHostedRegistryPolicySettings.
+ *  The 2 lambda fields use existing CallbackKinds (8 BOOL_STRING,
+ *  11 STRING_STRING) — no new CallbackKind needed.
+ *
+ *  Fields:
+ *   - requireAuthForRead    (Boolean)        → bool get/set
+ *   - requireAuthForWrite   (Boolean)        → bool get/set
+ *   - allowAnonymousPublish (Boolean)        → bool get/set
+ *   - operatorRefs          (MutableSet<String>)        → JSON get/set
+ *   - allowedKinds          (MutableSet<P2PHostedListingKind>) → JSON get/set
+ *   - authMechanism         (suspend (String) -> Boolean)  → Lambda FFI
+ *   - principalResolver     (suspend (String) -> String)   → Lambda FFI
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when P2P feature
+ *  is disabled. The bool/set JSON setters take a JSON-encoded value. */
+
+tpipe_handle_t TPipe_P2PHostedRegistryPolicySettings_create(graal_isolatethread_t* thread);
+int TPipe_P2PHostedRegistryPolicySettings_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PHostedRegistryPolicySettings_getRequireAuthForRead(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryPolicySettings_setRequireAuthForRead(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PHostedRegistryPolicySettings_getRequireAuthForWrite(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryPolicySettings_setRequireAuthForWrite(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PHostedRegistryPolicySettings_getAllowAnonymousPublish(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryPolicySettings_setAllowAnonymousPublish(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
+int TPipe_P2PHostedRegistryPolicySettings_getOperatorRefsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryPolicySettings_setOperatorRefsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_P2PHostedRegistryPolicySettings_getAllowedKindsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_P2PHostedRegistryPolicySettings_setAllowedKindsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
+int TPipe_P2PHostedRegistryPolicySettings_setAuthMechanismCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_P2PHostedRegistryPolicySettings_setPrincipalResolverCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_DistributionGrid_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_DistributionGrid_runWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);

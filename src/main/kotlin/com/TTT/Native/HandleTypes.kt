@@ -244,6 +244,9 @@ enum class HandleKind {
     /** A [com.TTT.P2P.P2PHostedRegistryMutationResult] instance. Added in cycle 113. */
     P2P_HOSTED_REGISTRY_MUTATION_RESULT,
 
+    /** A [com.TTT.P2P.P2PHostedRegistryPolicySettings] instance. Added in cycle 163. */
+    P2P_HOSTED_REGISTRY_POLICY_SETTINGS,
+
     /** A [com.TTT.Pipeline.DistributionGridProtocolVersion] instance. Added in cycle 114. */
     DISTRIBUTION_GRID_PROTOCOL_VERSION,
 

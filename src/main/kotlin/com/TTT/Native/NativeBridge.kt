@@ -16440,6 +16440,118 @@ object NativeBridge {
     fun hostedInfoSetOperatorManaged(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_INFO, "operatorManaged", value)
 
+    //============================================= P2PHostedRegistryPolicySettings (Cycle 163) =============
+    //
+    // 11 new exports covering the 7 fields of
+    // [com.TTT.P2P.P2PHostedRegistryPolicySettings]:
+    //   - createP2PHostedRegistryPolicySettings (lifecycle)
+    //   - releaseP2PHostedRegistryPolicySettings (lifecycle)
+    //   - 3 bool get/set pairs (requireAuthForRead, requireAuthForWrite,
+    //     allowAnonymousPublish)
+    //   - 1 set JSON get/set (operatorRefs)
+    //   - 1 set JSON get/set (allowedKinds)
+    //   - setAuthMechanismCallback (Lambda FFI, kind 8 BOOL_STRING)
+    //   - setPrincipalResolverCallback (Lambda FFI, kind 11 STRING_STRING)
+    //
+    // The 2 lambda fields use existing CallbackKinds (no new
+    // CallbackKind needed). The 4 simple fields use the standard
+    // optionFieldGetJson / optionFieldSetJson helpers. The 2 sets use
+    // kotlinx.serialization via the existing JSON helpers.
+
+    fun createP2PHostedRegistryPolicySettings(): Long {
+        if (TpipeAbiFeature.P2P.not()) return 0L
+        return try {
+            val o = com.TTT.P2P.P2PHostedRegistryPolicySettings()
+            HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, o).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+    fun releaseP2PHostedRegistryPolicySettings(handle: Long): Int =
+        releaseByKind(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS)
+
+    // --- 3 bool get/set pairs ---
+    fun policySettingsGetRequireAuthForRead(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "requireAuthForRead", buffer, bufferSize)
+    fun policySettingsSetRequireAuthForRead(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "requireAuthForRead", value)
+    fun policySettingsGetRequireAuthForWrite(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "requireAuthForWrite", buffer, bufferSize)
+    fun policySettingsSetRequireAuthForWrite(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "requireAuthForWrite", value)
+    fun policySettingsGetAllowAnonymousPublish(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "allowAnonymousPublish", buffer, bufferSize)
+    fun policySettingsSetAllowAnonymousPublish(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "allowAnonymousPublish", value)
+
+    // --- 2 set JSON get/set (operatorRefs, allowedKinds) ---
+    fun policySettingsGetOperatorRefsJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "operatorRefs", buffer, bufferSize)
+    fun policySettingsSetOperatorRefsJson(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "operatorRefs", value)
+    fun policySettingsGetAllowedKindsJson(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "allowedKinds", buffer, bufferSize)
+    fun policySettingsSetAllowedKindsJson(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, "allowedKinds", value)
+
+    /**
+     * Bind a token to the `authMechanism` field on a
+     * P2PHostedRegistryPolicySettings. The C function receives the
+     * authBody string and returns a Boolean (1 = accept, 0 = reject).
+     * Uses existing BOOL_STRING_CALLBACK (kind 8).
+     */
+    fun policySettingsSetAuthMechanismCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS) ?: return -2
+        return try {
+            val f = com.TTT.P2P.P2PHostedRegistryPolicySettings::class.java.getDeclaredField("authMechanism")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(entry.target, null)
+            } else {
+                val wrapper: suspend (String) -> Boolean = { authBody ->
+                    val bytes = authBody.toByteArray(Charsets.UTF_8)
+                    NativeCallbackDispatcher.fireBoolString(token, bytes) ?: false
+                }
+                f.set(entry.target, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /**
+     * Bind a token to the `principalResolver` field on a
+     * P2PHostedRegistryPolicySettings. The C function receives the
+     * authBody string and returns a String (the resolved principal
+     * reference). Uses existing STRING_STRING_CALLBACK (kind 11).
+     */
+    fun policySettingsSetPrincipalResolverCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS) ?: return -2
+        return try {
+            val f = com.TTT.P2P.P2PHostedRegistryPolicySettings::class.java.getDeclaredField("principalResolver")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(entry.target, null)
+            } else {
+                val wrapper: suspend (String) -> String = { authBody ->
+                    NativeCallbackDispatcher.fireStringString(token, authBody) ?: ""
+                }
+                f.set(entry.target, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     // --- P2PHostedRegistryMutationResult (2 of 4 simple fields) ---
     fun createP2PHostedRegistryMutationResult(): Long {
         if (TpipeAbiFeature.PIPE.not()) return 0L
