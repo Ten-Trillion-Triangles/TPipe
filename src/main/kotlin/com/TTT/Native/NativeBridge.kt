@@ -24467,6 +24467,66 @@ object NativeBridge {
         }
     }
 
+    //=========================================BedrockCallMetadata list fields (Cycle 227) ==================
+    //
+    // 3 new TPipe_BedrockCallMetadata_get*Count entry points
+    // for the 3 list fields of BedrockCallMetadata that are
+    // AWS SDK types (not registered for AOT serialization):
+    //   - toolUse:           List<ToolUseBlock>
+    //   - citations:         List<Citation>
+    //   - guardAssessments:  List<GuardrailAssessment>
+    //
+    // The C side can read the list count to know whether to
+    // expect these artifacts. Full JSON dumping requires
+    // AOT registration of the AWS SDK types, which is a
+    // separate effort deferred to a future cycle.
+    //
+    // Returns: 0 if the list is null (should not happen since
+    // they default to emptyList()), N if the list has N
+    // elements, or -1 on reflection error.
+
+    @JvmName("bedrockCallMetadataGetToolUseCount")
+    fun bedrockCallMetadataGetToolUseCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("toolUse")
+            f.isAccessible = true
+            val list = f.get(entry.target) as? List<*> ?: return 0
+            list.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockCallMetadataGetCitationsCount")
+    fun bedrockCallMetadataGetCitationsCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("citations")
+            f.isAccessible = true
+            val list = f.get(entry.target) as? List<*> ?: return 0
+            list.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockCallMetadataGetGuardAssessmentsCount")
+    fun bedrockCallMetadataGetGuardAssessmentsCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("guardAssessments")
+            f.isAccessible = true
+            val list = f.get(entry.target) as? List<*> ?: return 0
+            list.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //=========================================TPipe-Ollama provider module (Cycle 210) ===================
     //
     // OllamaPipe is a Pipe subclass that targets a local Ollama

@@ -24068,6 +24068,30 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= BedrockCallMetadata list fields (Cycle 227) =============
+    //
+    // 3 new TPipe_BedrockCallMetadata_get*Count entry points
+    // for the 3 list fields of BedrockCallMetadata.
+
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_getToolUseCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_getToolUseCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataGetToolUseCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_getCitationsCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_getCitationsCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataGetCitationsCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_getGuardAssessmentsCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_getGuardAssessmentsCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataGetGuardAssessmentsCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-Ollama provider module (Cycle 210) ==================
     //
     // 18 new TPipe_Ollama* entry points for the TPipe-Ollama

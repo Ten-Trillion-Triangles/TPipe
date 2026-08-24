@@ -5792,6 +5792,22 @@ int TPipe_TraceSummary_getName(graal_isolatethread_t* thread, tpipe_handle_t han
 int TPipe_TraceSummary_getStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_TraceSummary_getKind(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 227: 3 new TPipe_BedrockCallMetadata_get*Count entry
+ *  points for the 3 list fields of BedrockCallMetadata.
+ *
+ *  The list fields are AWS SDK types (ToolUseBlock, Citation,
+ *  GuardrailAssessment) that are NOT registered for AOT
+ *  serialization. The C side can read the list count to
+ *  know whether to expect these artifacts. Full JSON
+ *  dumping requires AOT registration of the AWS SDK types,
+ *  which is a separate effort.
+ *
+ *  Returns: 0 if empty, N if N elements, or -1 on error. */
+
+int TPipe_BedrockCallMetadata_getToolUseCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockCallMetadata_getCitationsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockCallMetadata_getGuardAssessmentsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif
