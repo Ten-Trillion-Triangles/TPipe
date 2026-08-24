@@ -26597,6 +26597,106 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-MCP McpResource/McpPrompt deeper (Cycle 257) ==========
+    //
+    // 12 new TPipe_MCP_* entry points for the deferred setters
+    // and cross-handle fields on McpResource and McpPrompt.
+    //
+    //   McpResource setters (4) + cross-handle (2) = 6:
+    //   - 2 uri:           _setUri (String)
+    //   - 2 name:          _setName (String)
+    //   - 2 description:   _setDescription (String, nullable)
+    //   - 2 mimeType:      _setMimeType (String, nullable)
+    //   - 2 annotations:   _getAnnotationsHandle (MCP_ANNOTATIONS, nullable),
+    //                      _setAnnotationsHandle
+    //
+    //   McpPrompt setters (2) + cross-handle (4) = 6:
+    //   - 2 name:          _setName (String)
+    //   - 2 description:   _setDescription (String, nullable)
+    //   - 2 arguments:     _getArgumentsHandle (MCP_PROMPT_ARGUMENT, nullable),
+    //                      _setArgumentsHandle
+    //   - 2 annotations:   _getAnnotationsHandle (MCP_ANNOTATIONS, nullable),
+    //                      _setAnnotationsHandle
+    //
+    // Long-returning functions use the raw long directly (no
+    // TpipeHandleJvm.toRaw wrap) because the bridge returns the
+    // raw handle, not a TpipeHandle. Setters take a parent handle
+    // (long) and either a byte[] (String setters) or a child
+    // handle (long, cross-handle setters).
+
+    @CEntryPoint(name = "TPipe_MCP_setMcpResourceUri", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpResourceUri(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpResourceUri(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpResourceName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpResourceName(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpResourceName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpResourceDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpResourceDescription(IsolateThread thread, long handle, byte[] value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpResourceDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpResourceMimeType", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpResourceMimeType(IsolateThread thread, long handle, byte[] value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpResourceMimeType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpResourceAnnotationsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_getMcpResourceAnnotationsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.mcpGetMcpResourceAnnotationsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpResourceAnnotationsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpResourceAnnotationsHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpResourceAnnotationsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpPromptName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpPromptName(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpPromptName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpPromptDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpPromptDescription(IsolateThread thread, long handle, byte[] value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpPromptDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpPromptArgumentsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_getMcpPromptArgumentsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.mcpGetMcpPromptArgumentsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpPromptArgumentsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpPromptArgumentsHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpPromptArgumentsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpPromptAnnotationsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_getMcpPromptAnnotationsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.mcpGetMcpPromptAnnotationsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpPromptAnnotationsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpPromptAnnotationsHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpPromptAnnotationsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-MCP McpIcon/McpAnnotations (Cycle 230) ==========
     //
     // 8 new TPipe_MCP_* entry points for the 2 small MCP

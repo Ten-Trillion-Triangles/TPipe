@@ -6712,6 +6712,50 @@ int TPipe_MCP_setMcpToolIconsHandle(graal_isolatethread_t* thread, tpipe_handle_
 tpipe_handle_t TPipe_MCP_getMcpToolAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_MCP_setMcpToolAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
 
+/*  McpResource/McpPrompt deeper coverage. 12 new exports.
+ *  Cycle 225 added getters, release, create, and per-field
+ *  accessors for McpResource and McpPrompt. Cycle 257 completes
+ *  the per-field surface by adding the deferred setters
+ *  (uri/name/description/mimeType on McpResource, name/description
+ *  on McpPrompt) and the cross-handle fields
+ *  (annotations on both, arguments on McpPrompt). This makes the
+ *  McpResource and McpPrompt C ABI fully symmetric with the
+ *  Kotlin surface from cycle 225.
+ *
+ *  McpResource (6):
+ *   - 2 uri:           TPipe_MCP_setMcpResourceUri (String)
+ *   - 2 name:          TPipe_MCP_setMcpResourceName (String)
+ *   - 2 description:   TPipe_MCP_setMcpResourceDescription (String, nullable)
+ *   - 2 mimeType:      TPipe_MCP_setMcpResourceMimeType (String, nullable)
+ *   - 2 annotations:   TPipe_MCP_getMcpResourceAnnotationsHandle (returns long, 0 if null)
+ *                      TPipe_MCP_setMcpResourceAnnotationsHandle (parent, child; 0 clears)
+ *
+ *  McpPrompt (6):
+ *   - 2 name:          TPipe_MCP_setMcpPromptName (String)
+ *   - 2 description:   TPipe_MCP_setMcpPromptDescription (String, nullable)
+ *   - 2 arguments:     TPipe_MCP_getMcpPromptArgumentsHandle (returns long, 0 if null/empty)
+ *                      TPipe_MCP_setMcpPromptArgumentsHandle (parent, child; 0 clears)
+ *   - 2 annotations:   TPipe_MCP_getMcpPromptAnnotationsHandle (returns long, 0 if null)
+ *                      TPipe_MCP_setMcpPromptAnnotationsHandle (parent, child; 0 clears)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -3 on null parent
+ *  argument, -6 on allocation failure, -7 when PIPE feature is
+ *  disabled. */
+
+int TPipe_MCP_setMcpResourceUri(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpResourceName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpResourceDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_MCP_setMcpResourceMimeType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+tpipe_handle_t TPipe_MCP_getMcpResourceAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_setMcpResourceAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+
+int TPipe_MCP_setMcpPromptName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpPromptDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+tpipe_handle_t TPipe_MCP_getMcpPromptArgumentsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_setMcpPromptArgumentsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+tpipe_handle_t TPipe_MCP_getMcpPromptAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_setMcpPromptAnnotationsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+
 #ifdef __cplusplus
 }
 #endif

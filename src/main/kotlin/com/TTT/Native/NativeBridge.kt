@@ -29979,6 +29979,201 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-MCP McpResource/McpPrompt deeper (Cycle 257) ==============
+    //
+    // 12 new TPipe_MCP_* entry points for the deferred setters and
+    // cross-handle fields on McpResource and McpPrompt.
+    //
+    //   McpResource setters (4) + cross-handle (2) = 6:
+    //   - 2 uri:           _setUri (String)
+    //   - 2 name:          _setName (String)
+    //   - 2 description:   _setDescription (String, nullable)
+    //   - 2 mimeType:      _setMimeType (String, nullable)
+    //   - 2 annotations:   _getAnnotationsHandle (MCP_ANNOTATIONS, nullable),
+    //                      _setAnnotationsHandle
+    //
+    //   McpPrompt setters (2) + cross-handle (4) = 6:
+    //   - 2 name:          _setName (String)
+    //   - 2 description:   _setDescription (String, nullable)
+    //   - 2 arguments:     _getArgumentsHandle (MCP_PROMPT_ARGUMENT, nullable),
+    //                      _setArgumentsHandle
+    //   - 2 annotations:   _getAnnotationsHandle (MCP_ANNOTATIONS, nullable),
+    //                      _setAnnotationsHandle
+
+    // -- McpResource setters --
+
+    @JvmName("mcpSetMcpResourceUri")
+    fun mcpSetMcpResourceUri(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("uri")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpSetMcpResourceName")
+    fun mcpSetMcpResourceName(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpSetMcpResourceDescription")
+    fun mcpSetMcpResourceDescription(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("description")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpSetMcpResourceMimeType")
+    fun mcpSetMcpResourceMimeType(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("mimeType")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetMcpResourceAnnotationsHandle")
+    fun mcpGetMcpResourceAnnotationsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("annotations")
+            f.isAccessible = true
+            val target = f.get(entry.target) ?: return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.MCP_ANNOTATIONS, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("mcpSetMcpResourceAnnotationsHandle")
+    fun mcpSetMcpResourceAnnotationsHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.MCP_RESOURCE) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.MCP_ANNOTATIONS)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("annotations")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    // -- McpPrompt setters --
+
+    @JvmName("mcpSetMcpPromptName")
+    fun mcpSetMcpPromptName(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpSetMcpPromptDescription")
+    fun mcpSetMcpPromptDescription(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("description")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetMcpPromptArgumentsHandle")
+    fun mcpGetMcpPromptArgumentsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("arguments")
+            f.isAccessible = true
+            val list = f.get(entry.target) as? List<*> ?: return 0L
+            if (list.isEmpty()) return 0L
+            val target = list.first() ?: return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.MCP_PROMPT_ARGUMENT, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("mcpSetMcpPromptArgumentsHandle")
+    fun mcpSetMcpPromptArgumentsHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.MCP_PROMPT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("arguments")
+            f.isAccessible = true
+            if (childHandle == 0L) {
+                f.set(entry.target, null)
+            } else {
+                val childTarget = (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.MCP_PROMPT_ARGUMENT)
+                    ?: return -2).target
+                f.set(entry.target, listOf(childTarget))
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetMcpPromptAnnotationsHandle")
+    fun mcpGetMcpPromptAnnotationsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("annotations")
+            f.isAccessible = true
+            val target = f.get(entry.target) ?: return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.MCP_ANNOTATIONS, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("mcpSetMcpPromptAnnotationsHandle")
+    fun mcpSetMcpPromptAnnotationsHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.MCP_PROMPT) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.MCP_ANNOTATIONS)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("annotations")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //=========================================TPipe-MCP McpIcon/McpAnnotations (Cycle 230) ============
     //
     // 8 new TPipe_MCP_* entry points for the 2 small MCP
