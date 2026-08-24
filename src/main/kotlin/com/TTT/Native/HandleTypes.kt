@@ -600,6 +600,18 @@ enum class HandleKind {
     MCP_PROMPT,
 
     /**
+     * A [com.TTT.TraceServer.TraceEvent] instance.
+     * Added in cycle 226.
+     */
+    TRACE_EVENT,
+
+    /**
+     * A [com.TTT.TraceServer.TraceSummary] instance.
+     * Added in cycle 226.
+     */
+    TRACE_SUMMARY,
+
+    /**
      * A [Defaults.BedrockConfiguration] instance.
      * Added in cycle 214.
      *

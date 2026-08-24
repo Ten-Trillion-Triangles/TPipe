@@ -5758,6 +5758,40 @@ int TPipe_MCP_releaseMcpPrompt(graal_isolatethread_t* thread, tpipe_handle_t han
 int TPipe_MCP_getMcpPromptName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_MCP_getMcpPromptDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 226: 13 new TPipe_Trace* entry points for the 2
+ *  core TraceServer data class types: TraceEvent, TraceSummary.
+ *
+ *  TraceEvent (4 per-field + 2 lifecycle = 6):
+ *   - 1 factory:    TPipe_TraceEvent_create
+ *   - 1 release:    TPipe_TraceEvent_release
+ *   - 1 eventId:    TPipe_TraceEvent_getEventId
+ *   - 1 ts:         TPipe_TraceEvent_getTs (long)
+ *   - 1 type:       TPipe_TraceEvent_getType
+ *   - 1 payload:    TPipe_TraceEvent_getPayloadJson (JsonElement)
+ *
+ *  TraceSummary (5 per-field + 2 lifecycle = 7):
+ *   - 1 factory:    TPipe_TraceSummary_create
+ *   - 1 release:    TPipe_TraceSummary_release
+ *   - 1 id:         TPipe_TraceSummary_getId
+ *   - 1 timestamp:  TPipe_TraceSummary_getTimestamp (long)
+ *   - 1 name:       TPipe_TraceSummary_getName
+ *   - 1 status:     TPipe_TraceSummary_getStatus
+ *   - 1 kind:       TPipe_TraceSummary_getKind (nullable) */
+
+tpipe_handle_t TPipe_TraceEvent_create(graal_isolatethread_t* thread, const char* event_id, long ts, const char* type, const char* payload_json);
+int TPipe_TraceEvent_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceEvent_getEventId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+long TPipe_TraceEvent_getTs(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceEvent_getType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceEvent_getPayloadJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_TraceSummary_create(graal_isolatethread_t* thread, const char* id, long timestamp, const char* name, const char* status);
+int TPipe_TraceSummary_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceSummary_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+long TPipe_TraceSummary_getTimestamp(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceSummary_getName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceSummary_getStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceSummary_getKind(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

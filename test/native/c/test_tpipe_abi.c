@@ -20407,6 +20407,119 @@ static void test_mcp_tool_resource_prompt_cycle225_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-TraceServer TraceEvent/TraceSummary (cycle 226) =====*/
+/*  13 new TPipe_Trace* entry points for the 2 core
+ *  TraceServer data class types.
+ *
+ *  Tests:
+ *   1. TraceEvent: create, get eventId/ts/type/payloadJson
+ *   2. TraceSummary: create, get id/timestamp/name/status/kind
+ *   3. Invalid handle returns -2
+ */
+
+static void test_traceserver_event_summary_cycle226_lifecycle(void) {
+    printf("\n[tpipe-traceserver event/summary cycle 226]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: TraceEvent === */
+    const char* payloadJson = "{\"x\":42}";
+    tpipe_handle_t evt = TPipe_TraceEvent_create(g_thread, "evt-1", 1700000000000L, "llm_call", payloadJson);
+    EXPECT_NONZERO(evt);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TraceEvent_create", evt);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TraceEvent_getEventId(g_thread, evt, buf, &sz);
+        if (rc == 0 && strcmp(buf, "evt-1") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'evt-1'\n", "TPipe_TraceEvent_getEventId");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TraceEvent_getEventId rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        long ts = TPipe_TraceEvent_getTs(g_thread, evt);
+        if (ts == 1700000000000L) {
+            g_pass++; printf("  PASS  %-50s = 1700000000000\n", "TPipe_TraceEvent_getTs");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TraceEvent_getTs = %ld (expected 1700000000000)\n", ts);
+        }
+    }
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TraceEvent_getType(g_thread, evt, buf, &sz);
+        if (rc == 0 && strcmp(buf, "llm_call") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'llm_call'\n", "TPipe_TraceEvent_getType");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TraceEvent_getType rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_TraceEvent_getPayloadJson(g_thread, evt, buf, &sz);
+        if (rc == 0 && strstr(buf, "\"x\"") != NULL && strstr(buf, "42") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains 'x' and 42\n", "TPipe_TraceEvent_getPayloadJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TraceEvent_getPayloadJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_TraceEvent_release(g_thread, evt), TPIPE_OK);
+
+    /* === Phase 2: TraceSummary === */
+    tpipe_handle_t sum = TPipe_TraceSummary_create(g_thread, "sum-1", 1700000000000L, "my_trace", "success");
+    EXPECT_NONZERO(sum);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TraceSummary_create", sum);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TraceSummary_getId(g_thread, sum, buf, &sz);
+        if (rc == 0 && strcmp(buf, "sum-1") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'sum-1'\n", "TPipe_TraceSummary_getId");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TraceSummary_getId rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        long ts = TPipe_TraceSummary_getTimestamp(g_thread, sum);
+        if (ts == 1700000000000L) {
+            g_pass++; printf("  PASS  %-50s = 1700000000000\n", "TPipe_TraceSummary_getTimestamp");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TraceSummary_getTimestamp = %ld (expected 1700000000000)\n", ts);
+        }
+    }
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TraceSummary_getName(g_thread, sum, buf, &sz);
+        if (rc == 0 && strcmp(buf, "my_trace") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'my_trace'\n", "TPipe_TraceSummary_getName");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TraceSummary_getName rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TraceSummary_getStatus(g_thread, sum, buf, &sz);
+        if (rc == 0 && strcmp(buf, "success") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'success'\n", "TPipe_TraceSummary_getStatus");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TraceSummary_getStatus rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TraceSummary_getKind(g_thread, sum, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_TraceSummary_getKind default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TraceSummary_getKind rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_TraceSummary_release(g_thread, sum), TPIPE_OK);
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_TraceEvent_release(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_TraceSummary_release(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -23905,6 +24018,7 @@ int main(void) {
     test_generic_openai_pipe_remaining_simple_fields_cycle223_lifecycle();
     test_defaults_generic_openai_config_cycle224_lifecycle();
     test_mcp_tool_resource_prompt_cycle225_lifecycle();
+    test_traceserver_event_summary_cycle226_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

@@ -26850,6 +26850,177 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-TraceServer TraceEvent/TraceSummary (Cycle 226) ====
+    //
+    // 13 new TPipe_Trace* entry points for the 2 core
+    // TraceServer data class types:
+    //   - 6 traceEvent:    create, release, getEventId, getTs, getType, getPayloadJson
+    //   - 7 traceSummary:  create, release, getId, getTimestamp, getName, getStatus, getKind
+    //
+    // (2 lifecycle + 4 per-field + 5 per-field = 13)
+
+    @JvmName("createTraceEvent")
+    fun createTraceEvent(eventId: ByteArray, ts: Long, type: ByteArray, payloadJson: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.TraceEvent")
+            val ctor = cls.getDeclaredConstructor(String::class.java, Long::class.javaPrimitiveType!!, String::class.java, kotlinx.serialization.json.JsonElement::class.java)
+            val payload = com.TTT.Util.deserialize<kotlinx.serialization.json.JsonElement>(String(payloadJson, Charsets.UTF_8))
+            val event = ctor.newInstance(String(eventId, Charsets.UTF_8), ts, String(type, Charsets.UTF_8), payload)
+            HandleRegistry.allocate(HandleKind.TRACE_EVENT, event)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseTraceEvent")
+    fun releaseTraceEvent(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_EVENT) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("traceEventGetEventId")
+    fun traceEventGetEventId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_EVENT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("eventId")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("traceEventGetTs")
+    fun traceEventGetTs(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_EVENT) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("ts")
+            f.isAccessible = true
+            (f.get(entry.target) as? Long) ?: 0L
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("traceEventGetType")
+    fun traceEventGetType(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_EVENT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("type")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("traceEventGetPayloadJson")
+    fun traceEventGetPayloadJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_EVENT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("payload")
+            f.isAccessible = true
+            val v = f.get(entry.target)
+            copyStringOut(com.TTT.Util.serialize(v), buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("createTraceSummary")
+    fun createTraceSummary(id: ByteArray, timestamp: Long, name: ByteArray, status: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.TraceSummary")
+            val ctor = cls.getDeclaredConstructor(String::class.java, Long::class.javaPrimitiveType!!, String::class.java, String::class.java, String::class.java)
+            val summary = ctor.newInstance(String(id, Charsets.UTF_8), timestamp, String(name, Charsets.UTF_8), String(status, Charsets.UTF_8), null)
+            HandleRegistry.allocate(HandleKind.TRACE_SUMMARY, summary)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseTraceSummary")
+    fun releaseTraceSummary(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_SUMMARY) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("traceSummaryGetId")
+    fun traceSummaryGetId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_SUMMARY) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("id")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("traceSummaryGetTimestamp")
+    fun traceSummaryGetTimestamp(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_SUMMARY) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("timestamp")
+            f.isAccessible = true
+            (f.get(entry.target) as? Long) ?: 0L
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("traceSummaryGetName")
+    fun traceSummaryGetName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_SUMMARY) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("traceSummaryGetStatus")
+    fun traceSummaryGetStatus(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_SUMMARY) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("status")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("traceSummaryGetKind")
+    fun traceSummaryGetKind(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_SUMMARY) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("kind")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //=========================================TPipe-Defaults BedrockConfiguration (Cycle 214) ===========
     //
     // BedrockConfiguration is the data class from TPipe-Defaults
