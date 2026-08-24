@@ -24267,6 +24267,205 @@ object NativeBridge {
         3 -> com.TTT.Debug.TraceFormat.CONSOLE
         else -> null
     }
+
+    //=========================================TPipe-Bedrock provider module (Cycle 209) =============
+    //
+    // BedrockPipe and BedrockCallMetadata are the two public types
+    // in the TPipe-Bedrock provider module. Before cycle 209 the
+    // C ABI could only create DummyPipe instances; cycle 209 adds
+    // the BEDROCK_PIPE HandleKind so native code can construct a
+    // real BedrockPipe, configure its region/timeout, and read
+    // the per-call BedrockCallMetadata harvested from the last
+    // response.
+    //
+    // 14 new TPipe_Bedrock* entry points:
+    //   - 1 factory:    createBedrockPipe
+    //   - 2 lifecycle:  releaseBedrockPipe, releaseBedrockCallMetadata
+    //   - 2 region:     bedrockPipeGetRegion, bedrockPipeSetRegion
+    //   - 2 timeout:    bedrockPipeGetReadTimeoutSeconds, bedrockPipeSetReadTimeoutSeconds
+    //   - 2 metadata:   bedrockPipeGetLastCallMetadataHandle, bedrockPipeClearLastCallMetadata
+    //   - 5 metadata per-field accessors for BedrockCallMetadata:
+    //       bedrockCallMetadataGetLatencyMs (long)
+    //       bedrockCallMetadataGetCacheReadInputTokens (long)
+    //       bedrockCallMetadataGetCacheWriteInputTokens (long)
+    //       bedrockCallMetadataGetStopReasonJson (nullable string)
+    //       bedrockCallMetadataGetServiceTierOrdinal (enum ordinal; -2 if null)
+    //
+    // The BedrockCallMetadata toolUse/citations/guardAssessments
+    // lists are deferred to a future cycle (require JSON dumping
+    // of the underlying AWS SDK types — not yet registered for AOT).
+
+    @JvmName("createBedrockPipe")
+    fun createBedrockPipe(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        val pipe = try {
+            Class.forName("bedrockPipe.BedrockPipe").getDeclaredConstructor().newInstance() as com.TTT.Pipe.Pipe
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); return TpipeHandle.NULL
+        }
+        return HandleRegistry.allocate(HandleKind.BEDROCK_PIPE, pipe)
+    }
+
+    @JvmName("releaseBedrockPipe")
+    fun releaseBedrockPipe(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        PipeResultStash.remove(entry.target as com.TTT.Pipe.Pipe)
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("bedrockPipeGetRegion")
+    fun bedrockPipeGetRegion(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("region")
+            f.isAccessible = true
+            val v = (f.get(p) as? String) ?: ""
+            copyStringOut(v, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeSetRegion")
+    fun bedrockPipeSetRegion(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("region")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeGetReadTimeoutSeconds")
+    fun bedrockPipeGetReadTimeoutSeconds(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2L
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("readTimeoutSeconds")
+            f.isAccessible = true
+            (f.get(p) as? Long) ?: 0L
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("bedrockPipeSetReadTimeoutSeconds")
+    fun bedrockPipeSetReadTimeoutSeconds(handle: TpipeHandle, value: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("readTimeoutSeconds")
+            f.isAccessible = true
+            f.set(p, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeGetLastCallMetadataHandle")
+    fun bedrockPipeGetLastCallMetadataHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2L
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("lastCallMetadata")
+            f.isAccessible = true
+            val child = f.get(p) ?: return 0L
+            HandleRegistry.findOrAllocate(HandleKind.BEDROCK_CALL_METADATA, child).raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("bedrockPipeClearLastCallMetadata")
+    fun bedrockPipeClearLastCallMetadata(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("lastCallMetadata")
+            f.isAccessible = true
+            f.set(p, null)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("releaseBedrockCallMetadata")
+    fun releaseBedrockCallMetadata(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("bedrockCallMetadataGetLatencyMs")
+    fun bedrockCallMetadataGetLatencyMs(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2L
+        val m = entry.target as bedrockPipe.BedrockCallMetadata
+        return m.latencyMs ?: -2L
+    }
+
+    @JvmName("bedrockCallMetadataGetCacheReadInputTokens")
+    fun bedrockCallMetadataGetCacheReadInputTokens(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2L
+        val m = entry.target as bedrockPipe.BedrockCallMetadata
+        return m.cacheReadInputTokens ?: -2L
+    }
+
+    @JvmName("bedrockCallMetadataGetCacheWriteInputTokens")
+    fun bedrockCallMetadataGetCacheWriteInputTokens(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2L
+        val m = entry.target as bedrockPipe.BedrockCallMetadata
+        return m.cacheWriteInputTokens ?: -2L
+    }
+
+    @JvmName("bedrockCallMetadataGetStopReasonJson")
+    fun bedrockCallMetadataGetStopReasonJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        val m = entry.target as bedrockPipe.BedrockCallMetadata
+        return copyStringOut(m.stopReason ?: "null", buffer, bufferSize)
+    }
+
+    @JvmName("bedrockCallMetadataGetServiceTierOrdinal")
+    fun bedrockCallMetadataGetServiceTierOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        val m = entry.target as bedrockPipe.BedrockCallMetadata
+        val tier = m.serviceTier ?: return -2
+        return try {
+            // ServiceTierType is from AWS SDK — get the value field
+            val valueField = tier.javaClass.getDeclaredField("value")
+            valueField.isAccessible = true
+            val valueStr = (valueField.get(tier) as? String) ?: return -2
+            // Map common values to ordinals
+            when (valueStr) {
+                "standard" -> 0
+                "priority" -> 1
+                "default" -> 2
+                else -> -2
+            }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
 }
 
 /**

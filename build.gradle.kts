@@ -115,6 +115,13 @@ dependencies {
     // Using runtimeOnly to avoid circular dependency at compile time.
     testImplementation(project(":TPipe-MCP"))
 
+    // TPipe-Bedrock provider module — needed at runtime so the
+    // BEDROCK_PIPE HandleKind can Class.forName("bedrockPipe.BedrockPipe")
+    // and instantiate real BedrockPipe instances from the C ABI.
+    // runtimeOnly keeps it off the compile classpath.
+    // Added in cycle 209.
+    runtimeOnly(project(":TPipe-Bedrock"))
+
     // MCP Server Hosting
     implementation("io.modelcontextprotocol:kotlin-sdk:0.11.1")
     implementation("io.ktor:ktor-server-cio:3.3.3")

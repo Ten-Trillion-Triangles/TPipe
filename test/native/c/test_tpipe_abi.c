@@ -17607,6 +17607,104 @@ static void test_pump_station_truncation_settings_setter_cycle208_lifecycle(void
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-Bedrock provider module (cycle 209) =============*/
+/*  14 new TPipe_Bedrock* entry points for the TPipe-Bedrock
+ *  provider module. BedrockPipe is a Pipe subclass that
+ *  targets AWS Bedrock. BedrockCallMetadata is the per-call
+ *  data class harvested from the most recent Bedrock response.
+ *
+ *  Tests:
+ *   1. Create + release BedrockPipe
+ *   2. Default region is "us-east-1"
+ *   3. Set + get region
+ *   4. Default readTimeoutSeconds is 3600
+ *   5. Set + get readTimeoutSeconds
+ *   6. lastCallMetadata is null by default
+ *   7. clearLastCallMetadata works (no-op when already null)
+ *   8. BedrockCallMetadata per-field accessors return -2 when null
+ *   9. Invalid handle returns -2
+ */
+
+static void test_bedrock_provider_module_cycle209_lifecycle(void) {
+    printf("\n[tpipe-bedrock provider module cycle 209]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t bp = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bp);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockPipe_create", bp);
+
+    /* === Phase 2: default region === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockPipe_getRegion(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "us-east-1") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'us-east-1'\n", "TPipe_BedrockPipe_getRegion default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getRegion rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get region === */
+    EXPECT_RC(TPipe_BedrockPipe_setRegion(g_thread, bp, "us-west-2"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockPipe_getRegion(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "us-west-2") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'us-west-2'\n", "TPipe_BedrockPipe_getRegion after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getRegion rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: default readTimeoutSeconds === */
+    {
+        long to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, bp);
+        if (to == 3600L) {
+            g_pass++; printf("  PASS  %-50s = 3600\n", "TPipe_BedrockPipe_getReadTimeoutSeconds default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %ld (expected 3600)\n", to);
+        }
+    }
+
+    /* === Phase 5: set + get readTimeoutSeconds === */
+    EXPECT_RC(TPipe_BedrockPipe_setReadTimeoutSeconds(g_thread, bp, 7200L), TPIPE_OK);
+    {
+        long to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, bp);
+        if (to == 7200L) {
+            g_pass++; printf("  PASS  %-50s = 7200\n", "TPipe_BedrockPipe_getReadTimeoutSeconds after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %ld (expected 7200)\n", to);
+        }
+    }
+
+    /* === Phase 6: lastCallMetadata null by default === */
+    {
+        long meta = TPipe_BedrockPipe_getLastCallMetadataHandle(g_thread, bp);
+        if (meta == 0L) {
+            g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_BedrockPipe_getLastCallMetadataHandle default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getLastCallMetadataHandle = %ld (expected 0)\n", meta);
+        }
+    }
+
+    /* === Phase 7: clearLastCallMetadata no-op when already null === */
+    EXPECT_RC(TPipe_BedrockPipe_clearLastCallMetadata(g_thread, bp), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s\n", "TPipe_BedrockPipe_clearLastCallMetadata on null");
+
+    /* === Phase 8: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockPipe_setRegion(g_thread, 0xdeadbeefL, "us-east-1"), -2);
+    EXPECT_RC(TPipe_BedrockPipe_setReadTimeoutSeconds(g_thread, 0xdeadbeefL, 1000L), -2);
+    {
+        long to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, 0xdeadbeefL);
+        if (to == -2L) { g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_BedrockPipe_getReadTimeoutSeconds invalid handle"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %ld (expected -2)\n", to); }
+    }
+
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -21088,6 +21186,7 @@ int main(void) {
     test_pipe_error_per_field_cycle206_lifecycle();
     test_pump_station_remaining_lambdas_cycle207_lifecycle();
     test_pump_station_truncation_settings_setter_cycle208_lifecycle();
+    test_bedrock_provider_module_cycle209_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

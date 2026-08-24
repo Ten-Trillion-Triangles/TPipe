@@ -505,4 +505,24 @@ enum class HandleKind {
      * field that was not previously accessible from the C ABI.
      */
     DISTRIBUTION_GRID_TRUST_VERIFIER,
+
+    /**
+     * A [bedrockPipe.BedrockPipe] instance. Added in cycle 209.
+     *
+     * BedrockPipe is a Pipe subclass that targets AWS Bedrock.
+     * Previously the C ABI could only create DummyPipe instances;
+     * cycle 209 introduces real BedrockPipe construction so the
+     * TPipe-Bedrock provider module is reachable from native code.
+     */
+    BEDROCK_PIPE,
+
+    /**
+     * A [bedrockPipe.BedrockCallMetadata] instance. Added in cycle 209.
+     *
+     * Per-call metadata harvested from a Bedrock response. Each
+     * BedrockPipe has a private `lastCallMetadata: BedrockCallMetadata?`
+     * field; the C side can read it via cross-handle and inspect
+     * each field individually.
+     */
+    BEDROCK_CALL_METADATA,
 }

@@ -5246,6 +5246,42 @@ int TPipe_Junction_getVerifierBindingJson(graal_isolatethread_t* thread, tpipe_h
 int TPipe_Junction_getAdjusterBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_getOutputBindingJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 209: 14 new TPipe_Bedrock* entry points for the
+ *  TPipe-Bedrock provider module. BedrockPipe is a Pipe subclass
+ *  that targets AWS Bedrock. BedrockCallMetadata is the per-call
+ *  data class harvested from the most recent Bedrock response.
+ *
+ *  - 1 factory:    TPipe_BedrockPipe_create
+ *  - 1 lifecycle:  TPipe_BedrockPipe_release
+ *  - 2 region:     TPipe_BedrockPipe_getRegion, TPipe_BedrockPipe_setRegion
+ *  - 2 timeout:    TPipe_BedrockPipe_getReadTimeoutSeconds, TPipe_BedrockPipe_setReadTimeoutSeconds
+ *  - 2 metadata:   TPipe_BedrockPipe_getLastCallMetadataHandle, TPipe_BedrockPipe_clearLastCallMetadata
+ *  - 1 metadata release: TPipe_BedrockCallMetadata_release
+ *  - 5 metadata per-field accessors for BedrockCallMetadata:
+ *      TPipe_BedrockCallMetadata_getLatencyMs (long)
+ *      TPipe_BedrockCallMetadata_getCacheReadInputTokens (long)
+ *      TPipe_BedrockCallMetadata_getCacheWriteInputTokens (long)
+ *      TPipe_BedrockCallMetadata_getStopReasonJson (nullable string)
+ *      TPipe_BedrockCallMetadata_getServiceTierOrdinal (enum ordinal; -2 if null)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPE
+ *  feature is disabled. The factory returns 0L on failure. */
+
+tpipe_handle_t TPipe_BedrockPipe_create(graal_isolatethread_t* thread);
+int TPipe_BedrockPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_getRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockPipe_setRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+long TPipe_BedrockPipe_getReadTimeoutSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_setReadTimeoutSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, long value);
+tpipe_handle_t TPipe_BedrockPipe_getLastCallMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_clearLastCallMetadata(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockCallMetadata_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_BedrockCallMetadata_getLatencyMs(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_BedrockCallMetadata_getCacheReadInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_BedrockCallMetadata_getCacheWriteInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockCallMetadata_getStopReasonJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockCallMetadata_getServiceTierOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif
