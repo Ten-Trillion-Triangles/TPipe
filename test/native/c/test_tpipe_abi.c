@@ -16373,6 +16373,73 @@ static void test_connector_p2p_killswitch_cycle187_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Pipe private fields (cycle 188) =================*/
+/*  8 new TPipe_Pipe_* entry points for Pipe's private fields
+ *  that were not previously exposed:
+ *   - p2pDescriptor / p2pTransport / p2PRequirements → cross-handle
+ *   - containerObject / parentInterface → cross-handle (PUMP_STATION stand-in)
+ *   - originalContextWindowSize → int getter
+ *   - isExecutingAsReasoningPipe / reasoningContentAlreadyTraced → bool getter
+ *
+ *  Tests:
+ *   1. Cross-handle getters return 0 (no value set) for unset fields
+ *   2. simple field accessors return their defaults
+ *   3. Invalid handle returns -2 */
+
+static void test_pipe_private_fields_cycle188_lifecycle(void) {
+    printf("\n[pipe private fields cycle 188]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t p = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(p);
+
+    /* === Phase 1: cross-handle getters return 0 (no value set) === */
+    {
+        long h = TPipe_Pipe_getP2pDescriptorHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getP2pDescriptorHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getP2pDescriptorHandle = %ld\n", h); }
+
+        h = TPipe_Pipe_getP2pTransportHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getP2pTransportHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getP2pTransportHandle = %ld\n", h); }
+
+        h = TPipe_Pipe_getP2PRequirementsHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getP2PRequirementsHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getP2PRequirementsHandle = %ld\n", h); }
+
+        h = TPipe_Pipe_getContainerObjectHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getContainerObjectHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getContainerObjectHandle = %ld\n", h); }
+
+        h = TPipe_Pipe_getParentInterfaceHandle(g_thread, p);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getParentInterfaceHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getParentInterfaceHandle = %ld\n", h); }
+    }
+
+    /* === Phase 2: simple field accessors return defaults === */
+    {
+        int v = TPipe_Pipe_getOriginalContextWindowSize(g_thread, p);
+        if (v == 32000) { g_pass++; printf("  PASS  %-50s = 32000\n", "TPipe_Pipe_getOriginalContextWindowSize default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getOriginalContextWindowSize = %d (expected 32000)\n", v); }
+
+        v = TPipe_Pipe_getIsExecutingAsReasoningPipe(g_thread, p);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default false)\n", "TPipe_Pipe_getIsExecutingAsReasoningPipe default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getIsExecutingAsReasoningPipe = %d\n", v); }
+
+        v = TPipe_Pipe_getReasoningContentAlreadyTraced(g_thread, p);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default false)\n", "TPipe_Pipe_getReasoningContentAlreadyTraced default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getReasoningContentAlreadyTraced = %d\n", v); }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Pipe_getP2pDescriptorHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_Pipe_getOriginalContextWindowSize(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_Pipe_getIsExecutingAsReasoningPipe(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19834,6 +19901,7 @@ int main(void) {
     test_junction_killswitch_and_id_cycle186_lifecycle();
     test_multi_connector_private_fields_cycle186_lifecycle();
     test_connector_p2p_killswitch_cycle187_lifecycle();
+    test_pipe_private_fields_cycle188_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

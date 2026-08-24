@@ -4459,6 +4459,29 @@ long TPipe_Connector_getP2PRequirementsHandle(graal_isolatethread_t* thread, tpi
 long TPipe_Connector_getParentInterfaceHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 long TPipe_Connector_getKillSwitchHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 188: 8 new TPipe_Pipe_* entry points for Pipe's private
+ *  fields that were not previously exposed:
+ *   - p2pDescriptor: P2PDescriptor? → cross-handle
+ *   - p2pTransport: P2PTransport? → cross-handle
+ *   - p2PRequirements: P2PRequirements? → cross-handle
+ *   - containerObject: Any? → cross-handle (PUMP_STATION stand-in)
+ *   - parentInterface: P2PInterface? → cross-handle (PUMP_STATION stand-in)
+ *   - originalContextWindowSize: Int → int getter
+ *   - isExecutingAsReasoningPipe: Boolean → bool getter
+ *   - reasoningContentAlreadyTraced: Boolean → bool getter
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on missing
+ *  field, -7 when PIPELINE feature is disabled. */
+
+long TPipe_Pipe_getP2pDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Pipe_getP2pTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Pipe_getP2PRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Pipe_getContainerObjectHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Pipe_getParentInterfaceHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getOriginalContextWindowSize(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getIsExecutingAsReasoningPipe(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_getReasoningContentAlreadyTraced(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 156: 4 new HandleKinds (DISCUSSION_STATE, JUNCTION_WORKFLOW_STATE,
  *  JUNCTION_MEMORY_POLICY, TRACING_CONFIG) and 4 new entry points:
  *  - TPipe_Junction_getDiscussionStateHandle

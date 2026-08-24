@@ -3953,6 +3953,103 @@ object NativeBridge {
         return newHandle.raw
     }
 
+    //============================================= Pipe private fields (Cycle 188) =========================
+    //
+    // 8 new TPipe_Pipe_* entry points for Pipe's private fields
+    // that were not previously exposed:
+    //   - p2pDescriptor: P2PDescriptor? → cross-handle
+    //   - p2pTransport: P2PTransport? → cross-handle
+    //   - p2PRequirements: P2PRequirements? → cross-handle
+    //   - containerObject: Any? → cross-handle (PUMP_STATION stand-in)
+    //   - parentInterface: P2PInterface? → cross-handle (PUMP_STATION stand-in)
+    //   - originalContextWindowSize: Int → int getter
+    //   - isExecutingAsReasoningPipe: Boolean → bool getter
+    //   - reasoningContentAlreadyTraced: Boolean → bool getter
+    //
+    // The cross-handle getters use the existing `pipeGetChildHandle`
+    // helper (cycle 156). The simple field accessors use
+    // `findPipeField` (cycle 145) for class hierarchy walking.
+
+    @JvmName("pipeGetP2pDescriptorHandle")
+    fun pipeGetP2pDescriptorHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "p2pDescriptor", HandleKind.P2P_DESCRIPTOR
+        )
+
+    @JvmName("pipeGetP2pTransportHandle")
+    fun pipeGetP2pTransportHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "p2pTransport", HandleKind.P2P_TRANSPORT
+        )
+
+    @JvmName("pipeGetP2PRequirementsHandle")
+    fun pipeGetP2PRequirementsHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "p2PRequirements", HandleKind.P2P_REQUIREMENTS
+        )
+
+    @JvmName("pipeGetContainerObjectHandle")
+    fun pipeGetContainerObjectHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "containerObject", HandleKind.PUMP_STATION
+        )
+
+    @JvmName("pipeGetParentInterfaceHandle")
+    fun pipeGetParentInterfaceHandle(handle: TpipeHandle): Long =
+        pipeGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
+            "parentInterface", HandleKind.PUMP_STATION
+        )
+
+    @JvmName("pipeGetOriginalContextWindowSize")
+    fun pipeGetOriginalContextWindowSize(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val p = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val f = findPipeField(p, "originalContextWindowSize")
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: originalContextWindowSize") }
+            f.getInt(p)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeGetIsExecutingAsReasoningPipe")
+    fun pipeGetIsExecutingAsReasoningPipe(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val p = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val f = findPipeField(p, "isExecutingAsReasoningPipe")
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: isExecutingAsReasoningPipe") }
+            if (f.getBoolean(p)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("pipeGetReasoningContentAlreadyTraced")
+    fun pipeGetReasoningContentAlreadyTraced(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+        val p = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val f = findPipeField(p, "reasoningContentAlreadyTraced")
+                ?: return -5.also { TpipeNative.setLastError(-5, "Unknown field: reasoningContentAlreadyTraced") }
+            if (f.getBoolean(p)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing
