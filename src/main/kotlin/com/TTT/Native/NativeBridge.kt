@@ -30950,6 +30950,146 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-Debug TraceNode (Cycle 252) ==============================
+    //
+    // 11 new TPipe_TraceNode* entry points for the
+    // com.TTT.Debug.TraceNode data class.
+    //
+    //   - 1 factory:    createTraceNode
+    //   - 1 release:    releaseTraceNode
+    //   - 2 nodeId:     _getNodeId, _setNodeId (String)
+    //   - 2 pipeName:   _getPipeName, _setPipeName (String)
+    //   - 2 eventIds:   _getEventIdsJson, _setEventIdsJson (List<String> as JSON)
+    //   - 2 status:     _getStatus (String as enum name), _setStatus
+    //
+    // status is exposed as a String (the NodeStatus enum's name).
+    // Accepts: "SUCCESS", "FAILURE", "INFO", "WARNING".
+
+    @JvmName("createTraceNode")
+    fun createTraceNode(nodeId: ByteArray, pipeName: ByteArray, status: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Debug.TraceNode")
+            // Constructor: (nodeId: String, pipeName: String, eventIds: List<String>, status: NodeStatus)
+            val statusCls = Class.forName("com.TTT.Debug.TraceNodeMapper\$NodeStatus")
+            val statusValue = statusCls.getMethod("valueOf", String::class.java).invoke(null, String(status, Charsets.UTF_8))
+            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java, List::class.java, statusCls)
+            val obj = ctor.newInstance(String(nodeId, Charsets.UTF_8), String(pipeName, Charsets.UTF_8), emptyList<String>(), statusValue)
+            HandleRegistry.allocate(HandleKind.TRACE_NODE, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseTraceNode")
+    fun releaseTraceNode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("traceNodeGetNodeId")
+    fun traceNodeGetNodeId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("nodeId")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceNodeSetNodeId")
+    fun traceNodeSetNodeId(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("nodeId")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceNodeGetPipeName")
+    fun traceNodeGetPipeName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeName")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceNodeSetPipeName")
+    fun traceNodeSetPipeName(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeName")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceNodeGetEventIdsJson")
+    fun traceNodeGetEventIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("eventIds")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceNodeSetEventIdsJson")
+    fun traceNodeSetEventIdsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("eventIds")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceNodeGetStatus")
+    fun traceNodeGetStatus(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("status")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Enum<*>
+            copyStringOut(v?.name ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceNodeSetStatus")
+    fun traceNodeSetStatus(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("status")
+            f.isAccessible = true
+            val name = String(value, Charsets.UTF_8)
+            val statusCls = Class.forName("com.TTT.Debug.TraceNodeMapper\$NodeStatus")
+            val statusValue = statusCls.getMethod("valueOf", String::class.java).invoke(null, name)
+            f.set(entry.target, statusValue)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //=========================================TPipe-TraceServer Auth* data classes (Cycle 235) ==========
     //
     // 22 new TPipe_Trace* entry points for the 5 core

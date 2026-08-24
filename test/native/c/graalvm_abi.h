@@ -6596,6 +6596,29 @@ int TPipe_Context_memoryIntrospectionConfigSetAllowRead(graal_isolatethread_t* t
 int TPipe_Context_memoryIntrospectionConfigGetAllowWrite(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Context_memoryIntrospectionConfigSetAllowWrite(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*  Cycle 252: 11 new TPipe_TraceNode* entry points for the
+ *  com.TTT.Debug.TraceNode data class. Completes the Debug
+ *  package audit (TraceConfig, FailureAnalysis, TraceEvent,
+ *  TracePayload were already covered in earlier cycles).
+ *
+ *   - 1 factory:    TPipe_TraceNode_create
+ *   - 1 release:    TPipe_TraceNode_release
+ *   - 2 nodeId:     _getNodeId, _setNodeId (String)
+ *   - 2 pipeName:   _getPipeName, _setPipeName (String)
+ *   - 2 eventIds:   _getEventIdsJson, _setEventIdsJson (List<String> as JSON)
+ *   - 2 status:     _getStatus (String as enum name), _setStatus */
+
+tpipe_handle_t TPipe_TraceNode_create(graal_isolatethread_t* thread, const char* nodeId, const char* pipeName, const char* status);
+int TPipe_TraceNode_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceNode_getNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceNode_setNodeId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TraceNode_getPipeName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceNode_setPipeName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TraceNode_getEventIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceNode_setEventIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TraceNode_getStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceNode_setStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

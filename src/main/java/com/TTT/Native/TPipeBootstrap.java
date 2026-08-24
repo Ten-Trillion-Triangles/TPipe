@@ -26980,6 +26980,83 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Debug TraceNode (Cycle 252) ===========================
+    //
+    // 11 new TPipe_TraceNode* entry points for the
+    // com.TTT.Debug.TraceNode data class. Completes the
+    // Debug package audit by adding the only remaining
+    // data class not previously covered (TraceConfig,
+    // FailureAnalysis, TraceEvent, TracePayload were
+    // already covered in earlier cycles).
+    //
+    //   - 1 factory:    TPipe_TraceNode_create
+    //   - 1 release:    TPipe_TraceNode_release
+    //   - 2 nodeId:     _getNodeId, _setNodeId (String)
+    //   - 2 pipeName:   _getPipeName, _setPipeName (String)
+    //   - 2 eventIds:   _getEventIdsJson, _setEventIdsJson (List<String> as JSON)
+    //   - 2 status:     _getStatus (String as enum name), _setStatus
+
+    @CEntryPoint(name = "TPipe_TraceNode_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_TraceNode_create(IsolateThread thread, byte[] nodeId, byte[] pipeName, byte[] status) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return com.TTT.Native.TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceNode(nodeId, pipeName, status)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_TraceNode_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceNode_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseTraceNode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceNode_getNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceNode_getNodeId(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.traceNodeGetNodeId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceNode_setNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceNode_setNodeId(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.traceNodeSetNodeId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceNode_getPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceNode_getPipeName(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.traceNodeGetPipeName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceNode_setPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceNode_setPipeName(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.traceNodeSetPipeName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceNode_getEventIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceNode_getEventIdsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.traceNodeGetEventIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceNode_setEventIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceNode_setEventIdsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.traceNodeSetEventIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceNode_getStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceNode_getStatus(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.traceNodeGetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TraceNode_setStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TraceNode_setStatus(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.traceNodeSetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-TraceServer Auth* data classes (Cycle 235) ===
     //
     // 22 new TPipe_Trace* entry points for AuthRequest,

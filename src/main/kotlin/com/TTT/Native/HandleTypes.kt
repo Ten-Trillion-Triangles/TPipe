@@ -783,6 +783,12 @@ enum class HandleKind {
     DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION,
 
     /**
+     * A [com.TTT.Debug.TraceNode] instance.
+     * Added in cycle 252.
+     */
+    TRACE_NODE,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

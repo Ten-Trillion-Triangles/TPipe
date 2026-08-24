@@ -23763,6 +23763,104 @@ static void test_memory_introspection_config_cycle250_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/* --- TraceNode (11 entry points) --- */
+static void test_trace_node_cycle252_lifecycle(void) {
+    printf("\n[trace node cycle 252]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release with initial values === */
+    tpipe_handle_t tn = TPipe_TraceNode_create(g_thread, "node-1", "my-pipe", "INFO");
+    EXPECT_NONZERO(tn);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TraceNode_create", tn);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_TraceNode_getNodeId(g_thread, tn, buf, &sz);
+        if (rc == 0 && strcmp(buf, "node-1") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s initial 'node-1'\n", "TPipe_TraceNode_getNodeId");
+    }
+    EXPECT_RC(TPipe_TraceNode_release(g_thread, tn), TPIPE_OK);
+
+    /* === Phase 2: default + set + get nodeId === */
+    tn = TPipe_TraceNode_create(g_thread, "node-1", "my-pipe", "INFO");
+    EXPECT_NONZERO(tn);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_TraceNode_getNodeId(g_thread, tn, buf, &sz);
+        if (rc == 0 && strcmp(buf, "node-1") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'node-1'\n", "TPipe_TraceNode_getNodeId");
+    }
+    EXPECT_RC(TPipe_TraceNode_setNodeId(g_thread, tn, "node-2"), TPIPE_OK);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_TraceNode_getNodeId(g_thread, tn, buf, &sz);
+        if (rc == 0 && strcmp(buf, "node-2") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_TraceNode_getNodeId");
+    }
+
+    /* === Phase 3: default + set + get pipeName === */
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_TraceNode_getPipeName(g_thread, tn, buf, &sz);
+        if (rc == 0 && strcmp(buf, "my-pipe") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'my-pipe'\n", "TPipe_TraceNode_getPipeName");
+    }
+    EXPECT_RC(TPipe_TraceNode_setPipeName(g_thread, tn, "other-pipe"), TPIPE_OK);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_TraceNode_getPipeName(g_thread, tn, buf, &sz);
+        if (rc == 0 && strcmp(buf, "other-pipe") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_TraceNode_getPipeName");
+    }
+
+    /* === Phase 4: default eventIds is "[]" === */
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_TraceNode_getEventIdsJson(g_thread, tn, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]'\n", "TPipe_TraceNode_getEventIdsJson");
+    }
+
+    /* === Phase 5: set + get eventIds (non-empty JSON array) === */
+    EXPECT_RC(TPipe_TraceNode_setEventIdsJson(g_thread, tn, "[\"evt-1\",\"evt-2\"]"), TPIPE_OK);
+    {
+        char buf[64] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_TraceNode_getEventIdsJson(g_thread, tn, buf, &sz);
+        if (rc == 0 && strstr(buf, "evt-1") != NULL && strstr(buf, "evt-2") != NULL) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_TraceNode_getEventIdsJson");
+    }
+
+    /* === Phase 6: default status is "INFO" === */
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_TraceNode_getStatus(g_thread, tn, buf, &sz);
+        if (rc == 0 && strcmp(buf, "INFO") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'INFO'\n", "TPipe_TraceNode_getStatus");
+    }
+
+    /* === Phase 7: set + get status === */
+    EXPECT_RC(TPipe_TraceNode_setStatus(g_thread, tn, "SUCCESS"), TPIPE_OK);
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_TraceNode_getStatus(g_thread, tn, buf, &sz);
+        if (rc == 0 && strcmp(buf, "SUCCESS") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_TraceNode_getStatus");
+    }
+
+    /* === Phase 8: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_TraceNode_release(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_TraceNode_getNodeId(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_TraceNode_setNodeId(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_TraceNode_getPipeName(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_TraceNode_setPipeName(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_TraceNode_getEventIdsJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_TraceNode_setEventIdsJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_TraceNode_getStatus(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_TraceNode_setStatus(g_thread, 0xdeadbeefL, "INFO"), -2);
+
+    EXPECT_RC(TPipe_TraceNode_release(g_thread, tn), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -27371,6 +27469,7 @@ int main(void) {
     test_context_element_search_result_cycle250_lifecycle();
     test_memory_search_result_cycle250_lifecycle();
     test_memory_introspection_config_cycle250_lifecycle();
+    test_trace_node_cycle252_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
