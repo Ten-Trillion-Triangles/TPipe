@@ -23416,6 +23416,30 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
     }
 
+    //============================================= JunctionBinding per-field setters (Cycle 229) =====
+    //
+    // 3 new TPipe_JunctionBinding_set* entry points for the
+    // 3 simple JunctionBinding private `val` fields.
+
+    @CEntryPoint(name = "TPipe_JunctionBinding_setRoleName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_JunctionBinding_setRoleName(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingSetRoleName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_setKindOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_JunctionBinding_setKindOrdinal(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingSetKindOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_setWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_JunctionBinding_setWeight(IsolateThread thread, long handle, double value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingSetWeight(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7

@@ -5823,6 +5823,19 @@ tpipe_handle_t TPipe_BedrockMultimodalPipe_create(graal_isolatethread_t* thread)
 int TPipe_BedrockMultimodalPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_BedrockMultimodalPipe_isMultimodal(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 229: 3 new TPipe_JunctionBinding_set* entry points
+ *  for the 3 simple JunctionBinding private `val` fields.
+ *   - 1 roleName:  TPipe_JunctionBinding_setRoleName (String)
+ *   - 1 kind:      TPipe_JunctionBinding_setKindOrdinal (enum ordinal)
+ *   - 1 weight:    TPipe_JunctionBinding_setWeight (Double)
+ *
+ *  The 4 cross-handle fields (component, descriptor,
+ *  transport, requirements) are deferred. */
+
+int TPipe_JunctionBinding_setRoleName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionBinding_setKindOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_JunctionBinding_setWeight(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+
 #ifdef __cplusplus
 }
 #endif

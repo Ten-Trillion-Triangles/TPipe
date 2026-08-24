@@ -21973,6 +21973,64 @@ object NativeBridge {
         return if (newHandle.isNull) -6L else newHandle.raw
     }
 
+    //=========================================JunctionBinding per-field setters (Cycle 229) =================
+    //
+    // 3 new TPipe_JunctionBinding_set* entry points for the
+    // 3 simple JunctionBinding private `val` fields:
+    //   - 1 roleName:  junctionBindingSetRoleName (String)
+    //   - 1 kind:      junctionBindingSetKindOrdinal (enum ordinal)
+    //   - 1 weight:    junctionBindingSetWeight (Double)
+    //
+    // The 4 cross-handle fields (component, descriptor,
+    // transport, requirements) are deferred — they need
+    // separate cross-handle setter mechanics similar to
+    // cycle 208's PumpStation truncationSettingsHandle.
+
+    @JvmName("junctionBindingSetRoleName")
+    fun junctionBindingSetRoleName(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val b = resolveJunctionBinding(handle) ?: return -2
+        return try {
+            val f = b.javaClass.getDeclaredField("roleName")
+            f.isAccessible = true
+            f.set(b, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("junctionBindingSetKindOrdinal")
+    fun junctionBindingSetKindOrdinal(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val b = resolveJunctionBinding(handle) ?: return -2
+        return try {
+            val enumClass = Class.forName("com.TTT.Pipeline.JunctionBindingKind")
+            val values = enumClass.getDeclaredMethod("values").invoke(null) as Array<*>
+            if (ordinal < 0 || ordinal >= values.size) return -5
+            val f = b.javaClass.getDeclaredField("kind")
+            f.isAccessible = true
+            f.set(b, values[ordinal])
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("junctionBindingSetWeight")
+    fun junctionBindingSetWeight(handle: TpipeHandle, value: Double): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val b = resolveJunctionBinding(handle) ?: return -2
+        return try {
+            val f = b.javaClass.getDeclaredField("weight")
+            f.isAccessible = true
+            f.setDouble(b, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

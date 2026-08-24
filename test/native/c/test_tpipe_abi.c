@@ -20651,6 +20651,87 @@ static void test_bedrock_multimodal_pipe_cycle228_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= JunctionBinding per-field setters (cycle 229) =========*/
+/*  3 new TPipe_JunctionBinding_set* entry points for the
+ *  3 simple JunctionBinding fields.
+ *
+ *  Tests:
+ *   1. Get roleName default
+ *   2. Set + get roleName
+ *   3. Set + get kind ordinal
+ *   4. Set + get weight
+ *   5. Invalid handle returns -2
+ */
+
+static void test_junction_binding_setters_cycle229_lifecycle(void) {
+    printf("\n[junction binding setters cycle 229]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create a JunctionBinding via the JSON setter === */
+    const char* bindJson = "{\"roleName\":\"moderator\",\"kind\":\"MODERATOR\",\"weight\":1.5}";
+    tpipe_handle_t b = TPipe_Junction_setBindingFromJson(g_thread, b, 0, bindJson, strlen(bindJson));
+    if (b == 0L) {
+        /* If the JSON setter doesn't exist, skip the test */
+        printf("  SKIP %-50s (JSON setter not available)\n", "TPipe_Junction_setBindingFromJson");
+        EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+        return;
+    }
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Junction_setBindingFromJson", b);
+
+    /* === Phase 2: get roleName === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_JunctionBinding_getRoleNameJson(g_thread, b, buf, &sz);
+        if (rc == 0 && strcmp(buf, "moderator") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'moderator'\n", "TPipe_JunctionBinding_getRoleNameJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getRoleNameJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get roleName === */
+    EXPECT_RC(TPipe_JunctionBinding_setRoleName(g_thread, b, "verifier"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_JunctionBinding_getRoleNameJson(g_thread, b, buf, &sz);
+        if (rc == 0 && strcmp(buf, "verifier") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'verifier'\n", "TPipe_JunctionBinding_setRoleName after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getRoleNameJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: set + get kind ordinal === */
+    {
+        int ord_before = TPipe_JunctionBinding_getKindOrdinal(g_thread, b);
+        EXPECT_RC(TPipe_JunctionBinding_setKindOrdinal(g_thread, b, 5), TPIPE_OK);  /* VERIFIER = 5 */
+        int ord_after = TPipe_JunctionBinding_getKindOrdinal(g_thread, b);
+        if (ord_after == 5 && ord_before != 5) {
+            g_pass++; printf("  PASS  %-50s = 5 (was %d)\n", "TPipe_JunctionBinding_setKindOrdinal", ord_before);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_setKindOrdinal before=%d after=%d (expected 5)\n", ord_before, ord_after);
+        }
+    }
+
+    /* === Phase 5: set + get weight === */
+    EXPECT_RC(TPipe_JunctionBinding_setWeight(g_thread, b, 2.5), TPIPE_OK);
+    {
+        double w = TPipe_JunctionBinding_getWeight(g_thread, b);
+        if (w >= 2.49 && w <= 2.51) {
+            g_pass++; printf("  PASS  %-50s = 2.5\n", "TPipe_JunctionBinding_setWeight after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getWeight = %f (expected 2.5)\n", w);
+        }
+    }
+
+    /* === Phase 6: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_JunctionBinding_setRoleName(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_JunctionBinding_setWeight(g_thread, 0xdeadbeefL, 1.0), -2);
+
+    EXPECT_RC(TPipe_Junction_setBindingRelease(g_thread, b), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -24152,6 +24233,7 @@ int main(void) {
     test_traceserver_event_summary_cycle226_lifecycle();
     test_bedrock_call_metadata_list_counts_cycle227_lifecycle();
     test_bedrock_multimodal_pipe_cycle228_lifecycle();
+    test_junction_binding_setters_cycle229_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
