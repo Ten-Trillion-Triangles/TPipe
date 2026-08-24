@@ -23681,4 +23681,44 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.manifoldGetWorkingContentObjectJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= PumpStation agent-builder FFIs (Cycle 200) ===========
+    //
+    // 4 new TPipe_PumpStation_set*BuilderFunctionCallback entry
+    // points for the 4 PumpStation private agent-builder lambda
+    // FFI fields. All have signature
+    // (suspend (PumpStation) -> P2PInterface)?
+    // and reuse STRING_STRING_CALLBACK (kind 11). The C function
+    // receives a JSON object containing the PumpStation's handle
+    // ID and returns a stringified P2PInterface handle ID.
+    // token = 0 clears the field.
+
+    @CEntryPoint(name = "TPipe_PumpStation_setInterventionAgentBuilderFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setInterventionAgentBuilderFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetInterventionAgentBuilderFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_setHealthAgentBuilderFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setHealthAgentBuilderFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetHealthAgentBuilderFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_setLorebookAgentBuilderFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setLorebookAgentBuilderFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetLorebookAgentBuilderFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetSummaryAgentBuilderFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }

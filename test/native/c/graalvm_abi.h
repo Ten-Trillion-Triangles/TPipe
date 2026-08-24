@@ -3887,6 +3887,28 @@ int TPipe_Junction_getParticipantBindingsByNameJson(graal_isolatethread_t* threa
 int TPipe_Manifold_getWorkerComponentsByAgentNameJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Manifold_getWorkingContentObjectJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 200: 4 new TPipe_PumpStation_set*BuilderFunctionCallback
+ *  entry points for the 4 PumpStation private agent-builder
+ *  lambda FFI fields:
+ *   - interventionAgentBuilderFunction
+ *   - healthAgentBuilderFunction
+ *   - lorebookAgentBuilderFunction
+ *   - summaryAgentBuilderFunction
+ *
+ *  All have signature (suspend (PumpStation) -> P2PInterface)?
+ *  and reuse STRING_STRING_CALLBACK (kind 11). The C function
+ *  receives a JSON object containing the PumpStation's handle
+ *  ID and returns a stringified P2PInterface handle ID.
+ *  token = 0 clears the field.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. */
+
+int TPipe_PumpStation_setInterventionAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_PumpStation_setHealthAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_PumpStation_setLorebookAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)

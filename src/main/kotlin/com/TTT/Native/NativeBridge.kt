@@ -22589,6 +22589,86 @@ object NativeBridge {
         }
     }
 
+    //============================================= PumpStation agent-builder FFIs (Cycle 200) ===========
+    //
+    // 4 new TPipe_PumpStation_set*BuilderFunctionCallback entry
+    // points for the 4 PumpStation private lambda FFI fields
+    // deferred from cycle 196:
+    //   - interventionAgentBuilderFunction: (suspend (PumpStation) -> P2PInterface)?
+    //   - healthAgentBuilderFunction: (suspend (PumpStation) -> P2PInterface)?
+    //   - lorebookAgentBuilderFunction: (suspend (PumpStation) -> P2PInterface)?
+    //   - summaryAgentBuilderFunction: (suspend (PumpStation) -> P2PInterface)?
+    //
+    // All 4 have the same signature: (suspend (PumpStation) -> P2PInterface)?
+    // which is harder than the simple lambda FFI setters because
+    // the arg is a complex object.
+    //
+    // Approach: pass the PumpStation as a serialized JSON (or just
+    // the handle ID of the calling PumpStation). Reuse
+    // STRING_STRING_CALLBACK (kind 11). C function returns a
+    // stringified handle ID for the P2PInterface result.
+
+    private fun pumpStationSetAgentBuilderCallback(
+        handle: TpipeHandle,
+        fieldName: String,
+        token: Long
+    ): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        val stationHandle = entry.handle.raw
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField(fieldName)
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(p, null)
+            } else {
+                val wrapper: suspend (com.TTT.Pipeline.PumpStation) -> com.TTT.P2P.P2PInterface = { _ ->
+                    val argJson = "{\"stationHandle\":$stationHandle}"
+                    val result = NativeCallbackDispatcher.fireStringString(token, argJson)
+                    val handleRaw = result?.trim()?.toLongOrNull() ?: 0L
+                    if (handleRaw == 0L) {
+                        object : com.TTT.P2P.P2PInterface {
+                            override var killSwitch: com.TTT.P2P.KillSwitch? = null
+                            override val killSwitchInputAccumulator: Int = 0
+                            override val killSwitchOutputAccumulator: Int = 0
+                            override val killSwitchExecutionStartTime: Long = 0L
+                        }
+                    } else {
+                        HandleRegistry.lookup(TpipeHandle.fromRaw(handleRaw))?.target as? com.TTT.P2P.P2PInterface
+                            ?: object : com.TTT.P2P.P2PInterface {
+                                override var killSwitch: com.TTT.P2P.KillSwitch? = null
+                                override val killSwitchInputAccumulator: Int = 0
+                                override val killSwitchOutputAccumulator: Int = 0
+                                override val killSwitchExecutionStartTime: Long = 0L
+                            }
+                    }
+                }
+                f.set(p, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationSetInterventionAgentBuilderFunctionCallback")
+    fun pumpStationSetInterventionAgentBuilderFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        pumpStationSetAgentBuilderCallback(handle, "interventionAgentBuilderFunction", token)
+
+    @JvmName("pumpStationSetHealthAgentBuilderFunctionCallback")
+    fun pumpStationSetHealthAgentBuilderFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        pumpStationSetAgentBuilderCallback(handle, "healthAgentBuilderFunction", token)
+
+    @JvmName("pumpStationSetLorebookAgentBuilderFunctionCallback")
+    fun pumpStationSetLorebookAgentBuilderFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        pumpStationSetAgentBuilderCallback(handle, "lorebookAgentBuilderFunction", token)
+
+    @JvmName("pumpStationSetSummaryAgentBuilderFunctionCallback")
+    fun pumpStationSetSummaryAgentBuilderFunctionCallback(handle: TpipeHandle, token: Long): Int =
+        pumpStationSetAgentBuilderCallback(handle, "summaryAgentBuilderFunction", token)
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a

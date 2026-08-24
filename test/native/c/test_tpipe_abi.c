@@ -17115,6 +17115,73 @@ static void test_manifold_remaining_fields_cycle199_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation agent-builder FFIs (cycle 200) =========*/
+/*  4 new TPipe_PumpStation_set*BuilderFunctionCallback entry
+ *  points for the 4 PumpStation private agent-builder lambda
+ *  FFI fields:
+ *   - interventionAgentBuilderFunction
+ *   - healthAgentBuilderFunction
+ *   - lorebookAgentBuilderFunction
+ *   - summaryAgentBuilderFunction
+ *
+ *  All reuse STRING_STRING_CALLBACK (kind 11). The C callback
+ *  is a no-op (return NULL) — sufficient to verify the
+ *  field-binding path.
+ *
+ *  Tests:
+ *   1. Setter accepts token 0 (clears the field) and returns 0
+ *   2. Setter accepts a real callback token and binds it
+ *   3. Setter accepts token 0 again to clear
+ *   4. Unregister the callback */
+
+static tpipe_callback_token_t cycle200_hook_tokens[4] = {0, 0, 0, 0};
+
+static char* cycle200_string_string_cb(uint64_t user_data, const char* arg, size_t arg_len) {
+    (void)user_data; (void)arg; (void)arg_len;
+    return NULL; /* No-op callback */
+}
+
+static void test_pump_station_agent_builders_cycle200_lifecycle(void) {
+    printf("\n[pump station agent-builder FFIs cycle 200]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* === Phase 1: clear all 4 builders with token = 0 === */
+    EXPECT_RC(TPipe_PumpStation_setInterventionAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setHealthAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setLorebookAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+
+    /* === Phase 2: register 4 callbacks and bind each === */
+    for (int i = 0; i < 4; i++) {
+        cycle200_hook_tokens[i] = TPipe_RegisterLambda(
+            g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle200_string_string_cb, 0);
+    }
+    EXPECT_RC(TPipe_PumpStation_setInterventionAgentBuilderFunctionCallback(g_thread, ps, cycle200_hook_tokens[0]), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setHealthAgentBuilderFunctionCallback(g_thread, ps, cycle200_hook_tokens[1]), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setLorebookAgentBuilderFunctionCallback(g_thread, ps, cycle200_hook_tokens[2]), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback(g_thread, ps, cycle200_hook_tokens[3]), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 4 hooks bound\n", "All 4 PS agent-builder setters accept real tokens");
+
+    /* === Phase 3: clear all 4 builders again === */
+    EXPECT_RC(TPipe_PumpStation_setInterventionAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setHealthAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setLorebookAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+
+    /* === Phase 4: release all 4 callbacks === */
+    for (int i = 0; i < 4; i++) {
+        if (cycle200_hook_tokens[i] != 0) {
+            EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle200_hook_tokens[i]), TPIPE_OK);
+        }
+    }
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20588,6 +20655,7 @@ int main(void) {
     test_distribution_grid_remaining_fields_cycle197_lifecycle();
     test_junction_participant_bindings_cycle198_lifecycle();
     test_manifold_remaining_fields_cycle199_lifecycle();
+    test_pump_station_agent_builders_cycle200_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
