@@ -2553,6 +2553,36 @@ object NativeBridge {
         }
     }
 
+    /**
+     * Bind a token to the `summarizer` field on a
+     * JunctionMemoryPolicy. The C function receives the input string
+     * and returns a summarized string. Uses existing
+     * STRING_STRING_CALLBACK (kind 11). C signature:
+     *   const char* fn(uint64_t token, const char* text, size_t text_len)
+     */
+    @JvmName("junctionMemoryPolicySetSummarizerCallback")
+    fun junctionMemoryPolicySetSummarizerCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_MEMORY_POLICY) ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.JunctionMemoryPolicy::class.java.getDeclaredField("summarizer")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(entry.target, null)
+            } else {
+                val wrapper: (String) -> String = { input ->
+                    NativeCallbackDispatcher.fireStringString(token, input) ?: input
+                }
+                f.set(entry.target, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================
 
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================

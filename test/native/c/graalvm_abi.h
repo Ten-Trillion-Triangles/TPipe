@@ -4420,6 +4420,18 @@ int TPipe_JunctionMemoryPolicy_getEnableSummarization(graal_isolatethread_t* thr
 int TPipe_JunctionMemoryPolicy_setEnableSummarization(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 tpipe_handle_t TPipe_JunctionMemoryPolicy_getSummaryAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 171: 1 new TPipe_JunctionMemoryPolicy_setSummarizerCallback
+ *  entry point closing the deferred summarizer field.
+ *
+ *  summarizer: ((String) -> String)?
+ *    Reuses existing STRING_STRING_CALLBACK (kind 11). C signature:
+ *      const char* fn(uint64_t token, const char* text, size_t text_len)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. token = 0 clears the field. */
+
+int TPipe_JunctionMemoryPolicy_setSummarizerCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

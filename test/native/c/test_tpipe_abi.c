@@ -15839,6 +15839,61 @@ static void test_junction_memory_policy_per_field_cycle170_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= JunctionMemoryPolicy summarizer (cycle 171) =========*/
+/*  1 new TPipe_JunctionMemoryPolicy_setSummarizerCallback entry
+ *  point closing the deferred summarizer field.
+ *
+ *  summarizer: ((String) -> String)?
+ *    Reuses existing STRING_STRING_CALLBACK (kind 11).
+ *
+ *  Tests:
+ *   1. token = 0 clears the field (idempotent)
+ *   2. Invalid handle returns -2
+ *   3. Register STRING_STRING callback (kind 11), bind via
+ *      setSummarizerCallback, then release */
+
+static const char* cycle171_summarizer_cb(uint64_t token, const char* text, size_t len) {
+    (void)token; (void)text; (void)len;
+    /* Return null (which causes the JVM to use the input as-is). */
+    return 0L;
+}
+
+static void test_junction_memory_policy_summarizer_cycle171_lifecycle(void) {
+    printf("\n[junction memory policy summarizer cycle 171]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+    tpipe_handle_t mp = TPipe_Junction_getJunctionMemoryPolicyHandle(g_thread, j);
+    EXPECT_NONZERO(mp);
+
+    /* === Phase 1: token = 0 clears the field === */
+    EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummarizerCallback(g_thread, mp, 0L), TPIPE_OK);
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummarizerCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
+
+    /* === Phase 3: register, bind, release (kind 11) === */
+    {
+        tpipe_callback_token_t token = TPipe_RegisterLambda(g_thread,
+            TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle171_summarizer_cb, 0L);
+        if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "JunctionMemoryPolicy.summarizer RegisterLambda"); }
+        else { g_fail++; printf("  FAIL  JunctionMemoryPolicy.summarizer RegisterLambda returned 0\n"); }
+
+        if (token != 0) {
+            int rc = TPipe_JunctionMemoryPolicy_setSummarizerCallback(g_thread, mp, token);
+            if (rc == TPIPE_OK) { g_pass++; printf("  PASS  %-50s bound\n", "JunctionMemoryPolicy.summarizer setCallback"); }
+            else { g_fail++; printf("  FAIL  JunctionMemoryPolicy.summarizer setCallback returned %d\n", rc); }
+            EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+        }
+        /* Clear the field after the test. */
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummarizerCallback(g_thread, mp, 0L), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= TraceConfig per-field accessors (cycle 166) =============*/
 /*  18 new TPipe_TraceConfig_* entry points exposing all 9 fields
  *  of com.TTT.Debug.TraceConfig.
@@ -18952,6 +19007,7 @@ int main(void) {
     test_p2p_requirements_cross_handle_lambda_cycle158_lifecycle();
     test_junction_binding_cross_handles_cycle159_lifecycle();
     test_junction_memory_policy_per_field_cycle170_lifecycle();
+    test_junction_memory_policy_summarizer_cycle171_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

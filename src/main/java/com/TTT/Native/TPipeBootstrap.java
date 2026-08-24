@@ -13338,6 +13338,27 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
+    //============================================= JunctionMemoryPolicy summarizer (Cycle 171) =====
+    //
+    // 1 new TPipe_JunctionMemoryPolicy_setSummarizerCallback entry
+    // point closing the deferred summarizer field on JunctionMemoryPolicy.
+    //
+    // summarizer: ((String) -> String)?
+    //   Reuses existing STRING_STRING_CALLBACK (kind 11). C signature:
+    //     const char* fn(uint64_t token, const char* text, size_t text_len)
+    //
+    // The C function returns a malloc'd UTF-8 string that the JVM
+    // side copies and then frees via libc free. The wrapper lambda
+    // returns the input unchanged if the callback returns null
+    // (graceful fallback).
+
+    @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_setSummarizerCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_JunctionMemoryPolicy_setSummarizerCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionMemoryPolicySetSummarizerCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose
