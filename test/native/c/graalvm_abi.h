@@ -4303,6 +4303,24 @@ tpipe_handle_t TPipe_Manifold_getTraceConfigHandle(graal_isolatethread_t* thread
 
 tpipe_handle_t TPipe_Manifold_getCurrentTaskProgressHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 165: 6 new TPipe_TaskProgress_* entry points exposing all 4
+ *  fields of com.TTT.Pipeline.TaskProgress:
+ *   - 3 string get/set pairs (taskDescription, nextTaskInstructions,
+ *     taskProgressStatus)
+ *   - 1 bool get/set pair (isTaskComplete)
+ *
+ *  The setters take JSON-encoded values (e.g. "My task" or "true").
+ *  Returns 0 on success, -2 on invalid handle, -5 on type mismatch. */
+
+int TPipe_TaskProgress_getTaskDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TaskProgress_setTaskDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TaskProgress_getNextTaskInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TaskProgress_setNextTaskInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TaskProgress_getTaskProgressStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TaskProgress_setTaskProgressStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_TaskProgress_getIsTaskComplete(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TaskProgress_setIsTaskComplete(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

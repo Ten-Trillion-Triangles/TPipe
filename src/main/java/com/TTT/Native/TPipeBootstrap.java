@@ -12857,6 +12857,90 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
+    //============================================= TaskProgress per-field accessors (Cycle 165) ============
+    //
+    // 6 new TPipe_*_TaskProgress_* entry points exposing all 4 fields
+    // of com.TTT.Pipeline.TaskProgress:
+    //   - 3 string get/set pairs (taskDescription, nextTaskInstructions,
+    //     taskProgressStatus)
+    //   - 1 bool get/set pair (isTaskComplete)
+    //
+    // The setters take JSON-encoded values. The bool setter takes
+    // "true" or "false". The getters return JSON-encoded values.
+
+    @CEntryPoint(name = "TPipe_TaskProgress_getTaskDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TaskProgress_getTaskDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.taskProgressGetTaskDescription(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TaskProgress_setTaskDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TaskProgress_setTaskDescription(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.taskProgressSetTaskDescription(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TaskProgress_getNextTaskInstructions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TaskProgress_getNextTaskInstructions(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.taskProgressGetNextTaskInstructions(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TaskProgress_setNextTaskInstructions", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TaskProgress_setNextTaskInstructions(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.taskProgressSetNextTaskInstructions(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TaskProgress_getTaskProgressStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TaskProgress_getTaskProgressStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.taskProgressGetTaskProgressStatus(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TaskProgress_setTaskProgressStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TaskProgress_setTaskProgressStatus(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.taskProgressSetTaskProgressStatus(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TaskProgress_getIsTaskComplete", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TaskProgress_getIsTaskComplete(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.taskProgressGetIsTaskComplete(handle, outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TaskProgress_setIsTaskComplete", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TaskProgress_setIsTaskComplete(IsolateThread thread, long handle, CCharPointer value) {
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.taskProgressSetIsTaskComplete(handle, s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose

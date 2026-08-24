@@ -2320,6 +2320,40 @@ object NativeBridge {
         }
     }
 
+    //============================================= TaskProgress per-field accessors (Cycle 165) ==================
+    //
+    // 6 new TPipe_*_TaskProgress_* entry points exposing all 4 fields
+    // of com.TTT.Pipeline.TaskProgress:
+    //   - 3 string get/set pairs (taskDescription, nextTaskInstructions,
+    //     taskProgressStatus)
+    //   - 1 bool get/set pair (isTaskComplete)
+    //
+    // The TaskProgress HandleKind (MANIFOLD_TASK_PROGRESS) was added
+    // in cycle 164 as a cross-handle getter on Manifold. The C side
+    // can now read/write the TaskProgress fields directly via these
+    // 6 entry points.
+    //
+    // The setters take JSON-encoded values (consistent with the
+    // standard string field pattern). The bool setter takes a JSON
+    // bool string ("true" or "false").
+
+    fun taskProgressGetTaskDescription(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.MANIFOLD_TASK_PROGRESS, "taskDescription", buffer, bufferSize)
+    fun taskProgressSetTaskDescription(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.MANIFOLD_TASK_PROGRESS, "taskDescription", value)
+    fun taskProgressGetNextTaskInstructions(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.MANIFOLD_TASK_PROGRESS, "nextTaskInstructions", buffer, bufferSize)
+    fun taskProgressSetNextTaskInstructions(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.MANIFOLD_TASK_PROGRESS, "nextTaskInstructions", value)
+    fun taskProgressGetTaskProgressStatus(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.MANIFOLD_TASK_PROGRESS, "taskProgressStatus", buffer, bufferSize)
+    fun taskProgressSetTaskProgressStatus(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.MANIFOLD_TASK_PROGRESS, "taskProgressStatus", value)
+    fun taskProgressGetIsTaskComplete(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.MANIFOLD_TASK_PROGRESS, "isTaskComplete", buffer, bufferSize)
+    fun taskProgressSetIsTaskComplete(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.MANIFOLD_TASK_PROGRESS, "isTaskComplete", value)
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================
 
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================

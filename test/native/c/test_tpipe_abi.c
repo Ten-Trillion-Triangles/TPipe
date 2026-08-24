@@ -15593,6 +15593,73 @@ static void test_manifold_current_task_progress_cycle164_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TaskProgress per-field accessors (cycle 165) ==========*/
+/*  6 new TPipe_TaskProgress_* entry points exposing all 4 fields
+ *  of com.TTT.Pipeline.TaskProgress:
+ *   - 3 string get/set pairs (taskDescription, nextTaskInstructions,
+ *     taskProgressStatus)
+ *   - 1 bool get/set pair (isTaskComplete)
+ *
+ *  The setters take JSON-encoded values (e.g. "My task" or "true").
+ *  The getters return JSON-encoded values. */
+
+static void test_task_progress_per_field_cycle165_lifecycle(void) {
+    printf("\n[task progress per-field accessors cycle 165]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+    tpipe_handle_t tp = TPipe_Manifold_getCurrentTaskProgressHandle(g_thread, m);
+    EXPECT_NONZERO(tp);
+
+    /* === Phase 1: defaults — empty strings + false === */
+    {
+        char buf[64];
+        int sz;
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TaskProgress_getTaskDescription(g_thread, tp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"\"") == 0 || strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default empty\n", "taskDescription default"); }
+        else { g_fail++; printf("  FAIL  taskDescription default = '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TaskProgress_getIsTaskComplete(g_thread, tp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default false\n", "isTaskComplete default"); }
+        else { g_fail++; printf("  FAIL  isTaskComplete default = '%s'\n", buf); }
+    }
+
+    /* === Phase 2: set + get round-trip for the 3 strings + 1 bool === */
+    {
+        EXPECT_RC(TPipe_TaskProgress_setTaskDescription(g_thread, tp, "\"Build a hello world app\""), TPIPE_OK);
+        char buf[128];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TaskProgress_getTaskDescription(g_thread, tp, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "Build a hello world app") != NULL) { g_pass++; printf("  PASS  %-50s set+get\n", "taskDescription"); }
+        else { g_fail++; printf("  FAIL  taskDescription after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_TaskProgress_setIsTaskComplete(g_thread, tp, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TaskProgress_getIsTaskComplete(g_thread, tp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "isTaskComplete"); }
+        else { g_fail++; printf("  FAIL  isTaskComplete after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_TaskProgress_setNextTaskInstructions(g_thread, tp, "\"Implement HTTP server\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TaskProgress_getNextTaskInstructions(g_thread, tp, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "Implement HTTP server") != NULL) { g_pass++; printf("  PASS  %-50s set+get\n", "nextTaskInstructions"); }
+        else { g_fail++; printf("  FAIL  nextTaskInstructions after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_TaskProgress_setTaskProgressStatus(g_thread, tp, "\"IN_PROGRESS\""), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_TaskProgress_getTaskProgressStatus(g_thread, tp, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "IN_PROGRESS") != NULL) { g_pass++; printf("  PASS  %-50s set+get\n", "taskProgressStatus"); }
+        else { g_fail++; printf("  FAIL  taskProgressStatus after set = '%s'\n", buf); }
+    }
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -18562,6 +18629,7 @@ int main(void) {
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
     test_p2p_hosted_registry_policy_settings_cycle163_lifecycle();
     test_manifold_current_task_progress_cycle164_lifecycle();
+    test_task_progress_per_field_cycle165_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
