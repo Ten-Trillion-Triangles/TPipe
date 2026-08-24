@@ -57,5 +57,7 @@ public class TpipeAbiForeignRegistrationFeature implements Feature {
         // Cycle 154: Manifold lambda callbacks
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.MMC_HANDLE_BOOL_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.MMC_HANDLE_HANDLE_BOOL_DESCRIPTOR);
+        // Cycle 161: Splitter lambda callbacks
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_VOID_DESCRIPTOR);
     }
 }

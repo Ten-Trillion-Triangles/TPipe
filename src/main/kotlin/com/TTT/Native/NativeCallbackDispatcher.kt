@@ -357,6 +357,24 @@ object NativeCallbackDispatcher {
     private val HANDLE_HANDLE_MMC_VOID_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(HANDLE_HANDLE_MMC_VOID_DESCRIPTOR)
 
+    // -- Cycle 161: Splitter lambda callbacks ---------------------------------
+
+    /**
+     * `void fn(uint64_t token, long handle)` — for
+     * [CallbackRegistry.CallbackKind.HANDLE_VOID_CALLBACK]. The C function
+     * receives a single handle, returns void. For
+     * [com.TTT.Pipeline.Splitter.onSplitterFinish] which takes a Splitter
+     * and returns Unit.
+     */
+    @JvmField
+    val HANDLE_VOID_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.ofVoid(
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG
+    )
+
+    private val HANDLE_VOID_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(HANDLE_VOID_DESCRIPTOR)
+
     // -- Cycle 154: Manifold lambda callbacks ----------------------------------
 
     /**
@@ -876,6 +894,23 @@ object NativeCallbackDispatcher {
             } finally {
                 if (mmcHandle != 0L) HandleRegistry.releaseByRaw(mmcHandle)
             }
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * Cycle 161: Fire a HANDLE_VOID_CALLBACK for
+     * [com.TTT.Pipeline.Splitter.onSplitterFinish] which takes a Splitter
+     * handle and returns Unit. Returns true on success, false on
+     * kind-mismatch / exception / token-not-found.
+     */
+    fun fireHandleVoid(token: Long, inputHandle: Long): Boolean {
+        val entry = CallbackRegistry.lookup(token) ?: return false
+        if (entry.kind != CallbackRegistry.CallbackKind.HANDLE_VOID_CALLBACK) return false
+        return try {
+            invokeDowncall(HANDLE_VOID_DOWNCALL, entry.function, arrayOf(token, inputHandle))
+            true
         } catch (t: Throwable) {
             false
         }

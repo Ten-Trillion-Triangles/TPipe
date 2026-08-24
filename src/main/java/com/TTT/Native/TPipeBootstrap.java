@@ -12586,6 +12586,33 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Splitter Lambda FFI (Cycle 161) ===============================
+    //
+    // 2 new TPipe_Splitter_setXxxCallback entry points closing the 2
+    // deferred Splitter lambda fields:
+    //   - onPipeLineFinish (suspend (Splitter, Pipeline, MMC) -> Unit)?
+    //       Reuses HANDLE_HANDLE_MMC_VOID_CALLBACK (kind 21). C signature:
+    //         void fn(uint64_t token, long splitter_handle,
+    //                 long pipeline_handle, long mmc_handle)
+    //   - onSplitterFinish (suspend (Splitter) -> Unit)?
+    //       New HANDLE_VOID_CALLBACK (kind 24). C signature:
+    //         void fn(uint64_t token, long splitter_handle)
+    //
+    // token = 0 clears the field (idempotent on the default null state).
+
+    @CEntryPoint(name = "TPipe_Splitter_setOnPipeLineFinishCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_setOnPipeLineFinishCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterSetOnPipeLineFinishCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Splitter_setOnSplitterFinishCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_setOnSplitterFinishCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterSetOnSplitterFinishCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Junction additional fields (Cycle 155) =========================
     //
     // 13 new entry points for the missing fields on

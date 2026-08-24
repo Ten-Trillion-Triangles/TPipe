@@ -94,6 +94,7 @@ extern "C" {
 #define TPIPE_CALLBACK_KIND_HANDLE_HANDLE_MMC_VOID 21
 #define TPIPE_CALLBACK_KIND_MMC_HANDLE_BOOL  22
 #define TPIPE_CALLBACK_KIND_MMC_HANDLE_HANDLE_BOOL 23
+#define TPIPE_CALLBACK_KIND_HANDLE_VOID      24
 #define TPIPE_CALLBACK_KIND_GENERIC          99
 
 /*============================================= Enum ordinals (Cycle 23) ==============================*/
@@ -603,6 +604,24 @@ int TPipe_MultiConnector_setCompletionCallbackToken(graal_isolatethread_t* threa
 int TPipe_MultiConnector_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Splitter_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_Splitter_executeWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/*  Cycle 161: 2 new TPipe_Splitter_setXxxCallback entry points closing
+ *  the 2 deferred Splitter lambda fields:
+ *  - TPipe_Splitter_setOnPipeLineFinishCallback
+ *      onPipeLineFinish: (suspend (Splitter, Pipeline, MMC) -> Unit)?
+ *      Reuses HANDLE_HANDLE_MMC_VOID_CALLBACK (kind 21). C signature:
+ *        void fn(uint64_t token, long splitter_handle,
+ *                long pipeline_handle, long mmc_handle)
+ *  - TPipe_Splitter_setOnSplitterFinishCallback
+ *      onSplitterFinish: (suspend (Splitter) -> Unit)?
+ *      New HANDLE_VOID_CALLBACK (kind 24). C signature:
+ *        void fn(uint64_t token, long splitter_handle)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. token = 0 clears the field. */
+
+int TPipe_Splitter_setOnPipeLineFinishCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_Splitter_setOnSplitterFinishCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_DistributionGrid_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_DistributionGrid_runWithCompletionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_setCompletionCallbackToken(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);

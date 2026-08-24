@@ -75,6 +75,10 @@ object CallbackRegistry {
         // signatures.
         MMC_HANDLE_BOOL_CALLBACK(22),         // int32_t fn(uint64_t, long mmc, long manifold_handle) — for (MMC, Manifold?) -> Boolean
         MMC_HANDLE_HANDLE_BOOL_CALLBACK(23),  // int32_t fn(uint64_t, long mmc, long agent, long manifold) — for (MMC, P2PInterface, Manifold) -> Boolean
+        // Cycle 161: Splitter lambda callbacks. onPipeLineFinish reuses
+        // HANDLE_HANDLE_MMC_VOID_CALLBACK (kind 21). onSplitterFinish is
+        // (Handle) -> Unit which has no existing kind.
+        HANDLE_VOID_CALLBACK(24),             // void fn(uint64_t, long handle) — for (Handle) -> Unit
         GENERIC(99);                // void fn(uint64_t, void*, size_t)
 
         companion object {

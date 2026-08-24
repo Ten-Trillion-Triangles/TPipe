@@ -1941,6 +1941,90 @@ object NativeBridge {
     fun manifoldSetTransformationFunctionCallback(handle: TpipeHandle, token: Long): Int =
         manifoldSetMmcMmcCallback(handle, "transformationFunction", token)
 
+    //============================================= Splitter Lambda FFI (Cycle 161) ===============================
+    //
+    // 2 new TPipe_Splitter_setXxxCallback entry points closing the 2
+    // deferred Splitter lambda fields:
+    //   - onPipeLineFinish (suspend (Splitter, Pipeline, MMC) -> Unit)?
+    //       Reuses existing HANDLE_HANDLE_MMC_VOID_CALLBACK (kind 21):
+    //         void fn(uint64_t token, long h1, long h2, long mmc_handle)
+    //       h1 = Splitter handle, h2 = Pipeline handle, mmc = MultimodalContent
+    //   - onSplitterFinish (suspend (Splitter) -> Unit)?
+    //       New HANDLE_VOID_CALLBACK (kind 24):
+    //         void fn(uint64_t token, long handle)
+    //
+    // Both setters gate on the PIPELINE feature flag. The Splitter
+    // class is resolved from the HandleKind.SPLITTER entry.
+
+    /**
+     * Bind a token to the `onPipeLineFinish` field on Splitter. The C
+     * function receives the Splitter handle, Pipeline handle, and MMC
+     * handle, returns void.
+     */
+    @JvmName("splitterSetOnPipeLineFinishCallback")
+    fun splitterSetOnPipeLineFinishCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("onPipeLineFinish")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(s, null)
+            } else {
+                val callback: suspend (com.TTT.Pipeline.Splitter, com.TTT.Pipeline.Pipeline, com.TTT.Pipe.MultimodalContent?) -> Unit = { splitter, pipe, mmc ->
+                    val sHandle = HandleRegistry.allocate(HandleKind.SPLITTER, splitter).raw
+                    val pHandle = HandleRegistry.allocate(HandleKind.PIPELINE, pipe).raw
+                    try {
+                        NativeCallbackDispatcher.fireHandleHandleMmcVoid(token, sHandle, pHandle, mmc)
+                    } finally {
+                        HandleRegistry.releaseByRaw(pHandle)
+                        HandleRegistry.releaseByRaw(sHandle)
+                    }
+                }
+                f.set(s, callback)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    /**
+     * Bind a token to the `onSplitterFinish` field on Splitter. The C
+     * function receives the Splitter handle, returns void.
+     */
+    @JvmName("splitterSetOnSplitterFinishCallback")
+    fun splitterSetOnSplitterFinishCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("onSplitterFinish")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(s, null)
+            } else {
+                val callback: suspend (com.TTT.Pipeline.Splitter) -> Unit = { splitter ->
+                    val sHandle = HandleRegistry.allocate(HandleKind.SPLITTER, splitter).raw
+                    try {
+                        NativeCallbackDispatcher.fireHandleVoid(token, sHandle)
+                    } finally {
+                        HandleRegistry.releaseByRaw(sHandle)
+                    }
+                }
+                f.set(s, callback)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= Junction additional fields (Cycle 155) =====================
     //
     // Cycle 155 closes 18 of the missing fields on

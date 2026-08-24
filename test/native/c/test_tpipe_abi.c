@@ -15319,6 +15319,82 @@ static void test_pipe_exception_function_multimodal_input_cycle160_lifecycle(voi
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Splitter Lambda FFI (cycle 161) =============================*/
+/*  2 new TPipe_Splitter_setXxxCallback entry points closing the 2
+ *  deferred Splitter lambda fields:
+ *   - onPipeLineFinish (suspend (Splitter, Pipeline, MMC) -> Unit)?
+ *       Reuses HANDLE_HANDLE_MMC_VOID_CALLBACK (kind 21)
+ *   - onSplitterFinish (suspend (Splitter) -> Unit)?
+ *       New HANDLE_VOID_CALLBACK (kind 24)
+ *
+ *  Tests:
+ *   1. token = 0 clears the field (idempotent on default null state)
+ *   2. Invalid handle returns -2
+ *   3. Register HANDLE_HANDLE_MMC_VOID callback (kind 21), bind via
+ *      setOnPipeLineFinishCallback, then release
+ *   4. Register HANDLE_VOID callback (kind 24), bind via
+ *      setOnSplitterFinishCallback, then release */
+
+static void cycle161_on_pipe_line_finish_cb(uint64_t token, long splitter, long pipeline, long mmc) {
+    (void)token; (void)splitter; (void)pipeline; (void)mmc;
+}
+static void cycle161_on_splitter_finish_cb(uint64_t token, long splitter) {
+    (void)token; (void)splitter;
+}
+
+static void test_splitter_lambda_ffi_cycle161_lifecycle(void) {
+    printf("\n[splitter lambda ffi cycle 161]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t s = TPipe_Splitter_create(g_thread);
+    EXPECT_NONZERO(s);
+
+    /* === Phase 1: token = 0 clears the field (idempotent) === */
+    EXPECT_RC(TPipe_Splitter_setOnPipeLineFinishCallback(g_thread, s, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_setOnSplitterFinishCallback(g_thread, s, 0L), TPIPE_OK);
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Splitter_setOnPipeLineFinishCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Splitter_setOnSplitterFinishCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
+
+    /* === Phase 3: onPipeLineFinish — register, bind, release (kind 21) === */
+    {
+        tpipe_callback_token_t token = TPipe_RegisterLambda(g_thread,
+            TPIPE_CALLBACK_KIND_HANDLE_HANDLE_MMC_VOID, (void*)cycle161_on_pipe_line_finish_cb, 0L);
+        if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "Splitter.onPipeLineFinish RegisterLambda"); }
+        else { g_fail++; printf("  FAIL  Splitter.onPipeLineFinish RegisterLambda returned 0\n"); }
+
+        if (token != 0) {
+            int rc = TPipe_Splitter_setOnPipeLineFinishCallback(g_thread, s, token);
+            if (rc == TPIPE_OK) { g_pass++; printf("  PASS  %-50s bound\n", "Splitter.onPipeLineFinish setCallback"); }
+            else { g_fail++; printf("  FAIL  Splitter.onPipeLineFinish setCallback returned %d\n", rc); }
+            EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+        }
+        /* Clear the field after the test. */
+        EXPECT_RC(TPipe_Splitter_setOnPipeLineFinishCallback(g_thread, s, 0L), TPIPE_OK);
+    }
+
+    /* === Phase 4: onSplitterFinish — register, bind, release (kind 24) === */
+    {
+        tpipe_callback_token_t token = TPipe_RegisterLambda(g_thread,
+            TPIPE_CALLBACK_KIND_HANDLE_VOID, (void*)cycle161_on_splitter_finish_cb, 0L);
+        if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "Splitter.onSplitterFinish RegisterLambda"); }
+        else { g_fail++; printf("  FAIL  Splitter.onSplitterFinish RegisterLambda returned 0\n"); }
+
+        if (token != 0) {
+            int rc = TPipe_Splitter_setOnSplitterFinishCallback(g_thread, s, token);
+            if (rc == TPIPE_OK) { g_pass++; printf("  PASS  %-50s bound\n", "Splitter.onSplitterFinish setCallback"); }
+            else { g_fail++; printf("  FAIL  Splitter.onSplitterFinish setCallback returned %d\n", rc); }
+            EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+        }
+        /* Clear the field after the test. */
+        EXPECT_RC(TPipe_Splitter_setOnSplitterFinishCallback(g_thread, s, 0L), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_Splitter_release(g_thread, s), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
@@ -18284,6 +18360,7 @@ int main(void) {
     test_p2p_requirements_cross_handle_lambda_cycle158_lifecycle();
     test_junction_binding_cross_handles_cycle159_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
+    test_splitter_lambda_ffi_cycle161_lifecycle();
     /* Run the post-34 tests BEFORE cycle 34. The pre-existing
      * teardown segfault (documented in REVIEW-abi-cycle-34.md) hits
      * after cycle 34, so anything scheduled after it never runs. */
