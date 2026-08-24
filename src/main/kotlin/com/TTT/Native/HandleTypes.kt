@@ -525,4 +525,16 @@ enum class HandleKind {
      * each field individually.
      */
     BEDROCK_CALL_METADATA,
+
+    /**
+     * An [ollamaPipe.OllamaPipe] instance. Added in cycle 210.
+     *
+     * OllamaPipe is a Pipe subclass that targets a local Ollama
+     * server. Before cycle 210 the C ABI could only create
+     * DummyPipe instances; cycle 210 introduces real OllamaPipe
+     * construction with per-field accessors for the most common
+     * configuration knobs (ip, port, useChatApi, keepAlive,
+     * think, numKeep, minP, typicalP, numCtx, numGpu, numThread).
+     */
+    OLLAMA_PIPE,
 }

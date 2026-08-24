@@ -122,6 +122,12 @@ dependencies {
     // Added in cycle 209.
     runtimeOnly(project(":TPipe-Bedrock"))
 
+    // TPipe-Ollama provider module — needed at runtime so the
+    // OLLAMA_PIPE HandleKind can Class.forName("ollamaPipe.OllamaPipe")
+    // and instantiate real OllamaPipe instances from the C ABI.
+    // Added in cycle 210.
+    runtimeOnly(project(":TPipe-Ollama"))
+
     // MCP Server Hosting
     implementation("io.modelcontextprotocol:kotlin-sdk:0.11.1")
     implementation("io.ktor:ktor-server-cio:3.3.3")

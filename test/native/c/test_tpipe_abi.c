@@ -17705,6 +17705,291 @@ static void test_bedrock_provider_module_cycle209_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-Ollama provider module (cycle 210) =============*/
+/*  18 new TPipe_Ollama* entry points for the TPipe-Ollama
+ *  provider module. OllamaPipe is a Pipe subclass that
+ *  targets a local Ollama server.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default ip is "127.0.0.1"
+ *   3. Set + get ip
+ *   4. Default port is 11434
+ *   5. Set + get port
+ *   6. Default useChatApi is true
+ *   7. Set + get useChatApi
+ *   8. Default keepAlive is "5m"
+ *   9. Set + get keepAlive
+ *  10. Default think is false
+ *  11. Set + get think
+ *  12. Default numKeep is null (has_value=0)
+ *  13. Set + get numKeep (with has_value)
+ *  14. Clear numKeep (has_value=0)
+ *  15. Default minP is null
+ *  16. Set + get minP
+ *  17. Default numCtx is null
+ *  18. Set + get numCtx
+ *  19. Default numGpu is null
+ *  20. Set + get numGpu
+ *  21. Default numThread is null
+ *  22. Set + get numThread
+ *  23. Invalid handle returns -2
+ */
+
+static void test_ollama_provider_module_cycle210_lifecycle(void) {
+    printf("\n[tpipe-ollama provider module cycle 210]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t op = TPipe_OllamaPipe_create(g_thread);
+    EXPECT_NONZERO(op);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OllamaPipe_create", op);
+
+    /* === Phase 2: default ip === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaPipe_getIP(g_thread, op, buf, &sz);
+        if (rc == 0 && strcmp(buf, "127.0.0.1") == 0) {
+            g_pass++; printf("  PASS  %-50s = '127.0.0.1'\n", "TPipe_OllamaPipe_getIP default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getIP rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get ip === */
+    EXPECT_RC(TPipe_OllamaPipe_setIP(g_thread, op, "0.0.0.0"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaPipe_getIP(g_thread, op, buf, &sz);
+        if (rc == 0 && strcmp(buf, "0.0.0.0") == 0) {
+            g_pass++; printf("  PASS  %-50s = '0.0.0.0'\n", "TPipe_OllamaPipe_getIP after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getIP rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: default port === */
+    {
+        int p = TPipe_OllamaPipe_getPort(g_thread, op);
+        if (p == 11434) {
+            g_pass++; printf("  PASS  %-50s = 11434\n", "TPipe_OllamaPipe_getPort default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getPort = %d (expected 11434)\n", p);
+        }
+    }
+
+    /* === Phase 5: set + get port === */
+    EXPECT_RC(TPipe_OllamaPipe_setPort(g_thread, op, 8080), TPIPE_OK);
+    {
+        int p = TPipe_OllamaPipe_getPort(g_thread, op);
+        if (p == 8080) {
+            g_pass++; printf("  PASS  %-50s = 8080\n", "TPipe_OllamaPipe_getPort after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getPort = %d (expected 8080)\n", p);
+        }
+    }
+
+    /* === Phase 6: default useChatApi === */
+    {
+        int v = TPipe_OllamaPipe_getUseChatApi(g_thread, op);
+        if (v == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaPipe_getUseChatApi default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getUseChatApi = %d (expected 1)\n", v);
+        }
+    }
+
+    /* === Phase 7: set + get useChatApi === */
+    EXPECT_RC(TPipe_OllamaPipe_setUseChatApi(g_thread, op, 0), TPIPE_OK);
+    {
+        int v = TPipe_OllamaPipe_getUseChatApi(g_thread, op);
+        if (v == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (false)\n", "TPipe_OllamaPipe_getUseChatApi after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getUseChatApi = %d (expected 0)\n", v);
+        }
+    }
+
+    /* === Phase 8: default keepAlive === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaPipe_getKeepAlive(g_thread, op, buf, &sz);
+        if (rc == 0 && strcmp(buf, "5m") == 0) {
+            g_pass++; printf("  PASS  %-50s = '5m'\n", "TPipe_OllamaPipe_getKeepAlive default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getKeepAlive rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 9: set + get keepAlive === */
+    EXPECT_RC(TPipe_OllamaPipe_setKeepAlive(g_thread, op, "10m"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OllamaPipe_getKeepAlive(g_thread, op, buf, &sz);
+        if (rc == 0 && strcmp(buf, "10m") == 0) {
+            g_pass++; printf("  PASS  %-50s = '10m'\n", "TPipe_OllamaPipe_getKeepAlive after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getKeepAlive rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 10: default think === */
+    {
+        int v = TPipe_OllamaPipe_getThink(g_thread, op);
+        if (v == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (false)\n", "TPipe_OllamaPipe_getThink default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getThink = %d (expected 0)\n", v);
+        }
+    }
+
+    /* === Phase 11: set + get think === */
+    EXPECT_RC(TPipe_OllamaPipe_setThink(g_thread, op, 1), TPIPE_OK);
+    {
+        int v = TPipe_OllamaPipe_getThink(g_thread, op);
+        if (v == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaPipe_getThink after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getThink = %d (expected 1)\n", v);
+        }
+    }
+
+    /* === Phase 12: default numKeep is null === */
+    {
+        int v = 0, hv = 99;
+        int rc = TPipe_OllamaPipe_getNumKeep(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getNumKeep default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getNumKeep rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 13: set + get numKeep === */
+    EXPECT_RC(TPipe_OllamaPipe_setNumKeep(g_thread, op, 100, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_OllamaPipe_getNumKeep(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 100) {
+            g_pass++; printf("  PASS  %-50s = 100\n", "TPipe_OllamaPipe_getNumKeep after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getNumKeep rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 14: clear numKeep === */
+    EXPECT_RC(TPipe_OllamaPipe_setNumKeep(g_thread, op, 0, 0), TPIPE_OK);
+    {
+        int v = 0, hv = 1;
+        int rc = TPipe_OllamaPipe_getNumKeep(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null (cleared)\n", "TPipe_OllamaPipe_getNumKeep after clear");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getNumKeep rc=%d hv=%d (expected hv=0)\n", rc, hv);
+        }
+    }
+
+    /* === Phase 15: default minP is null === */
+    {
+        float v = 0.0f; int hv = 99;
+        int rc = TPipe_OllamaPipe_getMinP(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getMinP default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getMinP rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 16: set + get minP === */
+    EXPECT_RC(TPipe_OllamaPipe_setMinP(g_thread, op, 0.05f, 1), TPIPE_OK);
+    {
+        float v = 0.0f; int hv = 0;
+        int rc = TPipe_OllamaPipe_getMinP(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v >= 0.04f && v <= 0.06f) {
+            g_pass++; printf("  PASS  %-50s = 0.05\n", "TPipe_OllamaPipe_getMinP after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getMinP rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 17: default numCtx is null === */
+    {
+        int v = 0, hv = 99;
+        int rc = TPipe_OllamaPipe_getNumCtx(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getNumCtx default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getNumCtx rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 18: set + get numCtx === */
+    EXPECT_RC(TPipe_OllamaPipe_setNumCtx(g_thread, op, 4096, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_OllamaPipe_getNumCtx(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 4096) {
+            g_pass++; printf("  PASS  %-50s = 4096\n", "TPipe_OllamaPipe_getNumCtx after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getNumCtx rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 19: default numGpu is null === */
+    {
+        int v = 0, hv = 99;
+        int rc = TPipe_OllamaPipe_getNumGpu(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getNumGpu default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getNumGpu rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 20: set + get numGpu === */
+    EXPECT_RC(TPipe_OllamaPipe_setNumGpu(g_thread, op, 2, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_OllamaPipe_getNumGpu(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 2) {
+            g_pass++; printf("  PASS  %-50s = 2\n", "TPipe_OllamaPipe_getNumGpu after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getNumGpu rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 21: default numThread is null === */
+    {
+        int v = 0, hv = 99;
+        int rc = TPipe_OllamaPipe_getNumThread(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getNumThread default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getNumThread rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 22: set + get numThread === */
+    EXPECT_RC(TPipe_OllamaPipe_setNumThread(g_thread, op, 8, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_OllamaPipe_getNumThread(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 8) {
+            g_pass++; printf("  PASS  %-50s = 8\n", "TPipe_OllamaPipe_getNumThread after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getNumThread rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 23: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_OllamaPipe_setIP(g_thread, 0xdeadbeefL, "0.0.0.0"), -2);
+    EXPECT_RC(TPipe_OllamaPipe_setPort(g_thread, 0xdeadbeefL, 1234), -2);
+    EXPECT_RC(TPipe_OllamaPipe_setThink(g_thread, 0xdeadbeefL, 1), -2);
+
+    EXPECT_RC(TPipe_OllamaPipe_release(g_thread, op), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -21187,6 +21472,7 @@ int main(void) {
     test_pump_station_remaining_lambdas_cycle207_lifecycle();
     test_pump_station_truncation_settings_setter_cycle208_lifecycle();
     test_bedrock_provider_module_cycle209_lifecycle();
+    test_ollama_provider_module_cycle210_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

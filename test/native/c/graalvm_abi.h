@@ -5282,6 +5282,52 @@ long TPipe_BedrockCallMetadata_getCacheWriteInputTokens(graal_isolatethread_t* t
 int TPipe_BedrockCallMetadata_getStopReasonJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_BedrockCallMetadata_getServiceTierOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 210: 18 new TPipe_Ollama* entry points for the
+ *  TPipe-Ollama provider module. OllamaPipe is a Pipe
+ *  subclass that targets a local Ollama server.
+ *
+ *  - 1 factory:    TPipe_OllamaPipe_create
+ *  - 1 release:    TPipe_OllamaPipe_release
+ *  - 2 ip/port:    TPipe_OllamaPipe_getIP/setIP, getPort/setPort
+ *  - 2 chat:       TPipe_OllamaPipe_getUseChatApi/setUseChatApi
+ *  - 2 keepAlive:  TPipe_OllamaPipe_getKeepAlive/setKeepAlive
+ *  - 2 think:      TPipe_OllamaPipe_getThink/setThink
+ *  - 2 numKeep:    TPipe_OllamaPipe_getNumKeep (nullable), setNumKeep
+ *  - 2 minP:       TPipe_OllamaPipe_getMinP (nullable Float), setMinP
+ *  - 2 typicalP:   TPipe_OllamaPipe_getTypicalP (nullable Float), setTypicalP
+ *  - 2 numCtx:     TPipe_OllamaPipe_getNumCtx (nullable), setNumCtx
+ *  - 2 numGpu:     TPipe_OllamaPipe_getNumGpu (nullable), setNumGpu
+ *  - 2 numThread:  TPipe_OllamaPipe_getNumThread (nullable), setNumThread
+ *
+ *  Nullable fields use the (outValue, outHasValue) pattern:
+ *  has_value=0 means null. Returns 0 on success, -2 on
+ *  invalid handle, -7 when PIPE feature is disabled. */
+
+tpipe_handle_t TPipe_OllamaPipe_create(graal_isolatethread_t* thread);
+int TPipe_OllamaPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaPipe_getIP(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OllamaPipe_setIP(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OllamaPipe_getPort(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaPipe_setPort(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_OllamaPipe_getUseChatApi(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaPipe_setUseChatApi(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_OllamaPipe_getKeepAlive(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OllamaPipe_setKeepAlive(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OllamaPipe_getThink(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaPipe_setThink(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_OllamaPipe_getNumKeep(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setNumKeep(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getMinP(graal_isolatethread_t* thread, tpipe_handle_t handle, float* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setMinP(graal_isolatethread_t* thread, tpipe_handle_t handle, float value, int has_value);
+int TPipe_OllamaPipe_getTypicalP(graal_isolatethread_t* thread, tpipe_handle_t handle, float* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setTypicalP(graal_isolatethread_t* thread, tpipe_handle_t handle, float value, int has_value);
+int TPipe_OllamaPipe_getNumCtx(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setNumCtx(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getNumGpu(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setNumGpu(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getNumThread(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setNumThread(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif
