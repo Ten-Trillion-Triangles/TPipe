@@ -24191,6 +24191,120 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults DistributionGridBootstrapCatalog (Cycle 244)
+    //
+    // 16 new TPipe_DistributionGridBootstrapCatalog* entry points
+    // for the DistributionGridBootstrapCatalogConfiguration data class.
+
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridBootstrapCatalog_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createDistributionGridBootstrapCatalogConfiguration()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseDistributionGridBootstrapCatalogConfiguration(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_getSourceId(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_setSourceId(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogSetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridBootstrapCatalog_getTransportHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTransportHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_setTransportHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogSetTransportHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_getAuthBody(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_setAuthBody(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogSetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_getTransportAuthBody(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_setTransportAuthBody(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogSetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getAutoPullOnInit", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_getAutoPullOnInit(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetAutoPullOnInit(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setAutoPullOnInit", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_setAutoPullOnInit(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogSetAutoPullOnInit(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_getCategoriesJson(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_setCategoriesJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogSetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_getTagsJson(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_setTagsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogSetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getTrustDomainIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_getTrustDomainIdsJson(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTrustDomainIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setTrustDomainIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridBootstrapCatalog_setTrustDomainIdsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogSetTrustDomainIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7

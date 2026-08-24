@@ -23587,6 +23587,257 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-Defaults DistributionGridBootstrapCatalog (Cycle 244) =====
+    //
+    // 16 new TPipe_DistributionGridBootstrapCatalog* entry points
+    // for the DistributionGridBootstrapCatalogConfiguration data class.
+    //
+    //   - 1 factory:        createDistributionGridBootstrapCatalogConfiguration (no-arg)
+    //   - 1 release:        releaseDistributionGridBootstrapCatalogConfiguration
+    //   - 2 sourceId:       _getSourceId, _setSourceId (String)
+    //   - 2 transport:      _getTransportHandle (P2P_TRANSPORT), _setTransportHandle
+    //   - 2 authBody:       _getAuthBody, _setAuthBody (String)
+    //   - 2 transportAuth:  _getTransportAuthBody, _setTransportAuthBody (String)
+    //   - 2 autoPull:       _getAutoPullOnInit, _setAutoPullOnInit (Boolean)
+    //   - 2 categories:     _getCategoriesJson, _setCategoriesJson (MutableList<String> as JSON)
+    //   - 2 tags:           _getTagsJson, _setTagsJson (MutableList<String> as JSON)
+    //   - 2 trustDomainIds: _getTrustDomainIdsJson, _setTrustDomainIdsJson (MutableList<String> as JSON)
+    //
+    // transport is exposed as cross-handle (consistent with
+    // JunctionBinding transport and DistributionGridRoleSeed
+    // descriptor/requirements patterns from cycles 191/236/240).
+
+    @JvmName("createDistributionGridBootstrapCatalogConfiguration")
+    fun createDistributionGridBootstrapCatalogConfiguration(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.DistributionGridBootstrapCatalogConfiguration")
+            val ctor = cls.getDeclaredConstructor()
+            val cfg = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseDistributionGridBootstrapCatalogConfiguration")
+    fun releaseDistributionGridBootstrapCatalogConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("distributionGridBootstrapCatalogGetSourceId")
+    fun distributionGridBootstrapCatalogGetSourceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("sourceId")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogSetSourceId")
+    fun distributionGridBootstrapCatalogSetSourceId(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("sourceId")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogGetTransportHandle")
+    fun distributionGridBootstrapCatalogGetTransportHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transport")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.P2P_TRANSPORT, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogSetTransportHandle")
+    fun distributionGridBootstrapCatalogSetTransportHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_TRANSPORT)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transport")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogGetAuthBody")
+    fun distributionGridBootstrapCatalogGetAuthBody(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("authBody")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogSetAuthBody")
+    fun distributionGridBootstrapCatalogSetAuthBody(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("authBody")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogGetTransportAuthBody")
+    fun distributionGridBootstrapCatalogGetTransportAuthBody(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transportAuthBody")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogSetTransportAuthBody")
+    fun distributionGridBootstrapCatalogSetTransportAuthBody(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transportAuthBody")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogGetAutoPullOnInit")
+    fun distributionGridBootstrapCatalogGetAutoPullOnInit(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("autoPullOnInit")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogSetAutoPullOnInit")
+    fun distributionGridBootstrapCatalogSetAutoPullOnInit(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("autoPullOnInit")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogGetCategoriesJson")
+    fun distributionGridBootstrapCatalogGetCategoriesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("categories")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? MutableList<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogSetCategoriesJson")
+    fun distributionGridBootstrapCatalogSetCategoriesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("categories")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogGetTagsJson")
+    fun distributionGridBootstrapCatalogGetTagsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tags")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? MutableList<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogSetTagsJson")
+    fun distributionGridBootstrapCatalogSetTagsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tags")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogGetTrustDomainIdsJson")
+    fun distributionGridBootstrapCatalogGetTrustDomainIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("trustDomainIds")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? MutableList<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridBootstrapCatalogSetTrustDomainIdsJson")
+    fun distributionGridBootstrapCatalogSetTrustDomainIdsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("trustDomainIds")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

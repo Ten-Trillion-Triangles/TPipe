@@ -759,6 +759,12 @@ enum class HandleKind {
     HEALTH_ENVELOPE,
 
     /**
+     * A [Defaults.DistributionGridBootstrapCatalogConfiguration] instance.
+     * Added in cycle 244.
+     */
+    DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

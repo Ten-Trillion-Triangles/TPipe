@@ -6313,6 +6313,41 @@ int TPipe_HealthEnvelope_setStoreHandle(graal_isolatethread_t* thread, tpipe_han
 int TPipe_HealthEnvelope_getMetricsEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_HealthEnvelope_setMetricsEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*  Cycle 244: 16 new TPipe_DistributionGridBootstrapCatalog_*
+ *  entry points for the
+ *  DistributionGridBootstrapCatalogConfiguration data class.
+ *
+ *   - 1 factory:        TPipe_DistributionGridBootstrapCatalog_create
+ *   - 1 release:        TPipe_DistributionGridBootstrapCatalog_release
+ *   - 2 sourceId:       _getSourceId, _setSourceId
+ *   - 2 transport:      _getTransportHandle (P2P_TRANSPORT),
+ *                       _setTransportHandle
+ *   - 2 authBody:       _getAuthBody, _setAuthBody
+ *   - 2 transportAuth:  _getTransportAuthBody, _setTransportAuthBody
+ *   - 2 autoPull:       _getAutoPullOnInit, _setAutoPullOnInit
+ *   - 2 categories:     _getCategoriesJson, _setCategoriesJson
+ *   - 2 tags:           _getTagsJson, _setTagsJson
+ *   - 2 trustDomainIds: _getTrustDomainIdsJson, _setTrustDomainIdsJson */
+
+tpipe_handle_t TPipe_DistributionGridBootstrapCatalog_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridBootstrapCatalog_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridBootstrapCatalog_getSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalog_setSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+long TPipe_DistributionGridBootstrapCatalog_getTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridBootstrapCatalog_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_DistributionGridBootstrapCatalog_getAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalog_setAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalog_getTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalog_setTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalog_getAutoPullOnInit(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridBootstrapCatalog_setAutoPullOnInit(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_DistributionGridBootstrapCatalog_getCategoriesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalog_setCategoriesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalog_getTagsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalog_setTagsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_DistributionGridBootstrapCatalog_getTrustDomainIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridBootstrapCatalog_setTrustDomainIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif
