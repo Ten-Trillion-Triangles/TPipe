@@ -4606,6 +4606,22 @@ int TPipe_Junction_setVotingResultPercentage(graal_isolatethread_t* thread, tpip
 int TPipe_Junction_setVotingResultSupportersJson(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, const char* json);
 int TPipe_Junction_setVotingResultThresholdMet(graal_isolatethread_t* thread, tpipe_handle_t handle, int index, int value);
 
+/*  Cycle 179: 4 new TPipe_PumpStation_getXxxAgentHandle entry points
+ *  for the 4 P2PInterface-typed agents on PumpStation:
+ *   - interventionAgent
+ *   - healthAgent
+ *   - lorebookAgent
+ *   - summaryAgent
+ *
+ *  All use the PUMP_STATION stand-in HandleKind (cycle 153 pattern).
+ *  Returns 0 if the field is null, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. */
+
+tpipe_handle_t TPipe_PumpStation_getInterventionAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getHealthAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getLorebookAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_PumpStation_getSummaryAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

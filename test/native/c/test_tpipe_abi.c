@@ -15901,6 +15901,52 @@ static void test_junction_discussion_state_deferred_cycle172_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation agent handles (cycle 179) =================*/
+/*  4 new TPipe_PumpStation_getXxxAgentHandle entry points for the
+ *  4 P2PInterface-typed agents on PumpStation.
+ *
+ *  Tests:
+ *   1. Defaults — all 4 agent fields are null, return 0
+ *   2. Invalid handle returns -2 */
+
+static void test_pump_station_agent_handles_cycle179_lifecycle(void) {
+    printf("\n[pump station agent handles cycle 179]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* === Phase 1: defaults — all 4 agent fields are null, return 0 === */
+    {
+        long h;
+
+        h = TPipe_PumpStation_getInterventionAgentHandle(g_thread, ps);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "interventionAgent default"); }
+        else { g_fail++; printf("  FAIL  interventionAgent default returned non-0: %ld\n", h); }
+
+        h = TPipe_PumpStation_getHealthAgentHandle(g_thread, ps);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "healthAgent default"); }
+        else { g_fail++; printf("  FAIL  healthAgent default returned non-0: %ld\n", h); }
+
+        h = TPipe_PumpStation_getLorebookAgentHandle(g_thread, ps);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "lorebookAgent default"); }
+        else { g_fail++; printf("  FAIL  lorebookAgent default returned non-0: %ld\n", h); }
+
+        h = TPipe_PumpStation_getSummaryAgentHandle(g_thread, ps);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "summaryAgent default"); }
+        else { g_fail++; printf("  FAIL  summaryAgent default returned non-0: %ld\n", h); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_PumpStation_getInterventionAgentHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_PumpStation_getHealthAgentHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_PumpStation_getLorebookAgentHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_PumpStation_getSummaryAgentHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19352,6 +19398,7 @@ int main(void) {
     test_discussion_decision_per_field_cycle176_lifecycle();
     test_participant_opinion_per_field_cycle177_lifecycle();
     test_voting_result_per_field_cycle178_lifecycle();
+    test_pump_station_agent_handles_cycle179_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

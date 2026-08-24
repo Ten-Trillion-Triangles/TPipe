@@ -3119,6 +3119,100 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= PumpStation P2PInterface cross-handle getters (Cycle 179) =====
+    //
+    // 4 new TPipe_PumpStation_getXxxAgentHandle entry points for the
+    // 4 P2PInterface-typed agents on PumpStation:
+    //   - interventionAgent (P2PInterface?) → PUMP_STATION
+    //   - healthAgent (P2PInterface?) → PUMP_STATION
+    //   - lorebookAgent (P2PInterface?) → PUMP_STATION
+    //   - summaryAgent (P2PInterface?) → PUMP_STATION
+    //
+    // All use the PUMP_STATION stand-in HandleKind (cycle 153 pattern)
+    // since the concrete type is not known at the field level.
+    // Returns 0 if the field is null, -2 on invalid handle, -7
+    // when PIPELINE feature is disabled.
+
+    @JvmName("pumpStationGetInterventionAgentHandle")
+    fun pumpStationGetInterventionAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2L
+        val ps = entry.target as? com.TTT.Pipeline.PumpStation ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("interventionAgent")
+            f.isAccessible = true
+            val agent = f.get(ps) ?: return 0L
+            val existing = HandleRegistry.findByTarget(agent)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.PUMP_STATION, agent)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    @JvmName("pumpStationGetHealthAgentHandle")
+    fun pumpStationGetHealthAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2L
+        val ps = entry.target as? com.TTT.Pipeline.PumpStation ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("healthAgent")
+            f.isAccessible = true
+            val agent = f.get(ps) ?: return 0L
+            val existing = HandleRegistry.findByTarget(agent)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.PUMP_STATION, agent)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    @JvmName("pumpStationGetLorebookAgentHandle")
+    fun pumpStationGetLorebookAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2L
+        val ps = entry.target as? com.TTT.Pipeline.PumpStation ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("lorebookAgent")
+            f.isAccessible = true
+            val agent = f.get(ps) ?: return 0L
+            val existing = HandleRegistry.findByTarget(agent)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.PUMP_STATION, agent)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    @JvmName("pumpStationGetSummaryAgentHandle")
+    fun pumpStationGetSummaryAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2L
+        val ps = entry.target as? com.TTT.Pipeline.PumpStation ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("summaryAgent")
+            f.isAccessible = true
+            val agent = f.get(ps) ?: return 0L
+            val existing = HandleRegistry.findByTarget(agent)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.PUMP_STATION, agent)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing

@@ -13919,10 +13919,41 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.junctionSetVotingResultThresholdMet(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, value != 0); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
-                com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
-                pn.getBytes(StandardCharsets.UTF_8),
-                s.getBytes(StandardCharsets.UTF_8));
-        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+
+    //============================================= PumpStation P2PInterface cross-handle getters (Cycle 179) ==
+    //
+    // 4 new TPipe_PumpStation_getXxxAgentHandle entry points for the
+    // 4 P2PInterface-typed agents on PumpStation:
+    //   - interventionAgent
+    //   - healthAgent
+    //   - lorebookAgent
+    //   - summaryAgent
+    //
+    // All use the PUMP_STATION stand-in HandleKind (cycle 153 pattern).
+
+    @CEntryPoint(name = "TPipe_PumpStation_getInterventionAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getInterventionAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetInterventionAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getHealthAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getHealthAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetHealthAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getLorebookAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getLorebookAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetLorebookAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getSummaryAgentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PumpStation_getSummaryAgentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetSummaryAgentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
