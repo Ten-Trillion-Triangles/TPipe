@@ -771,6 +771,12 @@ enum class HandleKind {
     HOSTED_REGISTRY_CONFIGURATION,
 
     /**
+     * A [Defaults.TrustedRegistrySourceConfiguration] instance.
+     * Added in cycle 246.
+     */
+    TRUSTED_REGISTRY_SOURCE_CONFIGURATION,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

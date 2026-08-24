@@ -6376,6 +6376,56 @@ int TPipe_HostedRegistryConfig_setDurableFilePath(graal_isolatethread_t* thread,
 long TPipe_HostedRegistryConfig_getPolicySettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_HostedRegistryConfig_setPolicySettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
 
+/*  Cycle 246: 24 new TPipe_TrustedRegistrySource_* entry points
+ *  for the TrustedRegistrySourceConfiguration data class.
+ *
+ *   - 1 factory:    TPipe_TrustedRegistrySource_create
+ *   - 1 release:    TPipe_TrustedRegistrySource_release
+ *   - 2 sourceId:   _getSourceId, _setSourceId
+ *   - 2 transport:  _getTransportHandle (P2P_TRANSPORT),
+ *                   _setTransportHandle
+ *   - 2 authBody:   _getAuthBody, _setAuthBody
+ *   - 2 trAuth:     _getTransportAuthBody, _setTransportAuthBody
+ *   - 2 autoPull:   _getAutoPullOnRegister, _setAutoPullOnRegister
+ *   - 2 inRefresh:  _getIncludeInAutoRefresh, _setIncludeInAutoRefresh
+ *   - 2 textQuery:  _getTextQuery, _setTextQuery
+ *   - 2 categories: _getCategoriesJson, _setCategoriesJson
+ *   - 2 tags:       _getTagsJson, _setTagsJson
+ *   - 2 admission:  _getAdmissionPolicyHandle
+ *                   (P2P_TRUSTED_REGISTRY_ADMISSION_POLICY),
+ *                   _setAdmissionPolicyHandle
+ *   - 2 requireVE:  _getRequireVerificationEvidence (nullable Boolean),
+ *                   _setRequireVerificationEvidence
+ *   - 2 minLease:   _getMinimumRemainingLeaseMillis (nullable Long),
+ *                   _setMinimumRemainingLeaseMillis */
+
+tpipe_handle_t TPipe_TrustedRegistrySource_create(graal_isolatethread_t* thread);
+int TPipe_TrustedRegistrySource_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TrustedRegistrySource_getSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TrustedRegistrySource_setSourceId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+long TPipe_TrustedRegistrySource_getTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TrustedRegistrySource_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_TrustedRegistrySource_getAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TrustedRegistrySource_setAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TrustedRegistrySource_getTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TrustedRegistrySource_setTransportAuthBody(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TrustedRegistrySource_getAutoPullOnRegister(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TrustedRegistrySource_setAutoPullOnRegister(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TrustedRegistrySource_getIncludeInAutoRefresh(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TrustedRegistrySource_setIncludeInAutoRefresh(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TrustedRegistrySource_getTextQuery(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TrustedRegistrySource_setTextQuery(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TrustedRegistrySource_getCategoriesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TrustedRegistrySource_setCategoriesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TrustedRegistrySource_getTagsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TrustedRegistrySource_setTagsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+long TPipe_TrustedRegistrySource_getAdmissionPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TrustedRegistrySource_setAdmissionPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_TrustedRegistrySource_getRequireVerificationEvidence(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_TrustedRegistrySource_setRequireVerificationEvidence(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, long* out_value, int* out_has_value);
+int TPipe_TrustedRegistrySource_setMinimumRemainingLeaseMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, long value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

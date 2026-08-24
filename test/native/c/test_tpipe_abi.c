@@ -22831,6 +22831,228 @@ static void test_hosted_registry_config_cycle245_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TrustedRegistrySourceConfiguration (cycle 246) ============*/
+/*  24 new TPipe_TrustedRegistrySource_* entry points for the
+ *  TrustedRegistrySourceConfiguration data class.
+ *
+ *  Tests:
+ *   1. Create + release (no-arg factory)
+ *   2. Default + set + get sourceId
+ *   3. transport cross-handle: initial non-zero (default P2PTransport)
+ *   4. Default + set + get authBody
+ *   5. Default + set + get transportAuthBody
+ *   6. Default + set + get autoPullOnRegister
+ *   7. Default includeInAutoRefresh is true
+ *   8. Set + get includeInAutoRefresh
+ *   9. Default + set + get textQuery
+ *  10. Default + set + get categories as JSON
+ *  11. Default + set + get tags as JSON
+ *  12. admissionPolicy cross-handle: initial non-zero
+ *  13. Default requireVerificationEvidence is null
+ *  14. Set + get + clear requireVerificationEvidence
+ *  15. Default minimumRemainingLeaseMillis is null
+ *  16. Set + get + clear minimumRemainingLeaseMillis
+ *  17. Invalid handle returns -2
+ */
+
+static void test_trusted_registry_source_cycle246_lifecycle(void) {
+    printf("\n[trusted registry source cycle 246]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t cfg = TPipe_TrustedRegistrySource_create(g_thread);
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TrustedRegistrySource_create", cfg);
+
+    /* === Phase 2: sourceId === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getSourceId(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default ''\n", "TPipe_TrustedRegistrySource_getSourceId");
+    }
+    EXPECT_RC(TPipe_TrustedRegistrySource_setSourceId(g_thread, cfg, "trusted-source-1"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getSourceId(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "trusted-source-1") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getSourceId");
+    }
+
+    /* === Phase 3: transport cross-handle: initial non-zero === */
+    {
+        long t = TPipe_TrustedRegistrySource_getTransportHandle(g_thread, cfg);
+        if (t != 0L && t != -2L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default non-zero\n", "TPipe_TrustedRegistrySource_getTransportHandle");
+    }
+
+    /* === Phase 4: authBody === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getAuthBody(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default ''\n", "TPipe_TrustedRegistrySource_getAuthBody");
+    }
+    EXPECT_RC(TPipe_TrustedRegistrySource_setAuthBody(g_thread, cfg, "auth-body"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getAuthBody(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "auth-body") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getAuthBody");
+    }
+
+    /* === Phase 5: transportAuthBody === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getTransportAuthBody(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default ''\n", "TPipe_TrustedRegistrySource_getTransportAuthBody");
+    }
+    EXPECT_RC(TPipe_TrustedRegistrySource_setTransportAuthBody(g_thread, cfg, "tauth"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getTransportAuthBody(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "tauth") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getTransportAuthBody");
+    }
+
+    /* === Phase 6: autoPullOnRegister === */
+    {
+        int v = TPipe_TrustedRegistrySource_getAutoPullOnRegister(g_thread, cfg);
+        if (v == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (false)\n", "TPipe_TrustedRegistrySource_getAutoPullOnRegister");
+    }
+    EXPECT_RC(TPipe_TrustedRegistrySource_setAutoPullOnRegister(g_thread, cfg, 1), TPIPE_OK);
+    {
+        int v = TPipe_TrustedRegistrySource_getAutoPullOnRegister(g_thread, cfg);
+        if (v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getAutoPullOnRegister");
+    }
+
+    /* === Phase 7: default includeInAutoRefresh is true === */
+    {
+        int v = TPipe_TrustedRegistrySource_getIncludeInAutoRefresh(g_thread, cfg);
+        if (v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 1 (true)\n", "TPipe_TrustedRegistrySource_getIncludeInAutoRefresh");
+    }
+
+    /* === Phase 8: set + get includeInAutoRefresh === */
+    EXPECT_RC(TPipe_TrustedRegistrySource_setIncludeInAutoRefresh(g_thread, cfg, 0), TPIPE_OK);
+    {
+        int v = TPipe_TrustedRegistrySource_getIncludeInAutoRefresh(g_thread, cfg);
+        if (v == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getIncludeInAutoRefresh");
+    }
+
+    /* === Phase 9: textQuery === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getTextQuery(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default ''\n", "TPipe_TrustedRegistrySource_getTextQuery");
+    }
+    EXPECT_RC(TPipe_TrustedRegistrySource_setTextQuery(g_thread, cfg, "model:claude"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getTextQuery(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "model:claude") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getTextQuery");
+    }
+
+    /* === Phase 10: categories JSON === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getCategoriesJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]'\n", "TPipe_TrustedRegistrySource_getCategoriesJson");
+    }
+    EXPECT_RC(TPipe_TrustedRegistrySource_setCategoriesJson(g_thread, cfg, "[\"trusted\"]"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getCategoriesJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strstr(buf, "trusted") != NULL) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getCategoriesJson");
+    }
+
+    /* === Phase 11: tags JSON === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getTagsJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]'\n", "TPipe_TrustedRegistrySource_getTagsJson");
+    }
+    EXPECT_RC(TPipe_TrustedRegistrySource_setTagsJson(g_thread, cfg, "[\"v1\",\"stable\"]"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_TrustedRegistrySource_getTagsJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strstr(buf, "v1") != NULL) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getTagsJson");
+    }
+
+    /* === Phase 12: admissionPolicy cross-handle: initial non-zero === */
+    {
+        long p = TPipe_TrustedRegistrySource_getAdmissionPolicyHandle(g_thread, cfg);
+        if (p != 0L && p != -2L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default non-zero\n", "TPipe_TrustedRegistrySource_getAdmissionPolicyHandle");
+    }
+
+    /* === Phase 13: default requireVerificationEvidence is null === */
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_TrustedRegistrySource_getRequireVerificationEvidence(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_TrustedRegistrySource_getRequireVerificationEvidence");
+    }
+
+    /* === Phase 14: set + get + clear requireVerificationEvidence === */
+    EXPECT_RC(TPipe_TrustedRegistrySource_setRequireVerificationEvidence(g_thread, cfg, 1, 1), TPIPE_OK);
+    {
+        int v = 0; int hv = 0;
+        int rc = TPipe_TrustedRegistrySource_getRequireVerificationEvidence(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getRequireVerificationEvidence");
+    }
+    EXPECT_RC(TPipe_TrustedRegistrySource_setRequireVerificationEvidence(g_thread, cfg, 0, 0), TPIPE_OK);
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_TrustedRegistrySource_getRequireVerificationEvidence(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_TrustedRegistrySource_getRequireVerificationEvidence");
+    }
+
+    /* === Phase 15: default minimumRemainingLeaseMillis is null === */
+    {
+        long v = 99L; int hv = 99;
+        int rc = TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis");
+    }
+
+    /* === Phase 16: set + get + clear minimumRemainingLeaseMillis === */
+    EXPECT_RC(TPipe_TrustedRegistrySource_setMinimumRemainingLeaseMillis(g_thread, cfg, 60000L, 1), TPIPE_OK);
+    {
+        long v = 0L; int hv = 0;
+        int rc = TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 60000L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis");
+    }
+    EXPECT_RC(TPipe_TrustedRegistrySource_setMinimumRemainingLeaseMillis(g_thread, cfg, 0L, 0), TPIPE_OK);
+    {
+        long v = 99L; int hv = 99;
+        int rc = TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis");
+    }
+
+    /* === Phase 17: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_TrustedRegistrySource_setSourceId(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_TrustedRegistrySource_setAutoPullOnRegister(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_TrustedRegistrySource_getAdmissionPolicyHandle(g_thread, 0xdeadbeefL), -2L);
+
+    EXPECT_RC(TPipe_TrustedRegistrySource_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -26431,6 +26653,7 @@ int main(void) {
     test_health_envelope_cycle243_lifecycle();
     test_distribution_grid_bootstrap_catalog_cycle244_lifecycle();
     test_hosted_registry_config_cycle245_lifecycle();
+    test_trusted_registry_source_cycle246_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

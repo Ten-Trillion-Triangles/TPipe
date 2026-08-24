@@ -24014,6 +24014,359 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-Defaults TrustedRegistrySource (Cycle 246) ===============
+    //
+    // 24 new TPipe_TrustedRegistrySource* entry points for the
+    // TrustedRegistrySourceConfiguration data class.
+    //
+    //   - 1 factory:    createTrustedRegistrySourceConfiguration (no-arg)
+    //   - 1 release:    releaseTrustedRegistrySourceConfiguration
+    //   - 2 sourceId:   _getSourceId, _setSourceId (String)
+    //   - 2 transport:  _getTransportHandle (P2P_TRANSPORT), _setTransportHandle
+    //   - 2 authBody:   _getAuthBody, _setAuthBody (String)
+    //   - 2 trAuth:     _getTransportAuthBody, _setTransportAuthBody (String)
+    //   - 2 autoPull:   _getAutoPullOnRegister, _setAutoPullOnRegister (Boolean)
+    //   - 2 inRefresh:  _getIncludeInAutoRefresh, _setIncludeInAutoRefresh (Boolean)
+    //   - 2 textQuery:  _getTextQuery, _setTextQuery (String)
+    //   - 2 categories: _getCategoriesJson, _setCategoriesJson (MutableList<String> as JSON)
+    //   - 2 tags:       _getTagsJson, _setTagsJson (MutableList<String> as JSON)
+    //   - 2 admission:  _getAdmissionPolicyHandle (P2P_TRUSTED_REGISTRY_ADMISSION_POLICY),
+    //                   _setAdmissionPolicyHandle
+    //   - 2 requireVE:  _getRequireVerificationEvidence (nullable Boolean),
+    //                   _setRequireVerificationEvidence
+    //   - 2 minLease:   _getMinimumRemainingLeaseMillis (nullable Long),
+    //                   _setMinimumRemainingLeaseMillis
+
+    @JvmName("createTrustedRegistrySourceConfiguration")
+    fun createTrustedRegistrySourceConfiguration(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.TrustedRegistrySourceConfiguration")
+            val ctor = cls.getDeclaredConstructor()
+            val cfg = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseTrustedRegistrySourceConfiguration")
+    fun releaseTrustedRegistrySourceConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("trustedRegistrySourceGetSourceId")
+    fun trustedRegistrySourceGetSourceId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("sourceId")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetSourceId")
+    fun trustedRegistrySourceSetSourceId(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("sourceId")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetTransportHandle")
+    fun trustedRegistrySourceGetTransportHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transport")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.P2P_TRANSPORT, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("trustedRegistrySourceSetTransportHandle")
+    fun trustedRegistrySourceSetTransportHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_TRANSPORT)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transport")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetAuthBody")
+    fun trustedRegistrySourceGetAuthBody(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("authBody")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetAuthBody")
+    fun trustedRegistrySourceSetAuthBody(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("authBody")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetTransportAuthBody")
+    fun trustedRegistrySourceGetTransportAuthBody(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transportAuthBody")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetTransportAuthBody")
+    fun trustedRegistrySourceSetTransportAuthBody(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transportAuthBody")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetAutoPullOnRegister")
+    fun trustedRegistrySourceGetAutoPullOnRegister(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("autoPullOnRegister")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetAutoPullOnRegister")
+    fun trustedRegistrySourceSetAutoPullOnRegister(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("autoPullOnRegister")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetIncludeInAutoRefresh")
+    fun trustedRegistrySourceGetIncludeInAutoRefresh(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("includeInAutoRefresh")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetIncludeInAutoRefresh")
+    fun trustedRegistrySourceSetIncludeInAutoRefresh(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("includeInAutoRefresh")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetTextQuery")
+    fun trustedRegistrySourceGetTextQuery(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("textQuery")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetTextQuery")
+    fun trustedRegistrySourceSetTextQuery(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("textQuery")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetCategoriesJson")
+    fun trustedRegistrySourceGetCategoriesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("categories")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? MutableList<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetCategoriesJson")
+    fun trustedRegistrySourceSetCategoriesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("categories")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetTagsJson")
+    fun trustedRegistrySourceGetTagsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tags")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? MutableList<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetTagsJson")
+    fun trustedRegistrySourceSetTagsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tags")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetAdmissionPolicyHandle")
+    fun trustedRegistrySourceGetAdmissionPolicyHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("admissionPolicy")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("trustedRegistrySourceSetAdmissionPolicyHandle")
+    fun trustedRegistrySourceSetAdmissionPolicyHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_TRUSTED_REGISTRY_ADMISSION_POLICY)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("admissionPolicy")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetRequireVerificationEvidence")
+    fun trustedRegistrySourceGetRequireVerificationEvidence(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("requireVerificationEvidence")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetRequireVerificationEvidence")
+    fun trustedRegistrySourceSetRequireVerificationEvidence(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("requireVerificationEvidence")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceGetMinimumRemainingLeaseMillis")
+    fun trustedRegistrySourceGetMinimumRemainingLeaseMillis(handle: TpipeHandle, outValue: LongArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("minimumRemainingLeaseMillis")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Long
+            if (v == null) { outValue[0] = 0L; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("trustedRegistrySourceSetMinimumRemainingLeaseMillis")
+    fun trustedRegistrySourceSetMinimumRemainingLeaseMillis(handle: TpipeHandle, value: Long, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("minimumRemainingLeaseMillis")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's
