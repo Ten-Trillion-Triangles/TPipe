@@ -22031,6 +22031,94 @@ object NativeBridge {
         }
     }
 
+    //=========================================JunctionBinding cross-handle setters (Cycle 236) ============
+    //
+    // 4 new TPipe_JunctionBinding_set*Handle entry points for
+    // the 4 cross-handle JunctionBinding private `val` fields.
+    // Each setter takes a child handle (P2PInterface,
+    // P2PDescriptor, P2PTransport, P2PRequirements) and
+    // assigns its target to the parent JunctionBinding's
+    // field via reflection.
+    //
+    //   - 1 component:    junctionBindingSetComponentHandle (P2P_INTERFACE)
+    //   - 1 descriptor:   junctionBindingSetDescriptorHandle (P2P_DESCRIPTOR)
+    //   - 1 transport:    junctionBindingSetTransportHandle (P2P_TRANSPORT)
+    //   - 1 requirements: junctionBindingSetRequirementsHandle (P2P_REQUIREMENTS)
+    //
+    // child_handle = 0 means "set to null" (clears the field).
+
+    @JvmName("junctionBindingSetComponentHandle")
+    fun junctionBindingSetComponentHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val b = resolveJunctionBinding(parentHandle) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_INTERFACE)
+                ?: return -2).target
+        return try {
+            val f = b.javaClass.getDeclaredField("component")
+            f.isAccessible = true
+            f.set(b, childTarget)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("junctionBindingSetDescriptorHandle")
+    fun junctionBindingSetDescriptorHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val b = resolveJunctionBinding(parentHandle) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_DESCRIPTOR)
+                ?: return -2).target
+        return try {
+            val f = b.javaClass.getDeclaredField("descriptor")
+            f.isAccessible = true
+            f.set(b, childTarget)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("junctionBindingSetTransportHandle")
+    fun junctionBindingSetTransportHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val b = resolveJunctionBinding(parentHandle) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_TRANSPORT)
+                ?: return -2).target
+        return try {
+            val f = b.javaClass.getDeclaredField("transport")
+            f.isAccessible = true
+            f.set(b, childTarget)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("junctionBindingSetRequirementsHandle")
+    fun junctionBindingSetRequirementsHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val b = resolveJunctionBinding(parentHandle) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_REQUIREMENTS)
+                ?: return -2).target
+        return try {
+            val f = b.javaClass.getDeclaredField("requirements")
+            f.isAccessible = true
+            f.set(b, childTarget)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

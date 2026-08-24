@@ -6016,6 +6016,20 @@ int TPipe_TraceErrorEnvelope_release(graal_isolatethread_t* thread, tpipe_handle
 int TPipe_TraceErrorEnvelope_getError(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_TraceErrorEnvelope_getMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 236: 4 new TPipe_JunctionBinding_set*Handle entry
+ *  points for the 4 cross-handle JunctionBinding fields.
+ *   - 1 component:    TPipe_JunctionBinding_setComponentHandle (P2P_INTERFACE)
+ *   - 1 descriptor:   TPipe_JunctionBinding_setDescriptorHandle (P2P_DESCRIPTOR)
+ *   - 1 transport:    TPipe_JunctionBinding_setTransportHandle (P2P_TRANSPORT)
+ *   - 1 requirements: TPipe_JunctionBinding_setRequirementsHandle (P2P_REQUIREMENTS)
+ *
+ *  child_handle = 0 clears the field. */
+
+int TPipe_JunctionBinding_setComponentHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_JunctionBinding_setDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_JunctionBinding_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_JunctionBinding_setRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+
 #ifdef __cplusplus
 }
 #endif
