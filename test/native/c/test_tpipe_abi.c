@@ -24975,6 +24975,99 @@ static void test_mcp_icon_annotations_cycle261_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= JsonRpcErrorCode constants (cycle 262) =====================*/
+/*  7 new TPipe_MCP_getJsonRpcErrorCode_* entry points
+ *  exposing the 7 integer constants from the
+ *  com.TTT.MCP.Models.JsonRpcErrorCode singleton. The
+ *  return value of each accessor IS the constant value
+ *  itself (not a result code) — on success the call
+ *  returns the literal integer; on error the call
+ *  returns -1 (UNKNOWN) or -7 (FEATURE_DISABLED).
+ *
+ *  Constants (from JsonRpcModels.kt):
+ *   - PARSE_ERROR      = -32700
+ *   - INVALID_REQUEST  = -32600
+ *   - METHOD_NOT_FOUND = -32601
+ *   - INVALID_PARAMS   = -32602
+ *   - INTERNAL_ERROR   = -32603
+ *   - SERVER_ERROR_MIN = -32099
+ *   - SERVER_ERROR_MAX = -32000
+ *
+ *  Test phases:
+ *   1. ParseError       == -32700
+ *   2. InvalidRequest   == -32600
+ *   3. MethodNotFound   == -32601
+ *   4. InvalidParams    == -32602
+ *   5. InternalError    == -32603
+ *   6. ServerErrorMin   == -32099
+ *   7. ServerErrorMax   == -32000
+ *   8. ServerErrorMin <  ServerErrorMax  (range sanity)
+ */
+
+static void test_mcp_jsonrpc_error_code_constants_cycle262_lifecycle(void) {
+    printf("\n[mcp jsonrpc error code constants cycle 262]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Phase 1: ParseError == -32700 */
+    {
+        int v = TPipe_MCP_getJsonRpcErrorCodeParseError(g_thread);
+        if (v == -32700) { g_pass++; printf("  PASS  %-50s = -32700\n", "TPipe_MCP_getJsonRpcErrorCodeParseError"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcErrorCodeParseError v=%d (expected -32700)\n", v); }
+    }
+
+    /* Phase 2: InvalidRequest == -32600 */
+    {
+        int v = TPipe_MCP_getJsonRpcErrorCodeInvalidRequest(g_thread);
+        if (v == -32600) { g_pass++; printf("  PASS  %-50s = -32600\n", "TPipe_MCP_getJsonRpcErrorCodeInvalidRequest"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcErrorCodeInvalidRequest v=%d (expected -32600)\n", v); }
+    }
+
+    /* Phase 3: MethodNotFound == -32601 */
+    {
+        int v = TPipe_MCP_getJsonRpcErrorCodeMethodNotFound(g_thread);
+        if (v == -32601) { g_pass++; printf("  PASS  %-50s = -32601\n", "TPipe_MCP_getJsonRpcErrorCodeMethodNotFound"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcErrorCodeMethodNotFound v=%d (expected -32601)\n", v); }
+    }
+
+    /* Phase 4: InvalidParams == -32602 */
+    {
+        int v = TPipe_MCP_getJsonRpcErrorCodeInvalidParams(g_thread);
+        if (v == -32602) { g_pass++; printf("  PASS  %-50s = -32602\n", "TPipe_MCP_getJsonRpcErrorCodeInvalidParams"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcErrorCodeInvalidParams v=%d (expected -32602)\n", v); }
+    }
+
+    /* Phase 5: InternalError == -32603 */
+    {
+        int v = TPipe_MCP_getJsonRpcErrorCodeInternalError(g_thread);
+        if (v == -32603) { g_pass++; printf("  PASS  %-50s = -32603\n", "TPipe_MCP_getJsonRpcErrorCodeInternalError"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcErrorCodeInternalError v=%d (expected -32603)\n", v); }
+    }
+
+    /* Phase 6: ServerErrorMin == -32099 */
+    {
+        int v = TPipe_MCP_getJsonRpcErrorCodeServerErrorMin(g_thread);
+        if (v == -32099) { g_pass++; printf("  PASS  %-50s = -32099\n", "TPipe_MCP_getJsonRpcErrorCodeServerErrorMin"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcErrorCodeServerErrorMin v=%d (expected -32099)\n", v); }
+    }
+
+    /* Phase 7: ServerErrorMax == -32000 */
+    {
+        int v = TPipe_MCP_getJsonRpcErrorCodeServerErrorMax(g_thread);
+        if (v == -32000) { g_pass++; printf("  PASS  %-50s = -32000\n", "TPipe_MCP_getJsonRpcErrorCodeServerErrorMax"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcErrorCodeServerErrorMax v=%d (expected -32000)\n", v); }
+    }
+
+    /* Phase 8: ServerErrorMin < ServerErrorMax (range sanity) */
+    {
+        int lo = TPipe_MCP_getJsonRpcErrorCodeServerErrorMin(g_thread);
+        int hi = TPipe_MCP_getJsonRpcErrorCodeServerErrorMax(g_thread);
+        if (lo < hi) { g_pass++; printf("  PASS  %-50s %d < %d\n", "ServerErrorMin < ServerErrorMax", lo, hi); }
+        else { g_fail++; printf("  FAIL  ServerErrorMin=%d, ServerErrorMax=%d (expected lo < hi)\n", lo, hi); }
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -28592,6 +28685,7 @@ int main(void) {
     test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycle();
     test_mcp_request_list_fields_cycle260_lifecycle();
     test_mcp_icon_annotations_cycle261_lifecycle();
+    test_mcp_jsonrpc_error_code_constants_cycle262_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

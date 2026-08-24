@@ -30478,6 +30478,85 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-MCP JsonRpcErrorCode constants (Cycle 262) =================
+    //
+    // 7 new TPipe_MCP_getJsonRpcErrorCode_* entry points that expose
+    // the JSON-RPC 2.0 error code constants from the
+    // com.TTT.MCP.Models.JsonRpcErrorCode singleton. These are
+    // integer constants that don't need a HandleKind — they are
+    // pure value accessors.
+    //
+    //   - TPipe_MCP_getJsonRpcErrorCodeParseError       (-32700)
+    //   - TPipe_MCP_getJsonRpcErrorCodeInvalidRequest   (-32600)
+    //   - TPipe_MCP_getJsonRpcErrorCodeMethodNotFound   (-32601)
+    //   - TPipe_MCP_getJsonRpcErrorCodeInvalidParams    (-32602)
+    //   - TPipe_MCP_getJsonRpcErrorCodeInternalError    (-32603)
+    //   - TPipe_MCP_getJsonRpcErrorCodeServerErrorMin  (-32099)
+    //   - TPipe_MCP_getJsonRpcErrorCodeServerErrorMax  (-32000)
+
+    @JvmName("mcpGetJsonRpcErrorCodeParseError")
+    fun mcpGetJsonRpcErrorCodeParseError(): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
+            cls.getDeclaredField("PARSE_ERROR").getInt(null)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetJsonRpcErrorCodeInvalidRequest")
+    fun mcpGetJsonRpcErrorCodeInvalidRequest(): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
+            cls.getDeclaredField("INVALID_REQUEST").getInt(null)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetJsonRpcErrorCodeMethodNotFound")
+    fun mcpGetJsonRpcErrorCodeMethodNotFound(): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
+            cls.getDeclaredField("METHOD_NOT_FOUND").getInt(null)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetJsonRpcErrorCodeInvalidParams")
+    fun mcpGetJsonRpcErrorCodeInvalidParams(): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
+            cls.getDeclaredField("INVALID_PARAMS").getInt(null)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetJsonRpcErrorCodeInternalError")
+    fun mcpGetJsonRpcErrorCodeInternalError(): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
+            cls.getDeclaredField("INTERNAL_ERROR").getInt(null)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetJsonRpcErrorCodeServerErrorMin")
+    fun mcpGetJsonRpcErrorCodeServerErrorMin(): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
+            cls.getDeclaredField("SERVER_ERROR_MIN").getInt(null)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetJsonRpcErrorCodeServerErrorMax")
+    fun mcpGetJsonRpcErrorCodeServerErrorMax(): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
+            cls.getDeclaredField("SERVER_ERROR_MAX").getInt(null)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     @JvmName("releaseMcpAnnotations")
     fun releaseMcpAnnotations(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7

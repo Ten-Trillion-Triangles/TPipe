@@ -26849,6 +26849,68 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-MCP JsonRpcErrorCode constants (Cycle 262) =====================
+    //
+    // 7 new TPipe_MCP_getJsonRpcErrorCode_* entry points that
+    // expose the JSON-RPC 2.0 error code constants from the
+    // com.TTT.MCP.Models.JsonRpcErrorCode singleton. These are
+    // pure integer value accessors — no HandleKind is needed
+    // and no handle is passed.
+    //
+    //   - TPipe_MCP_getJsonRpcErrorCodeParseError       (-32700)
+    //   - TPipe_MCP_getJsonRpcErrorCodeInvalidRequest   (-32600)
+    //   - TPipe_MCP_getJsonRpcErrorCodeMethodNotFound   (-32601)
+    //   - TPipe_MCP_getJsonRpcErrorCodeInvalidParams    (-32602)
+    //   - TPipe_MCP_getJsonRpcErrorCodeInternalError    (-32603)
+    //   - TPipe_MCP_getJsonRpcErrorCodeServerErrorMin   (-32099)
+    //   - TPipe_MCP_getJsonRpcErrorCodeServerErrorMax   (-32000)
+    //
+    // Returns the integer constant on success, -7 when the
+    // PIPE feature is disabled.
+
+    @CEntryPoint(name = "TPipe_MCP_getJsonRpcErrorCodeParseError", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getJsonRpcErrorCodeParseError(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetJsonRpcErrorCodeParseError(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getJsonRpcErrorCodeInvalidRequest", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getJsonRpcErrorCodeInvalidRequest(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetJsonRpcErrorCodeInvalidRequest(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getJsonRpcErrorCodeMethodNotFound", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getJsonRpcErrorCodeMethodNotFound(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetJsonRpcErrorCodeMethodNotFound(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getJsonRpcErrorCodeInvalidParams", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getJsonRpcErrorCodeInvalidParams(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetJsonRpcErrorCodeInvalidParams(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getJsonRpcErrorCodeInternalError", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getJsonRpcErrorCodeInternalError(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetJsonRpcErrorCodeInternalError(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getJsonRpcErrorCodeServerErrorMin", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getJsonRpcErrorCodeServerErrorMin(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetJsonRpcErrorCodeServerErrorMin(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getJsonRpcErrorCodeServerErrorMax", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getJsonRpcErrorCodeServerErrorMax(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpGetJsonRpcErrorCodeServerErrorMax(); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-MCP McpRequest (Cycle 231) =====================
     //
     // 6 new TPipe_MCP_* entry points for the central MCP

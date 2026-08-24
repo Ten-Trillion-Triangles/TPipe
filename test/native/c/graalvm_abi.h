@@ -6896,6 +6896,35 @@ int TPipe_MCP_setMcpAnnotationsAudienceJson(graal_isolatethread_t* thread, tpipe
 int TPipe_MCP_getMcpAnnotationsPriority(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
 int TPipe_MCP_setMcpAnnotationsPriority(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
 
+/*  JsonRpcErrorCode constants. 7 new exports.
+ *  Cycle 262 exposes the 7 integer constants from
+ *  com.TTT.MCP.Models.JsonRpcErrorCode as plain
+ *  thread-only accessors. No handle is required —
+ *  these are static `const val` on the Kotlin
+ *  singleton and are read via reflection.
+ *
+ *   - TPipe_MCP_getJsonRpcErrorCodeParseError       (-32700)
+ *   - TPipe_MCP_getJsonRpcErrorCodeInvalidRequest   (-32600)
+ *   - TPipe_MCP_getJsonRpcErrorCodeMethodNotFound   (-32601)
+ *   - TPipe_MCP_getJsonRpcErrorCodeInvalidParams    (-32602)
+ *   - TPipe_MCP_getJsonRpcErrorCodeInternalError    (-32603)
+ *   - TPipe_MCP_getJsonRpcErrorCodeServerErrorMin   (-32099)
+ *   - TPipe_MCP_getJsonRpcErrorCodeServerErrorMax   (-32000)
+ *
+ *  Returns the integer constant on success, -7 when
+ *  PIPE feature is disabled. Note: SERVER_ERROR_MIN
+ *  (-32099) < SERVER_ERROR_MAX (-32000), the
+ *  range forms the valid implementation-defined
+ *  server-error space in JSON-RPC 2.0. */
+
+int TPipe_MCP_getJsonRpcErrorCodeParseError(graal_isolatethread_t* thread);
+int TPipe_MCP_getJsonRpcErrorCodeInvalidRequest(graal_isolatethread_t* thread);
+int TPipe_MCP_getJsonRpcErrorCodeMethodNotFound(graal_isolatethread_t* thread);
+int TPipe_MCP_getJsonRpcErrorCodeInvalidParams(graal_isolatethread_t* thread);
+int TPipe_MCP_getJsonRpcErrorCodeInternalError(graal_isolatethread_t* thread);
+int TPipe_MCP_getJsonRpcErrorCodeServerErrorMin(graal_isolatethread_t* thread);
+int TPipe_MCP_getJsonRpcErrorCodeServerErrorMax(graal_isolatethread_t* thread);
+
 #ifdef __cplusplus
 }
 #endif
