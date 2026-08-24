@@ -17537,6 +17537,76 @@ static void test_pump_station_remaining_lambdas_cycle207_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation truncationSettingsHandle setter (cycle 208) =*/
+/*  1 new TPipe_PumpStation_setTruncationSettingsHandle entry point
+ *  for the cross-handle pair of TPipe_PumpStation_getTruncationSettingsHandle
+ *  (cycle 194). The setter replaces the PumpStation's private
+ *  `truncationSettings` field via reflection.
+ *
+ *  Tests:
+ *   1. Default (no truncationSettings set) — getter returns 0
+ *   2. Create a TruncationSettings handle, set it, getter returns same handle
+ *   3. Set with child_handle=0 to clear, getter returns 0
+ *   4. Invalid parent handle returns -2
+ *   5. Invalid child handle returns -2 */
+
+static void test_pump_station_truncation_settings_setter_cycle208_lifecycle(void) {
+    printf("\n[pump station truncation settings setter cycle 208]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* === Phase 1: default — no truncationSettings set === */
+    {
+        long ts = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
+        if (ts == 0L) {
+            g_pass++; printf("  PASS  %-50s = 0 (no truncationSettings)\n", "getTruncationSettingsHandle default");
+        } else {
+            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %ld (expected 0)\n", ts);
+        }
+    }
+
+    /* === Phase 2: create a TruncationSettings and bind it === */
+    tpipe_handle_t ts = TPipe_TruncationSettings_create(g_thread);
+    EXPECT_NONZERO(ts);
+
+    EXPECT_RC(TPipe_PumpStation_setTruncationSettingsHandle(g_thread, ps, ts), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s\n", "setTruncationSettingsHandle accepts valid child");
+
+    {
+        long got = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
+        if (got == ts) {
+            g_pass++; printf("  PASS  %-50s = same handle\n", "getTruncationSettingsHandle after set");
+        } else {
+            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %ld (expected %ld)\n", got, ts);
+        }
+    }
+
+    /* === Phase 3: clear with child_handle=0 === */
+    EXPECT_RC(TPipe_PumpStation_setTruncationSettingsHandle(g_thread, ps, 0), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s\n", "setTruncationSettingsHandle accepts child=0 to clear");
+
+    {
+        long got = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
+        if (got == 0L) {
+            g_pass++; printf("  PASS  %-50s = 0 (cleared)\n", "getTruncationSettingsHandle after clear");
+        } else {
+            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %ld (expected 0)\n", got);
+        }
+    }
+
+    /* === Phase 4: invalid parent handle returns -2 === */
+    EXPECT_RC(TPipe_PumpStation_setTruncationSettingsHandle(g_thread, 0xdeadbeefL, ts), -2);
+
+    /* === Phase 5: invalid child handle returns -2 === */
+    EXPECT_RC(TPipe_PumpStation_setTruncationSettingsHandle(g_thread, ps, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_TruncationSettings_release(g_thread, ts), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -21017,6 +21087,7 @@ int main(void) {
     test_pump_station_remaining_fields_cycle205_lifecycle();
     test_pipe_error_per_field_cycle206_lifecycle();
     test_pump_station_remaining_lambdas_cycle207_lifecycle();
+    test_pump_station_truncation_settings_setter_cycle208_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

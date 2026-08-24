@@ -23496,6 +23496,24 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.pumpStationGetTruncationSettingsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
     }
+
+    //============================================= PumpStation truncationSettings setter (Cycle 208) ===
+    //
+    // 1 new TPipe_PumpStation_setTruncationSettingsHandle entry point
+    // — the cross-handle counterpart of TPipe_PumpStation_getTruncationSettingsHandle
+    // (cycle 194). The setter takes a TRUNCATION_SETTINGS handle and
+    // replaces the PumpStation's private `truncationSettings` field via
+    // reflection. Pass child_handle = 0 to clear the field.
+    //
+    // Returns 0 on success, -2 on invalid handle, -3 on null handle,
+    // -7 when PIPELINE feature is disabled.
+
+    @CEntryPoint(name = "TPipe_PumpStation_setTruncationSettingsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setTruncationSettingsHandle(IsolateThread thread, long handle, long child_handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetTruncationSettingsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), child_handle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     @CEntryPoint(name = "TPipe_PumpStation_getRunsInBackground", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_getRunsInBackground(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;

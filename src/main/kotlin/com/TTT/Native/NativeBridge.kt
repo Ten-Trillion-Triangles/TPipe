@@ -22278,6 +22278,39 @@ object NativeBridge {
             "truncationSettings", HandleKind.TRUNCATION_SETTINGS
         )
 
+    //============================================= PumpStation truncationSettings setter (Cycle 208) ===
+    //
+    // 1 new TPipe_PumpStation_setTruncationSettingsHandle entry point
+    // for the cross-handle counterpart of pumpStationGetTruncationSettingsHandle
+    // (cycle 194). The setter takes a TRUNCATION_SETTINGS handle and
+    // replaces the PumpStation's private `truncationSettings` field via
+    // reflection. Pass child_handle = 0 to clear the field (set to null).
+    //
+    // Returns 0 on success, -2 on invalid handle, -3 on null handle,
+    // -7 when PIPELINE feature is disabled.
+
+    @JvmName("pumpStationSetTruncationSettingsHandle")
+    fun pumpStationSetTruncationSettingsHandle(handle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (handle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("truncationSettings")
+            f.isAccessible = true
+            if (childHandle == 0L) {
+                f.set(p, null)
+            } else {
+                val childEntry = TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.TRUNCATION_SETTINGS) ?: return -2
+                val child = childEntry.target as com.TTT.Pipe.TruncationSettings
+                f.set(p, child)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     @JvmName("pumpStationGetRunsInBackground")
     fun pumpStationGetRunsInBackground(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

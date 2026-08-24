@@ -3807,6 +3807,17 @@ int TPipe_DistributionGrid_setOutcomeTransformationHookCallback(graal_isolatethr
  *  field, -7 when PIPELINE feature is disabled. */
 
 long TPipe_PumpStation_getTruncationSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+/*  Cycle 208: 1 new TPipe_PumpStation_set*Handle entry point
+ *  closing the cross-handle pair for PumpStation.truncationSettings.
+ *  The setter takes a TRUNCATION_SETTINGS handle and replaces
+ *  the PumpStation's private `truncationSettings` field via
+ *  reflection. Pass child_handle = 0 to clear the field.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -3 on null
+ *  handle, -7 when PIPELINE feature is disabled. */
+
+int TPipe_PumpStation_setTruncationSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 int TPipe_PumpStation_getRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getSuppressHistoryEmit(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
