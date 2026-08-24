@@ -13359,6 +13359,114 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Junction DiscussionState deferred fields (Cycle 172) ==
+    //
+    // 10 new TPipe_Junction_* entry points closing 5 remaining
+    // DiscussionState fields deferred from cycle 82:
+    //   - 1 int get/set pair (maxNestedDepth — DiscussionState's
+    //     own max nested depth, distinct from Junction's default)
+    //   - 4 list/set JSON get/set pairs (selectedParticipants,
+    //     participantOpinions, voteResults, roundLog)
+
+    @CEntryPoint(name = "TPipe_Junction_getDiscussionStateMaxNestedDepth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getDiscussionStateMaxNestedDepth(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.junctionGetDiscussionStateMaxNestedDepth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setDiscussionStateMaxNestedDepth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setDiscussionStateMaxNestedDepth(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetDiscussionStateMaxNestedDepth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getDiscussionStateSelectedParticipantsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getDiscussionStateSelectedParticipantsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.junctionGetDiscussionStateSelectedParticipantsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setDiscussionStateSelectedParticipantsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setDiscussionStateSelectedParticipantsJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetDiscussionStateSelectedParticipantsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getDiscussionStateParticipantOpinionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getDiscussionStateParticipantOpinionsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.junctionGetDiscussionStateParticipantOpinionsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setDiscussionStateParticipantOpinionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setDiscussionStateParticipantOpinionsJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetDiscussionStateParticipantOpinionsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getDiscussionStateVoteResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getDiscussionStateVoteResultsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.junctionGetDiscussionStateVoteResultsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setDiscussionStateVoteResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setDiscussionStateVoteResultsJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetDiscussionStateVoteResultsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getDiscussionStateRoundLogJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getDiscussionStateRoundLogJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.junctionGetDiscussionStateRoundLogJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setDiscussionStateRoundLogJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setDiscussionStateRoundLogJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetDiscussionStateRoundLogJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose

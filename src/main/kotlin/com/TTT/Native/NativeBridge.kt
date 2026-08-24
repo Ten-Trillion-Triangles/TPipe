@@ -2583,6 +2583,105 @@ object NativeBridge {
         }
     }
 
+    //============================================= Junction DiscussionState deferred fields (Cycle 172) =====
+    //
+    // 10 new TPipe_Junction_* entry points closing 5 remaining
+    // DiscussionState fields deferred from cycle 82:
+    //   - 1 int get/set pair (maxNestedDepth — the DiscussionState's
+    //     own max nested depth, distinct from Junction's default)
+    //   - 4 list/set JSON get/set pairs (selectedParticipants,
+    //     participantOpinions, voteResults, roundLog)
+    //
+    // The DiscussionState HandleKind (DISCUSSION_STATE) was added in
+    // cycle 156 as a cross-handle getter on Junction. Cycle 82 exposed
+    // 6 of 13 fields. This cycle closes the remaining 5 (the 2 missing
+    // strings topic + finalDecision + moderatorNotes + strategy +
+    // currentRound + maxRounds + consensusThreshold + consensusReached
+    // are already exposed).
+
+    fun junctionGetDiscussionStateMaxNestedDepth(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        val s = ds.maxNestedDepth.toString()
+        return copyStringOut(s, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionStateMaxNestedDepth(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        ds.maxNestedDepth = value
+        return 0
+    }
+    fun junctionGetDiscussionStateSelectedParticipantsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        val json = com.TTT.Util.serialize(ds.selectedParticipants)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionStateSelectedParticipantsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+        ds.selectedParticipants = list
+        return 0
+    }
+    fun junctionGetDiscussionStateParticipantOpinionsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        val json = com.TTT.Util.serialize(ds.participantOpinions)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionStateParticipantOpinionsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val map = com.TTT.Util.deserialize<MutableMap<String, com.TTT.Pipeline.ParticipantOpinion>>(jsonStr) ?: return -5
+        ds.participantOpinions = map
+        return 0
+    }
+    fun junctionGetDiscussionStateVoteResultsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        val json = com.TTT.Util.serialize(ds.voteResults)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionStateVoteResultsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.VotingResult>>(jsonStr) ?: return -5
+        ds.voteResults = list
+        return 0
+    }
+    fun junctionGetDiscussionStateRoundLogJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        val json = com.TTT.Util.serialize(ds.roundLog)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionStateRoundLogJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ds = junctionGetDiscussionState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+        ds.roundLog = list
+        return 0
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================
 
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================

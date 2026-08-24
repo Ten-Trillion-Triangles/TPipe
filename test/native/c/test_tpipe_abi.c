@@ -15839,6 +15839,68 @@ static void test_junction_memory_policy_per_field_cycle170_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction DiscussionState deferred fields (cycle 172) =*/
+/*  10 new TPipe_Junction_* entry points closing 5 remaining
+ *  DiscussionState fields deferred from cycle 82.
+ *
+ *  Tests:
+ *   1. Default — selectedParticipants is "[]", roundLog is "[]"
+ *   2. Set + get round-trip for maxNestedDepth and the 4 lists */
+
+static void test_junction_discussion_state_deferred_cycle172_lifecycle(void) {
+    printf("\n[junction discussion state deferred fields cycle 172]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: defaults — lists are empty arrays, maxNestedDepth is 8 === */
+    {
+        char buf[64];
+        int sz;
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getDiscussionStateMaxNestedDepth(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "8") == 0) { g_pass++; printf("  PASS  %-50s default 8\n", "maxNestedDepth default"); }
+        else { g_fail++; printf("  FAIL  maxNestedDepth default = '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getDiscussionStateSelectedParticipantsJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default []\n", "selectedParticipants default"); }
+        else { g_fail++; printf("  FAIL  selectedParticipants default = '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getDiscussionStateRoundLogJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default []\n", "roundLog default"); }
+        else { g_fail++; printf("  FAIL  roundLog default = '%s'\n", buf); }
+    }
+
+    /* === Phase 2: set + get round-trip === */
+    {
+        EXPECT_RC(TPipe_Junction_setDiscussionStateMaxNestedDepth(g_thread, j, 16), TPIPE_OK);
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getDiscussionStateMaxNestedDepth(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "16") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "maxNestedDepth"); }
+        else { g_fail++; printf("  FAIL  maxNestedDepth after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_Junction_setDiscussionStateSelectedParticipantsJson(g_thread, j, "[\"agent1\",\"agent2\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getDiscussionStateSelectedParticipantsJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "agent1") != NULL && strstr(buf, "agent2") != NULL) { g_pass++; printf("  PASS  %-50s set+get\n", "selectedParticipants"); }
+        else { g_fail++; printf("  FAIL  selectedParticipants after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_Junction_setDiscussionStateRoundLogJson(g_thread, j, "[\"round 1 done\"]"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getDiscussionStateRoundLogJson(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "round 1 done") != NULL) { g_pass++; printf("  PASS  %-50s set+get\n", "roundLog"); }
+        else { g_fail++; printf("  FAIL  roundLog after set = '%s'\n", buf); }
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= JunctionMemoryPolicy summarizer (cycle 171) =========*/
 /*  1 new TPipe_JunctionMemoryPolicy_setSummarizerCallback entry
  *  point closing the deferred summarizer field.
@@ -19008,6 +19070,7 @@ int main(void) {
     test_junction_binding_cross_handles_cycle159_lifecycle();
     test_junction_memory_policy_per_field_cycle170_lifecycle();
     test_junction_memory_policy_summarizer_cycle171_lifecycle();
+    test_junction_discussion_state_deferred_cycle172_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

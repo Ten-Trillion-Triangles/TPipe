@@ -4432,6 +4432,26 @@ tpipe_handle_t TPipe_JunctionMemoryPolicy_getSummaryAgentHandle(graal_isolatethr
 
 int TPipe_JunctionMemoryPolicy_setSummarizerCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 172: 10 new TPipe_Junction_* entry points closing 5 remaining
+ *  DiscussionState fields deferred from cycle 82:
+ *   - 1 int get/set pair (maxNestedDepth — DiscussionState's own)
+ *   - 4 list/map JSON get/set pairs (selectedParticipants,
+ *     participantOpinions, voteResults, roundLog)
+ *
+ *  The setters take JSON-encoded values. The getters return JSON.
+ *  Returns 0 on success, -2 on invalid handle, -5 on type mismatch. */
+
+int TPipe_Junction_getDiscussionStateMaxNestedDepth(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionStateMaxNestedDepth(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_getDiscussionStateSelectedParticipantsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionStateSelectedParticipantsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_getDiscussionStateParticipantOpinionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionStateParticipantOpinionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_getDiscussionStateVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionStateVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_getDiscussionStateRoundLogJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionStateRoundLogJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing
