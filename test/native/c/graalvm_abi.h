@@ -3681,6 +3681,34 @@ int TPipe_P2PRegistry_setGlobalAuthMechanismCallback(graal_isolatethread_t* thre
 
 int TPipe_P2PRegistry_setFactoryCallback(graal_isolatethread_t* thread, tpipe_callback_token_t token);
 
+/*  Cycle 190: 10 new TPipe_DistributionGrid_* entry points for
+ *  DistributionGrid's private fields that were not previously
+ *  exposed:
+ *   - p2pDescriptor: P2PDescriptor? → cross-handle
+ *   - p2PRequirements: P2PRequirements? → cross-handle
+ *   - killSwitch: KillSwitch? → cross-handle
+ *   - routingPolicy: DistributionGridRoutingPolicy? → cross-handle
+ *   - memoryPolicy: DistributionGridMemoryPolicy? → cross-handle
+ *   - registryMetadata: DistributionGridRegistryMetadata? → cross-handle
+ *   - tracingEnabled: Boolean → bool getter
+ *   - gridPauseRequested: Boolean → bool getter
+ *   - initialized: Boolean → bool getter
+ *   - pausedTaskIds: Set<String> → JSON get
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on missing
+ *  field, -7 when PIPELINE feature is disabled. */
+
+long TPipe_DistributionGrid_getP2pDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_DistributionGrid_getP2PRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_DistributionGrid_getKillSwitchHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_DistributionGrid_getRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_DistributionGrid_getMemoryPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_DistributionGrid_getRegistryMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getTracingEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getGridPauseRequested(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getInitialized(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getPausedTaskIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)

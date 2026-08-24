@@ -16489,6 +16489,84 @@ static void test_p2p_registry_factory_cycle189_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid private fields (cycle 190) ==========*/
+/*  10 new TPipe_DistributionGrid_* entry points for DistributionGrid's
+ *  private fields that were not previously exposed.
+ *
+ *  Tests:
+ *   1. Cross-handle getters return 0 (no value set) for unset fields
+ *   2. bool accessors return their defaults
+ *   3. Invalid handle returns -2 */
+
+static void test_distribution_grid_private_fields_cycle190_lifecycle(void) {
+    printf("\n[distribution-grid private fields cycle 190]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(dg);
+
+    /* === Phase 1: cross-handle getters return 0 (no value set) === */
+    {
+        long h = TPipe_DistributionGrid_getP2pDescriptorHandle(g_thread, dg);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_DistributionGrid_getP2pDescriptorHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getP2pDescriptorHandle = %ld\n", h); }
+
+        h = TPipe_DistributionGrid_getP2PRequirementsHandle(g_thread, dg);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_DistributionGrid_getP2PRequirementsHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getP2PRequirementsHandle = %ld\n", h); }
+
+        h = TPipe_DistributionGrid_getKillSwitchHandle(g_thread, dg);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (no kill switch)\n", "TPipe_DistributionGrid_getKillSwitchHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getKillSwitchHandle = %ld\n", h); }
+
+        h = TPipe_DistributionGrid_getRoutingPolicyHandle(g_thread, dg);
+        /* routingPolicy defaults to a new instance (not null), so this is a real handle */
+        if (h != 0) { g_pass++; printf("  PASS  %-50s != 0 (default instance)\n", "TPipe_DistributionGrid_getRoutingPolicyHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getRoutingPolicyHandle = 0\n"); }
+
+        h = TPipe_DistributionGrid_getMemoryPolicyHandle(g_thread, dg);
+        if (h != 0) { g_pass++; printf("  PASS  %-50s != 0 (default instance)\n", "TPipe_DistributionGrid_getMemoryPolicyHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getMemoryPolicyHandle = 0\n"); }
+
+        h = TPipe_DistributionGrid_getRegistryMetadataHandle(g_thread, dg);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_DistributionGrid_getRegistryMetadataHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getRegistryMetadataHandle = %ld\n", h); }
+    }
+
+    /* === Phase 2: bool accessors return defaults === */
+    {
+        int v = TPipe_DistributionGrid_getTracingEnabled(g_thread, dg);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default false)\n", "TPipe_DistributionGrid_getTracingEnabled default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getTracingEnabled = %d\n", v); }
+
+        v = TPipe_DistributionGrid_getGridPauseRequested(g_thread, dg);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default false)\n", "TPipe_DistributionGrid_getGridPauseRequested default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getGridPauseRequested = %d\n", v); }
+
+        v = TPipe_DistributionGrid_getInitialized(g_thread, dg);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default false)\n", "TPipe_DistributionGrid_getInitialized default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getInitialized = %d\n", v); }
+    }
+
+    /* === Phase 3: pausedTaskIds JSON === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_DistributionGrid_getPausedTaskIdsJson(g_thread, dg, buf, &sz);
+        if (rc == 0 && buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s rc=0 starts with '['\n", "TPipe_DistributionGrid_getPausedTaskIdsJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_DistributionGrid_getPausedTaskIdsJson rc=%d buf=%s\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_DistributionGrid_getP2pDescriptorHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_DistributionGrid_getTracingEnabled(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19952,6 +20030,7 @@ int main(void) {
     test_connector_p2p_killswitch_cycle187_lifecycle();
     test_pipe_private_fields_cycle188_lifecycle();
     test_p2p_registry_factory_cycle189_lifecycle();
+    test_distribution_grid_private_fields_cycle190_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

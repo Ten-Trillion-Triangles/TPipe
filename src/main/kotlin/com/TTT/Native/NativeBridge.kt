@@ -21697,6 +21697,146 @@ object NativeBridge {
         }
     }
 
+    //============================================= DistributionGrid private fields (Cycle 190) ==========
+    //
+    // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's
+    // private fields that were not previously exposed:
+    //   - p2pDescriptor: P2PDescriptor? → cross-handle
+    //   - p2PRequirements: P2PRequirements? → cross-handle
+    //   - killSwitch: KillSwitch? → cross-handle
+    //   - routingPolicy: DistributionGridRoutingPolicy? → cross-handle
+    //   - memoryPolicy: DistributionGridMemoryPolicy? → cross-handle
+    //   - registryMetadata: DistributionGridRegistryMetadata? → cross-handle
+    //   - tracingEnabled: Boolean → bool getter
+    //   - gridPauseRequested: Boolean → bool getter
+    //   - initialized: Boolean → bool getter
+    //   - pausedTaskIds: Set<String> → JSON get
+    //
+    // The cross-handle getters use direct getDeclaredField + HandleRegistry
+    // dispatch (mirroring the pattern from cycle 30 entry points
+    // distributionGridGetEntryPipelineHandle and
+    // distributionGridGetJudgePipelineHandle).
+
+    private fun distributionGridGetChildHandle(dg: com.TTT.Pipeline.DistributionGrid, fieldName: String, kind: HandleKind): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val f = try {
+            com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField(fieldName).also { it.isAccessible = true }
+        } catch (_: NoSuchFieldException) {
+            return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${dg.javaClass.name}") }
+        }
+        val child = f.get(dg) ?: return 0L
+        val existing = HandleRegistry.findByTarget(child)
+        if (existing != null) return existing.handle.raw
+        val newHandle = HandleRegistry.allocate(kind, child)
+        if (newHandle.isNull) return -6L
+        return newHandle.raw
+    }
+
+    @JvmName("distributionGridGetP2pDescriptorHandle")
+    fun distributionGridGetP2pDescriptorHandle(handle: TpipeHandle): Long =
+        distributionGridGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2).target as com.TTT.Pipeline.DistributionGrid,
+            "p2pDescriptor", HandleKind.P2P_DESCRIPTOR
+        )
+
+    @JvmName("distributionGridGetP2PRequirementsHandle")
+    fun distributionGridGetP2PRequirementsHandle(handle: TpipeHandle): Long =
+        distributionGridGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2).target as com.TTT.Pipeline.DistributionGrid,
+            "p2PRequirements", HandleKind.P2P_REQUIREMENTS
+        )
+
+    @JvmName("distributionGridGetKillSwitchHandle")
+    fun distributionGridGetKillSwitchHandle(handle: TpipeHandle): Long =
+        distributionGridGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2).target as com.TTT.Pipeline.DistributionGrid,
+            "killSwitch", HandleKind.KILL_SWITCH
+        )
+
+    @JvmName("distributionGridGetRoutingPolicyHandle")
+    fun distributionGridGetRoutingPolicyHandle(handle: TpipeHandle): Long =
+        distributionGridGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2).target as com.TTT.Pipeline.DistributionGrid,
+            "routingPolicy", HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY
+        )
+
+    @JvmName("distributionGridGetMemoryPolicyHandle")
+    fun distributionGridGetMemoryPolicyHandle(handle: TpipeHandle): Long =
+        distributionGridGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2).target as com.TTT.Pipeline.DistributionGrid,
+            "memoryPolicy", HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY
+        )
+
+    @JvmName("distributionGridGetRegistryMetadataHandle")
+    fun distributionGridGetRegistryMetadataHandle(handle: TpipeHandle): Long =
+        distributionGridGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2).target as com.TTT.Pipeline.DistributionGrid,
+            "registryMetadata", HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA
+        )
+
+    @JvmName("distributionGridGetTracingEnabled")
+    fun distributionGridGetTracingEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("tracingEnabled")
+            f.isAccessible = true
+            if (f.getBoolean(dg)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("distributionGridGetGridPauseRequested")
+    fun distributionGridGetGridPauseRequested(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("gridPauseRequested")
+            f.isAccessible = true
+            if (f.getBoolean(dg)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("distributionGridGetInitialized")
+    fun distributionGridGetInitialized(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("initialized")
+            f.isAccessible = true
+            if (f.getBoolean(dg)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("distributionGridGetPausedTaskIdsJson")
+    fun distributionGridGetPausedTaskIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("pausedTaskIds")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val ids = f.get(dg) as? Set<String> ?: emptySet()
+            val json = com.TTT.Util.serialize(ids.toList())
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a
