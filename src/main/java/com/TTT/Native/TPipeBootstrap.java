@@ -23492,6 +23492,42 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= JunctionBinding factory + release (Cycle 265) =====
+    //
+    // 3 new TPipe_* entry points for JunctionBinding creation/release:
+    //
+    //   - 1 factory:  TPipe_JunctionBinding_create (no-arg, allocates default binding)
+    //   - 1 release:  TPipe_JunctionBinding_release (handle)
+    //   - 1 junction-level:  TPipe_Junction_setBindingRelease (alias — matches the
+    //                        test code in cycle 229/236 that calls
+    //                        TPipe_Junction_setBindingRelease)
+    //
+    // These three complete the C-ABI surface for JunctionBinding,
+    // which previously had only factory-less getters/setters. The
+    // cycle 229 test that exercises the per-field setters had to be
+    // stubbed out in cycle 251 because there was no way to create a
+    // JunctionBinding handle from C. With this cycle, that test
+    // can be re-enabled.
+
+    @CEntryPoint(name = "TPipe_JunctionBinding_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_JunctionBinding_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.junctionBindingCreate()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_JunctionBinding_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingRelease(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setBindingRelease", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setBindingRelease(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetBindingRelease(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-Defaults BedrockGridConfiguration (Cycle 237) =
     //
     // 10 new TPipe_BedrockGridConfig* entry points for the

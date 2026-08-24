@@ -34343,6 +34343,63 @@ private object PipeCallbackTokens {
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
+
+    //=========================================TPipe-Pipeline JunctionBinding factory (Cycle 265) ============
+    //
+    // 3 new TPipe_* entry points for JunctionBinding creation/release:
+    //
+    //   - 1 factory:  junctionBindingCreate (no-arg, allocates default binding)
+    //   - 1 release:  junctionBindingRelease (handle)
+    //   - 1 junction-level:  junctionSetBindingRelease (alias — matches the
+    //                        test code in cycle 229/236 that calls
+    //                        TPipe_Junction_setBindingRelease)
+    //
+    // These three complete the C-ABI surface for JunctionBinding,
+    // which previously had only factory-less getters/setters. The
+    // cycle 229 test that exercises the per-field setters had to be
+    // stubbed out in cycle 251 because there was no way to create a
+    // JunctionBinding handle from C. With this cycle, that test
+    // can be re-enabled.
+
+    @JvmName("junctionBindingCreate")
+    fun junctionBindingCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Pipeline.JunctionBinding")
+            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
+            val args = arrayOfNulls<Any>(ctor.parameterCount)
+            // Required fields: roleName: String, component: P2PInterface,
+            // kind: JunctionBindingKind, weight: Double, descriptor: P2PDescriptor,
+            // transport: P2PTransport, requirements: P2PRequirements
+            args[0] = "" // roleName
+            // component, descriptor, transport, requirements: leave as null — they
+            // can be set via the cross-handle setters added in cycle 236
+            args[1] = null // component
+            args[2] = null // kind
+            args[3] = 0.0 // weight
+            args[4] = null // descriptor
+            args[5] = null // transport
+            args[6] = null // requirements
+            val binding = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.JUNCTION_BINDING, binding)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("junctionBindingRelease")
+    fun junctionBindingRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_BINDING) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("junctionSetBindingRelease")
+    fun junctionSetBindingRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_BINDING) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
 }
 
 /**

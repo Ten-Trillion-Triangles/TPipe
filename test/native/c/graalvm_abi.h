@@ -7012,6 +7012,29 @@ int TPipe_MCP_releaseJsonRpcBatchResponse(graal_isolatethread_t* thread, tpipe_h
 int TPipe_MCP_getJsonRpcBatchResponseResponsesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_MCP_setJsonRpcBatchResponseResponsesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/* ------------------------------------------------------------------ *
+ *  Cycle 265 — JunctionBinding factory + release + junction-level alias *
+ * ------------------------------------------------------------------ *
+ *  Completes the C-ABI surface for JunctionBinding. Until cycle 265,  *
+ *  the JunctionBinding handle was reachable only via cross-handle     *
+ *  setters and getters (added in cycles 229 and 236), but there was   *
+ *  no way for the C side to create or release a JunctionBinding.      *
+ *                                                                     *
+ *  3 new entry points:                                                *
+ *    - 1 factory:    TPipe_JunctionBinding_create (no-arg)            *
+ *    - 1 release:    TPipe_JunctionBinding_release (handle)           *
+ *    - 1 junction-level: TPipe_Junction_setBindingRelease (alias)     *
+ *                                                                     *
+ *  Returns 0 on success, -2 on invalid handle, -7 when the            *
+ *  PIPELINE feature is disabled. The _create function returns a       *
+ *  non-zero handle on success or 0 on failure. The junction-level      *
+ *  alias exists for backward compat with the cycle 229 test code      *
+ *  that calls TPipe_Junction_setBindingRelease. */
+
+tpipe_handle_t TPipe_JunctionBinding_create(graal_isolatethread_t* thread);
+int TPipe_JunctionBinding_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_setBindingRelease(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif
