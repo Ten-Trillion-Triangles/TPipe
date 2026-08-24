@@ -22594,6 +22594,114 @@ object NativeBridge {
         }
     }
 
+    //============================================= FailureAnalysis per-field accessors (Cycle 204) =====
+    //
+    // 12 new entry points for the 6 fields of
+    // com.TTT.Debug.FailureAnalysis. Each field is exposed
+    // individually on both Pipeline and Manifold handles.
+    //
+    //   - lastSuccessfulPipe: String? → JSON
+    //   - failurePoint: TraceEvent? → JSON or "null"
+    //   - failureReason: String → JSON
+    //   - contextAtFailure: ContextWindow? → JSON or "null"
+    //   - suggestedFixes: List<String> → JSON array
+    //   - executionPath: List<String> → JSON array
+    //
+    // Each returns -1 (or 0.0 for the only double field) on
+    // internal error. The C signature is the same as the existing
+    // pipelineGetFailureAnalysis / manifoldGetFailureAnalysis
+    // entry points.
+
+    private fun pipelineFaField(handle: TpipeHandle, field: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2
+        val p = entry.target as? com.TTT.Pipeline.Pipeline ?: return -2
+        return try {
+            val fa = p.getFailureAnalysis() ?: return copyStringOut("null", buffer, bufferSize)
+            val json = when (field) {
+                "lastSuccessfulPipe" -> com.TTT.Util.serialize(fa.lastSuccessfulPipe)
+                "failureReason" -> com.TTT.Util.serialize(fa.failureReason)
+                "suggestedFixes" -> com.TTT.Util.serialize(fa.suggestedFixes)
+                "executionPath" -> com.TTT.Util.serialize(fa.executionPath)
+                "failurePoint" -> fa.failurePoint?.let { com.TTT.Util.serialize(it) } ?: "null"
+                "contextAtFailure" -> fa.contextAtFailure?.let { com.TTT.Util.serialize(it) } ?: "null"
+                else -> return -5
+            }
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pipelineGetFailureAnalysisLastSuccessfulPipe")
+    fun pipelineGetFailureAnalysisLastSuccessfulPipe(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pipelineFaField(handle, "lastSuccessfulPipe", buffer, bufferSize)
+
+    @JvmName("pipelineGetFailureAnalysisFailurePoint")
+    fun pipelineGetFailureAnalysisFailurePoint(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pipelineFaField(handle, "failurePoint", buffer, bufferSize)
+
+    @JvmName("pipelineGetFailureAnalysisFailureReason")
+    fun pipelineGetFailureAnalysisFailureReason(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pipelineFaField(handle, "failureReason", buffer, bufferSize)
+
+    @JvmName("pipelineGetFailureAnalysisContextAtFailure")
+    fun pipelineGetFailureAnalysisContextAtFailure(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pipelineFaField(handle, "contextAtFailure", buffer, bufferSize)
+
+    @JvmName("pipelineGetFailureAnalysisSuggestedFixes")
+    fun pipelineGetFailureAnalysisSuggestedFixes(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pipelineFaField(handle, "suggestedFixes", buffer, bufferSize)
+
+    @JvmName("pipelineGetFailureAnalysisExecutionPath")
+    fun pipelineGetFailureAnalysisExecutionPath(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pipelineFaField(handle, "executionPath", buffer, bufferSize)
+
+    private fun manifoldFaField(handle: TpipeHandle, field: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2
+        return try {
+            val fa = m.getFailureAnalysis() ?: return copyStringOut("null", buffer, bufferSize)
+            val json = when (field) {
+                "lastSuccessfulPipe" -> com.TTT.Util.serialize(fa.lastSuccessfulPipe)
+                "failureReason" -> com.TTT.Util.serialize(fa.failureReason)
+                "suggestedFixes" -> com.TTT.Util.serialize(fa.suggestedFixes)
+                "executionPath" -> com.TTT.Util.serialize(fa.executionPath)
+                "failurePoint" -> fa.failurePoint?.let { com.TTT.Util.serialize(it) } ?: "null"
+                "contextAtFailure" -> fa.contextAtFailure?.let { com.TTT.Util.serialize(it) } ?: "null"
+                else -> return -5
+            }
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("manifoldGetFailureAnalysisLastSuccessfulPipe")
+    fun manifoldGetFailureAnalysisLastSuccessfulPipe(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        manifoldFaField(handle, "lastSuccessfulPipe", buffer, bufferSize)
+
+    @JvmName("manifoldGetFailureAnalysisFailurePoint")
+    fun manifoldGetFailureAnalysisFailurePoint(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        manifoldFaField(handle, "failurePoint", buffer, bufferSize)
+
+    @JvmName("manifoldGetFailureAnalysisFailureReason")
+    fun manifoldGetFailureAnalysisFailureReason(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        manifoldFaField(handle, "failureReason", buffer, bufferSize)
+
+    @JvmName("manifoldGetFailureAnalysisContextAtFailure")
+    fun manifoldGetFailureAnalysisContextAtFailure(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        manifoldFaField(handle, "contextAtFailure", buffer, bufferSize)
+
+    @JvmName("manifoldGetFailureAnalysisSuggestedFixes")
+    fun manifoldGetFailureAnalysisSuggestedFixes(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        manifoldFaField(handle, "suggestedFixes", buffer, bufferSize)
+
+    @JvmName("manifoldGetFailureAnalysisExecutionPath")
+    fun manifoldGetFailureAnalysisExecutionPath(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        manifoldFaField(handle, "executionPath", buffer, bufferSize)
+
     //============================================= Manifold remaining private fields (Cycle 199) ==========
     //
     // 2 new TPipe_Manifold_* entry points for the 2 remaining

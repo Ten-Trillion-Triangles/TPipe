@@ -23684,6 +23684,94 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= FailureAnalysis per-field accessors (Cycle 204) =====
+    //
+    // 12 new entry points for the 6 fields of
+    // com.TTT.Debug.FailureAnalysis. Each field is exposed
+    // individually on both Pipeline and Manifold handles.
+    //
+    //   - TPipe_Pipeline_getFailureAnalysisLastSuccessfulPipe (String?)
+    //   - TPipe_Pipeline_getFailureAnalysisFailurePoint (TraceEvent?)
+    //   - TPipe_Pipeline_getFailureAnalysisFailureReason (String)
+    //   - TPipe_Pipeline_getFailureAnalysisContextAtFailure (ContextWindow?)
+    //   - TPipe_Pipeline_getFailureAnalysisSuggestedFixes (List<String>)
+    //   - TPipe_Pipeline_getFailureAnalysisExecutionPath (List<String>)
+    //
+    // And the same 6 for Manifold.
+
+    @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisLastSuccessfulPipe", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getFailureAnalysisLastSuccessfulPipe(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetFailureAnalysisLastSuccessfulPipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisFailurePoint", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getFailureAnalysisFailurePoint(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetFailureAnalysisFailurePoint(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getFailureAnalysisFailureReason(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetFailureAnalysisFailureReason(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisContextAtFailure", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getFailureAnalysisContextAtFailure(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetFailureAnalysisContextAtFailure(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisSuggestedFixes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getFailureAnalysisSuggestedFixes(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetFailureAnalysisSuggestedFixes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisExecutionPath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Pipeline_getFailureAnalysisExecutionPath(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pipelineGetFailureAnalysisExecutionPath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisLastSuccessfulPipe", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getFailureAnalysisLastSuccessfulPipe(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetFailureAnalysisLastSuccessfulPipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisFailurePoint", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getFailureAnalysisFailurePoint(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetFailureAnalysisFailurePoint(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getFailureAnalysisFailureReason(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetFailureAnalysisFailureReason(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisContextAtFailure", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getFailureAnalysisContextAtFailure(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetFailureAnalysisContextAtFailure(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisSuggestedFixes", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getFailureAnalysisSuggestedFixes(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetFailureAnalysisSuggestedFixes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisExecutionPath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getFailureAnalysisExecutionPath(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetFailureAnalysisExecutionPath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Manifold remaining private fields (Cycle 199) ==========
     //
     // 2 new TPipe_Manifold_* entry points for the 2 remaining

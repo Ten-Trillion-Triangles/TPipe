@@ -17286,6 +17286,80 @@ static void test_junction_participant_binding_setters_cycle203_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= FailureAnalysis per-field (cycle 204) ==============*/
+/*  12 new entry points for the 6 fields of
+ *  com.TTT.Debug.FailureAnalysis, exposed on both Pipeline
+ *  and Manifold handles. On a fresh Pipeline/Manifold, the
+ *  getFailureAnalysis() returns null, so the per-field
+ *  accessors should also return "null".
+ *
+ *  Tests:
+ *   1. All 12 accessors return "null" on a fresh Pipeline/Manifold
+ *   2. Invalid handle returns -2 */
+
+static void test_failure_analysis_per_field_cycle204_lifecycle(void) {
+    printf("\n[failure analysis per-field cycle 204]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t p = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(p);
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* === Phase 1: all 12 accessors return "null" on a fresh Pipeline/Manifold === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        /* Pipeline accessors */
+        EXPECT_RC(TPipe_Pipeline_getFailureAnalysisLastSuccessfulPipe(g_thread, p, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Pipeline.getLastSuccessfulPipe = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getFailureAnalysisFailurePoint(g_thread, p, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Pipeline.getFailurePoint = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getFailureAnalysisFailureReason(g_thread, p, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Pipeline.getFailureReason = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getFailureAnalysisContextAtFailure(g_thread, p, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Pipeline.getContextAtFailure = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getFailureAnalysisSuggestedFixes(g_thread, p, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Pipeline.getSuggestedFixes = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getFailureAnalysisExecutionPath(g_thread, p, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Pipeline.getExecutionPath = %s\n", buf); }
+        /* Manifold accessors */
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getFailureAnalysisLastSuccessfulPipe(g_thread, m, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Manifold.getLastSuccessfulPipe = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getFailureAnalysisFailurePoint(g_thread, m, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Manifold.getFailurePoint = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getFailureAnalysisFailureReason(g_thread, m, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Manifold.getFailureReason = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getFailureAnalysisContextAtFailure(g_thread, m, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Manifold.getContextAtFailure = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getFailureAnalysisSuggestedFixes(g_thread, m, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Manifold.getSuggestedFixes = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getFailureAnalysisExecutionPath(g_thread, m, buf, &sz), 0);
+        if (strcmp(buf, "null") == 0) g_pass++; else { g_fail++; printf("  FAIL  Manifold.getExecutionPath = %s\n", buf); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipeline_getFailureAnalysisFailureReason(g_thread, 0xdeadbeefL, buf, &sz), -2);
+        EXPECT_RC(TPipe_Manifold_getFailureAnalysisFailureReason(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20762,6 +20836,7 @@ int main(void) {
     test_pump_station_agent_builders_cycle200_lifecycle();
     test_pump_station_stash_path_descriptors_cycle201_lifecycle();
     test_junction_participant_binding_setters_cycle203_lifecycle();
+    test_failure_analysis_per_field_cycle204_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

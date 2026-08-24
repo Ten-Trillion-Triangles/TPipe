@@ -3888,6 +3888,40 @@ int TPipe_Junction_getParticipantBindingsByNameJson(graal_isolatethread_t* threa
 int TPipe_Junction_setParticipantBindingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, size_t value_len);
 int TPipe_Junction_setParticipantBindingsByNameJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, size_t value_len);
 
+/*  Cycle 204: 12 new entry points for the 6 fields of
+ *  com.TTT.Debug.FailureAnalysis, exposed on both Pipeline
+ *  and Manifold handles.
+ *
+ *   - TPipe_Pipeline_getFailureAnalysisLastSuccessfulPipe (String?)
+ *   - TPipe_Pipeline_getFailureAnalysisFailurePoint (TraceEvent?)
+ *   - TPipe_Pipeline_getFailureAnalysisFailureReason (String)
+ *   - TPipe_Pipeline_getFailureAnalysisContextAtFailure (ContextWindow?)
+ *   - TPipe_Pipeline_getFailureAnalysisSuggestedFixes (List<String>)
+ *   - TPipe_Pipeline_getFailureAnalysisExecutionPath (List<String>)
+ *   - TPipe_Manifold_getFailureAnalysisLastSuccessfulPipe
+ *   - TPipe_Manifold_getFailureAnalysisFailurePoint
+ *   - TPipe_Manifold_getFailureAnalysisFailureReason
+ *   - TPipe_Manifold_getFailureAnalysisContextAtFailure
+ *   - TPipe_Manifold_getFailureAnalysisSuggestedFixes
+ *   - TPipe_Manifold_getFailureAnalysisExecutionPath
+ *
+ *  Returns 0 on success (with JSON in buffer), -2 on
+ *  invalid handle, -5 on missing FailureAnalysis, -7 when
+ *  PIPELINE feature is disabled. */
+
+int TPipe_Pipeline_getFailureAnalysisLastSuccessfulPipe(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_getFailureAnalysisFailurePoint(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_getFailureAnalysisFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_getFailureAnalysisContextAtFailure(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_getFailureAnalysisSuggestedFixes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipeline_getFailureAnalysisExecutionPath(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getFailureAnalysisLastSuccessfulPipe(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getFailureAnalysisFailurePoint(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getFailureAnalysisFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getFailureAnalysisContextAtFailure(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getFailureAnalysisSuggestedFixes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getFailureAnalysisExecutionPath(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*  Cycle 199: 2 new TPipe_Manifold_* entry points for the
  *  remaining Manifold private fields:
  *   - TPipe_Manifold_getWorkerComponentsByAgentNameJson (JSON object name → handle)
