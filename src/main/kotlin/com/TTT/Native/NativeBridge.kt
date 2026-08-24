@@ -2203,6 +2203,44 @@ object NativeBridge {
             (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
             "p2PRequirements", HandleKind.P2P_REQUIREMENTS
         )
+
+    /** === Cycle 191: 7 cross-handle getters for Junction bindings === */
+    @JvmName("junctionGetModeratorBindingHandle")
+    fun junctionGetModeratorBindingHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "moderatorBinding", HandleKind.JUNCTION_BINDING
+        )
+    @JvmName("junctionGetPlannerBindingHandle")
+    fun junctionGetPlannerBindingHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "plannerBinding", HandleKind.JUNCTION_BINDING
+        )
+    @JvmName("junctionGetActorBindingHandle")
+    fun junctionGetActorBindingHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "actorBinding", HandleKind.JUNCTION_BINDING
+        )
+    @JvmName("junctionGetVerifierBindingHandle")
+    fun junctionGetVerifierBindingHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "verifierBinding", HandleKind.JUNCTION_BINDING
+        )
+    @JvmName("junctionGetAdjusterBindingHandle")
+    fun junctionGetAdjusterBindingHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "adjusterBinding", HandleKind.JUNCTION_BINDING
+        )
+    @JvmName("junctionGetOutputBindingHandle")
+    fun junctionGetOutputBindingHandle(handle: TpipeHandle): Long =
+        junctionGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
+            "outputBinding", HandleKind.JUNCTION_BINDING
+        )
     @JvmName("junctionGetContainerObjectHandle")
     fun junctionGetContainerObjectHandle(handle: TpipeHandle): Long =
         junctionGetChildHandle(
@@ -21695,6 +21733,90 @@ object NativeBridge {
             TpipeNative.setLastError(t)
             -1
         }
+    }
+
+    //============================================= JunctionBinding per-field accessors (Cycle 191) =======
+    //
+    // 7 new TPipe_JunctionBinding_* entry points for the 7 fields of
+    // com.TTT.Pipeline.JunctionBinding:
+    //   - roleName: String → JSON get
+    //   - component: P2PInterface → cross-handle (PUMP_STATION stand-in)
+    //   - kind: JunctionBindingKind → int ordinal get
+    //   - weight: Double → double get
+    //   - descriptor: P2PDescriptor → cross-handle
+    //   - transport: P2PTransport → cross-handle
+    //   - requirements: P2PRequirements → cross-handle
+    //
+    // JunctionBinding was made public in cycle 191 (was previously
+    // `private data class` inside Junction.kt).
+
+    private fun resolveJunctionBinding(handle: TpipeHandle): com.TTT.Pipeline.JunctionBinding? {
+        if (TpipeAbiFeature.PIPELINE.not()) return null
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_BINDING) ?: return null
+        return entry.target as? com.TTT.Pipeline.JunctionBinding
+    }
+
+    @JvmName("junctionBindingGetRoleNameJson")
+    fun junctionBindingGetRoleNameJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        val b = resolveJunctionBinding(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
+        return try {
+            val json = com.TTT.Util.serialize(b.roleName)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("junctionBindingGetComponentHandle")
+    fun junctionBindingGetComponentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val b = resolveJunctionBinding(handle) ?: return -2L
+        val existing = HandleRegistry.findByTarget(b.component)
+        if (existing != null) return existing.handle.raw
+        val newHandle = HandleRegistry.allocate(HandleKind.PUMP_STATION, b.component)
+        return if (newHandle.isNull) -6L else newHandle.raw
+    }
+
+    @JvmName("junctionBindingGetKindOrdinal")
+    fun junctionBindingGetKindOrdinal(handle: TpipeHandle): Int {
+        val b = resolveJunctionBinding(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
+        return b.kind.ordinal
+    }
+
+    @JvmName("junctionBindingGetWeight")
+    fun junctionBindingGetWeight(handle: TpipeHandle): Double {
+        val b = resolveJunctionBinding(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7.0 else -2.0
+        return b.weight
+    }
+
+    @JvmName("junctionBindingGetDescriptorHandle")
+    fun junctionBindingGetDescriptorHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val b = resolveJunctionBinding(handle) ?: return -2L
+        val existing = HandleRegistry.findByTarget(b.descriptor)
+        if (existing != null) return existing.handle.raw
+        val newHandle = HandleRegistry.allocate(HandleKind.P2P_DESCRIPTOR, b.descriptor)
+        return if (newHandle.isNull) -6L else newHandle.raw
+    }
+
+    @JvmName("junctionBindingGetTransportHandle")
+    fun junctionBindingGetTransportHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val b = resolveJunctionBinding(handle) ?: return -2L
+        val existing = HandleRegistry.findByTarget(b.transport)
+        if (existing != null) return existing.handle.raw
+        val newHandle = HandleRegistry.allocate(HandleKind.P2P_TRANSPORT, b.transport)
+        return if (newHandle.isNull) -6L else newHandle.raw
+    }
+
+    @JvmName("junctionBindingGetRequirementsHandle")
+    fun junctionBindingGetRequirementsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val b = resolveJunctionBinding(handle) ?: return -2L
+        val existing = HandleRegistry.findByTarget(b.requirements)
+        if (existing != null) return existing.handle.raw
+        val newHandle = HandleRegistry.allocate(HandleKind.P2P_REQUIREMENTS, b.requirements)
+        return if (newHandle.isNull) -6L else newHandle.raw
     }
 
     //============================================= DistributionGrid private fields (Cycle 190) ==========

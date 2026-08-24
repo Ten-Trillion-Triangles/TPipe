@@ -53,7 +53,7 @@ import java.util.UUID
  * @param transport P2P transport identity for the participant.
  * @param requirements Security and compatibility requirements for the participant.
  */
-private data class JunctionBinding(
+data class JunctionBinding(
     val roleName: String,
     val component: P2PInterface,
     val kind: JunctionBindingKind,
@@ -66,7 +66,7 @@ private data class JunctionBinding(
 /**
  * Labels the runtime role that a Junction binding is serving.
  */
-private enum class JunctionBindingKind
+enum class JunctionBindingKind
 {
     MODERATOR,
     PARTICIPANT,
@@ -74,7 +74,13 @@ private enum class JunctionBindingKind
     ACTOR,
     VERIFIER,
     ADJUSTER,
-    OUTPUT
+    OUTPUT;
+    companion object
+    {
+        /** ABI-stable ordinal count for the [JunctionBindingKind] enum. */
+        const val COUNT: Int = 7
+    }
+}
 }
 
 /**

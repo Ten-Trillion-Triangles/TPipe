@@ -477,4 +477,14 @@ enum class HandleKind {
 
     /** A [com.TTT.Pipeline.TaskProgress] instance. Added in cycle 164. */
     MANIFOLD_TASK_PROGRESS,
+
+    /**
+     * A [com.TTT.Pipeline.JunctionBinding] instance. Added in cycle 191.
+     *
+     * JunctionBinding was made public in cycle 191 to enable full ABI
+     * access. Each Junction has 7 binding slots (moderator, participants,
+     * planner, actor, verifier, adjuster, output) that previously had no
+     * C-side handle representation.
+     */
+    JUNCTION_BINDING,
 }

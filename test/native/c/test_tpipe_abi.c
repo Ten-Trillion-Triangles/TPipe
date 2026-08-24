@@ -16567,6 +16567,70 @@ static void test_distribution_grid_private_fields_cycle190_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= JunctionBinding (cycle 191) ===========================*/
+/*  14 new TPipe_* entry points for JunctionBinding (made public
+ *  in cycle 191):
+ *   - 6 Junction cross-handle getters for binding slots
+ *     (moderator/planner/actor/verifier/adjuster/output)
+ *   - 7 per-field accessors on JunctionBinding
+ *     (roleName JSON, component, kindOrdinal, weight, descriptor,
+ *      transport, requirements)
+ *
+ *  Tests:
+ *   1. Cross-handle getters return 0 (no value set) for unset slots
+ *   2. Invalid handle returns -2
+ *   3. JunctionBinding per-field accessors return -2 on invalid handle */
+
+static void test_junction_binding_cycle191_lifecycle(void) {
+    printf("\n[junction binding cycle 191]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: cross-handle getters return 0 (no value set) === */
+    {
+        long h = TPipe_Junction_getModeratorBindingHandle(g_thread, j);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getModeratorBindingHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getModeratorBindingHandle = %ld\n", h); }
+
+        h = TPipe_Junction_getPlannerBindingHandle(g_thread, j);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getPlannerBindingHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getPlannerBindingHandle = %ld\n", h); }
+
+        h = TPipe_Junction_getActorBindingHandle(g_thread, j);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getActorBindingHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getActorBindingHandle = %ld\n", h); }
+
+        h = TPipe_Junction_getVerifierBindingHandle(g_thread, j);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getVerifierBindingHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getVerifierBindingHandle = %ld\n", h); }
+
+        h = TPipe_Junction_getAdjusterBindingHandle(g_thread, j);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getAdjusterBindingHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getAdjusterBindingHandle = %ld\n", h); }
+
+        h = TPipe_Junction_getOutputBindingHandle(g_thread, j);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getOutputBindingHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getOutputBindingHandle = %ld\n", h); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Junction_getModeratorBindingHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_JunctionBinding_getKindOrdinal(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_JunctionBinding_getWeight(g_thread, 0xdeadbeefL), -2.0);
+    EXPECT_RC(TPipe_JunctionBinding_getDescriptorHandle(g_thread, 0xdeadbeefL), -2L);
+
+    /* === Phase 3: JunctionBinding per-field accessors on invalid handle return -2 === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_JunctionBinding_getRoleNameJson(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20031,6 +20095,7 @@ int main(void) {
     test_pipe_private_fields_cycle188_lifecycle();
     test_p2p_registry_factory_cycle189_lifecycle();
     test_distribution_grid_private_fields_cycle190_lifecycle();
+    test_junction_binding_cycle191_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

@@ -23320,4 +23320,99 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.distributionGridGetPausedTaskIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= JunctionBinding (Cycle 191) ===========================
+    //
+    // 14 new TPipe_* entry points:
+    //   - 6 cross-handle getters for Junction binding slots
+    //     (moderator/planner/actor/verifier/adjuster/output)
+    //   - 7 per-field accessors for JunctionBinding
+    //     (roleName JSON, component cross-handle, kind ordinal,
+    //      weight double, descriptor/transport/requirements
+    //      cross-handle)
+    //   - 1 list getter for participant bindings (JSON array of
+    //     JUNCTION_BINDING handles — see cycle 192 for per-entry
+    //     accessor work)
+    //
+    // JunctionBinding was made public in cycle 191 (was previously
+    // `private data class` inside Junction.kt).
+
+    @CEntryPoint(name = "TPipe_Junction_getModeratorBindingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getModeratorBindingHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetModeratorBindingHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getPlannerBindingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getPlannerBindingHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetPlannerBindingHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getActorBindingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getActorBindingHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetActorBindingHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getVerifierBindingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getVerifierBindingHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetVerifierBindingHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getAdjusterBindingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getAdjusterBindingHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetAdjusterBindingHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getOutputBindingHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getOutputBindingHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetOutputBindingHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_getRoleNameJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_JunctionBinding_getRoleNameJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingGetRoleNameJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_getComponentHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_JunctionBinding_getComponentHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingGetComponentHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_getKindOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_JunctionBinding_getKindOrdinal(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingGetKindOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_getWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static double TPipe_JunctionBinding_getWeight(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingGetWeight(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2.0; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_getDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_JunctionBinding_getDescriptorHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingGetDescriptorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_getTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_JunctionBinding_getTransportHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingGetTransportHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_JunctionBinding_getRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_JunctionBinding_getRequirementsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionBindingGetRequirementsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
 }

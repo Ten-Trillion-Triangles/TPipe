@@ -3709,6 +3709,44 @@ int TPipe_DistributionGrid_getGridPauseRequested(graal_isolatethread_t* thread, 
 int TPipe_DistributionGrid_getInitialized(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_DistributionGrid_getPausedTaskIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 191: 14 new TPipe_* entry points for JunctionBinding.
+ *  JunctionBinding was made public in cycle 191 (was previously
+ *  `private data class` inside Junction.kt).
+ *
+ *  6 Junction cross-handle getters for the binding slots:
+ *   - TPipe_Junction_getModeratorBindingHandle
+ *   - TPipe_Junction_getPlannerBindingHandle
+ *   - TPipe_Junction_getActorBindingHandle
+ *   - TPipe_Junction_getVerifierBindingHandle
+ *   - TPipe_Junction_getAdjusterBindingHandle
+ *   - TPipe_Junction_getOutputBindingHandle
+ *
+ *  7 per-field accessors for JunctionBinding (HandleKind.JUNCTION_BINDING):
+ *   - TPipe_JunctionBinding_getRoleNameJson (String)
+ *   - TPipe_JunctionBinding_getComponentHandle (P2PInterface, PUMP_STATION stand-in)
+ *   - TPipe_JunctionBinding_getKindOrdinal (int)
+ *   - TPipe_JunctionBinding_getWeight (double)
+ *   - TPipe_JunctionBinding_getDescriptorHandle (P2PDescriptor)
+ *   - TPipe_JunctionBinding_getTransportHandle (P2PTransport)
+ *   - TPipe_JunctionBinding_getRequirementsHandle (P2PRequirements)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on missing
+ *  field, -7 when PIPELINE feature is disabled. */
+
+long TPipe_Junction_getModeratorBindingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Junction_getPlannerBindingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Junction_getActorBindingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Junction_getVerifierBindingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Junction_getAdjusterBindingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Junction_getOutputBindingHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionBinding_getRoleNameJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+long TPipe_JunctionBinding_getComponentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionBinding_getKindOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+double TPipe_JunctionBinding_getWeight(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_JunctionBinding_getDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_JunctionBinding_getTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_JunctionBinding_getRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)
