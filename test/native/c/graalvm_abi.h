@@ -3909,6 +3909,18 @@ int TPipe_PumpStation_setHealthAgentBuilderFunctionCallback(graal_isolatethread_
 int TPipe_PumpStation_setLorebookAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 201: 2 new TPipe_PumpStation_* entry points for the
+ *  2 remaining PumpStation private fields that were not
+ *  previously exposed:
+ *   - TPipe_PumpStation_getStashJson (JSON object key → ConverseData)
+ *   - TPipe_PumpStation_getPathDescriptorsJson (JSON for PathDescriptionList)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. */
+
+int TPipe_PumpStation_getStashJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStation_getPathDescriptorsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)

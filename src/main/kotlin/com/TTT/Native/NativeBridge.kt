@@ -22669,6 +22669,49 @@ object NativeBridge {
     fun pumpStationSetSummaryAgentBuilderFunctionCallback(handle: TpipeHandle, token: Long): Int =
         pumpStationSetAgentBuilderCallback(handle, "summaryAgentBuilderFunction", token)
 
+    //============================================= PumpStation stash + pathDescriptors (Cycle 201) =======
+    //
+    // 2 new TPipe_PumpStation_* entry points for the 2 remaining
+    // PumpStation private fields that were not previously exposed:
+    //   - stash: MutableMap<String, ConverseData> → JSON object
+    //     mapping key → ConverseData JSON
+    //   - pathDescriptors: PathDescriptionList → JSON
+
+    @JvmName("pumpStationGetStashJson")
+    fun pumpStationGetStashJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("stash")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(p) as? Map<String, com.TTT.Context.ConverseData> ?: emptyMap()
+            // Serialize each ConverseData individually to a JSON-safe string.
+            val jsonMap = map.mapValues { (_, data) -> com.TTT.Util.serialize(data) }
+            val json = com.TTT.Util.serialize(jsonMap)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetPathDescriptorsJson")
+    fun pumpStationGetPathDescriptorsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("pathDescriptors")
+            f.isAccessible = true
+            val pathList = f.get(p) as? com.TTT.Pipeline.PathDescriptionList ?: return copyStringOut("{\"paths\":[]}", buffer, bufferSize)
+            val json = com.TTT.Util.serialize(pathList)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a

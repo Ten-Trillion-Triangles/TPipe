@@ -23721,4 +23721,24 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.pumpStationSetSummaryAgentBuilderFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= PumpStation stash + pathDescriptors (Cycle 201) =======
+    //
+    // 2 new TPipe_PumpStation_* entry points for the 2 remaining
+    // PumpStation private fields that were not previously exposed:
+    //   - TPipe_PumpStation_getStashJson (JSON object key → ConverseData)
+    //   - TPipe_PumpStation_getPathDescriptorsJson (JSON for PathDescriptionList)
+
+    @CEntryPoint(name = "TPipe_PumpStation_getStashJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getStashJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetStashJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_getPathDescriptorsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_getPathDescriptorsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationGetPathDescriptorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }
