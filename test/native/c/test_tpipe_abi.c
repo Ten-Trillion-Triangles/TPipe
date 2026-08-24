@@ -24480,6 +24480,219 @@ static void test_bedrock_call_metadata_setters_cycle258_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= McpResourceTemplate/McpPromptArgument setters (cycle 259) ===================*/
+/*  9 new TPipe_MCP_* entry points for McpResourceTemplate
+ *  (4 per-field + 2 cross-handle = 6) and McpPromptArgument
+ *  (3 per-field). The 4 simple setters on McpResourceTemplate
+ *  close the loop with cycle 232's getters, and the 3 setters
+ *  on McpPromptArgument close the loop with cycle 232's getters.
+ *  The cross-handle field on McpResourceTemplate (annotations)
+ *  is now addressable from the C ABI as a handle pair.
+ *
+ *  For McpResourceTemplate:
+ *   1. Create a resource template
+ *   2. Default description is "null" (nullable)
+ *   3. Set + get description
+ *   4. Clear description with has_value=0
+ *   5. Default mimeType is "null"
+ *   6. Set + get mimeType
+ *   7. Clear mimeType with has_value=0
+ *   8. Set + get uriTemplate (roundtrip)
+ *   9. Set + get name (roundtrip)
+ *  10. Default annotationsHandle is 0 (null)
+ *  11. Set + get annotationsHandle cross-handle roundtrip
+ *  12. Invalid handle returns -2
+ *
+ *  For McpPromptArgument:
+ *   1. Create an argument
+ *   2. Default description is "null" (nullable)
+ *   3. Set + get description, then clear with has_value=0
+ *   4. Set + get name (roundtrip)
+ *   5. Default required is 0 (false)
+ *   6. Set + get required (roundtrip — set to 1, then 0)
+ *   7. Invalid handle returns -2
+ */
+
+static void test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycle(void) {
+    printf("\n[mcp resource template / prompt argument setters cycle 259]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === McpResourceTemplate === */
+    tpipe_handle_t tpl = TPipe_MCP_createMcpResourceTemplate(g_thread, "file://{path}", "template");
+    EXPECT_NONZERO(tpl);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpResourceTemplate", tpl);
+
+    /* Phase 1: default description is "null" (nullable) */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceTemplateDescription(g_thread, tpl, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_MCP_getMcpResourceTemplateDescription"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceTemplateDescription rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 2: set + get description */
+    EXPECT_RC(TPipe_MCP_setMcpResourceTemplateDescription(g_thread, tpl, "A test template", 1), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceTemplateDescription(g_thread, tpl, buf, &sz);
+        if (rc == 0 && strcmp(buf, "A test template") == 0) { g_pass++; printf("  PASS  %-50s = 'A test template'\n", "TPipe_MCP_setMcpResourceTemplateDescription roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceTemplateDescription rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 3: clear description with has_value=0 */
+    EXPECT_RC(TPipe_MCP_setMcpResourceTemplateDescription(g_thread, tpl, "", 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceTemplateDescription(g_thread, tpl, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s cleared\n", "TPipe_MCP_setMcpResourceTemplateDescription"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceTemplateDescription rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 4: default mimeType is "null" (nullable) */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceTemplateMimeType(g_thread, tpl, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_MCP_getMcpResourceTemplateMimeType"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceTemplateMimeType rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 5: set + get mimeType */
+    EXPECT_RC(TPipe_MCP_setMcpResourceTemplateMimeType(g_thread, tpl, "application/json", 1), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceTemplateMimeType(g_thread, tpl, buf, &sz);
+        if (rc == 0 && strcmp(buf, "application/json") == 0) { g_pass++; printf("  PASS  %-50s = 'application/json'\n", "TPipe_MCP_setMcpResourceTemplateMimeType roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceTemplateMimeType rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 6: clear mimeType with has_value=0 */
+    EXPECT_RC(TPipe_MCP_setMcpResourceTemplateMimeType(g_thread, tpl, "", 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceTemplateMimeType(g_thread, tpl, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s cleared\n", "TPipe_MCP_setMcpResourceTemplateMimeType"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceTemplateMimeType rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 7: set + get uriTemplate (roundtrip) */
+    EXPECT_RC(TPipe_MCP_setMcpResourceTemplateUriTemplate(g_thread, tpl, "https://api/{id}"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceTemplateUriTemplate(g_thread, tpl, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://api/{id}") == 0) { g_pass++; printf("  PASS  %-50s = 'https://api/{id}'\n", "TPipe_MCP_setMcpResourceTemplateUriTemplate roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceTemplateUriTemplate rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 8: set + get name (roundtrip) */
+    EXPECT_RC(TPipe_MCP_setMcpResourceTemplateName(g_thread, tpl, "renamed-template"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceTemplateName(g_thread, tpl, buf, &sz);
+        if (rc == 0 && strcmp(buf, "renamed-template") == 0) { g_pass++; printf("  PASS  %-50s = 'renamed-template'\n", "TPipe_MCP_setMcpResourceTemplateName roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceTemplateName rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 9: default annotationsHandle is 0 (null) */
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpResourceTemplateAnnotationsHandle(g_thread, tpl);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "TPipe_MCP_getMcpResourceTemplateAnnotationsHandle"); }
+        else { g_fail++; printf("  FAIL  expected 0, got %ld\n", h); }
+    }
+
+    /* Phase 10: set + get annotationsHandle cross-handle roundtrip */
+    tpipe_handle_t tpl_ann = TPipe_MCP_createMcpAnnotations(g_thread);
+    EXPECT_NONZERO(tpl_ann);
+    EXPECT_RC(TPipe_MCP_setMcpResourceTemplateAnnotationsHandle(g_thread, tpl, tpl_ann), TPIPE_OK);
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpResourceTemplateAnnotationsHandle(g_thread, tpl);
+        if (h == tpl_ann) { g_pass++; printf("  PASS  %-50s identity preserved\n", "TPipe_MCP_getMcpResourceTemplateAnnotationsHandle (after set)"); }
+        else { g_fail++; printf("  FAIL  expected %ld got %ld\n", tpl_ann, h); }
+    }
+
+    /* Phase 11: invalid handle returns -2 */
+    {
+        tpipe_handle_t h = TPipe_MCP_getMcpResourceTemplateAnnotationsHandle(g_thread, 0xdeadbeefL);
+        if (h == (tpipe_handle_t)(int64_t)-2) { g_pass++; printf("  PASS  %-50s invalid handle returns -2\n", "TPipe_MCP_getMcpResourceTemplateAnnotationsHandle"); }
+        else { g_fail++; printf("  FAIL  expected -2, got %lld\n", (long long)h); }
+    }
+    EXPECT_RC(TPipe_MCP_setMcpResourceTemplateAnnotationsHandle(g_thread, 0xdeadbeefL, 0L), -2);
+
+    /* Cleanup McpResourceTemplate */
+    EXPECT_RC(TPipe_MCP_setMcpResourceTemplateAnnotationsHandle(g_thread, tpl, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_MCP_releaseMcpAnnotations(g_thread, tpl_ann), TPIPE_OK);
+    EXPECT_RC(TPipe_MCP_releaseMcpResourceTemplate(g_thread, tpl), TPIPE_OK);
+
+    /* === McpPromptArgument === */
+    tpipe_handle_t arg = TPipe_MCP_createMcpPromptArgument(g_thread, "user_input");
+    EXPECT_NONZERO(arg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpPromptArgument (for setter test)", arg);
+
+    /* Phase 12: default description is "null" (nullable) */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpPromptArgumentDescription(g_thread, arg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_MCP_getMcpPromptArgumentDescription"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpPromptArgumentDescription rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 13: set + get description, then clear with has_value=0 */
+    EXPECT_RC(TPipe_MCP_setMcpPromptArgumentDescription(g_thread, arg, "User-provided text", 1), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpPromptArgumentDescription(g_thread, arg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "User-provided text") == 0) { g_pass++; printf("  PASS  %-50s = 'User-provided text'\n", "TPipe_MCP_setMcpPromptArgumentDescription roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpPromptArgumentDescription rc=%d buf='%s'\n", rc, buf); }
+    }
+    EXPECT_RC(TPipe_MCP_setMcpPromptArgumentDescription(g_thread, arg, "", 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpPromptArgumentDescription(g_thread, arg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s cleared\n", "TPipe_MCP_setMcpPromptArgumentDescription"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpPromptArgumentDescription rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 14: set + get name (roundtrip) */
+    EXPECT_RC(TPipe_MCP_setMcpPromptArgumentName(g_thread, arg, "renamed_input"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpPromptArgumentName(g_thread, arg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "renamed_input") == 0) { g_pass++; printf("  PASS  %-50s = 'renamed_input'\n", "TPipe_MCP_setMcpPromptArgumentName roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpPromptArgumentName rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 15: default required is 0 (false) */
+    {
+        int v = TPipe_MCP_getMcpPromptArgumentRequired(g_thread, arg);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default=0 (false)\n", "TPipe_MCP_getMcpPromptArgumentRequired"); }
+        else { g_fail++; printf("  FAIL  expected 0, got %d\n", v); }
+    }
+
+    /* Phase 16: set + get required (roundtrip — set to 1, then 0) */
+    EXPECT_RC(TPipe_MCP_setMcpPromptArgumentRequired(g_thread, arg, 1), TPIPE_OK);
+    {
+        int v = TPipe_MCP_getMcpPromptArgumentRequired(g_thread, arg);
+        if (v == 1) { g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_MCP_setMcpPromptArgumentRequired roundtrip"); }
+        else { g_fail++; printf("  FAIL  expected 1, got %d\n", v); }
+    }
+    EXPECT_RC(TPipe_MCP_setMcpPromptArgumentRequired(g_thread, arg, 0), TPIPE_OK);
+    {
+        int v = TPipe_MCP_getMcpPromptArgumentRequired(g_thread, arg);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (false after reset)\n", "TPipe_MCP_setMcpPromptArgumentRequired"); }
+        else { g_fail++; printf("  FAIL  expected 0, got %d\n", v); }
+    }
+
+    /* Phase 17: invalid handle returns -2 */
+    EXPECT_RC(TPipe_MCP_setMcpPromptArgumentName(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_MCP_setMcpPromptArgumentDescription(g_thread, 0xdeadbeefL, "x", 1), -2);
+    EXPECT_RC(TPipe_MCP_setMcpPromptArgumentRequired(g_thread, 0xdeadbeefL, 1), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (3 setters)\n", "TPipe_MCP_setMcpPromptArgument* invalid handle");
+
+    /* Cleanup McpPromptArgument */
+    EXPECT_RC(TPipe_MCP_releaseMcpPromptArgument(g_thread, arg), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -28094,6 +28307,7 @@ int main(void) {
     test_mcp_tool_icons_annotations_cycle256_lifecycle();
     test_mcp_resource_prompt_deeper_cycle257_lifecycle();
     test_bedrock_call_metadata_setters_cycle258_lifecycle();
+    test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
