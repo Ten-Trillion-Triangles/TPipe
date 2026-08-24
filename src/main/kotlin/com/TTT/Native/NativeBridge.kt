@@ -22081,6 +22081,223 @@ object NativeBridge {
         }
     }
 
+    //============================================= PumpStation private fields (Cycle 194) =================
+    //
+    // 14 new TPipe_PumpStation_* entry points for PumpStation's
+    // private fields that were not previously exposed:
+    //   - _runsInBackground: Boolean → bool get
+    //   - _suppressHistoryEmit: Boolean → bool get
+    //   - truncationSettings: TruncationSettings? → cross-handle
+    //   - maxConcurrentBackgroundAgents: Int → int get
+    //   - maxConcurrentForegroundAgents: Int → int get
+    //   - foregroundTurnInterval: Int → int get
+    //   - backgroundTurnInterval: Int → int get
+    //   - stopHarnessOnInvalidPathRequest: Boolean → bool get
+    //   - requirePathSelectionRationale: Boolean → bool get
+    //   - harnessIsReady: Boolean → bool get
+    //   - runStartElapsedMs: Long → long get
+    //   - accumulatedInputTokens: Int → int get
+    //   - accumulatedOutputTokens: Int → int get
+    //   - compactionThreshold: Double → double get
+    //
+    // All accessors are read-only. Setting these from C would corrupt
+    // the PumpStation's internal state machine.
+
+    private fun pumpStationGetChildHandle(p: com.TTT.Pipeline.PumpStation, fieldName: String, kind: HandleKind): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val f = try {
+            com.TTT.Pipeline.PumpStation::class.java.getDeclaredField(fieldName).also { it.isAccessible = true }
+        } catch (_: NoSuchFieldException) {
+            return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${p.javaClass.name}") }
+        }
+        val child = f.get(p) ?: return 0L
+        val existing = HandleRegistry.findByTarget(child)
+        if (existing != null) return existing.handle.raw
+        val newHandle = HandleRegistry.allocate(kind, child)
+        return if (newHandle.isNull) -6L else newHandle.raw
+    }
+
+    @JvmName("pumpStationGetTruncationSettingsHandle")
+    fun pumpStationGetTruncationSettingsHandle(handle: TpipeHandle): Long =
+        pumpStationGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2).target as com.TTT.Pipeline.PumpStation,
+            "truncationSettings", HandleKind.TRUNCATION_SETTINGS
+        )
+
+    @JvmName("pumpStationGetRunsInBackground")
+    fun pumpStationGetRunsInBackground(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("_runsInBackground")
+            f.isAccessible = true
+            if (f.getBoolean(p)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetSuppressHistoryEmit")
+    fun pumpStationGetSuppressHistoryEmit(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("_suppressHistoryEmit")
+            f.isAccessible = true
+            if (f.getBoolean(p)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetMaxConcurrentBackgroundAgents")
+    fun pumpStationGetMaxConcurrentBackgroundAgents(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxConcurrentBackgroundAgents")
+            f.isAccessible = true; f.getInt(p)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetMaxConcurrentForegroundAgents")
+    fun pumpStationGetMaxConcurrentForegroundAgents(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxConcurrentForegroundAgents")
+            f.isAccessible = true; f.getInt(p)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetForegroundTurnInterval")
+    fun pumpStationGetForegroundTurnInterval(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("foregroundTurnInterval")
+            f.isAccessible = true; f.getInt(p)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetBackgroundTurnInterval")
+    fun pumpStationGetBackgroundTurnInterval(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("backgroundTurnInterval")
+            f.isAccessible = true; f.getInt(p)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetStopHarnessOnInvalidPathRequest")
+    fun pumpStationGetStopHarnessOnInvalidPathRequest(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("stopHarnessOnInvalidPathRequest")
+            f.isAccessible = true
+            if (f.getBoolean(p)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetRequirePathSelectionRationale")
+    fun pumpStationGetRequirePathSelectionRationale(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("requirePathSelectionRationale")
+            f.isAccessible = true
+            if (f.getBoolean(p)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetHarnessIsReady")
+    fun pumpStationGetHarnessIsReady(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("harnessIsReady")
+            f.isAccessible = true
+            if (f.getBoolean(p)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetRunStartElapsedMs")
+    fun pumpStationGetRunStartElapsedMs(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2L
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("runStartElapsedMs")
+            f.isAccessible = true; f.getLong(p)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("pumpStationGetAccumulatedInputTokens")
+    fun pumpStationGetAccumulatedInputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("accumulatedInputTokens")
+            f.isAccessible = true; f.getInt(p)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetAccumulatedOutputTokens")
+    fun pumpStationGetAccumulatedOutputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("accumulatedOutputTokens")
+            f.isAccessible = true; f.getInt(p)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationGetCompactionThreshold")
+    fun pumpStationGetCompactionThreshold(handle: TpipeHandle): Double {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7.0
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2.0
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("compactionThreshold")
+            f.isAccessible = true; f.getDouble(p)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1.0
+        }
+    }
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a

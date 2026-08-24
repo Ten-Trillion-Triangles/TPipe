@@ -3784,6 +3784,43 @@ int TPipe_DistributionGrid_setFailureHookCallback(graal_isolatethread_t* thread,
 
 int TPipe_DistributionGrid_setOutcomeTransformationHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 194: 14 new TPipe_PumpStation_* entry points for
+ *  PumpStation's private fields that were not previously
+ *  exposed. All are read-only accessors.
+ *
+ *   - TPipe_PumpStation_getTruncationSettingsHandle (TruncationSettings cross-handle)
+ *   - TPipe_PumpStation_getRunsInBackground (bool)
+ *   - TPipe_PumpStation_getSuppressHistoryEmit (bool)
+ *   - TPipe_PumpStation_getMaxConcurrentBackgroundAgents (int)
+ *   - TPipe_PumpStation_getMaxConcurrentForegroundAgents (int)
+ *   - TPipe_PumpStation_getForegroundTurnInterval (int)
+ *   - TPipe_PumpStation_getBackgroundTurnInterval (int)
+ *   - TPipe_PumpStation_getStopHarnessOnInvalidPathRequest (bool)
+ *   - TPipe_PumpStation_getRequirePathSelectionRationale (bool)
+ *   - TPipe_PumpStation_getHarnessIsReady (bool)
+ *   - TPipe_PumpStation_getRunStartElapsedMs (long)
+ *   - TPipe_PumpStation_getAccumulatedInputTokens (int)
+ *   - TPipe_PumpStation_getAccumulatedOutputTokens (int)
+ *   - TPipe_PumpStation_getCompactionThreshold (double)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on missing
+ *  field, -7 when PIPELINE feature is disabled. */
+
+long TPipe_PumpStation_getTruncationSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getSuppressHistoryEmit(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getMaxConcurrentForegroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getForegroundTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getBackgroundTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getStopHarnessOnInvalidPathRequest(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getRequirePathSelectionRationale(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getHarnessIsReady(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_PumpStation_getRunStartElapsedMs(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getAccumulatedInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_getAccumulatedOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+double TPipe_PumpStation_getCompactionThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)

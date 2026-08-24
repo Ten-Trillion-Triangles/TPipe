@@ -16778,6 +16778,93 @@ static void test_outcome_transformation_hook_cycle193_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation private fields (cycle 194) =============*/
+/*  14 new TPipe_PumpStation_* entry points for PumpStation's
+ *  private fields that were not previously exposed. All are
+ *  read-only accessors.
+ *
+ *  Tests:
+ *   1. Defaults match the PumpStation.kt initializers
+ *   2. Invalid handle returns -2 */
+
+static void test_pump_station_private_fields_cycle194_lifecycle(void) {
+    printf("\n[pump station private fields cycle 194]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* === Phase 1: cross-handle getters + bool defaults === */
+    {
+        long h = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_PumpStation_getTruncationSettingsHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getTruncationSettingsHandle = %ld\n", h); }
+
+        int v = TPipe_PumpStation_getRunsInBackground(g_thread, ps);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getRunsInBackground default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getRunsInBackground = %d\n", v); }
+
+        v = TPipe_PumpStation_getSuppressHistoryEmit(g_thread, ps);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getSuppressHistoryEmit default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getSuppressHistoryEmit = %d\n", v); }
+
+        v = TPipe_PumpStation_getMaxConcurrentBackgroundAgents(g_thread, ps);
+        if (v == 3) { g_pass++; printf("  PASS  %-50s = 3 (default)\n", "TPipe_PumpStation_getMaxConcurrentBackgroundAgents default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getMaxConcurrentBackgroundAgents = %d (expected 3)\n", v); }
+
+        v = TPipe_PumpStation_getMaxConcurrentForegroundAgents(g_thread, ps);
+        if (v == 3) { g_pass++; printf("  PASS  %-50s = 3 (default)\n", "TPipe_PumpStation_getMaxConcurrentForegroundAgents default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getMaxConcurrentForegroundAgents = %d (expected 3)\n", v); }
+
+        v = TPipe_PumpStation_getForegroundTurnInterval(g_thread, ps);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getForegroundTurnInterval default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getForegroundTurnInterval = %d\n", v); }
+
+        v = TPipe_PumpStation_getBackgroundTurnInterval(g_thread, ps);
+        if (v == 5) { g_pass++; printf("  PASS  %-50s = 5 (default)\n", "TPipe_PumpStation_getBackgroundTurnInterval default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getBackgroundTurnInterval = %d (expected 5)\n", v); }
+
+        v = TPipe_PumpStation_getStopHarnessOnInvalidPathRequest(g_thread, ps);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getStopHarnessOnInvalidPathRequest default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getStopHarnessOnInvalidPathRequest = %d\n", v); }
+
+        v = TPipe_PumpStation_getRequirePathSelectionRationale(g_thread, ps);
+        if (v == 1) { g_pass++; printf("  PASS  %-50s = 1 (default)\n", "TPipe_PumpStation_getRequirePathSelectionRationale default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getRequirePathSelectionRationale = %d (expected 1)\n", v); }
+
+        v = TPipe_PumpStation_getHarnessIsReady(g_thread, ps);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getHarnessIsReady default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getHarnessIsReady = %d\n", v); }
+
+        v = TPipe_PumpStation_getAccumulatedInputTokens(g_thread, ps);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getAccumulatedInputTokens default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getAccumulatedInputTokens = %d\n", v); }
+
+        v = TPipe_PumpStation_getAccumulatedOutputTokens(g_thread, ps);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getAccumulatedOutputTokens default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getAccumulatedOutputTokens = %d\n", v); }
+    }
+
+    /* === Phase 2: long and double defaults === */
+    {
+        long lv = TPipe_PumpStation_getRunStartElapsedMs(g_thread, ps);
+        if (lv == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getRunStartElapsedMs default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getRunStartElapsedMs = %ld\n", lv); }
+
+        double dv = TPipe_PumpStation_getCompactionThreshold(g_thread, ps);
+        if (dv > 0.79 && dv < 0.81) { g_pass++; printf("  PASS  %-50s = 0.8 (default)\n", "TPipe_PumpStation_getCompactionThreshold default"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getCompactionThreshold = %f (expected 0.8)\n", dv); }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_PumpStation_getTruncationSettingsHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_PumpStation_getRunsInBackground(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_PumpStation_getCompactionThreshold(g_thread, 0xdeadbeefL), -2.0);
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20245,6 +20332,7 @@ int main(void) {
     test_junction_binding_cycle191_lifecycle();
     test_distribution_grid_hooks_cycle192_lifecycle();
     test_outcome_transformation_hook_cycle193_lifecycle();
+    test_pump_station_private_fields_cycle194_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
