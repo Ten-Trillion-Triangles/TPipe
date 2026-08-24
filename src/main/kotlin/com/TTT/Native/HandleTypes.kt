@@ -608,6 +608,12 @@ enum class HandleKind {
     OPEN_ROUTER_CONFIGURATION,
 
     /**
+     * A [Defaults.GenericOpenAIConfiguration] instance.
+     * Added in cycle 224.
+     */
+    GENERIC_OPENAI_CONFIGURATION,
+
+    /**
      * A [com.TTT.TraceServer.TracePayload] instance.
      * Added in cycle 215.
      *

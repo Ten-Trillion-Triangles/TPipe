@@ -20127,6 +20127,154 @@ static void test_generic_openai_pipe_remaining_simple_fields_cycle223_lifecycle(
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-Defaults GenericOpenAIConfiguration (cycle 224) ===*/
+/*  14 new TPipe_GenericOpenAIConfig* entry points for the
+ *  GenericOpenAIConfiguration data class from TPipe-Defaults.
+ *
+ *  Tests:
+ *   1. Create + release with model
+ *   2. Default apiKey is empty
+ *   3. Set + get apiKey
+ *   4. Default pipeCount is 1
+ *   5. Set + get pipeCount
+ *   6. Default baseUrl is "https://api.openai.com/v1"
+ *   7. Set + get baseUrl
+ *   8. Default apiMode is "OpenAI"
+ *   9. Set + get apiMode to "OpenAIResponses" or "Anthropic"
+ *  10. Default httpReferer is empty
+ *  11. Set + get httpReferer
+ *  12. Invalid handle returns -2
+ */
+
+static void test_defaults_generic_openai_config_cycle224_lifecycle(void) {
+    printf("\n[tpipe-defaults generic openai configuration cycle 224]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t cfg = TPipe_GenericOpenAIConfig_create(g_thread, "gpt-4o");
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_GenericOpenAIConfig_create", cfg);
+
+    /* === Phase 1: default apiKey is empty === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getApiKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_GenericOpenAIConfig_getApiKey default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getApiKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 2: set + get apiKey === */
+    EXPECT_RC(TPipe_GenericOpenAIConfig_setApiKey(g_thread, cfg, "sk-test"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getApiKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "sk-test") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'sk-test'\n", "TPipe_GenericOpenAIConfig_getApiKey after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getApiKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: default pipeCount is 1 === */
+    {
+        int p = TPipe_GenericOpenAIConfig_getPipeCount(g_thread, cfg);
+        if (p == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_GenericOpenAIConfig_getPipeCount default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getPipeCount = %d (expected 1)\n", p);
+        }
+    }
+
+    /* === Phase 4: set + get pipeCount === */
+    EXPECT_RC(TPipe_GenericOpenAIConfig_setPipeCount(g_thread, cfg, 3), TPIPE_OK);
+    {
+        int p = TPipe_GenericOpenAIConfig_getPipeCount(g_thread, cfg);
+        if (p == 3) {
+            g_pass++; printf("  PASS  %-50s = 3\n", "TPipe_GenericOpenAIConfig_getPipeCount after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getPipeCount = %d (expected 3)\n", p);
+        }
+    }
+
+    /* === Phase 5: default baseUrl === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getBaseUrl(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://api.openai.com/v1") == 0) {
+            g_pass++; printf("  PASS  %-50s default\n", "TPipe_GenericOpenAIConfig_getBaseUrl");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getBaseUrl rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: set + get baseUrl === */
+    EXPECT_RC(TPipe_GenericOpenAIConfig_setBaseUrl(g_thread, cfg, "https://custom.example.com/v1"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getBaseUrl(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://custom.example.com/v1") == 0) {
+            g_pass++; printf("  PASS  %-50s set works\n", "TPipe_GenericOpenAIConfig_getBaseUrl");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getBaseUrl rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 7: default apiMode is "OpenAI" === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getApiMode(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "OpenAI") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'OpenAI'\n", "TPipe_GenericOpenAIConfig_getApiMode default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getApiMode rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 8: set + get apiMode === */
+    EXPECT_RC(TPipe_GenericOpenAIConfig_setApiMode(g_thread, cfg, "Anthropic"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getApiMode(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "Anthropic") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'Anthropic'\n", "TPipe_GenericOpenAIConfig_getApiMode after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getApiMode rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 9: default httpReferer is empty === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getHttpReferer(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_GenericOpenAIConfig_getHttpReferer default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getHttpReferer rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 10: set + get httpReferer === */
+    EXPECT_RC(TPipe_GenericOpenAIConfig_setHttpReferer(g_thread, cfg, "https://app.example.com"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getHttpReferer(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://app.example.com") == 0) {
+            g_pass++; printf("  PASS  %-50s set works\n", "TPipe_GenericOpenAIConfig_getHttpReferer");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getHttpReferer rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 11: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_GenericOpenAIConfig_setApiKey(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_GenericOpenAIConfig_setPipeCount(g_thread, 0xdeadbeefL, 1), -2);
+
+    EXPECT_RC(TPipe_GenericOpenAIConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -23623,6 +23771,7 @@ int main(void) {
     test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle();
     test_defaults_openrouter_config_cycle222_lifecycle();
     test_generic_openai_pipe_remaining_simple_fields_cycle223_lifecycle();
+    test_defaults_generic_openai_config_cycle224_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

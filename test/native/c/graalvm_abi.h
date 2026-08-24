@@ -5689,6 +5689,33 @@ int TPipe_GenericOpenAIPipe_setStreamingOutputTokens(graal_isolatethread_t* thre
 int TPipe_GenericOpenAIPipe_getStreamingReasoningTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_GenericOpenAIPipe_setStreamingReasoningTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*  Cycle 224: 14 new TPipe_GenericOpenAIConfig* entry points
+ *  for the GenericOpenAIConfiguration data class from
+ *  TPipe-Defaults.
+ *   - 1 factory:    TPipe_GenericOpenAIConfig_create
+ *   - 1 release:    TPipe_GenericOpenAIConfig_release
+ *   - 2 model:      TPipe_GenericOpenAIConfig_getModel/setModel
+ *   - 2 apiKey:     TPipe_GenericOpenAIConfig_getApiKey/setApiKey
+ *   - 2 pipeCount:  TPipe_GenericOpenAIConfig_getPipeCount/setPipeCount
+ *   - 2 baseUrl:    TPipe_GenericOpenAIConfig_getBaseUrl/setBaseUrl
+ *   - 2 apiMode:    TPipe_GenericOpenAIConfig_getApiMode/setApiMode
+ *   - 2 httpRef:    TPipe_GenericOpenAIConfig_getHttpReferer/setHttpReferer */
+
+tpipe_handle_t TPipe_GenericOpenAIConfig_create(graal_isolatethread_t* thread, const char* model);
+int TPipe_GenericOpenAIConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIConfig_getModel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIConfig_setModel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_GenericOpenAIConfig_getApiKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIConfig_setApiKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_GenericOpenAIConfig_getPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIConfig_setPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_GenericOpenAIConfig_getBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIConfig_setBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_GenericOpenAIConfig_getApiMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIConfig_setApiMode(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_GenericOpenAIConfig_getHttpReferer(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIConfig_setHttpReferer(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

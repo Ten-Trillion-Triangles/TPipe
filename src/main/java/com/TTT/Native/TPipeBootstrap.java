@@ -24769,6 +24769,96 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults GenericOpenAIConfiguration (Cycle 224)
+    //
+    // 14 new TPipe_GenericOpenAIConfig* entry points for the
+    // GenericOpenAIConfiguration data class from TPipe-Defaults.
+
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_GenericOpenAIConfig_create(IsolateThread thread, byte[] model) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createGenericOpenAIConfiguration(model)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseGenericOpenAIConfiguration(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_getModel(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigGetModel(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_setModel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_setModel(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigSetModel(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getApiKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_getApiKey(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigGetApiKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_setApiKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_setApiKey(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigSetApiKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_getPipeCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigGetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_setPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_setPipeCount(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigSetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getBaseUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_getBaseUrl(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigGetBaseUrl(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_setBaseUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_setBaseUrl(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigSetBaseUrl(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getApiMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_getApiMode(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigGetApiMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_setApiMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_setApiMode(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigSetApiMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getHttpReferer", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_getHttpReferer(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigGetHttpReferer(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_GenericOpenAIConfig_setHttpReferer", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIConfig_setHttpReferer(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIConfigSetHttpReferer(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-MCP JSON-RPC envelopes (Cycle 213) =============
     //
     // 13 new TPipe_MCP_* entry points for the JSON-RPC

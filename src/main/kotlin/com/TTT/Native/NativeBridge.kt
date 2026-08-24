@@ -26208,6 +26208,228 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-Defaults GenericOpenAIConfiguration (Cycle 224) ====
+    //
+    // GenericOpenAIConfiguration is the data class from
+    // TPipe-Defaults that holds GenericOpenAI provider
+    // settings. Cycle 224 adds 14 new TPipe_GenericOpenAIConfig*
+    // entry points:
+    //   - 1 factory:    createGenericOpenAIConfiguration
+    //   - 1 release:    releaseGenericOpenAIConfiguration
+    //   - 2 model:      genericOpenAIConfigGetModel, genericOpenAIConfigSetModel
+    //   - 2 apiKey:     genericOpenAIConfigGetApiKey, genericOpenAIConfigSetApiKey
+    //   - 2 pipeCount:  genericOpenAIConfigGetPipeCount, genericOpenAIConfigSetPipeCount
+    //   - 2 baseUrl:    genericOpenAIConfigGetBaseUrl, genericOpenAIConfigSetBaseUrl
+    //   - 2 apiMode:    genericOpenAIConfigGetApiMode, genericOpenAIConfigSetApiMode
+    //   - 2 httpRef:    genericOpenAIConfigGetHttpReferer, genericOpenAIConfigSetHttpReferer
+    //
+    // The 5+ extended parameter fields (appTitle, sessionId,
+    // verbosity, reasoningEffort, parallelToolCalls,
+    // structuredOutputs) + manifoldMemory are deferred.
+
+    @JvmName("createGenericOpenAIConfiguration")
+    fun createGenericOpenAIConfiguration(model: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.GenericOpenAIConfiguration")
+            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
+            val args = arrayOfNulls<Any>(ctor.parameterCount)
+            args[0] = String(model, Charsets.UTF_8)
+            // Fill in defaults
+            val defaults = arrayOf(
+                "",  // apiKey
+                1,  // pipeCount
+                "https://api.openai.com/v1",  // baseUrl
+                "OpenAI",  // apiMode
+                "",  // httpReferer
+                "",  // appTitle
+                null,  // sessionId
+                null,  // verbosity
+                null,  // reasoningEffort
+                null,  // parallelToolCalls
+                null,  // structuredOutputs
+                null   // manifoldMemory
+            )
+            for (i in 1 until ctor.parameterCount) {
+                args[i] = defaults.getOrNull(i - 1) ?: null
+            }
+            val cfg = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.GENERIC_OPENAI_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseGenericOpenAIConfiguration")
+    fun releaseGenericOpenAIConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("genericOpenAIConfigGetModel")
+    fun genericOpenAIConfigGetModel(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigSetModel")
+    fun genericOpenAIConfigSetModel(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigGetApiKey")
+    fun genericOpenAIConfigGetApiKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("apiKey")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigSetApiKey")
+    fun genericOpenAIConfigSetApiKey(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("apiKey")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigGetPipeCount")
+    fun genericOpenAIConfigGetPipeCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigSetPipeCount")
+    fun genericOpenAIConfigSetPipeCount(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigGetBaseUrl")
+    fun genericOpenAIConfigGetBaseUrl(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("baseUrl")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigSetBaseUrl")
+    fun genericOpenAIConfigSetBaseUrl(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("baseUrl")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigGetApiMode")
+    fun genericOpenAIConfigGetApiMode(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("apiMode")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigSetApiMode")
+    fun genericOpenAIConfigSetApiMode(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("apiMode")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigGetHttpReferer")
+    fun genericOpenAIConfigGetHttpReferer(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("httpReferer")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIConfigSetHttpReferer")
+    fun genericOpenAIConfigSetHttpReferer(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("httpReferer")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //=========================================TPipe-MCP JSON-RPC envelopes (Cycle 213) ===================
     //
     // The TPipe-MCP module exposes the JSON-RPC envelope types
