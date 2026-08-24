@@ -23662,6 +23662,28 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= Junction participant binding setters (Cycle 203) =
+    //
+    // 2 new TPipe_Junction_setParticipantBindingsJson /
+    // TPipe_Junction_setParticipantBindingsByNameJson
+    // entry points for the list/map fields exposed in cycle 198.
+    //
+    // The setters accept a JSON array of handle IDs (for the list)
+    // or a JSON object mapping name → handle ID (for the map).
+
+    @CEntryPoint(name = "TPipe_Junction_setParticipantBindingsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setParticipantBindingsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetParticipantBindingsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setParticipantBindingsByNameJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setParticipantBindingsByNameJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetParticipantBindingsByNameJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Manifold remaining private fields (Cycle 199) ==========
     //
     // 2 new TPipe_Manifold_* entry points for the 2 remaining

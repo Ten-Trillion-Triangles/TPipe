@@ -17234,6 +17234,58 @@ static void test_pump_station_stash_path_descriptors_cycle201_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction participant binding setters (cycle 203) =*/
+/*  2 new TPipe_Junction_setParticipantBindings* entry points
+ *  for the list/map fields exposed in cycle 198. The setters
+ *  accept a JSON array of handle IDs (for the list) or a JSON
+ *  object mapping name → handle ID (for the map).
+ *
+ *  Tests:
+ *   1. Setter accepts empty JSON array / object (no-op)
+ *   2. Setter rejects malformed JSON (-5)
+ *   3. Invalid handle returns -2 */
+
+static void test_junction_participant_binding_setters_cycle203_lifecycle(void) {
+    printf("\n[junction participant binding setters cycle 203]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: empty JSON list / object === */
+    {
+        const char* emptyArrJson = "[]";
+        EXPECT_RC(TPipe_Junction_setParticipantBindingsJson(g_thread, j, (const byte*)emptyArrJson, strlen(emptyArrJson)), TPIPE_OK);
+    }
+    {
+        const char* emptyObjJson = "{}";
+        EXPECT_RC(TPipe_Junction_setParticipantBindingsByNameJson(g_thread, j, (const byte*)emptyObjJson, strlen(emptyObjJson)), TPIPE_OK);
+    }
+
+    /* === Phase 2: malformed JSON === */
+    {
+        const char* badJson = "not valid json";
+        EXPECT_RC(TPipe_Junction_setParticipantBindingsJson(g_thread, j, (const byte*)badJson, strlen(badJson)), -5);
+    }
+    {
+        const char* badJson = "{not valid}";
+        EXPECT_RC(TPipe_Junction_setParticipantBindingsByNameJson(g_thread, j, (const byte*)badJson, strlen(badJson)), -5);
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    {
+        const char* emptyArrJson = "[]";
+        EXPECT_RC(TPipe_Junction_setParticipantBindingsJson(g_thread, 0xdeadbeefL, (const byte*)emptyArrJson, strlen(emptyArrJson)), -2);
+    }
+    {
+        const char* emptyObjJson = "{}";
+        EXPECT_RC(TPipe_Junction_setParticipantBindingsByNameJson(g_thread, 0xdeadbeefL, (const byte*)emptyObjJson, strlen(emptyObjJson)), -2);
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20709,6 +20761,7 @@ int main(void) {
     test_manifold_remaining_fields_cycle199_lifecycle();
     test_pump_station_agent_builders_cycle200_lifecycle();
     test_pump_station_stash_path_descriptors_cycle201_lifecycle();
+    test_junction_participant_binding_setters_cycle203_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

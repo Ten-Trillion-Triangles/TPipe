@@ -3876,6 +3876,18 @@ long TPipe_DistributionGrid_getTrustVerifierHandle(graal_isolatethread_t* thread
 int TPipe_Junction_getParticipantBindingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_getParticipantBindingsByNameJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 203: 2 new TPipe_Junction_setParticipantBindings* entry
+ *  points for the list/map fields exposed in cycle 198.
+ *
+ *  The setters accept a JSON array of handle IDs (for the list)
+ *  or a JSON object mapping name → handle ID (for the map).
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on bad
+ *  JSON, -7 when PIPELINE feature is disabled. */
+
+int TPipe_Junction_setParticipantBindingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, size_t value_len);
+int TPipe_Junction_setParticipantBindingsByNameJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, size_t value_len);
+
 /*  Cycle 199: 2 new TPipe_Manifold_* entry points for the
  *  remaining Manifold private fields:
  *   - TPipe_Manifold_getWorkerComponentsByAgentNameJson (JSON object name → handle)

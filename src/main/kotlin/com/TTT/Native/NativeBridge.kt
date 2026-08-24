@@ -22537,6 +22537,63 @@ object NativeBridge {
         }
     }
 
+    //============================================= Junction participant binding setters (Cycle 203) =
+    //
+    // 2 new TPipe_Junction_setParticipantBindingsJson /
+    // TPipe_Junction_setParticipantBindingsByNameJson
+    // entry points for the list/map fields exposed in cycle 198.
+    //
+    // The setters accept a JSON array of handle IDs (for the list)
+    // or a JSON object mapping name → handle ID (for the map).
+    // For each handle ID, the bridge looks up the JunctionBinding
+    // in HandleRegistry and reflects it into the private field.
+
+    @JvmName("junctionSetParticipantBindingsJson")
+    fun junctionSetParticipantBindingsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val jsonStr = value.toString(Charsets.UTF_8)
+            val handleIds = com.TTT.Util.deserialize<List<Long>>(jsonStr) ?: return -5
+            val list = handleIds.mapNotNull { hid ->
+                HandleRegistry.lookup(TpipeHandle.fromRaw(hid))?.target as? com.TTT.Pipeline.JunctionBinding
+            }
+            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("participantBindings")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val currentList = f.get(j) as? MutableList<com.TTT.Pipeline.JunctionBinding> ?: mutableListOf()
+            currentList.clear()
+            currentList.addAll(list)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("junctionSetParticipantBindingsByNameJson")
+    fun junctionSetParticipantBindingsByNameJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val jsonStr = value.toString(Charsets.UTF_8)
+            val nameToHandle = com.TTT.Util.deserialize<Map<String, Long>>(jsonStr) ?: return -5
+            val map = nameToHandle.mapValues { (_, hid) ->
+                HandleRegistry.lookup(TpipeHandle.fromRaw(hid))?.target as? com.TTT.Pipeline.JunctionBinding
+            }.filterValues { it != null }.mapValues { it.value!! }
+            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("participantBindingsByName")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val currentMap = f.get(j) as? MutableMap<String, com.TTT.Pipeline.JunctionBinding> ?: mutableMapOf()
+            currentMap.clear()
+            currentMap.putAll(map)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //============================================= Manifold remaining private fields (Cycle 199) ==========
     //
     // 2 new TPipe_Manifold_* entry points for the 2 remaining
