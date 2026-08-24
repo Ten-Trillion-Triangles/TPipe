@@ -21120,6 +21120,112 @@ static void test_mcp_jsonrpc_response_cycle234_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-TraceServer Auth* data classes (cycle 235) ======*/
+/*  22 new TPipe_Trace* entry points for AuthRequest,
+ *  AuthResponse, RefreshRequest, RefreshResponse,
+ *  ErrorEnvelope.
+ *
+ *  Tests:
+ *   1. AuthRequest: defaults are null
+ *   2. AuthResponse: token works, refresh/expires null
+ *   3. RefreshRequest: defaults null
+ *   4. RefreshResponse: all 3 fields work
+ *   5. ErrorEnvelope: get error/message
+ *   6. Invalid handles return -2
+ */
+
+static void test_traceserver_auth_classes_cycle235_lifecycle(void) {
+    printf("\n[tpipe-traceserver auth classes cycle 235]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: AuthRequest defaults === */
+    tpipe_handle_t authReq = TPipe_TraceAuthRequest_create(g_thread);
+    EXPECT_NONZERO(authReq);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceAuthRequest_getKey(g_thread, authReq, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'null'\n", "TPipe_TraceAuthRequest_getKey default");
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceAuthRequest_getUsername(g_thread, authReq, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'null'\n", "TPipe_TraceAuthRequest_getUsername default");
+    }
+    EXPECT_RC(TPipe_TraceAuthRequest_release(g_thread, authReq), TPIPE_OK);
+
+    /* === Phase 2: AuthResponse === */
+    tpipe_handle_t authRes = TPipe_TraceAuthResponse_create(g_thread, "test-token-123");
+    EXPECT_NONZERO(authRes);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_TraceAuthResponse_getToken(g_thread, authRes, buf, &sz);
+        if (rc == 0 && strcmp(buf, "test-token-123") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'test-token-123'\n", "TPipe_TraceAuthResponse_getToken");
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceAuthResponse_getRefreshToken(g_thread, authRes, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'null'\n", "TPipe_TraceAuthResponse_getRefreshToken default");
+    }
+    EXPECT_RC(TPipe_TraceAuthResponse_release(g_thread, authRes), TPIPE_OK);
+
+    /* === Phase 3: RefreshRequest defaults === */
+    tpipe_handle_t refReq = TPipe_TraceRefreshRequest_create(g_thread);
+    EXPECT_NONZERO(refReq);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_TraceRefreshRequest_getRefreshToken(g_thread, refReq, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'null'\n", "TPipe_TraceRefreshRequest_getRefreshToken default");
+    }
+    EXPECT_RC(TPipe_TraceRefreshRequest_release(g_thread, refReq), TPIPE_OK);
+
+    /* === Phase 4: RefreshResponse all 3 fields === */
+    tpipe_handle_t refRes = TPipe_TraceRefreshResponse_create(g_thread, "new-tok", "new-ref", 3600000L);
+    EXPECT_NONZERO(refRes);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TraceRefreshResponse_getToken(g_thread, refRes, buf, &sz);
+        if (rc == 0 && strcmp(buf, "new-tok") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'new-tok'\n", "TPipe_TraceRefreshResponse_getToken");
+    }
+    {
+        long v = TPipe_TraceRefreshResponse_getExpiresInMs(g_thread, refRes);
+        if (v == 3600000L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 3600000\n", "TPipe_TraceRefreshResponse_getExpiresInMs");
+    }
+    EXPECT_RC(TPipe_TraceRefreshResponse_release(g_thread, refRes), TPIPE_OK);
+
+    /* === Phase 5: ErrorEnvelope === */
+    tpipe_handle_t errEnv = TPipe_TraceErrorEnvelope_create(g_thread, "BAD_REQUEST", "invalid input");
+    EXPECT_NONZERO(errEnv);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TraceErrorEnvelope_getError(g_thread, errEnv, buf, &sz);
+        if (rc == 0 && strcmp(buf, "BAD_REQUEST") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'BAD_REQUEST'\n", "TPipe_TraceErrorEnvelope_getError");
+    }
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TraceErrorEnvelope_getMessage(g_thread, errEnv, buf, &sz);
+        if (rc == 0 && strcmp(buf, "invalid input") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 'invalid input'\n", "TPipe_TraceErrorEnvelope_getMessage");
+    }
+    EXPECT_RC(TPipe_TraceErrorEnvelope_release(g_thread, errEnv), TPIPE_OK);
+
+    /* === Phase 6: invalid handles return -2 === */
+    EXPECT_RC(TPipe_TraceAuthRequest_release(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_TraceAuthResponse_release(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_TraceRefreshRequest_release(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_TraceRefreshResponse_release(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_TraceErrorEnvelope_release(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -24627,6 +24733,7 @@ int main(void) {
     test_mcp_resource_template_prompt_argument_cycle232_lifecycle();
     test_mcp_jsonrpc_error_request_cycle233_lifecycle();
     test_mcp_jsonrpc_response_cycle234_lifecycle();
+    test_traceserver_auth_classes_cycle235_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

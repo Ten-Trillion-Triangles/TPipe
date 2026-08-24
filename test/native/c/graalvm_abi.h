@@ -5954,6 +5954,68 @@ int TPipe_MCP_getMcpJsonRpcResponseIdJson(graal_isolatethread_t* thread, tpipe_h
 int TPipe_MCP_getMcpJsonRpcResponseResultJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_MCP_isMcpJsonRpcResponseError(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 235: 22 new TPipe_Trace* entry points for
+ *  AuthRequest (3 per-field + 2 lifecycle = 5),
+ *  AuthResponse (3 per-field + 2 lifecycle = 5),
+ *  RefreshRequest (1 per-field + 2 lifecycle = 3),
+ *  RefreshResponse (3 per-field + 2 lifecycle = 5),
+ *  ErrorEnvelope (2 per-field + 2 lifecycle = 4).
+ *
+ *  AuthRequest:
+ *   - 1 factory: TPipe_TraceAuthRequest_create
+ *   - 1 release: TPipe_TraceAuthRequest_release
+ *   - 3 fields:  TPipe_TraceAuthRequest_getKey (nullable),
+ *                TPipe_TraceAuthRequest_getUsername (nullable),
+ *                TPipe_TraceAuthRequest_getPassword (nullable)
+ *
+ *  AuthResponse:
+ *   - 1 factory: TPipe_TraceAuthResponse_create
+ *   - 1 release: TPipe_TraceAuthResponse_release
+ *   - 3 fields:  TPipe_TraceAuthResponse_getToken,
+ *                TPipe_TraceAuthResponse_getRefreshToken (nullable),
+ *                TPipe_TraceAuthResponse_getExpiresInMs (nullable Long)
+ *
+ *  RefreshRequest:
+ *   - 1 factory: TPipe_TraceRefreshRequest_create
+ *   - 1 release: TPipe_TraceRefreshRequest_release
+ *   - 1 field:   TPipe_TraceRefreshRequest_getRefreshToken (nullable)
+ *
+ *  RefreshResponse:
+ *   - 1 factory: TPipe_TraceRefreshResponse_create
+ *   - 1 release: TPipe_TraceRefreshResponse_release
+ *   - 3 fields:  TPipe_TraceRefreshResponse_getToken,
+ *                TPipe_TraceRefreshResponse_getRefreshToken,
+ *                TPipe_TraceRefreshResponse_getExpiresInMs (Long)
+ *
+ *  ErrorEnvelope:
+ *   - 1 factory: TPipe_TraceErrorEnvelope_create
+ *   - 1 release: TPipe_TraceErrorEnvelope_release
+ *   - 2 fields:  TPipe_TraceErrorEnvelope_getError,
+ *                TPipe_TraceErrorEnvelope_getMessage */
+
+tpipe_handle_t TPipe_TraceAuthRequest_create(graal_isolatethread_t* thread);
+int TPipe_TraceAuthRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceAuthRequest_getKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceAuthRequest_getUsername(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceAuthRequest_getPassword(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_TraceAuthResponse_create(graal_isolatethread_t* thread, const char* token);
+int TPipe_TraceAuthResponse_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceAuthResponse_getToken(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceAuthResponse_getRefreshToken(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceAuthResponse_getExpiresInMs(graal_isolatethread_t* thread, tpipe_handle_t handle, long* out_value, int* out_has_value);
+tpipe_handle_t TPipe_TraceRefreshRequest_create(graal_isolatethread_t* thread);
+int TPipe_TraceRefreshRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceRefreshRequest_getRefreshToken(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_TraceRefreshResponse_create(graal_isolatethread_t* thread, const char* token, const char* refresh_token, long expires_in_ms);
+int TPipe_TraceRefreshResponse_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceRefreshResponse_getToken(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceRefreshResponse_getRefreshToken(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+long TPipe_TraceRefreshResponse_getExpiresInMs(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_TraceErrorEnvelope_create(graal_isolatethread_t* thread, const char* error, const char* message);
+int TPipe_TraceErrorEnvelope_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceErrorEnvelope_getError(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceErrorEnvelope_getMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

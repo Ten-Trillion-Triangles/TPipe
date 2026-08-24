@@ -669,6 +669,36 @@ enum class HandleKind {
     //  added in cycle 234.)
 
     /**
+     * A [com.TTT.TraceServer.AuthRequest] instance.
+     * Added in cycle 235.
+     */
+    TRACE_AUTH_REQUEST,
+
+    /**
+     * A [com.TTT.TraceServer.AuthResponse] instance.
+     * Added in cycle 235.
+     */
+    TRACE_AUTH_RESPONSE,
+
+    /**
+     * A [com.TTT.TraceServer.RefreshRequest] instance.
+     * Added in cycle 235.
+     */
+    TRACE_REFRESH_REQUEST,
+
+    /**
+     * A [com.TTT.TraceServer.RefreshResponse] instance.
+     * Added in cycle 235.
+     */
+    TRACE_REFRESH_RESPONSE,
+
+    /**
+     * A [com.TTT.TraceServer.ErrorEnvelope] instance.
+     * Added in cycle 235.
+     */
+    TRACE_ERROR_ENVELOPE,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

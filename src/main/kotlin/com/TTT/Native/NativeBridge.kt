@@ -27663,6 +27663,277 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-TraceServer Auth* data classes (Cycle 235) ==========
+    //
+    // 22 new TPipe_Trace* entry points for the 5 core
+    // TraceServer auth/wire data class types:
+    // AuthRequest, AuthResponse, RefreshRequest,
+    // RefreshResponse, ErrorEnvelope.
+    //
+    // AuthRequest (3 per-field + 2 lifecycle = 5):
+    //   - 1 factory:  TPipe_TraceAuthRequest_create
+    //   - 1 release:  TPipe_TraceAuthRequest_release
+    //   - 1 key:      TPipe_TraceAuthRequest_getKey (nullable)
+    //   - 1 user:     TPipe_TraceAuthRequest_getUsername (nullable)
+    //   - 1 pass:     TPipe_TraceAuthRequest_getPassword (nullable)
+    //
+    // AuthResponse (3 per-field + 2 lifecycle = 5):
+    //   - 1 factory:  TPipe_TraceAuthResponse_create
+    //   - 1 release:  TPipe_TraceAuthResponse_release
+    //   - 1 token:    TPipe_TraceAuthResponse_getToken
+    //   - 1 refresh:  TPipe_TraceAuthResponse_getRefreshToken (nullable)
+    //   - 1 exp:      TPipe_TraceAuthResponse_getExpiresInMs (nullable)
+    //
+    // RefreshRequest (1 per-field + 2 lifecycle = 3):
+    //   - 1 factory:  TPipe_TraceRefreshRequest_create
+    //   - 1 release:  TPipe_TraceRefreshRequest_release
+    //   - 1 token:    TPipe_TraceRefreshRequest_getRefreshToken (nullable)
+    //
+    // RefreshResponse (3 per-field + 2 lifecycle = 5):
+    //   - 1 factory:  TPipe_TraceRefreshResponse_create
+    //   - 1 release:  TPipe_TraceRefreshResponse_release
+    //   - 1 token:    TPipe_TraceRefreshResponse_getToken
+    //   - 1 refresh:  TPipe_TraceRefreshResponse_getRefreshToken
+    //   - 1 exp:      TPipe_TraceRefreshResponse_getExpiresInMs
+    //
+    // ErrorEnvelope (2 per-field + 2 lifecycle = 4):
+    //   - 1 factory:  TPipe_TraceErrorEnvelope_create
+    //   - 1 release:  TPipe_TraceErrorEnvelope_release
+    //   - 1 error:    TPipe_TraceErrorEnvelope_getError
+    //   - 1 message:  TPipe_TraceErrorEnvelope_getMessage
+
+    @JvmName("createTraceAuthRequest")
+    fun createTraceAuthRequest(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.AuthRequest")
+            val ctor = cls.getDeclaredConstructor()
+            HandleRegistry.allocate(HandleKind.TRACE_AUTH_REQUEST, ctor.newInstance())
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseTraceAuthRequest")
+    fun releaseTraceAuthRequest(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_AUTH_REQUEST) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("traceAuthRequestGetKey")
+    fun traceAuthRequestGetKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_AUTH_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("key")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceAuthRequestGetUsername")
+    fun traceAuthRequestGetUsername(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_AUTH_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("username")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceAuthRequestGetPassword")
+    fun traceAuthRequestGetPassword(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_AUTH_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("password")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("createTraceAuthResponse")
+    fun createTraceAuthResponse(token: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.AuthResponse")
+            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
+            val tokenStr = String(token, Charsets.UTF_8)
+            val args = arrayOfNulls<Any>(ctor.parameterCount)
+            args[0] = tokenStr
+            for (i in 1 until ctor.parameterCount) args[i] = null
+            HandleRegistry.allocate(HandleKind.TRACE_AUTH_RESPONSE, ctor.newInstance(*args))
+        } catch (t: Throwable) { TpipeNative.setLastError(t); TpipeHandle.NULL }
+    }
+
+    @JvmName("releaseTraceAuthResponse")
+    fun releaseTraceAuthResponse(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_AUTH_RESPONSE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("traceAuthResponseGetToken")
+    fun traceAuthResponseGetToken(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_AUTH_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("token")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceAuthResponseGetRefreshToken")
+    fun traceAuthResponseGetRefreshToken(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_AUTH_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("refreshToken")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceAuthResponseGetExpiresInMs")
+    fun traceAuthResponseGetExpiresInMs(handle: TpipeHandle, outValue: LongArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_AUTH_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("expiresInMs")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Long
+            if (v == null) { outValue[0] = 0L; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("createTraceRefreshRequest")
+    fun createTraceRefreshRequest(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.RefreshRequest")
+            val ctor = cls.getDeclaredConstructor()
+            HandleRegistry.allocate(HandleKind.TRACE_REFRESH_REQUEST, ctor.newInstance())
+        } catch (t: Throwable) { TpipeNative.setLastError(t); TpipeHandle.NULL }
+    }
+
+    @JvmName("releaseTraceRefreshRequest")
+    fun releaseTraceRefreshRequest(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_REFRESH_REQUEST) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("traceRefreshRequestGetRefreshToken")
+    fun traceRefreshRequestGetRefreshToken(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_REFRESH_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("refreshToken")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("createTraceRefreshResponse")
+    fun createTraceRefreshResponse(token: ByteArray, refreshToken: ByteArray, expiresInMs: Long): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.RefreshResponse")
+            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java, Long::class.javaPrimitiveType!!)
+            val resp = ctor.newInstance(String(token, Charsets.UTF_8), String(refreshToken, Charsets.UTF_8), expiresInMs)
+            HandleRegistry.allocate(HandleKind.TRACE_REFRESH_RESPONSE, resp)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); TpipeHandle.NULL }
+    }
+
+    @JvmName("releaseTraceRefreshResponse")
+    fun releaseTraceRefreshResponse(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_REFRESH_RESPONSE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("traceRefreshResponseGetToken")
+    fun traceRefreshResponseGetToken(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_REFRESH_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("token")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceRefreshResponseGetRefreshToken")
+    fun traceRefreshResponseGetRefreshToken(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_REFRESH_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("refreshToken")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceRefreshResponseGetExpiresInMs")
+    fun traceRefreshResponseGetExpiresInMs(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_REFRESH_RESPONSE) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("expiresInMs")
+            f.isAccessible = true
+            (f.get(entry.target) as? Long) ?: 0L
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("createTraceErrorEnvelope")
+    fun createTraceErrorEnvelope(error: ByteArray, message: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.ErrorEnvelope")
+            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java)
+            val env = ctor.newInstance(String(error, Charsets.UTF_8), String(message, Charsets.UTF_8))
+            HandleRegistry.allocate(HandleKind.TRACE_ERROR_ENVELOPE, env)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); TpipeHandle.NULL }
+    }
+
+    @JvmName("releaseTraceErrorEnvelope")
+    fun releaseTraceErrorEnvelope(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_ERROR_ENVELOPE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("traceErrorEnvelopeGetError")
+    fun traceErrorEnvelopeGetError(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_ERROR_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("error")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceErrorEnvelopeGetMessage")
+    fun traceErrorEnvelopeGetMessage(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_ERROR_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("message")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //=========================================TPipe-TraceServer TraceEvent/TraceSummary (Cycle 226) ====
     //
     // 13 new TPipe_Trace* entry points for the 2 core
