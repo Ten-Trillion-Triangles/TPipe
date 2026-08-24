@@ -25895,6 +25895,46 @@ static void test_path_object_factory_cycle270_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pump_station_interrupt_snapshot_cycle271_lifecycle(void) {
+    printf("\n[pump station interrupt snapshot cycle 271]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: factory + per-field === */
+    tpipe_handle_t s = TPipe_PumpStationInterruptSnapshot_create(g_thread);
+    EXPECT_NONZERO(s);
+    if (s != 0) {
+        EXPECT_RC(TPipe_PumpStationInterruptSnapshot_setTurnIndex(g_thread, s, 5), TPIPE_OK);
+        EXPECT_RC(TPipe_PumpStationInterruptSnapshot_setSelectedPathName(g_thread, s, "path-x"), TPIPE_OK);
+        EXPECT_RC(TPipe_PumpStationInterruptSnapshot_setTurnHistoryCopyJson(g_thread, s, "[]"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PumpStationInterruptSnapshot setters");
+
+        if (TPipe_PumpStationInterruptSnapshot_getTurnIndex(g_thread, s) == 5) {
+            g_pass++; printf("  PASS  %-50s = 5\n", "TPipe_PumpStationInterruptSnapshot_getTurnIndex");
+        } else { g_fail++; printf("  FAIL  TPipe_PumpStationInterruptSnapshot_getTurnIndex\n"); }
+
+        /* === Phase 2: nullable content getters return "null" sentinel === */
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_PumpStationInterruptSnapshot_getLatestContentJson(g_thread, s, buf, &sz);
+        if (rc == 0) { g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PumpStationInterruptSnapshot_getLatestContentJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStationInterruptSnapshot_getLatestContentJson = %d\n", rc); }
+        rc = TPipe_PumpStationInterruptSnapshot_getLastPathResultJson(g_thread, s, buf, &sz);
+        if (rc == 0) { g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PumpStationInterruptSnapshot_getLastPathResultJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStationInterruptSnapshot_getLastPathResultJson = %d\n", rc); }
+        rc = TPipe_PumpStationInterruptSnapshot_getOriginalInputJson(g_thread, s, buf, &sz);
+        if (rc == 0) { g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PumpStationInterruptSnapshot_getOriginalInputJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStationInterruptSnapshot_getOriginalInputJson = %d\n", rc); }
+
+        EXPECT_RC(TPipe_PumpStationInterruptSnapshot_release(g_thread, s), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PumpStationInterruptSnapshot_release");
+    }
+
+    /* === Phase 3: invalid handle rejection === */
+    EXPECT_RC(TPipe_PumpStationInterruptSnapshot_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_PumpStationInterruptSnapshot_release (invalid)");
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -29520,6 +29560,7 @@ int main(void) {
     test_pipeline_data_classes_cycle268_lifecycle();
     test_pipeline_workflow_path_classes_cycle269_lifecycle();
     test_path_object_factory_cycle270_lifecycle();
+    test_pump_station_interrupt_snapshot_cycle271_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

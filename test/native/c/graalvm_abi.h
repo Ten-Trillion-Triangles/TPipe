@@ -7325,6 +7325,27 @@ int TPipe_PathObject_isExecutionFunctionSet(graal_isolatethread_t* thread, tpipe
 int TPipe_PathObject_addToPumpStation(graal_isolatethread_t* thread, tpipe_handle_t path_handle, tpipe_handle_t pump_station_handle);
 int TPipe_PathObject_removeFromPumpStation(graal_isolatethread_t* thread, tpipe_handle_t pump_station_handle, const char* name);
 
+/* ------------------------------------------------------------------ *
+ *  Cycle 271: PumpStationInterruptSnapshot factory + per-field.
+ *
+ *  1 new HandleKind (PUMP_STATION_INTERRUPT_SNAPSHOT) + 12 new TPipe_* entry points.
+ *  Captures the per-turn interruption state of a PumpStation
+ *  harness: turnIndex, selectedPathName (nullable), latestContent /
+ *  lastPathResult / originalInput (nullable MultimodalContent, JSON),
+ *  turnHistoryCopy (List<ConverseData>, JSON). */
+
+tpipe_handle_t TPipe_PumpStationInterruptSnapshot_create(graal_isolatethread_t* thread);
+int TPipe_PumpStationInterruptSnapshot_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStationInterruptSnapshot_getTurnIndex(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStationInterruptSnapshot_setTurnIndex(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStationInterruptSnapshot_getSelectedPathName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStationInterruptSnapshot_setSelectedPathName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PumpStationInterruptSnapshot_getLatestContentJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStationInterruptSnapshot_getLastPathResultJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStationInterruptSnapshot_getOriginalInputJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PumpStationInterruptSnapshot_setTurnHistoryCopyJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

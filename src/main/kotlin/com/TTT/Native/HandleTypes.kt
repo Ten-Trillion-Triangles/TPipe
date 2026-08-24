@@ -991,4 +991,15 @@ enum class HandleKind {
      * PumpStation.
      */
     PATH_OBJECT,
+
+    /**
+     * A [com.TTT.Pipeline.PumpStationInterruptSnapshot] instance.
+     * Added in cycle 271.
+     *
+     * PumpStationInterruptSnapshot captures the per-turn
+     * interruption state of a PumpStation harness (turn index,
+     * latest content, last path result, selected path name,
+     * original input, turn history copy).
+     */
+    PUMP_STATION_INTERRUPT_SNAPSHOT,
 }

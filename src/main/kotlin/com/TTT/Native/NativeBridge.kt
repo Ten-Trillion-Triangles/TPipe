@@ -36013,6 +36013,121 @@ private object PipeCallbackTokens {
             ps.removePath(name)
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
+
+    //=========================================TPipe-Pipeline PumpStationInterruptSnapshot (Cycle 271) =======
+    //
+    // 1 new HandleKind + 12 new TPipe_* entry points:
+    //   - PUMP_STATION_INTERRUPT_SNAPSHOT: factory + release + 5 per-field
+    //     (turnIndex, selectedPathName as nullable, latestContent/lastPathResult/originalInput
+    //     as nullable string/JSON getters, turnHistoryCopy as JSON list)
+
+    @JvmName("pumpStationInterruptSnapshotCreate")
+    fun pumpStationInterruptSnapshotCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Pipeline.PumpStationInterruptSnapshot")
+            val ctor = cls.getDeclaredConstructor().apply { isAccessible = true }
+            HandleRegistry.allocate(HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT, ctor.newInstance())
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("pumpStationInterruptSnapshotRelease")
+    fun pumpStationInterruptSnapshotRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        HandleRegistry.release(entry.handle); return 0
+    }
+
+    @JvmName("psisGetTurnIndex")
+    fun psisGetTurnIndex(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("turnIndex").apply { isAccessible = true }
+            (f.get(entry.target) as? Int) ?: -1
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("psisSetTurnIndex")
+    fun psisSetTurnIndex(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("turnIndex").apply { isAccessible = true }
+            f.set(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("psisGetSelectedPathName")
+    fun psisGetSelectedPathName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("selectedPathName").apply { isAccessible = true }
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("psisSetSelectedPathName")
+    fun psisSetSelectedPathName(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("selectedPathName").apply { isAccessible = true }
+            val s = String(value, Charsets.UTF_8)
+            f.set(entry.target, if (s == "null") null else s); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("psisGetLatestContentJson")
+    fun psisGetLatestContentJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("latestContent").apply { isAccessible = true }
+            val v = f.get(entry.target)
+            copyStringOut(if (v != null) com.TTT.Util.serialize(v) else "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("psisGetLastPathResultJson")
+    fun psisGetLastPathResultJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("lastPathResult").apply { isAccessible = true }
+            val v = f.get(entry.target)
+            copyStringOut(if (v != null) com.TTT.Util.serialize(v) else "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("psisGetOriginalInputJson")
+    fun psisGetOriginalInputJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("originalInput").apply { isAccessible = true }
+            val v = f.get(entry.target)
+            copyStringOut(if (v != null) com.TTT.Util.serialize(v) else "null", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("psisGetTurnHistoryCopyJson")
+    fun psisGetTurnHistoryCopyJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("turnHistoryCopy").apply { isAccessible = true }
+            val list = f.get(entry.target) as? List<*> ?: emptyList<Any>()
+            copyStringOut(com.TTT.Util.serialize(list), buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("psisSetTurnHistoryCopyJson")
+    fun psisSetTurnHistoryCopyJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("turnHistoryCopy").apply { isAccessible = true }
+            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Context.ConverseData>>(String(value, Charsets.UTF_8)) ?: return -5
+            f.set(entry.target, list); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
 }
 
 /**
