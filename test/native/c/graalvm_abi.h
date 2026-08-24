@@ -6232,6 +6232,53 @@ int TPipe_HashedPassword_setIterations(graal_isolatethread_t* thread, tpipe_hand
 int TPipe_HashedPassword_getHash(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_HashedPassword_setHash(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Cycle 242: 17 new TPipe_* entry points for 2 TPipe-TraceServer
+ *  data classes:
+ *   - HealthStoreInfo (11)
+ *   - TraceListEnvelope (6)
+ *
+ *  HealthStoreInfo:
+ *   - 1 factory:  TPipe_HealthStoreInfo_create
+ *   - 1 release:  TPipe_HealthStoreInfo_release
+ *   - 2 type:        TPipe_HealthStoreInfo_getType, _setType
+ *   - 2 directory:   TPipe_HealthStoreInfo_getDirectory, _setDirectory
+ *   - 2 maxTraces:   TPipe_HealthStoreInfo_getMaxTraces, _setMaxTraces
+ *   - 2 ttlMs:       TPipe_HealthStoreInfo_getTtlMs (nullable Long),
+ *                    _setTtlMs
+ *   - 2 perTenant:   TPipe_HealthStoreInfo_getPerTenantQuota (nullable Int),
+ *                    _setPerTenantQuota
+ *
+ *  TraceListEnvelope:
+ *   - 1 factory:    TPipe_TraceListEnvelope_create
+ *   - 1 release:    TPipe_TraceListEnvelope_release
+ *   - 1 itemsJson:  TPipe_TraceListEnvelope_getItemsJson (read-only)
+ *   - 2 total:      TPipe_TraceListEnvelope_getTotal, _setTotal
+ *   - 2 limit:      TPipe_TraceListEnvelope_getLimit, _setLimit
+ *   - 2 offset:     TPipe_TraceListEnvelope_getOffset, _setOffset */
+
+tpipe_handle_t TPipe_HealthStoreInfo_create(graal_isolatethread_t* thread, const char* type, const char* directory, int max_traces);
+int TPipe_HealthStoreInfo_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthStoreInfo_getType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HealthStoreInfo_setType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HealthStoreInfo_getDirectory(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HealthStoreInfo_setDirectory(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HealthStoreInfo_getMaxTraces(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthStoreInfo_setMaxTraces(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_HealthStoreInfo_getTtlMs(graal_isolatethread_t* thread, tpipe_handle_t handle, long* out_value, int* out_has_value);
+int TPipe_HealthStoreInfo_setTtlMs(graal_isolatethread_t* thread, tpipe_handle_t handle, long value, int has_value);
+int TPipe_HealthStoreInfo_getPerTenantQuota(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_HealthStoreInfo_setPerTenantQuota(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
+tpipe_handle_t TPipe_TraceListEnvelope_create(graal_isolatethread_t* thread, int total, int limit, int offset);
+int TPipe_TraceListEnvelope_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceListEnvelope_getItemsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TraceListEnvelope_getTotal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceListEnvelope_setTotal(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TraceListEnvelope_getLimit(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceListEnvelope_setLimit(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_TraceListEnvelope_getOffset(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TraceListEnvelope_setOffset(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 #ifdef __cplusplus
 }
 #endif

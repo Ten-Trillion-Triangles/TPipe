@@ -741,6 +741,18 @@ enum class HandleKind {
     HASHED_PASSWORD,
 
     /**
+     * A [com.TTT.TraceServer.HealthStoreInfo] instance.
+     * Added in cycle 242.
+     */
+    HEALTH_STORE_INFO,
+
+    /**
+     * A [com.TTT.TraceServer.TraceListEnvelope] instance.
+     * Added in cycle 242.
+     */
+    TRACE_LIST_ENVELOPE,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

@@ -23100,6 +23100,278 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-TraceServer HealthStoreInfo (Cycle 242) ===================
+    //
+    // 11 new TPipe_HealthStoreInfo* entry points for the
+    // HealthStoreInfo data class from TPipe-TraceServer.
+    //
+    //   - 1 factory:  createHealthStoreInfo
+    //   - 1 release:  releaseHealthStoreInfo
+    //   - 2 type:        healthStoreInfoGetType, _setType (String)
+    //   - 2 directory:   healthStoreInfoGetDirectory, _setDirectory (String)
+    //   - 2 maxTraces:   healthStoreInfoGetMaxTraces, _setMaxTraces (Int)
+    //   - 2 ttlMs:       healthStoreInfoGetTtlMs (nullable Long), _setTtlMs
+    //   - 2 perTenant:   healthStoreInfoGetPerTenantQuota (nullable Int), _setPerTenantQuota
+
+    @JvmName("createHealthStoreInfo")
+    fun createHealthStoreInfo(type: ByteArray, directory: ByteArray, maxTraces: Int): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.HealthStoreInfo")
+            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java, Int::class.javaPrimitiveType)
+            val obj = ctor.newInstance(String(type, Charsets.UTF_8), String(directory, Charsets.UTF_8), maxTraces)
+            HandleRegistry.allocate(HandleKind.HEALTH_STORE_INFO, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseHealthStoreInfo")
+    fun releaseHealthStoreInfo(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("healthStoreInfoGetType")
+    fun healthStoreInfoGetType(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("type")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthStoreInfoSetType")
+    fun healthStoreInfoSetType(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("type")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthStoreInfoGetDirectory")
+    fun healthStoreInfoGetDirectory(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("directory")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthStoreInfoSetDirectory")
+    fun healthStoreInfoSetDirectory(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("directory")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthStoreInfoGetMaxTraces")
+    fun healthStoreInfoGetMaxTraces(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("maxTraces")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthStoreInfoSetMaxTraces")
+    fun healthStoreInfoSetMaxTraces(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("maxTraces")
+            f.isAccessible = true
+            f.setInt(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthStoreInfoGetTtlMs")
+    fun healthStoreInfoGetTtlMs(handle: TpipeHandle, outValue: LongArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("ttlMs")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Long
+            if (v == null) { outValue[0] = 0L; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthStoreInfoSetTtlMs")
+    fun healthStoreInfoSetTtlMs(handle: TpipeHandle, value: Long, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("ttlMs")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthStoreInfoGetPerTenantQuota")
+    fun healthStoreInfoGetPerTenantQuota(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("perTenantQuota")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Int
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthStoreInfoSetPerTenantQuota")
+    fun healthStoreInfoSetPerTenantQuota(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_STORE_INFO) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("perTenantQuota")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //=========================================TPipe-TraceServer TraceListEnvelope (Cycle 242) =================
+    //
+    // 6 new TPipe_TraceListEnvelope* entry points for the
+    // TraceListEnvelope data class from TPipe-TraceServer.
+    //
+    //   - 1 factory:    createTraceListEnvelope
+    //   - 1 release:    releaseTraceListEnvelope
+    //   - 1 itemsJson:  traceListEnvelopeGetItemsJson (read-only; items is a List<TraceSummary>)
+    //   - 2 total:      traceListEnvelopeGetTotal, _setTotal (Int)
+    //   - 2 limit:      traceListEnvelopeGetLimit, _setLimit (Int)
+    //   - 2 offset:     traceListEnvelopeGetOffset, _setOffset (Int)
+    //
+    // items is exposed as a JSON array (read-only) — the existing
+    // TRACE_SUMMARY HandleKind from cycle 226 already provides
+    // per-field access for individual items, and the list is
+    // typically populated server-side rather than client-side.
+
+    @JvmName("createTraceListEnvelope")
+    fun createTraceListEnvelope(total: Int, limit: Int, offset: Int): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.TraceListEnvelope")
+            val ctor = cls.getDeclaredConstructor(List::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            val obj = ctor.newInstance(emptyList<Any>(), total, limit, offset)
+            HandleRegistry.allocate(HandleKind.TRACE_LIST_ENVELOPE, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseTraceListEnvelope")
+    fun releaseTraceListEnvelope(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_LIST_ENVELOPE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("traceListEnvelopeGetItemsJson")
+    fun traceListEnvelopeGetItemsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_LIST_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("items")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceListEnvelopeGetTotal")
+    fun traceListEnvelopeGetTotal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_LIST_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("total")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceListEnvelopeSetTotal")
+    fun traceListEnvelopeSetTotal(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_LIST_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("total")
+            f.isAccessible = true
+            f.setInt(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceListEnvelopeGetLimit")
+    fun traceListEnvelopeGetLimit(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_LIST_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("limit")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceListEnvelopeSetLimit")
+    fun traceListEnvelopeSetLimit(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_LIST_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("limit")
+            f.isAccessible = true
+            f.setInt(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceListEnvelopeGetOffset")
+    fun traceListEnvelopeGetOffset(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_LIST_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("offset")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("traceListEnvelopeSetOffset")
+    fun traceListEnvelopeSetOffset(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_LIST_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("offset")
+            f.isAccessible = true
+            f.setInt(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

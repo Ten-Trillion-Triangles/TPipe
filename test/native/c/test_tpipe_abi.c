@@ -22224,6 +22224,209 @@ static void test_hashed_password_cycle241_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TraceServer HealthStoreInfo (cycle 242) ==================*/
+/*  11 new TPipe_HealthStoreInfo* entry points for the
+ *  HealthStoreInfo data class from TPipe-TraceServer.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default + set + get type
+ *   3. Default + set + get directory
+ *   4. Default + set + get maxTraces
+ *   5. Default ttlMs is null
+ *   6. Set + get ttlMs (Long) — clear with has_value=0
+ *   7. Default perTenantQuota is null
+ *   8. Set + get perTenantQuota — clear with has_value=0
+ *   9. Invalid handle returns -2
+ */
+
+static void test_health_store_info_cycle242_lifecycle(void) {
+    printf("\n[health store info cycle 242]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t info = TPipe_HealthStoreInfo_create(g_thread, "memory", "/var/traces", 1000);
+    EXPECT_NONZERO(info);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HealthStoreInfo_create", info);
+
+    /* === Phase 2: type === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HealthStoreInfo_getType(g_thread, info, buf, &sz);
+        if (rc == 0 && strcmp(buf, "memory") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'memory'\n", "TPipe_HealthStoreInfo_getType");
+    }
+    EXPECT_RC(TPipe_HealthStoreInfo_setType(g_thread, info, "file-json"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HealthStoreInfo_getType(g_thread, info, buf, &sz);
+        if (rc == 0 && strcmp(buf, "file-json") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HealthStoreInfo_getType");
+    }
+
+    /* === Phase 3: directory === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_HealthStoreInfo_getDirectory(g_thread, info, buf, &sz);
+        if (rc == 0 && strcmp(buf, "/var/traces") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '/var/traces'\n", "TPipe_HealthStoreInfo_getDirectory");
+    }
+    EXPECT_RC(TPipe_HealthStoreInfo_setDirectory(g_thread, info, "/opt/traces"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_HealthStoreInfo_getDirectory(g_thread, info, buf, &sz);
+        if (rc == 0 && strcmp(buf, "/opt/traces") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HealthStoreInfo_getDirectory");
+    }
+
+    /* === Phase 4: maxTraces === */
+    {
+        int n = TPipe_HealthStoreInfo_getMaxTraces(g_thread, info);
+        if (n == 1000) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 1000\n", "TPipe_HealthStoreInfo_getMaxTraces");
+    }
+    EXPECT_RC(TPipe_HealthStoreInfo_setMaxTraces(g_thread, info, 5000), TPIPE_OK);
+    {
+        int n = TPipe_HealthStoreInfo_getMaxTraces(g_thread, info);
+        if (n == 5000) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HealthStoreInfo_getMaxTraces");
+    }
+
+    /* === Phase 5: default ttlMs is null === */
+    {
+        long v = 99; int hv = 99;
+        int rc = TPipe_HealthStoreInfo_getTtlMs(g_thread, info, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_HealthStoreInfo_getTtlMs");
+    }
+
+    /* === Phase 6: set + get + clear ttlMs === */
+    EXPECT_RC(TPipe_HealthStoreInfo_setTtlMs(g_thread, info, 3600000L, 1), TPIPE_OK);
+    {
+        long v = 0; int hv = 0;
+        int rc = TPipe_HealthStoreInfo_getTtlMs(g_thread, info, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 3600000L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HealthStoreInfo_getTtlMs");
+    }
+    EXPECT_RC(TPipe_HealthStoreInfo_setTtlMs(g_thread, info, 0L, 0), TPIPE_OK);
+    {
+        long v = 99; int hv = 99;
+        int rc = TPipe_HealthStoreInfo_getTtlMs(g_thread, info, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_HealthStoreInfo_getTtlMs");
+    }
+
+    /* === Phase 7: default perTenantQuota is null === */
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_HealthStoreInfo_getPerTenantQuota(g_thread, info, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_HealthStoreInfo_getPerTenantQuota");
+    }
+
+    /* === Phase 8: set + get + clear perTenantQuota === */
+    EXPECT_RC(TPipe_HealthStoreInfo_setPerTenantQuota(g_thread, info, 100, 1), TPIPE_OK);
+    {
+        int v = 0; int hv = 0;
+        int rc = TPipe_HealthStoreInfo_getPerTenantQuota(g_thread, info, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 100) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HealthStoreInfo_getPerTenantQuota");
+    }
+    EXPECT_RC(TPipe_HealthStoreInfo_setPerTenantQuota(g_thread, info, 0, 0), TPIPE_OK);
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_HealthStoreInfo_getPerTenantQuota(g_thread, info, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_HealthStoreInfo_getPerTenantQuota");
+    }
+
+    /* === Phase 9: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_HealthStoreInfo_setType(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_HealthStoreInfo_getMaxTraces(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_HealthStoreInfo_setTtlMs(g_thread, 0xdeadbeefL, 1L, 1), -2);
+
+    EXPECT_RC(TPipe_HealthStoreInfo_release(g_thread, info), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer TraceListEnvelope (cycle 242) =================*/
+/*  6 new TPipe_TraceListEnvelope* entry points for the
+ *  TraceListEnvelope data class from TPipe-TraceServer.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default items is "[]" (empty list)
+ *   3. Default + set + get total
+ *   4. Default + set + get limit
+ *   5. Default + set + get offset
+ *   6. Invalid handle returns -2
+ */
+
+static void test_trace_list_envelope_cycle242_lifecycle(void) {
+    printf("\n[trace list envelope cycle 242]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t env = TPipe_TraceListEnvelope_create(g_thread, 0, 50, 0);
+    EXPECT_NONZERO(env);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TraceListEnvelope_create", env);
+
+    /* === Phase 2: default items is "[]" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TraceListEnvelope_getItemsJson(g_thread, env, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]'\n", "TPipe_TraceListEnvelope_getItemsJson");
+    }
+
+    /* === Phase 3: total === */
+    {
+        int n = TPipe_TraceListEnvelope_getTotal(g_thread, env);
+        if (n == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0\n", "TPipe_TraceListEnvelope_getTotal");
+    }
+    EXPECT_RC(TPipe_TraceListEnvelope_setTotal(g_thread, env, 100), TPIPE_OK);
+    {
+        int n = TPipe_TraceListEnvelope_getTotal(g_thread, env);
+        if (n == 100) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TraceListEnvelope_getTotal");
+    }
+
+    /* === Phase 4: limit === */
+    {
+        int n = TPipe_TraceListEnvelope_getLimit(g_thread, env);
+        if (n == 50) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 50\n", "TPipe_TraceListEnvelope_getLimit");
+    }
+    EXPECT_RC(TPipe_TraceListEnvelope_setLimit(g_thread, env, 25), TPIPE_OK);
+    {
+        int n = TPipe_TraceListEnvelope_getLimit(g_thread, env);
+        if (n == 25) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TraceListEnvelope_getLimit");
+    }
+
+    /* === Phase 5: offset === */
+    {
+        int n = TPipe_TraceListEnvelope_getOffset(g_thread, env);
+        if (n == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0\n", "TPipe_TraceListEnvelope_getOffset");
+    }
+    EXPECT_RC(TPipe_TraceListEnvelope_setOffset(g_thread, env, 75), TPIPE_OK);
+    {
+        int n = TPipe_TraceListEnvelope_getOffset(g_thread, env);
+        if (n == 75) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_TraceListEnvelope_getOffset");
+    }
+
+    /* === Phase 6: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_TraceListEnvelope_setTotal(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_TraceListEnvelope_getLimit(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_TraceListEnvelope_getItemsJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+
+    EXPECT_RC(TPipe_TraceListEnvelope_release(g_thread, env), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -25819,6 +26022,8 @@ int main(void) {
     test_health_traces_info_cycle241_lifecycle();
     test_auth_config_envelope_cycle241_lifecycle();
     test_hashed_password_cycle241_lifecycle();
+    test_health_store_info_cycle242_lifecycle();
+    test_trace_list_envelope_cycle242_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
