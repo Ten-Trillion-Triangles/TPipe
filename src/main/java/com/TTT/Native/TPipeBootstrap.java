@@ -24446,6 +24446,96 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults OpenRouterConfiguration (Cycle 222) =
+    //
+    // 14 new TPipe_OpenRouterConfig* entry points for the
+    // OpenRouterConfiguration data class from TPipe-Defaults.
+
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_OpenRouterConfig_create(IsolateThread thread, byte[] model, byte[] apiKey) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createOpenRouterConfiguration(model, apiKey)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseOpenRouterConfiguration(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_getModel(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigGetModel(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_setModel", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_setModel(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigSetModel(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_getApiKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_getApiKey(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigGetApiKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_setApiKey", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_setApiKey(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigSetApiKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_getPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_getPipeCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigGetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_setPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_setPipeCount(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigSetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_getBaseUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_getBaseUrl(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigGetBaseUrl(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_setBaseUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_setBaseUrl(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigSetBaseUrl(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_getHttpReferer", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_getHttpReferer(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigGetHttpReferer(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_setHttpReferer", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_setHttpReferer(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigSetHttpReferer(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_getOpenRouterTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_getOpenRouterTitle(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigGetOpenRouterTitle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OpenRouterConfig_setOpenRouterTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterConfig_setOpenRouterTitle(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterConfigSetOpenRouterTitle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-GenericOpenAI provider module (Cycle 212) ========
     //
     // 20 new TPipe_GenericOpenAI* entry points for the

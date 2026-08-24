@@ -5636,6 +5636,33 @@ int TPipe_OpenRouterPipe_setVerbosity(graal_isolatethread_t* thread, tpipe_handl
 int TPipe_OpenRouterPipe_getOpenRouterUser(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_OpenRouterPipe_setOpenRouterUser(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
 
+/*  Cycle 222: 14 new TPipe_OpenRouterConfig* entry points
+ *  for the OpenRouterConfiguration data class from
+ *  TPipe-Defaults.
+ *   - 1 factory:    TPipe_OpenRouterConfig_create
+ *   - 1 release:    TPipe_OpenRouterConfig_release
+ *   - 2 model:      TPipe_OpenRouterConfig_getModel/setModel
+ *   - 2 apiKey:     TPipe_OpenRouterConfig_getApiKey/setApiKey
+ *   - 2 pipeCount:  TPipe_OpenRouterConfig_getPipeCount/setPipeCount
+ *   - 2 baseUrl:    TPipe_OpenRouterConfig_getBaseUrl/setBaseUrl
+ *   - 2 httpRef:    TPipe_OpenRouterConfig_getHttpReferer/setHttpReferer
+ *   - 2 title:      TPipe_OpenRouterConfig_getOpenRouterTitle/setOpenRouterTitle */
+
+tpipe_handle_t TPipe_OpenRouterConfig_create(graal_isolatethread_t* thread, const char* model, const char* api_key);
+int TPipe_OpenRouterConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OpenRouterConfig_getModel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterConfig_setModel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OpenRouterConfig_getApiKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterConfig_setApiKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OpenRouterConfig_getPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OpenRouterConfig_setPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_OpenRouterConfig_getBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterConfig_setBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OpenRouterConfig_getHttpReferer(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterConfig_setHttpReferer(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OpenRouterConfig_getOpenRouterTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterConfig_setOpenRouterTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

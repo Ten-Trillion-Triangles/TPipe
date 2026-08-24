@@ -602,6 +602,12 @@ enum class HandleKind {
     OLLAMA_CONFIGURATION,
 
     /**
+     * A [Defaults.OpenRouterConfiguration] instance.
+     * Added in cycle 222.
+     */
+    OPEN_ROUTER_CONFIGURATION,
+
+    /**
      * A [com.TTT.TraceServer.TracePayload] instance.
      * Added in cycle 215.
      *

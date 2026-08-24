@@ -19803,6 +19803,180 @@ static void test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle(void
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-Defaults OpenRouterConfiguration (cycle 222) ===*/
+/*  14 new TPipe_OpenRouterConfig* entry points for the
+ *  OpenRouterConfiguration data class from TPipe-Defaults.
+ *
+ *  Tests:
+ *   1. Create + release with model + apiKey
+ *   2. Default model is set
+ *   3. Set + get model
+ *   4. Default apiKey is set
+ *   5. Set + get apiKey
+ *   6. Default pipeCount is 2
+ *   7. Set + get pipeCount
+ *   8. Default baseUrl is "https://openrouter.ai/api/v1"
+ *   9. Set + get baseUrl
+ *  10. Default httpReferer is empty
+ *  11. Set + get httpReferer
+ *  12. Default openRouterTitle is empty
+ *  13. Set + get openRouterTitle
+ *  14. Invalid handle returns -2
+ */
+
+static void test_defaults_openrouter_config_cycle222_lifecycle(void) {
+    printf("\n[tpipe-defaults openrouter configuration cycle 222]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t cfg = TPipe_OpenRouterConfig_create(g_thread, "anthropic/claude-3.5-sonnet", "sk-or-test");
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OpenRouterConfig_create", cfg);
+
+    /* === Phase 2: default model === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "anthropic/claude-3.5-sonnet") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'anthropic/claude-3.5-sonnet'\n", "TPipe_OpenRouterConfig_getModel default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get model === */
+    EXPECT_RC(TPipe_OpenRouterConfig_setModel(g_thread, cfg, "openai/gpt-4o"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "openai/gpt-4o") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'openai/gpt-4o'\n", "TPipe_OpenRouterConfig_getModel after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: default apiKey === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getApiKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "sk-or-test") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'sk-or-test'\n", "TPipe_OpenRouterConfig_getApiKey default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getApiKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: set + get apiKey === */
+    EXPECT_RC(TPipe_OpenRouterConfig_setApiKey(g_thread, cfg, "sk-or-updated"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getApiKey(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "sk-or-updated") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'sk-or-updated'\n", "TPipe_OpenRouterConfig_getApiKey after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getApiKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: default pipeCount is 2 === */
+    {
+        int p = TPipe_OpenRouterConfig_getPipeCount(g_thread, cfg);
+        if (p == 2) {
+            g_pass++; printf("  PASS  %-50s = 2\n", "TPipe_OpenRouterConfig_getPipeCount default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getPipeCount = %d (expected 2)\n", p);
+        }
+    }
+
+    /* === Phase 7: set + get pipeCount === */
+    EXPECT_RC(TPipe_OpenRouterConfig_setPipeCount(g_thread, cfg, 4), TPIPE_OK);
+    {
+        int p = TPipe_OpenRouterConfig_getPipeCount(g_thread, cfg);
+        if (p == 4) {
+            g_pass++; printf("  PASS  %-50s = 4\n", "TPipe_OpenRouterConfig_getPipeCount after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getPipeCount = %d (expected 4)\n", p);
+        }
+    }
+
+    /* === Phase 8: default baseUrl === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getBaseUrl(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://openrouter.ai/api/v1") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'https://openrouter.ai/api/v1'\n", "TPipe_OpenRouterConfig_getBaseUrl default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getBaseUrl rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 9: set + get baseUrl === */
+    EXPECT_RC(TPipe_OpenRouterConfig_setBaseUrl(g_thread, cfg, "https://custom.example.com/v1"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getBaseUrl(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://custom.example.com/v1") == 0) {
+            g_pass++; printf("  PASS  %-50s set works\n", "TPipe_OpenRouterConfig_getBaseUrl");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getBaseUrl rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 10: default httpReferer === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getHttpReferer(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_OpenRouterConfig_getHttpReferer default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getHttpReferer rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 11: set + get httpReferer === */
+    EXPECT_RC(TPipe_OpenRouterConfig_setHttpReferer(g_thread, cfg, "https://app.example.com"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getHttpReferer(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://app.example.com") == 0) {
+            g_pass++; printf("  PASS  %-50s set works\n", "TPipe_OpenRouterConfig_getHttpReferer");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getHttpReferer rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 12: default openRouterTitle === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getOpenRouterTitle(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_OpenRouterConfig_getOpenRouterTitle default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getOpenRouterTitle rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 13: set + get openRouterTitle === */
+    EXPECT_RC(TPipe_OpenRouterConfig_setOpenRouterTitle(g_thread, cfg, "MyApp"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterConfig_getOpenRouterTitle(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "MyApp") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'MyApp'\n", "TPipe_OpenRouterConfig_getOpenRouterTitle after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterConfig_getOpenRouterTitle rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 14: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_OpenRouterConfig_setModel(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_OpenRouterConfig_setPipeCount(g_thread, 0xdeadbeefL, 1), -2);
+
+    EXPECT_RC(TPipe_OpenRouterConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -23297,6 +23471,7 @@ int main(void) {
     test_ollama_pipe_remaining_fields_cycle219_lifecycle();
     test_defaults_ollama_config_cycle220_lifecycle();
     test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle();
+    test_defaults_openrouter_config_cycle222_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
