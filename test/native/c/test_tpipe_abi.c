@@ -20732,6 +20732,75 @@ static void test_junction_binding_setters_cycle229_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-MCP McpIcon/McpAnnotations (cycle 230) ===========*/
+/*  8 new TPipe_MCP_* entry points for the 2 small MCP
+ *  metadata data class types.
+ *
+ *  Tests:
+ *   1. McpIcon: create, get src/type
+ *   2. McpAnnotations: create, get audience/priority
+ *   3. Invalid handle returns -2
+ */
+
+static void test_mcp_icon_annotations_cycle230_lifecycle(void) {
+    printf("\n[tpipe-mcp icon/annotations cycle 230]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: McpIcon === */
+    tpipe_handle_t icon = TPipe_MCP_createMcpIcon(g_thread, "https://example.com/icon.png");
+    EXPECT_NONZERO(icon);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpIcon", icon);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpIconSrc(g_thread, icon, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://example.com/icon.png") == 0) {
+            g_pass++; printf("  PASS  %-50s\n", "TPipe_MCP_getMcpIconSrc default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpIconSrc rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpIconType(g_thread, icon, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpIconType default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpIconType rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_MCP_releaseMcpIcon(g_thread, icon), TPIPE_OK);
+
+    /* === Phase 2: McpAnnotations === */
+    tpipe_handle_t ann = TPipe_MCP_createMcpAnnotations(g_thread);
+    EXPECT_NONZERO(ann);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpAnnotations", ann);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpAnnotationsAudienceJson(g_thread, ann, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpAnnotationsAudienceJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpAnnotationsAudienceJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        double v = 0.0; int hv = 99;
+        int rc = TPipe_MCP_getMcpAnnotationsPriority(g_thread, ann, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_MCP_getMcpAnnotationsPriority default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpAnnotationsPriority rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+    EXPECT_RC(TPipe_MCP_releaseMcpAnnotations(g_thread, ann), TPIPE_OK);
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_MCP_releaseMcpIcon(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_MCP_releaseMcpAnnotations(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -24234,6 +24303,7 @@ int main(void) {
     test_bedrock_call_metadata_list_counts_cycle227_lifecycle();
     test_bedrock_multimodal_pipe_cycle228_lifecycle();
     test_junction_binding_setters_cycle229_lifecycle();
+    test_mcp_icon_annotations_cycle230_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

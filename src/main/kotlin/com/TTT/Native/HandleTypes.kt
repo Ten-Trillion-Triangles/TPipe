@@ -613,6 +613,18 @@ enum class HandleKind {
     MCP_PROMPT,
 
     /**
+     * A [com.TTT.MCP.Models.McpIcon] instance.
+     * Added in cycle 230.
+     */
+    MCP_ICON,
+
+    /**
+     * A [com.TTT.MCP.Models.McpAnnotations] instance.
+     * Added in cycle 230.
+     */
+    MCP_ANNOTATIONS,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

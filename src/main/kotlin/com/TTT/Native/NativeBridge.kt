@@ -27014,6 +27014,126 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-MCP McpIcon/McpAnnotations (Cycle 230) ============
+    //
+    // 8 new TPipe_MCP_* entry points for the 2 small MCP
+    // metadata data class types: McpIcon, McpAnnotations.
+    //
+    // McpIcon (2 per-field + 2 lifecycle = 4):
+    //   - 1 factory:    TPipe_MCP_createMcpIcon
+    //   - 1 release:    TPipe_MCP_releaseMcpIcon
+    //   - 1 src:        TPipe_MCP_getMcpIconSrc
+    //   - 1 type:       TPipe_MCP_getMcpIconType (nullable)
+    //
+    // McpAnnotations (2 per-field + 2 lifecycle = 4):
+    //   - 1 factory:    TPipe_MCP_createMcpAnnotations
+    //   - 1 release:    TPipe_MCP_releaseMcpAnnotations
+    //   - 1 audience:   TPipe_MCP_getMcpAnnotationsAudienceJson (List<String> as JSON)
+    //   - 1 priority:   TPipe_MCP_getMcpAnnotationsPriority (nullable Double)
+
+    @JvmName("createMcpIcon")
+    fun createMcpIcon(src: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.McpIcon")
+            val ctor = cls.getDeclaredConstructors().first { it.parameterCount == 1 || it.parameterCount == 2 }
+            val args = if (ctor.parameterCount == 2) {
+                arrayOf<Any?>(String(src, Charsets.UTF_8), null)
+            } else {
+                arrayOf<Any?>(String(src, Charsets.UTF_8))
+            }
+            val icon = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.MCP_ICON, icon)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpIcon")
+    fun releaseMcpIcon(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ICON) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpGetMcpIconSrc")
+    fun mcpGetMcpIconSrc(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ICON) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("src")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpIconType")
+    fun mcpGetMcpIconType(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ICON) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("type")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("createMcpAnnotations")
+    fun createMcpAnnotations(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.McpAnnotations")
+            val ctor = cls.getDeclaredConstructor()
+            val annotations = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.MCP_ANNOTATIONS, annotations)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpAnnotations")
+    fun releaseMcpAnnotations(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpGetMcpAnnotationsAudienceJson")
+    fun mcpGetMcpAnnotationsAudienceJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("audience")
+            f.isAccessible = true
+            val v = f.get(entry.target)
+            copyStringOut(v?.let { com.TTT.Util.serialize(it) } ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpAnnotationsPriority")
+    fun mcpGetMcpAnnotationsPriority(handle: TpipeHandle, outValue: DoubleArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("priority")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Double
+            if (v == null) { outValue[0] = 0.0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //=========================================TPipe-TraceServer TraceEvent/TraceSummary (Cycle 226) ====
     //
     // 13 new TPipe_Trace* entry points for the 2 core

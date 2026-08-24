@@ -5836,6 +5836,30 @@ int TPipe_JunctionBinding_setRoleName(graal_isolatethread_t* thread, tpipe_handl
 int TPipe_JunctionBinding_setKindOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
 int TPipe_JunctionBinding_setWeight(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
 
+/*  Cycle 230: 8 new TPipe_MCP_* entry points for the 2
+ *  small MCP metadata data class types: McpIcon, McpAnnotations.
+ *
+ *  McpIcon (2 per-field + 2 lifecycle = 4):
+ *   - 1 factory:    TPipe_MCP_createMcpIcon
+ *   - 1 release:    TPipe_MCP_releaseMcpIcon
+ *   - 1 src:        TPipe_MCP_getMcpIconSrc
+ *   - 1 type:       TPipe_MCP_getMcpIconType (nullable)
+ *
+ *  McpAnnotations (2 per-field + 2 lifecycle = 4):
+ *   - 1 factory:    TPipe_MCP_createMcpAnnotations
+ *   - 1 release:    TPipe_MCP_releaseMcpAnnotations
+ *   - 1 audience:   TPipe_MCP_getMcpAnnotationsAudienceJson (List<String> as JSON)
+ *   - 1 priority:   TPipe_MCP_getMcpAnnotationsPriority (nullable Double) */
+
+tpipe_handle_t TPipe_MCP_createMcpIcon(graal_isolatethread_t* thread, const char* src);
+int TPipe_MCP_releaseMcpIcon(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpIconSrc(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpIconType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_MCP_createMcpAnnotations(graal_isolatethread_t* thread);
+int TPipe_MCP_releaseMcpAnnotations(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpAnnotationsAudienceJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpAnnotationsPriority(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
+
 #ifdef __cplusplus
 }
 #endif
