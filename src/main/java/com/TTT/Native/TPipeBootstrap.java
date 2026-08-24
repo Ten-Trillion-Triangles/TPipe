@@ -23026,4 +23026,30 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.junctionGetKillSwitchExecutionStartTime(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
+
+    //============================================= Connector killSwitch accumulators (Cycle 185) =============
+    //
+    // 3 new TPipe_Connector_getKillSwitch* entry points for
+    // Connector's private killSwitch accumulators (same pattern
+    // as cycle 180 Splitter, cycle 183 DistributionGrid, cycle 184
+    // Junction).
+
+    @CEntryPoint(name = "TPipe_Connector_getKillSwitchInputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_getKillSwitchInputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.connectorGetKillSwitchInputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Connector_getKillSwitchOutputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Connector_getKillSwitchOutputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.connectorGetKillSwitchOutputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Connector_getKillSwitchExecutionStartTime", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Connector_getKillSwitchExecutionStartTime(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.connectorGetKillSwitchExecutionStartTime(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
 }

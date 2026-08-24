@@ -3690,9 +3690,56 @@ object NativeBridge {
             -1L
         }
     }
+
+    //============================================= Connector killSwitch accumulators (Cycle 185) =============
+    //
+    // 3 new TPipe_Connector_getKillSwitch* entry points for
+    // Connector's private killSwitch accumulators (same pattern
+    // as cycle 180 Splitter, cycle 183 DistributionGrid, cycle 184
+    // Junction).
+
+    @JvmName("connectorGetKillSwitchInputAccumulator")
+    fun connectorGetKillSwitchInputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as? com.TTT.Pipeline.Connector ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.Connector::class.java.getDeclaredField("killSwitchInputAccumulator")
+            f.isAccessible = true
+            f.getInt(c)
         } catch (t: Throwable) {
             TpipeNative.setLastError(t)
             -1
+        }
+    }
+
+    @JvmName("connectorGetKillSwitchOutputAccumulator")
+    fun connectorGetKillSwitchOutputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2
+        val c = entry.target as? com.TTT.Pipeline.Connector ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.Connector::class.java.getDeclaredField("killSwitchOutputAccumulator")
+            f.isAccessible = true
+            f.getInt(c)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("connectorGetKillSwitchExecutionStartTime")
+    fun connectorGetKillSwitchExecutionStartTime(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2L
+        val c = entry.target as? com.TTT.Pipeline.Connector ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.Connector::class.java.getDeclaredField("killSwitchExecutionStartTime")
+            f.isAccessible = true
+            f.getLong(c)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1L
         }
     }
 
