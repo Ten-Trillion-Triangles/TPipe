@@ -17470,6 +17470,73 @@ static void test_pipe_error_per_field_cycle206_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation remaining lambdas (cycle 207) =========*/
+/*  2 new TPipe_PumpStation_set*Callback entry points for the
+ *  2 remaining PumpStation private lambda FFI fields:
+ *   - prePruneTransform: (suspend (List<ConverseData>, PumpStation) -> List<ConverseData>)?
+ *   - compactionRolledBackFunction: (suspend (CompactionBackup, String, PumpStation) -> CompactionBackup?)?
+ *
+ *  Both reuse STRING_STRING_CALLBACK (kind 11). The C callback
+ *  is a no-op (return NULL) — sufficient to verify the
+ *  field-binding path.
+ *
+ *  Tests:
+ *   1. Setter accepts token 0 (clears the field) and returns 0
+ *   2. Setter accepts a real callback token and binds it
+ *   3. Setter accepts token 0 again to clear
+ *   4. Unregister the callback
+ *   5. Invalid handle returns -2 */
+
+static tpipe_callback_token_t cycle207_hook_tokens[2] = {0, 0};
+
+static char* cycle207_string_string_cb(uint64_t user_data, const char* arg, size_t arg_len) {
+    (void)user_data; (void)arg; (void)arg_len;
+    return NULL; /* No-op callback */
+}
+
+static void test_pump_station_remaining_lambdas_cycle207_lifecycle(void) {
+    printf("\n[pump station remaining lambdas cycle 207]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* === Phase 1: clear both lambdas with token = 0 === */
+    EXPECT_RC(TPipe_PumpStation_setPrePruneTransformCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setCompactionRolledBackFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s\n", "Both PS remaining lambda setters accept token=0");
+
+    /* === Phase 2: register 2 callbacks and bind each === */
+    cycle207_hook_tokens[0] = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle207_string_string_cb, 0);
+    cycle207_hook_tokens[1] = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle207_string_string_cb, 0);
+
+    EXPECT_RC(TPipe_PumpStation_setPrePruneTransformCallback(g_thread, ps, cycle207_hook_tokens[0]), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setCompactionRolledBackFunctionCallback(g_thread, ps, cycle207_hook_tokens[1]), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s\n", "Both PS remaining lambda setters accept real tokens");
+
+    /* === Phase 3: clear both lambdas again === */
+    EXPECT_RC(TPipe_PumpStation_setPrePruneTransformCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setCompactionRolledBackFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s\n", "Both PS remaining lambda setters accept token=0 again");
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_PumpStation_setPrePruneTransformCallback(g_thread, 0xdeadbeefL, 0), -2);
+    EXPECT_RC(TPipe_PumpStation_setCompactionRolledBackFunctionCallback(g_thread, 0xdeadbeefL, 0), -2);
+    g_pass++; printf("  PASS  %-50s\n", "Both PS remaining lambda setters reject invalid handle");
+
+    /* === Phase 5: release all 2 callbacks === */
+    for (int i = 0; i < 2; i++) {
+        if (cycle207_hook_tokens[i] != 0) {
+            EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle207_hook_tokens[i]), TPIPE_OK);
+        }
+    }
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20949,6 +21016,7 @@ int main(void) {
     test_failure_analysis_per_field_cycle204_lifecycle();
     test_pump_station_remaining_fields_cycle205_lifecycle();
     test_pipe_error_per_field_cycle206_lifecycle();
+    test_pump_station_remaining_lambdas_cycle207_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

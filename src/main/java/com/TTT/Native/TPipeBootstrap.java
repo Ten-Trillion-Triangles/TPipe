@@ -23840,6 +23840,31 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
+    //============================================= PumpStation remaining lambdas (Cycle 207) =========
+    //
+    // 2 new TPipe_PumpStation_set*Callback entry points for the
+    // 2 remaining PumpStation private lambda FFI fields:
+    //   - TPipe_PumpStation_setPrePruneTransformCallback
+    //   - TPipe_PumpStation_setCompactionRolledBackFunctionCallback
+    //
+    // Both reuse STRING_STRING_CALLBACK (kind 11). token = 0
+    // clears the field.
+
+    @CEntryPoint(name = "TPipe_PumpStation_setPrePruneTransformCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setPrePruneTransformCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetPrePruneTransformCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_setCompactionRolledBackFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setCompactionRolledBackFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetCompactionRolledBackFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Manifold remaining private fields (Cycle 199) ==========
     //
     // 2 new TPipe_Manifold_* entry points for the 2 remaining

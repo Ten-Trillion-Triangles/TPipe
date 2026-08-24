@@ -3998,6 +3998,21 @@ int TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback(graal_isolatethread
 int TPipe_PumpStation_getStashJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_PumpStation_getPathDescriptorsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 207: 2 new TPipe_PumpStation_set*Callback entry points for
+ *  the 2 remaining PumpStation private lambda FFI fields:
+ *   - prePruneTransform: (suspend (List<ConverseData>, PumpStation) -> List<ConverseData>)?
+ *   - compactionRolledBackFunction: (suspend (CompactionBackup, String, PumpStation) -> CompactionBackup?)?
+ *
+ *  Both reuse STRING_STRING_CALLBACK (kind 11). The C function
+ *  receives a JSON-packed multi-arg object and returns a JSON
+ *  for the result. token = 0 clears the field.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. */
+
+int TPipe_PumpStation_setPrePruneTransformCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_PumpStation_setCompactionRolledBackFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)

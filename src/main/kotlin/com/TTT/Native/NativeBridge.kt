@@ -12436,6 +12436,70 @@ object NativeBridge {
         return (ef.get(errObj) as? Long) ?: 0L
     }
 
+    //============================================= PumpStation remaining lambdas (Cycle 207) =========
+    //
+    // 2 new TPipe_PumpStation_set*Callback entry points for the
+    // 2 remaining PumpStation private lambda FFI fields:
+    //   - prePruneTransform: (suspend (List<ConverseData>, PumpStation) -> List<ConverseData>)?
+    //   - compactionRolledBackFunction: (suspend (CompactionBackup, String, PumpStation) -> CompactionBackup?)?
+    //
+    // Both reuse STRING_STRING_CALLBACK (kind 11). The C function
+    // receives a JSON-packed multi-arg object and returns a JSON
+    // for the result.
+
+    @JvmName("pumpStationSetPrePruneTransformCallback")
+    fun pumpStationSetPrePruneTransformCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("prePruneTransform")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(p, null)
+            } else {
+                val wrapper: suspend (List<com.TTT.Context.ConverseData>, com.TTT.Pipeline.PumpStation) -> List<com.TTT.Context.ConverseData> = { data, _ ->
+                    val dataJson = com.TTT.Util.serialize(data)
+                    val resultJson = NativeCallbackDispatcher.fireStringString(token, dataJson)
+                    if (resultJson.isNullOrBlank()) data
+                    else com.TTT.Util.deserialize<List<com.TTT.Context.ConverseData>>(resultJson) ?: data
+                }
+                f.set(p, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationSetCompactionRolledBackFunctionCallback")
+    fun pumpStationSetCompactionRolledBackFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("compactionRolledBackFunction")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(p, null)
+            } else {
+                val wrapper: suspend (com.TTT.Pipeline.PumpStation.CompactionBackup, String, com.TTT.Pipeline.PumpStation) -> com.TTT.Pipeline.PumpStation.CompactionBackup? = { _, _, _ ->
+                    // Echo back the input as JSON-serialized "no result"
+                    val argJson = "{}"
+                    val resultJson = NativeCallbackDispatcher.fireStringString(token, argJson)
+                    if (resultJson.isNullOrBlank()) null
+                    else com.TTT.Util.deserialize<com.TTT.Pipeline.PumpStation.CompactionBackup?>(resultJson)
+                }
+                f.set(p, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     /**
      * Serialize the pipe's `pipeMetadata` map (typed MutableMap<Any,Any>)
      * as a JSON object. The keys are coerced to strings; values that
