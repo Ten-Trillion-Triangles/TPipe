@@ -1263,6 +1263,16 @@
       "allDeclaredMethods": true
     },
     {
+      "type": "com.TTT.Pipeline.DistributionGridDurableStore",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridTrustVerifier",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
       "type": "com.TTT.Pipeline.DistributionGridReturnMode",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
