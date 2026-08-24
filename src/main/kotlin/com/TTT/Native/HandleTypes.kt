@@ -253,6 +253,12 @@ enum class HandleKind {
     /** A [com.TTT.P2P.P2PTransport] instance. Added in cycle 115. */
     P2P_TRANSPORT,
 
+    /**
+     * A [com.TTT.P2P.P2PInterface] instance. Added in cycle 267.
+     * Used for the JunctionBinding.component cross-handle setter.
+     */
+    P2P_INTERFACE,
+
     /** A [com.TTT.P2P.P2PHostedRegistryPublishRequest] instance. Added in cycle 116. */
     P2P_HOSTED_REGISTRY_PUBLISH_REQUEST,
 

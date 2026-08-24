@@ -22052,6 +22052,9 @@ object NativeBridge {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         if (parentHandle.isNull) return -3
         val b = resolveJunctionBinding(parentHandle) ?: return -2
+        // Cycle 267: use the new P2P_INTERFACE HandleKind for the
+        // child handle. The runtime type check below validates that
+        // the target actually implements P2PInterface.
         val childTarget: Any? = if (childHandle == 0L) null
             else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_INTERFACE)
                 ?: return -2).target
@@ -34400,6 +34403,53 @@ private object PipeCallbackTokens {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_BINDING) ?: return -2
         HandleRegistry.release(handle); return 0
     }
+
+    //=========================================TPipe-P2P P2PInterface factory (Cycle 267) ======================
+    //
+    // 2 new TPipe_P2PInterface_* entry points: a factory + release
+    // for a minimal P2PInterface implementation. This unblocks the
+    // JunctionBinding.component cross-handle setter test, which had
+    // been failing because P2P_INTERFACE is an interface with no
+    // dedicated HandleKind.
+    //
+    // The factory creates an instance of P2PInterfaceImpl (a
+    // top-level class below) which is a minimal no-op implementation
+    // of the P2PInterface interface. All 20+ default methods on
+    // P2PInterface are no-ops, so this class is sufficient for
+    // being assigned to JunctionBinding.component.
+
+    @JvmName("p2pInterfaceCreate")
+    fun p2pInterfaceCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val obj = P2PInterfaceImpl()
+            HandleRegistry.allocate(HandleKind.P2P_INTERFACE, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("p2pInterfaceRelease")
+    fun p2pInterfaceRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_INTERFACE) ?: return -2
+        HandleRegistry.release(entry.handle); return 0
+    }
+}
+
+/**
+ * Minimal no-op implementation of [com.TTT.P2P.P2PInterface] used
+ * as a stand-in for the missing `P2P_INTERFACE` HandleKind. The
+ * `JunctionBinding.component` field is of type `P2PInterface?`
+ * (non-nullable in the constructor), so a concrete instance is
+ * required to assign it from C. All 20+ default methods on
+ * `P2PInterface` are no-ops or return null, so this class needs
+ * no overrides.
+ *
+ * Added in cycle 267.
+ */
+private class P2PInterfaceImpl : com.TTT.P2P.P2PInterface {
+    override var killSwitch: com.TTT.P2P.KillSwitch? = null
 }
 
 /**

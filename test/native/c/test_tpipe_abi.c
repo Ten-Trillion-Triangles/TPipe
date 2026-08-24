@@ -25373,12 +25373,13 @@ static void test_junction_binding_factory_release_cycle265_lifecycle(void) {
     }
 
     /* === Phase 5: set + get componentHandle (cross-handle — Junction as P2PInterface) === */
-    /* NOTE: HandleKind.P2P_INTERFACE does not currently exist (cycle 236
-     * comment notes this is a known limitation). The cross-handle setter
-     * resolves the child handle under HandleKind.P2P_INTERFACE and returns
-     * -2 for any handle that doesn't match. We test the success path with
-     * child_handle=0L (clears the field) and document the kind-mismatch
-     * failure for a Junction handle. */
+    /* Cycle 267: HandleKind.P2P_INTERFACE is now in place. The
+     * setComponentHandle bridge now resolves the child handle under
+     * HandleKind.P2P_INTERFACE. Since Junction implements P2PInterface,
+     * a Junction handle can be assigned as the component (returns 0).
+     * The minimum-viable test still uses child_handle=0L to clear the
+     * field, plus a Junction handle to verify the kind-mismatch is
+     * fixed. A dedicated P2PInterface factory test lives in cycle 267. */
     EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, 0L), TPIPE_OK);
     g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionBinding_setComponentHandle 0L (clear)");
     {
@@ -25389,12 +25390,23 @@ static void test_junction_binding_factory_release_cycle265_lifecycle(void) {
             g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle = %ld (expected 0 after clear)\n", got);
         }
     }
-    /* Try a Junction handle — will return -2 because Junction is JUNCTION kind, not P2P_INTERFACE. */
+    /* Try a Junction handle — Junction implements P2PInterface, so this
+     * now succeeds (returns 0) under cycle 267's P2P_INTERFACE HandleKind. */
     {
         tpipe_handle_t j = TPipe_Junction_create(g_thread);
         EXPECT_NONZERO(j);
-        EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, j), -2);
-        g_pass++; printf("  PASS  %-50s = -2 (JUNCTION kind mismatch)\n", "TPipe_JunctionBinding_setComponentHandle with Junction");
+        EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, j), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0 (Junction as P2PInterface)\n", "TPipe_JunctionBinding_setComponentHandle with Junction");
+        {
+            long got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
+            if (got == j) {
+                g_pass++; printf("  PASS  %-50s = %ld (roundtrip)\n", "TPipe_JunctionBinding_getComponentHandle after set Junction", got);
+            } else {
+                g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle got=%ld expected=%ld\n", got, j);
+            }
+        }
+        /* Clear back to 0L before continuing the test. */
+        EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, 0L), TPIPE_OK);
         EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
     }
 
@@ -25464,6 +25476,69 @@ static void test_junction_binding_factory_release_cycle265_lifecycle(void) {
     EXPECT_RC(TPipe_JunctionBinding_release(g_thread, 0xdeadbeefL), -2);
     EXPECT_RC(TPipe_Junction_setBindingRelease(g_thread, 0xdeadbeefL), -2);
     g_pass++; printf("  PASS  %-50s = -2 (invalid handle)\n", "TPipe_JunctionBinding_release + TPipe_Junction_setBindingRelease");
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_p2p_interface_factory_cycle267_lifecycle(void) {
+    printf("\n[p2p interface factory + release cycle 267]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create a P2PInterface via the factory === */
+    tpipe_handle_t pi = TPipe_P2PInterface_create(g_thread);
+    EXPECT_NONZERO(pi);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_P2PInterface_create", pi);
+
+    /* === Phase 2: create a JunctionBinding to host the cross-handle component === */
+    tpipe_handle_t b = TPipe_JunctionBinding_create(g_thread);
+    EXPECT_NONZERO(b);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_JunctionBinding_create", b);
+
+    /* === Phase 3: set the P2PInterface handle as the JunctionBinding component === */
+    EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, pi), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionBinding_setComponentHandle with P2PInterface");
+
+    /* === Phase 4: get component handle — should return the same P2PInterface handle === */
+    {
+        long got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
+        if (got == pi) {
+            g_pass++; printf("  PASS  %-50s = %ld (roundtrip)\n", "TPipe_JunctionBinding_getComponentHandle", got);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle got=%ld expected=%ld\n", got, pi);
+        }
+    }
+
+    /* === Phase 5: clear component with child_handle=0 === */
+    EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, 0L), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0 (clear)\n", "TPipe_JunctionBinding_setComponentHandle 0L");
+    {
+        long got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
+        if (got == 0L) {
+            g_pass++; printf("  PASS  %-50s = 0 (cleared)\n", "TPipe_JunctionBinding_getComponentHandle after clear");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle = %ld (expected 0 after clear)\n", got);
+        }
+    }
+
+    /* === Phase 6: try setting an invalid P2PInterface handle — should return -2 === */
+    EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (invalid handle)\n", "TPipe_JunctionBinding_setComponentHandle invalid handle");
+
+    /* === Phase 7: release the JunctionBinding === */
+    EXPECT_RC(TPipe_JunctionBinding_release(g_thread, b), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionBinding_release");
+
+    /* === Phase 8: release the P2PInterface === */
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, pi), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_P2PInterface_release");
+
+    /* === Phase 9: re-release returns -2 (already released) === */
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, pi), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (re-release)\n", "TPipe_P2PInterface_release (re-release)");
+
+    /* === Phase 10: invalid handle returns -2 for release === */
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (invalid handle)\n", "TPipe_P2PInterface_release (invalid handle)");
 
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
@@ -29089,6 +29164,7 @@ int main(void) {
     test_bedrock_call_metadata_list_json_cycle263_lifecycle();
     test_mcp_jsonrpc_batch_types_cycle264_lifecycle();
     test_junction_binding_factory_release_cycle265_lifecycle();
+    test_p2p_interface_factory_cycle267_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

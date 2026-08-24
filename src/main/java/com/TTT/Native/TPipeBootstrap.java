@@ -23528,6 +23528,29 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-P2P P2PInterface factory (Cycle 267) ===========
+    //
+    // 2 new TPipe_P2PInterface_* entry points: a factory + release for
+    // a minimal P2PInterface implementation. This unblocks the
+    // JunctionBinding.component cross-handle setter test, which had
+    // been failing because P2P_INTERFACE was an interface with no
+    // dedicated HandleKind. The factory creates a P2PInterfaceImpl
+    // instance (a top-level class in NativeBridge.kt) which is a
+    // minimal no-op implementation of the P2PInterface interface.
+
+    @CEntryPoint(name = "TPipe_P2PInterface_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_P2PInterface_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPELINE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.p2pInterfaceCreate()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_P2PInterface_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PInterface_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pInterfaceRelease(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-Defaults BedrockGridConfiguration (Cycle 237) =
     //
     // 10 new TPipe_BedrockGridConfig* entry points for the

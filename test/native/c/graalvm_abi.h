@@ -7035,6 +7035,36 @@ tpipe_handle_t TPipe_JunctionBinding_create(graal_isolatethread_t* thread);
 int TPipe_JunctionBinding_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Junction_setBindingRelease(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/* ------------------------------------------------------------------ *
+ *  Cycle 267 — P2P_INTERFACE HandleKind + factory + release           *
+ * ------------------------------------------------------------------ *
+ *  Completes the P2P_INTERFACE HandleKind that was deferred from     *
+ *  cycle 236. Until cycle 267, the JunctionBinding.component        *
+ *  cross-handle setter (added in cycle 236) could not be fully       *
+ *  tested because P2PInterface was an interface with no dedicated    *
+ *  HandleKind. The cycle 267 commit adds:                            *
+ *                                                                     *
+ *    - 1 HandleKind:    P2P_INTERFACE                                *
+ *    - 1 factory:       TPipe_P2PInterface_create (no-arg)           *
+ *    - 1 release:       TPipe_P2PInterface_release (handle)          *
+ *                                                                     *
+ *  The factory creates a minimal P2PInterfaceImpl instance — a      *
+ *  no-op implementation of the P2PInterface interface. All 20+      *
+ *  default methods on P2PInterface are no-ops or return null, so    *
+ *  this class needs no overrides.                                    *
+ *                                                                     *
+ *  With the factory in place, the JunctionBinding.component         *
+ *  cross-handle setter can be tested with a real P2PInterface       *
+ *  handle (return code 0 on success, 0L on clear), plus the         *
+ *  failure path with an invalid handle (returns -2).                 *
+ *                                                                     *
+ *  Returns 0 on success, -2 on invalid handle, -7 when the          *
+ *  PIPELINE feature is disabled. The _create function returns a     *
+ *  non-zero handle on success or 0 on failure. */
+
+tpipe_handle_t TPipe_P2PInterface_create(graal_isolatethread_t* thread);
+int TPipe_P2PInterface_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif
