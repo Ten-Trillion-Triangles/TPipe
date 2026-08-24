@@ -24755,4 +24755,24 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.tracePayloadGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= TPipe-Tuner (Cycle 216) ==============================
+    //
+    // 2 new TPipe_Tuner* entry points. The Tuner module
+    // is a CLI tool with no public types. Cycle 216
+    // exposes 2 useful utilities: the canonical test
+    // string and a token-count wrapper.
+
+    @CEntryPoint(name = "TPipe_Tuner_getDefaultTestString", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Tuner_getDefaultTestString(IsolateThread thread, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tunerGetDefaultTestString(buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Tuner_countTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Tuner_countTokens(IsolateThread thread, byte[] text, long tsHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tunerCountTokens(text, com.TTT.Native.TpipeHandleJvm.fromRaw(tsHandle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }

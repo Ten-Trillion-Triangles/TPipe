@@ -26101,6 +26101,49 @@ object NativeBridge {
             TpipeNative.setLastError(t); -1
         }
     }
+
+    //=========================================TPipe-Tuner (Cycle 216) ====================================
+    //
+    // TPipe-Tuner is a CLI tool that scans TruncationSettings
+    // combinations to find the best token-count fit. It has no
+    // public types — just a private DEFAULT_TEST_STRING
+    // constant and a `main` function. Cycle 216 exposes 2
+    // useful entry points:
+    //   - 1 getDefaultTestString: tunerGetDefaultTestString
+    //   - 1 countTokens:         tunerCountTokens
+    //
+    // The full tuner search algorithm is not exposed (it
+    // requires a `main`-style runtime with stdout and CLI
+    // args, which is awkward from a C ABI). A future cycle
+    // could expose a `tunerRun(text, expectedTokens)` that
+    // returns a TruncationSettings handle.
+
+    @JvmName("tunerGetDefaultTestString")
+    fun tunerGetDefaultTestString(buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        return try {
+            val cls = Class.forName("com.TTT.Tuner.TunerApp")
+            val f = cls.getDeclaredField("DEFAULT_TEST_STRING")
+            f.isAccessible = true
+            copyStringOut((f.get(null) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tunerCountTokens")
+    fun tunerCountTokens(text: ByteArray, tsHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(tsHandle, HandleKind.TRUNCATION_SETTINGS) ?: return -2
+        return try {
+            val dictClass = Class.forName("com.TTT.Context.Dictionary")
+            val countTokensMethod = dictClass.getDeclaredMethod("countTokens", String::class.java, com.TTT.Pipe.TruncationSettings::class.java)
+            val result = countTokensMethod.invoke(null, String(text, Charsets.UTF_8), entry.target as com.TTT.Pipe.TruncationSettings)
+            (result as? Int) ?: -1
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
 }
 
 /**

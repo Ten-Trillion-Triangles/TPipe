@@ -19000,6 +19000,59 @@ static void test_traceserver_trace_payload_cycle215_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-Tuner (cycle 216) =============================*/
+/*  2 new TPipe_Tuner* entry points:
+ *   - TPipe_Tuner_getDefaultTestString: returns the canonical
+ *     test string used by the TPipe-Tuner CLI tool.
+ *   - TPipe_Tuner_countTokens: wraps Dictionary.countTokens.
+ *
+ *  Tests:
+ *   1. Default test string is non-empty
+ *   2. Count tokens for a known string with default settings
+ *   3. Invalid truncation settings handle returns -2
+ */
+
+static void test_tuner_cycle216_lifecycle(void) {
+    printf("\n[tpipe-tuner cycle 216]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: default test string is non-empty === */
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_Tuner_getDefaultTestString(g_thread, buf, &sz);
+        if (rc == 0 && strlen(buf) > 100) {
+            g_pass++; printf("  PASS  %-50s = %zu bytes\n", "TPipe_Tuner_getDefaultTestString non-empty", strlen(buf));
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Tuner_getDefaultTestString rc=%d len=%zu\n", rc, strlen(buf));
+        }
+    }
+
+    /* === Phase 2: count tokens with default settings === */
+    {
+        tpipe_handle_t ts = TPipe_TruncationSettings_create(g_thread);
+        EXPECT_NONZERO(ts);
+        int n = TPipe_Tuner_countTokens(g_thread, "Hello, world!", ts);
+        if (n > 0 && n < 100) {
+            g_pass++; printf("  PASS  %-50s = %d (reasonable)\n", "TPipe_Tuner_countTokens short", n);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Tuner_countTokens = %d (expected positive small)\n", n);
+        }
+        EXPECT_RC(TPipe_TruncationSettings_release(g_thread, ts), TPIPE_OK);
+    }
+
+    /* === Phase 3: invalid ts handle returns -2 === */
+    {
+        int n = TPipe_Tuner_countTokens(g_thread, "test", 0xdeadbeefL);
+        if (n == -2) {
+            g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_Tuner_countTokens invalid handle");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Tuner_countTokens = %d (expected -2)\n", n);
+        }
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -22488,6 +22541,7 @@ int main(void) {
     test_mcp_jsonrpc_envelopes_cycle213_lifecycle();
     test_defaults_bedrock_config_cycle214_lifecycle();
     test_traceserver_trace_payload_cycle215_lifecycle();
+    test_tuner_cycle216_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

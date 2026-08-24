@@ -5500,6 +5500,21 @@ int TPipe_TracePayload_getKind(graal_isolatethread_t* thread, tpipe_handle_t han
 int TPipe_TracePayload_setKind(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
 int TPipe_TracePayload_getTagsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 216: 2 new TPipe_Tuner* entry points.
+ *
+ *  - TPipe_Tuner_getDefaultTestString: returns the canonical
+ *    test string used by the TPipe-Tuner CLI tool.
+ *  - TPipe_Tuner_countTokens: wraps
+ *    com.TTT.Context.Dictionary.countTokens(text, tsHandle).
+ *
+ *  The full tuner search algorithm is not exposed; a
+ *  future cycle could add TPipe_Tuner_run(text, expected)
+ *  that returns a TruncationSettings handle with the
+ *  best-fit configuration. */
+
+int TPipe_Tuner_getDefaultTestString(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_Tuner_countTokens(graal_isolatethread_t* thread, const char* text, tpipe_handle_t ts_handle);
+
 #ifdef __cplusplus
 }
 #endif
