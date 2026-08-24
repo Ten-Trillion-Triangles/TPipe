@@ -19214,6 +19214,173 @@ static void test_bedrock_pipe_deeper_coverage_cycle217_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= OllamaPipe deeper coverage (cycle 218) =============*/
+/*  12 new TPipe_OllamaPipe_* entry points for the
+ *  remaining OllamaPipe private fields.
+ *
+ *  Tests:
+ *   1. Default repeatLastN is null
+ *   2. Set + get repeatLastN
+ *   3. Default frequencyPenalty is null
+ *   4. Set + get frequencyPenalty
+ *   5. Default mirostat is null
+ *   6. Set + get mirostat
+ *   7. Default mirostatTau is null
+ *   8. Set + get mirostatTau
+ *   9. Default mirostatEta is null
+ *  10. Set + get mirostatEta
+ *  11. Default penalizeNewline is null
+ *  12. Set + get penalizeNewline
+ *  13. Invalid handle returns -2
+ */
+
+static void test_ollama_pipe_deeper_coverage_cycle218_lifecycle(void) {
+    printf("\n[ollama pipe deeper coverage cycle 218]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t op = TPipe_OllamaPipe_create(g_thread);
+    EXPECT_NONZERO(op);
+
+    /* === Phase 1: default repeatLastN is null === */
+    {
+        int v = 0, hv = 99;
+        int rc = TPipe_OllamaPipe_getRepeatLastN(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getRepeatLastN default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getRepeatLastN rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+    /* === Phase 2: set + get repeatLastN === */
+    EXPECT_RC(TPipe_OllamaPipe_setRepeatLastN(g_thread, op, 64, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_OllamaPipe_getRepeatLastN(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 64) {
+            g_pass++; printf("  PASS  %-50s = 64\n", "TPipe_OllamaPipe_getRepeatLastN after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getRepeatLastN rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 3: default frequencyPenalty is null === */
+    {
+        float v = 0.0f; int hv = 99;
+        int rc = TPipe_OllamaPipe_getFrequencyPenalty(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getFrequencyPenalty default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getFrequencyPenalty rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+    /* === Phase 4: set + get frequencyPenalty === */
+    EXPECT_RC(TPipe_OllamaPipe_setFrequencyPenalty(g_thread, op, 0.5f, 1), TPIPE_OK);
+    {
+        float v = 0.0f; int hv = 0;
+        int rc = TPipe_OllamaPipe_getFrequencyPenalty(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v >= 0.49f && v <= 0.51f) {
+            g_pass++; printf("  PASS  %-50s = 0.5\n", "TPipe_OllamaPipe_getFrequencyPenalty after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getFrequencyPenalty rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 5: default mirostat is null === */
+    {
+        int v = 0, hv = 99;
+        int rc = TPipe_OllamaPipe_getMirostat(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getMirostat default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getMirostat rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+    /* === Phase 6: set + get mirostat === */
+    EXPECT_RC(TPipe_OllamaPipe_setMirostat(g_thread, op, 2, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_OllamaPipe_getMirostat(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 2) {
+            g_pass++; printf("  PASS  %-50s = 2\n", "TPipe_OllamaPipe_getMirostat after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getMirostat rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 7: default mirostatTau is null === */
+    {
+        float v = 0.0f; int hv = 99;
+        int rc = TPipe_OllamaPipe_getMirostatTau(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getMirostatTau default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getMirostatTau rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+    /* === Phase 8: set + get mirostatTau === */
+    EXPECT_RC(TPipe_OllamaPipe_setMirostatTau(g_thread, op, 5.0f, 1), TPIPE_OK);
+    {
+        float v = 0.0f; int hv = 0;
+        int rc = TPipe_OllamaPipe_getMirostatTau(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v >= 4.99f && v <= 5.01f) {
+            g_pass++; printf("  PASS  %-50s = 5.0\n", "TPipe_OllamaPipe_getMirostatTau after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getMirostatTau rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 9: default mirostatEta is null === */
+    {
+        float v = 0.0f; int hv = 99;
+        int rc = TPipe_OllamaPipe_getMirostatEta(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getMirostatEta default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getMirostatEta rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+    /* === Phase 10: set + get mirostatEta === */
+    EXPECT_RC(TPipe_OllamaPipe_setMirostatEta(g_thread, op, 0.1f, 1), TPIPE_OK);
+    {
+        float v = 0.0f; int hv = 0;
+        int rc = TPipe_OllamaPipe_getMirostatEta(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v >= 0.09f && v <= 0.11f) {
+            g_pass++; printf("  PASS  %-50s = 0.1\n", "TPipe_OllamaPipe_getMirostatEta after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getMirostatEta rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 11: default penalizeNewline is null === */
+    {
+        int v = 99, hv = 99;
+        int rc = TPipe_OllamaPipe_getPenalizeNewline(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getPenalizeNewline default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getPenalizeNewline rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+    /* === Phase 12: set + get penalizeNewline === */
+    EXPECT_RC(TPipe_OllamaPipe_setPenalizeNewline(g_thread, op, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_OllamaPipe_getPenalizeNewline(g_thread, op, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaPipe_getPenalizeNewline after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OllamaPipe_getPenalizeNewline rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 13: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_OllamaPipe_setRepeatLastN(g_thread, 0xdeadbeefL, 1, 1), -2);
+    EXPECT_RC(TPipe_OllamaPipe_setMirostat(g_thread, 0xdeadbeefL, 1, 1), -2);
+
+    EXPECT_RC(TPipe_OllamaPipe_release(g_thread, op), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -22704,6 +22871,7 @@ int main(void) {
     test_traceserver_trace_payload_cycle215_lifecycle();
     test_tuner_cycle216_lifecycle();
     test_bedrock_pipe_deeper_coverage_cycle217_lifecycle();
+    test_ollama_pipe_deeper_coverage_cycle218_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

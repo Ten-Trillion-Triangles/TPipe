@@ -5540,6 +5540,28 @@ int TPipe_BedrockPipe_clearPerformanceConfig(graal_isolatethread_t* thread, tpip
 int TPipe_BedrockPipe_getServiceTierOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_BedrockPipe_setServiceTierOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
 
+/*  Cycle 218: 12 new TPipe_OllamaPipe_* entry points for
+ *  the remaining OllamaPipe private fields:
+ *   - 2 repeatLastN: TPipe_OllamaPipe_getRepeatLastN (nullable) / setRepeatLastN
+ *   - 2 frequency:   TPipe_OllamaPipe_getFrequencyPenalty (nullable Float) / set
+ *   - 2 mirostat:    TPipe_OllamaPipe_getMirostat (nullable) / set
+ *   - 2 mirostatTau: TPipe_OllamaPipe_getMirostatTau (nullable Float) / set
+ *   - 2 mirostatEta: TPipe_OllamaPipe_getMirostatEta (nullable Float) / set
+ *   - 2 penalizeNewline: TPipe_OllamaPipe_getPenalizeNewline (nullable Boolean) / set */
+
+int TPipe_OllamaPipe_getRepeatLastN(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setRepeatLastN(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getFrequencyPenalty(graal_isolatethread_t* thread, tpipe_handle_t handle, float* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setFrequencyPenalty(graal_isolatethread_t* thread, tpipe_handle_t handle, float value, int has_value);
+int TPipe_OllamaPipe_getMirostat(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setMirostat(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getMirostatTau(graal_isolatethread_t* thread, tpipe_handle_t handle, float* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setMirostatTau(graal_isolatethread_t* thread, tpipe_handle_t handle, float value, int has_value);
+int TPipe_OllamaPipe_getMirostatEta(graal_isolatethread_t* thread, tpipe_handle_t handle, float* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setMirostatEta(graal_isolatethread_t* thread, tpipe_handle_t handle, float value, int has_value);
+int TPipe_OllamaPipe_getPenalizeNewline(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setPenalizeNewline(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

@@ -24855,4 +24855,82 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.bedrockPipeSetServiceTierOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= OllamaPipe deeper coverage (Cycle 218) ===============
+    //
+    // 12 new TPipe_OllamaPipe_* entry points for the
+    // remaining OllamaPipe private fields.
+
+    @CEntryPoint(name = "TPipe_OllamaPipe_getRepeatLastN", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_getRepeatLastN(IsolateThread thread, long handle, int[] outValue, int[] outHasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeGetRepeatLastN(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outValue, outHasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_setRepeatLastN", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_setRepeatLastN(IsolateThread thread, long handle, int value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeSetRepeatLastN(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_getFrequencyPenalty", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_getFrequencyPenalty(IsolateThread thread, long handle, float[] outValue, int[] outHasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeGetFrequencyPenalty(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outValue, outHasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_setFrequencyPenalty", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_setFrequencyPenalty(IsolateThread thread, long handle, float value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeSetFrequencyPenalty(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_getMirostat", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_getMirostat(IsolateThread thread, long handle, int[] outValue, int[] outHasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeGetMirostat(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outValue, outHasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_setMirostat", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_setMirostat(IsolateThread thread, long handle, int value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeSetMirostat(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_getMirostatTau", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_getMirostatTau(IsolateThread thread, long handle, float[] outValue, int[] outHasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeGetMirostatTau(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outValue, outHasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_setMirostatTau", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_setMirostatTau(IsolateThread thread, long handle, float value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeSetMirostatTau(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_getMirostatEta", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_getMirostatEta(IsolateThread thread, long handle, float[] outValue, int[] outHasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeGetMirostatEta(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outValue, outHasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_setMirostatEta", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_setMirostatEta(IsolateThread thread, long handle, float value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeSetMirostatEta(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_getPenalizeNewline", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_getPenalizeNewline(IsolateThread thread, long handle, int[] outValue, int[] outHasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeGetPenalizeNewline(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outValue, outHasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_OllamaPipe_setPenalizeNewline", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_setPenalizeNewline(IsolateThread thread, long handle, int value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeSetPenalizeNewline(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }
