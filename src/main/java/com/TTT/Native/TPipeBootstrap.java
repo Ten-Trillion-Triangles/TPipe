@@ -12685,7 +12685,6 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.distributionGridGetJudgePipelineHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
-}
             int rc = NativeBridge.INSTANCE.manifoldGetContainerObjectJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -22997,5 +22996,34 @@ public final class TPipeBootstrap {
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
+    //============================================= Junction killSwitch accumulators (Cycle 184) =============
+    //
+    // 3 new TPipe_Junction_getKillSwitch* entry points for
+    // Junction's private killSwitch accumulators:
+    //   - killSwitchInputAccumulator: Int
+    //   - killSwitchOutputAccumulator: Int
+    //   - killSwitchExecutionStartTime: Long
+    //
+    // Same pattern as cycle 180 (Splitter) and cycle 183 (DistributionGrid).
+
+    @CEntryPoint(name = "TPipe_Junction_getKillSwitchInputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getKillSwitchInputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetKillSwitchInputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getKillSwitchOutputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getKillSwitchOutputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetKillSwitchOutputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getKillSwitchExecutionStartTime", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Junction_getKillSwitchExecutionStartTime(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetKillSwitchExecutionStartTime(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 }

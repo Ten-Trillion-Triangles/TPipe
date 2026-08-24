@@ -16138,6 +16138,43 @@ static void test_distribution_grid_private_fields_cycle183_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction killSwitch accumulators (cycle 184) =======*/
+/*  3 new TPipe_Junction_getKillSwitch* entry points for Junction's
+ *  private killSwitch accumulators.
+ *
+ *  Tests:
+ *   1. Defaults — all accumulators are 0
+ *   2. Invalid handle returns -2 */
+
+static void test_junction_killswitch_accumulators_cycle184_lifecycle(void) {
+    printf("\n[junction killSwitch accumulators cycle 184]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: defaults === */
+    {
+        int v = TPipe_Junction_getKillSwitchInputAccumulator(g_thread, j);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchInputAccumulator default"); }
+        else { g_fail++; printf("  FAIL  killSwitchInputAccumulator default = %d\n", v); }
+
+        v = TPipe_Junction_getKillSwitchOutputAccumulator(g_thread, j);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchOutputAccumulator default"); }
+        else { g_fail++; printf("  FAIL  killSwitchOutputAccumulator default = %d\n", v); }
+
+        long lv = TPipe_Junction_getKillSwitchExecutionStartTime(g_thread, j);
+        if (lv == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchExecutionStartTime default"); }
+        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %ld\n", lv); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Junction_getKillSwitchInputAccumulator(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19594,6 +19631,7 @@ int main(void) {
     test_manifold_additional_private_fields_cycle181_lifecycle();
     test_manifold_more_private_fields_cycle182_lifecycle();
     test_distribution_grid_private_fields_cycle183_lifecycle();
+    test_junction_killswitch_accumulators_cycle184_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

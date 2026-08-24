@@ -1432,6 +1432,20 @@ int TPipe_DistributionGrid_getSynthesizedPeerOrdinal(graal_isolatethread_t* thre
 tpipe_handle_t TPipe_DistributionGrid_getEntryPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_DistributionGrid_getJudgePipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 184: 3 new TPipe_Junction_getKillSwitch* entry points for
+ *  Junction's private killSwitch accumulators:
+ *   - killSwitchInputAccumulator: Int
+ *   - killSwitchOutputAccumulator: Int
+ *   - killSwitchExecutionStartTime: Long
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. The accumulators return their int value
+ *  (0 by default). */
+
+int TPipe_Junction_getKillSwitchInputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_getKillSwitchOutputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Junction_getKillSwitchExecutionStartTime(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Manifold bindings mutate (Cycle 33) ===========================*/
 
 int TPipe_Manifold_addWorkerHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* agent_name, const char* descriptor_json, const char* requirements_json);

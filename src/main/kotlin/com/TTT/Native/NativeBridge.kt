@@ -3635,6 +3635,61 @@ object NativeBridge {
             0L
         }
     }
+
+    //============================================= Junction killSwitch accumulators (Cycle 184) =============
+    //
+    // 3 new TPipe_Junction_getKillSwitch* entry points for
+    // Junction's private killSwitch accumulators:
+    //   - killSwitchInputAccumulator: Int
+    //   - killSwitchOutputAccumulator: Int
+    //   - killSwitchExecutionStartTime: Long
+    //
+    // Same pattern as cycle 180 (Splitter) and cycle 181 (PumpStation).
+
+    @JvmName("junctionGetKillSwitchInputAccumulator")
+    fun junctionGetKillSwitchInputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("killSwitchInputAccumulator")
+            f.isAccessible = true
+            f.getInt(j)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("junctionGetKillSwitchOutputAccumulator")
+    fun junctionGetKillSwitchOutputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("killSwitchOutputAccumulator")
+            f.isAccessible = true
+            f.getInt(j)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("junctionGetKillSwitchExecutionStartTime")
+    fun junctionGetKillSwitchExecutionStartTime(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2L
+        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("killSwitchExecutionStartTime")
+            f.isAccessible = true
+            f.getLong(j)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1L
+        }
+    }
         } catch (t: Throwable) {
             TpipeNative.setLastError(t)
             -1
