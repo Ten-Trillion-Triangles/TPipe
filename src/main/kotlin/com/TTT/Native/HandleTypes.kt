@@ -978,4 +978,17 @@ enum class HandleKind {
      * handle enables direct inspection.
      */
     FAILURE_ANALYSIS,
+
+    /**
+     * A [com.TTT.Pipeline.PathObject] instance.
+     * Added in cycle 270.
+     *
+     * PathObject is the per-path abstraction used by PumpStation.
+     * Previously only constructible via the `pumpStationAddPathJson`
+     * entry point (which parses a subset of fields); cycle 270
+     * adds a direct factory + per-field accessors so the C side
+     * can fully configure a PathObject before adding it to a
+     * PumpStation.
+     */
+    PATH_OBJECT,
 }

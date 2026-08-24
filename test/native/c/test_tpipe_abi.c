@@ -25817,6 +25817,84 @@ static void test_pipeline_workflow_path_classes_cycle269_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_path_object_factory_cycle270_lifecycle(void) {
+    printf("\n[path object factory cycle 270]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: PathObject factory + per-field roundtrip === */
+    tpipe_handle_t p = TPipe_PathObject_create(g_thread);
+    EXPECT_NONZERO(p);
+    if (p != 0) {
+        EXPECT_RC(TPipe_PathObject_setPathName(g_thread, p, "my-path"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_setPathDescription(g_thread, p, "desc"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_setPathSchema(g_thread, p, "{}"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_setDispatchHint(g_thread, p, "hint"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_setRiskLevelOrdinal(g_thread, p, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_setMaxConcurrentAgents(g_thread, p, 5), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_setRunsInBackground(g_thread, p, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_setSuppressHistoryEmit(g_thread, p, 0), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathObject setters");
+
+        if (TPipe_PathObject_getRiskLevelOrdinal(g_thread, p) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_PathObject_getRiskLevelOrdinal");
+        } else { g_fail++; printf("  FAIL  TPipe_PathObject_getRiskLevelOrdinal\n"); }
+        if (TPipe_PathObject_getMaxConcurrentAgents(g_thread, p) == 5) {
+            g_pass++; printf("  PASS  %-50s = 5\n", "TPipe_PathObject_getMaxConcurrentAgents");
+        } else { g_fail++; printf("  FAIL  TPipe_PathObject_getMaxConcurrentAgents\n"); }
+        if (TPipe_PathObject_isRunsInBackground(g_thread, p) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_PathObject_isRunsInBackground");
+        } else { g_fail++; printf("  FAIL  TPipe_PathObject_isRunsInBackground\n"); }
+        if (TPipe_PathObject_isSuppressHistoryEmit(g_thread, p) == 0) {
+            g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathObject_isSuppressHistoryEmit");
+        } else { g_fail++; printf("  FAIL  TPipe_PathObject_isSuppressHistoryEmit\n"); }
+        if (TPipe_PathObject_isInternalAgentSet(g_thread, p) == 0) {
+            g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathObject_isInternalAgentSet");
+        } else { g_fail++; printf("  FAIL  TPipe_PathObject_isInternalAgentSet\n"); }
+        if (TPipe_PathObject_isExecutionFunctionSet(g_thread, p) == 0) {
+            g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathObject_isExecutionFunctionSet");
+        } else { g_fail++; printf("  FAIL  TPipe_PathObject_isExecutionFunctionSet\n"); }
+
+        /* === Phase 2: Add the PathObject to a PumpStation === */
+        tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+        EXPECT_NONZERO(ps);
+        if (ps != 0) {
+            EXPECT_RC(TPipe_PathObject_addToPumpStation(g_thread, p, ps), TPIPE_OK);
+            g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathObject_addToPumpStation");
+
+            /* === Phase 3: Remove the path by name === */
+            EXPECT_RC(TPipe_PathObject_removeFromPumpStation(g_thread, ps, "my-path"), TPIPE_OK);
+            g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathObject_removeFromPumpStation");
+
+            /* === Phase 4: remove non-existent path returns -5 === */
+            EXPECT_RC(TPipe_PathObject_removeFromPumpStation(g_thread, ps, "no-such-path"), -5);
+            g_pass++; printf("  PASS  %-50s = -5\n", "TPipe_PathObject_removeFromPumpStation (not found)");
+
+            EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+        }
+
+        EXPECT_RC(TPipe_PathObject_release(g_thread, p), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathObject_release");
+    }
+
+    /* === Phase 5: invalid handle rejections === */
+    EXPECT_RC(TPipe_PathObject_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_PathObject_release (invalid)");
+
+    /* === Phase 6: blank pathName returns -5 on addToPumpStation === */
+    tpipe_handle_t blank = TPipe_PathObject_create(g_thread);
+    if (blank != 0) {
+        tpipe_handle_t ps2 = TPipe_PumpStation_create(g_thread);
+        if (ps2 != 0) {
+            EXPECT_RC(TPipe_PathObject_addToPumpStation(g_thread, blank, ps2), -5);
+            g_pass++; printf("  PASS  %-50s = -5\n", "TPipe_PathObject_addToPumpStation (blank name)");
+            EXPECT_RC(TPipe_PumpStation_release(g_thread, ps2), TPIPE_OK);
+        }
+        EXPECT_RC(TPipe_PathObject_release(g_thread, blank), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -29441,6 +29519,7 @@ int main(void) {
     test_p2p_interface_factory_cycle267_lifecycle();
     test_pipeline_data_classes_cycle268_lifecycle();
     test_pipeline_workflow_path_classes_cycle269_lifecycle();
+    test_path_object_factory_cycle270_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

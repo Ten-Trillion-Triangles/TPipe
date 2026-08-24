@@ -7283,6 +7283,48 @@ int TPipe_FailureAnalysis_setExecutionPathJson(graal_isolatethread_t* thread, tp
 int TPipe_FailureAnalysis_getFailurePointJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_FailureAnalysis_getContextAtFailureJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/* ------------------------------------------------------------------ *
+ *  Cycle 270: PathObject factory + per-field + cross-handle add/remove.
+ *
+ *  1 new HandleKind (PATH_OBJECT) + 20 new TPipe_* entry points:
+ *    - factory (no-arg) + release
+ *    - 4 string get/set pairs (pathName, pathDescription, pathSchema, dispatchHint)
+ *    - 1 ordinal get/set pair (riskLevel)
+ *    - 1 int get/set pair (maxConcurrentAgents)
+ *    - 2 bool get/set pairs (runsInBackground via setRunsInBackground/isRunsInBackground,
+ *      suppressHistoryEmit via setSuppressHistoryEmit/isSuppressHistoryEmit)
+ *    - 2 bool read-only getters (isInternalAgentSet, isExecutionFunctionSet)
+ *    - 2 cross-handle setters (pathObject_addToPumpStation, pathObject_removeFromPumpStation)
+ *
+ *  The PATH_OBJECT factory returns a fully-detached PathObject. The
+ *  C side populates it via the per-field setters, then calls
+ *  addToPumpStation to attach it to a PumpStation's pathList. To
+ *  remove, call removeFromPumpStation(name) — the path's HandleKind
+ *  is not needed. */
+
+tpipe_handle_t TPipe_PathObject_create(graal_isolatethread_t* thread);
+int TPipe_PathObject_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathObject_getPathName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathObject_setPathName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathObject_getPathDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathObject_setPathDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathObject_getPathSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathObject_setPathSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathObject_getDispatchHint(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathObject_setDispatchHint(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathObject_getRiskLevelOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathObject_setRiskLevelOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_PathObject_getMaxConcurrentAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathObject_setMaxConcurrentAgents(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PathObject_isRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathObject_setRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PathObject_isSuppressHistoryEmit(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathObject_setSuppressHistoryEmit(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PathObject_isInternalAgentSet(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathObject_isExecutionFunctionSet(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathObject_addToPumpStation(graal_isolatethread_t* thread, tpipe_handle_t path_handle, tpipe_handle_t pump_station_handle);
+int TPipe_PathObject_removeFromPumpStation(graal_isolatethread_t* thread, tpipe_handle_t pump_station_handle, const char* name);
+
 #ifdef __cplusplus
 }
 #endif

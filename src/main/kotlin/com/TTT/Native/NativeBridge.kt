@@ -35807,6 +35807,212 @@ private object PipeCallbackTokens {
             copyStringOut(if (v != null) com.TTT.Util.serialize(v) else "null", buffer, bufferSize)
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
+
+    //=========================================TPipe-Pipeline PathObject factory + per-field (Cycle 270) ======
+    //
+    // 1 new HandleKind + 20 new TPipe_* entry points:
+    //   - PATH_OBJECT: factory + release + 6 string get/set (pathName, pathDescription,
+    //     pathSchema, dispatchHint) + 1 ordinal get/set (riskLevel) +
+    //     1 int get/set (maxConcurrentAgents) + 4 bool get/set via the public setters
+    //     (setRunsInBackground, isRunsInBackground, setSuppressHistoryEmit, isSuppressHistoryEmit)
+    //   - PATH_OBJECT_addToPumpStation: cross-handle - add a constructed PathObject to a PumpStation
+    //   - PATH_OBJECT_removeFromPumpStation: cross-handle - remove a path by name from a PumpStation
+
+    @JvmName("pathObjectCreate")
+    fun pathObjectCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Pipeline.PathObject")
+            val ctor = cls.getDeclaredConstructor().apply { isAccessible = true }
+            HandleRegistry.allocate(HandleKind.PATH_OBJECT, ctor.newInstance())
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("pathObjectRelease")
+    fun pathObjectRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        HandleRegistry.release(entry.handle); return 0
+    }
+
+    private fun pathObjectStringField(handle: TpipeHandle, field: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    private fun pathObjectStringFieldSet(handle: TpipeHandle, field: String, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
+            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("pathObjectGetPathName")
+    fun pathObjectGetPathName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pathObjectStringField(handle, "pathName", buffer, bufferSize)
+    @JvmName("pathObjectSetPathName")
+    fun pathObjectSetPathName(handle: TpipeHandle, value: ByteArray): Int =
+        pathObjectStringFieldSet(handle, "pathName", value)
+    @JvmName("pathObjectGetPathDescription")
+    fun pathObjectGetPathDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pathObjectStringField(handle, "pathDescription", buffer, bufferSize)
+    @JvmName("pathObjectSetPathDescription")
+    fun pathObjectSetPathDescription(handle: TpipeHandle, value: ByteArray): Int =
+        pathObjectStringFieldSet(handle, "pathDescription", value)
+    @JvmName("pathObjectGetPathSchema")
+    fun pathObjectGetPathSchema(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pathObjectStringField(handle, "pathSchema", buffer, bufferSize)
+    @JvmName("pathObjectSetPathSchema")
+    fun pathObjectSetPathSchema(handle: TpipeHandle, value: ByteArray): Int =
+        pathObjectStringFieldSet(handle, "pathSchema", value)
+    @JvmName("pathObjectGetDispatchHint")
+    fun pathObjectGetDispatchHint(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int =
+        pathObjectStringField(handle, "dispatchHint", buffer, bufferSize)
+    @JvmName("pathObjectSetDispatchHint")
+    fun pathObjectSetDispatchHint(handle: TpipeHandle, value: ByteArray): Int =
+        pathObjectStringFieldSet(handle, "dispatchHint", value)
+
+    @JvmName("pathObjectGetRiskLevelOrdinal")
+    fun pathObjectGetRiskLevelOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("riskLevel").apply { isAccessible = true }
+            val raw = f.get(entry.target) as? Any ?: return -1
+            val values = com.TTT.Pipeline.PathRiskLevel.entries
+            for (i in values.indices) { if (values[i] == raw) return i }
+            -1
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("pathObjectSetRiskLevelOrdinal")
+    fun pathObjectSetRiskLevelOrdinal(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val values = com.TTT.Pipeline.PathRiskLevel.entries
+            if (ordinal < 0 || ordinal >= values.size) return -5
+            val f = entry.target.javaClass.getDeclaredField("riskLevel").apply { isAccessible = true }
+            f.set(entry.target, values[ordinal]); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("pathObjectGetMaxConcurrentAgents")
+    fun pathObjectGetMaxConcurrentAgents(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("maxConcurrentAgents").apply { isAccessible = true }
+            (f.get(entry.target) as? Int) ?: -1
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("pathObjectSetMaxConcurrentAgents")
+    fun pathObjectSetMaxConcurrentAgents(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("maxConcurrentAgents").apply { isAccessible = true }
+            f.set(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("pathObjectIsRunsInBackground")
+    fun pathObjectIsRunsInBackground(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("_runsInBackground").apply { isAccessible = true }
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("pathObjectSetRunsInBackground")
+    fun pathObjectSetRunsInBackground(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            // Use the public setter to keep the property in sync.
+            val m = entry.target.javaClass.getMethod("setRunsInBackground", java.lang.Boolean.TYPE)
+            m.invoke(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("pathObjectIsSuppressHistoryEmit")
+    fun pathObjectIsSuppressHistoryEmit(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("_suppressHistoryEmit").apply { isAccessible = true }
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("pathObjectSetSuppressHistoryEmit")
+    fun pathObjectSetSuppressHistoryEmit(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val m = entry.target.javaClass.getMethod("setSuppressHistoryEmit", java.lang.Boolean.TYPE)
+            m.invoke(entry.target, value); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("pathObjectIsInternalAgentSet")
+    fun pathObjectIsInternalAgentSet(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val m = entry.target.javaClass.getMethod("isInternalAgentSet")
+            if (m.invoke(entry.target) as Boolean) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+    @JvmName("pathObjectIsExecutionFunctionSet")
+    fun pathObjectIsExecutionFunctionSet(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
+        return try {
+            val m = entry.target.javaClass.getMethod("isExecutionFunctionSet")
+            if (m.invoke(entry.target) as Boolean) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    /**
+     * Cross-handle: add a constructed PathObject to a PumpStation's pathList.
+     *
+     * @param pathHandle the PathObject handle
+     * @param pumpStationHandle the PumpStation handle
+     * @return 0 on success, -2 if either handle is invalid, -5 if pathName is blank,
+     *         -7 if PIPELINE feature is disabled
+     */
+    @JvmName("pathObjectAddToPumpStation")
+    fun pathObjectAddToPumpStation(pathHandle: TpipeHandle, pumpStationHandle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val pathEntry = TpipeNative.resolveHandle(pathHandle, HandleKind.PATH_OBJECT) ?: return -2
+        val psEntry = TpipeNative.resolveHandle(pumpStationHandle, HandleKind.PUMP_STATION) ?: return -2
+        val path = pathEntry.target as com.TTT.Pipeline.PathObject
+        val ps = psEntry.target as com.TTT.Pipeline.PumpStation
+        if (path.pathName.isBlank()) return -5
+        return try {
+            ps.addPath(path); 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    /**
+     * Cross-handle: remove a path by name from a PumpStation.
+     * The path's HandleKind is not required — this is a name-based lookup.
+     */
+    @JvmName("pathObjectRemoveFromPumpStation")
+    fun pathObjectRemoveFromPumpStation(pumpStationHandle: TpipeHandle, name: String): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val psEntry = TpipeNative.resolveHandle(pumpStationHandle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = psEntry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            ps.removePath(name)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
 }
 
 /**
