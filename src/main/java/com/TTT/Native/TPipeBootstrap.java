@@ -13560,6 +13560,69 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= JunctionWorkflowState text fields (Cycle 175) ===========
+    //
+    // 7 new TPipe_Junction_setWorkflowState* entry points closing
+    // the 6 text fields and the discussionDecision nested field
+    // deferred from cycle 173.
+
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStatePlanText", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStatePlanText(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStatePlanText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateVoteText", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateVoteText(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStateVoteText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateActText", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateActText(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStateActText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateVerifyText", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateVerifyText(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStateVerifyText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateAdjustText", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateAdjustText(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStateAdjustText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateOutputText", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateOutputText(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStateOutputText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateDiscussionDecisionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateDiscussionDecisionJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStateDiscussionDecisionJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose

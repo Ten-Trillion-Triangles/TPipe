@@ -2792,6 +2792,70 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= JunctionWorkflowState text fields (Cycle 175) =====
+    //
+    // 7 new TPipe_Junction_setWorkflowState* entry points closing
+    // the 6 text fields and the discussionDecision nested field
+    // deferred from cycle 173.
+    //
+    //   - 6 string setters (planText, voteText, actText, verifyText,
+    //     adjustText, outputText)
+    //   - 1 JSON setter for discussionDecision (the nested
+    //     DiscussionDecision data class)
+
+    fun junctionSetWorkflowStatePlanText(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.planText = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetWorkflowStateVoteText(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.voteText = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetWorkflowStateActText(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.actText = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetWorkflowStateVerifyText(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.verifyText = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetWorkflowStateAdjustText(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.adjustText = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetWorkflowStateOutputText(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.outputText = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionSetWorkflowStateDiscussionDecisionJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val decision = com.TTT.Util.deserialize<com.TTT.Pipeline.DiscussionDecision>(jsonStr) ?: return -5
+        ws.discussionDecision = decision
+        return 0
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing

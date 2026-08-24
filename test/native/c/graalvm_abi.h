@@ -4496,6 +4496,27 @@ int TPipe_Junction_setWorkflowStateRoundLogJson(graal_isolatethread_t* thread, t
 
 int TPipe_P2PAgentListing_setFactoryCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 175: 7 new TPipe_Junction_setWorkflowState* entry points
+ *  closing the 6 text fields and the discussionDecision nested
+ *  field deferred from cycle 173:
+ *  - 6 string setters (planText, voteText, actText, verifyText,
+ *    adjustText, outputText)
+ *  - 1 JSON setter for discussionDecision
+ *
+ *  The string setters take UTF-8 bytes. The JSON setter takes a
+ *  JSON-encoded DiscussionDecision object.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. */
+
+int TPipe_Junction_setWorkflowStatePlanText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_Junction_setWorkflowStateVoteText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_Junction_setWorkflowStateActText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_Junction_setWorkflowStateVerifyText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_Junction_setWorkflowStateAdjustText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_Junction_setWorkflowStateOutputText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_Junction_setWorkflowStateDiscussionDecisionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

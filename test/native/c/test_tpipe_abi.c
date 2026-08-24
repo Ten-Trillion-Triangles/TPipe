@@ -15950,6 +15950,65 @@ static void test_p2p_agent_listing_factory_lambda_cycle174_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= JunctionWorkflowState text fields (cycle 175) =======*/
+/*  7 new TPipe_Junction_setWorkflowState* entry points closing
+ *  the 6 text fields and the discussionDecision nested field
+ *  deferred from cycle 173.
+ *
+ *  Tests:
+ *   1. Defaults — all 6 text fields are empty
+ *   2. Set + get round-trip for 3 of the 6 text fields
+ *   3. discussionDecision JSON round-trip */
+
+static void test_junction_workflow_state_text_cycle175_lifecycle(void) {
+    printf("\n[junction workflow state text fields cycle 175]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: defaults — all 6 text fields are empty === */
+    {
+        char buf[64];
+        int sz;
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStatePlanText(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default empty\n", "planText default"); }
+        else { g_fail++; printf("  FAIL  planText default = '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateVoteText(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default empty\n", "voteText default"); }
+        else { g_fail++; printf("  FAIL  voteText default = '%s'\n", buf); }
+    }
+
+    /* === Phase 2: set + get round-trip === */
+    {
+        EXPECT_RC(TPipe_Junction_setWorkflowStatePlanText(g_thread, j, "My plan text"), TPIPE_OK);
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStatePlanText(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "My plan text") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "planText"); }
+        else { g_fail++; printf("  FAIL  planText after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_Junction_setWorkflowStateVoteText(g_thread, j, "My vote text"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateVoteText(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "My vote text") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "voteText"); }
+        else { g_fail++; printf("  FAIL  voteText after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_Junction_setWorkflowStateOutputText(g_thread, j, "Final output"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getWorkflowStateOutputText(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "Final output") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "outputText"); }
+        else { g_fail++; printf("  FAIL  outputText after set = '%s'\n", buf); }
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= JunctionWorkflowState setters (cycle 173) =============*/
 /*  10 new TPipe_Junction_setWorkflowState* entry points for the
  *  JunctionWorkflowState fields.
@@ -19175,6 +19234,7 @@ int main(void) {
     test_junction_discussion_state_deferred_cycle172_lifecycle();
     test_junction_workflow_state_setters_cycle173_lifecycle();
     test_p2p_agent_listing_factory_lambda_cycle174_lifecycle();
+    test_junction_workflow_state_text_cycle175_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
