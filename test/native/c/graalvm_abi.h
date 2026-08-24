@@ -4442,6 +4442,23 @@ int TPipe_MultiConnector_getKillSwitchInputAccumulator(graal_isolatethread_t* th
 int TPipe_MultiConnector_getKillSwitchOutputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
 long TPipe_MultiConnector_getKillSwitchExecutionStartTime(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 187: 5 new TPipe_Connector_* entry points for Connector's
+ *  private fields that were not previously exposed:
+ *   - p2pDescriptor: P2PDescriptor? → cross-handle
+ *   - p2pTransport: P2PTransport? → cross-handle
+ *   - p2PRequirements: P2PRequirements? → cross-handle
+ *   - parentInterface: P2PInterface? → cross-handle (PUMP_STATION stand-in)
+ *   - killSwitch: KillSwitch? → cross-handle
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on missing
+ *  field, -7 when PIPELINE feature is disabled. */
+
+long TPipe_Connector_getP2pDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Connector_getP2pTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Connector_getP2PRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Connector_getParentInterfaceHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Connector_getKillSwitchHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 156: 4 new HandleKinds (DISCUSSION_STATE, JUNCTION_WORKFLOW_STATE,
  *  JUNCTION_MEMORY_POLICY, TRACING_CONFIG) and 4 new entry points:
  *  - TPipe_Junction_getDiscussionStateHandle

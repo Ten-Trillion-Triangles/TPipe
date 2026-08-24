@@ -16324,6 +16324,55 @@ static void test_multi_connector_private_fields_cycle186_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Connector p2p*/killSwitch cross-handle (cycle 187) ======*/
+/*  5 new TPipe_Connector_* entry points for Connector's private
+ *  fields that were not previously exposed:
+ *   - p2pDescriptor / p2pTransport / p2PRequirements → cross-handle
+ *   - parentInterface → cross-handle (PUMP_STATION stand-in)
+ *   - killSwitch → cross-handle
+ *
+ *  Tests:
+ *   1. Cross-handle getters return 0 (no value set) for unset fields
+ *   2. Invalid handle returns -2 */
+
+static void test_connector_p2p_killswitch_cycle187_lifecycle(void) {
+    printf("\n[connector p2p*/killSwitch cross-handle cycle 187]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t c = TPipe_Connector_create(g_thread);
+    EXPECT_NONZERO(c);
+
+    /* === Phase 1: cross-handle getters return 0 (no value set) === */
+    {
+        long h = TPipe_Connector_getP2pDescriptorHandle(g_thread, c);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Connector_getP2pDescriptorHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getP2pDescriptorHandle = %ld\n", h); }
+
+        h = TPipe_Connector_getP2pTransportHandle(g_thread, c);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Connector_getP2pTransportHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getP2pTransportHandle = %ld\n", h); }
+
+        h = TPipe_Connector_getP2PRequirementsHandle(g_thread, c);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Connector_getP2PRequirementsHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getP2PRequirementsHandle = %ld\n", h); }
+
+        h = TPipe_Connector_getParentInterfaceHandle(g_thread, c);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Connector_getParentInterfaceHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getParentInterfaceHandle = %ld\n", h); }
+
+        h = TPipe_Connector_getKillSwitchHandle(g_thread, c);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (no kill switch)\n", "TPipe_Connector_getKillSwitchHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getKillSwitchHandle = %ld\n", h); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Connector_getP2pDescriptorHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_Connector_getKillSwitchHandle(g_thread, 0xdeadbeefL), -2L);
+
+    EXPECT_RC(TPipe_Connector_release(g_thread, c), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19784,6 +19833,7 @@ int main(void) {
     test_connector_killswitch_accumulators_cycle185_lifecycle();
     test_junction_killswitch_and_id_cycle186_lifecycle();
     test_multi_connector_private_fields_cycle186_lifecycle();
+    test_connector_p2p_killswitch_cycle187_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

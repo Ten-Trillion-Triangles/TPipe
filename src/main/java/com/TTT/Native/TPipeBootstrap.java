@@ -23134,4 +23134,45 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.multiConnectorGetKillSwitchExecutionStartTime(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
+
+    //============================================= Connector p2p*/killSwitch cross-handle (Cycle 187) ======
+    //
+    // 5 new TPipe_Connector_* entry points for Connector's private
+    // fields that were not previously exposed:
+    //   - p2pDescriptor: P2PDescriptor? → cross-handle
+    //   - p2pTransport: P2PTransport? → cross-handle
+    //   - p2PRequirements: P2PRequirements? → cross-handle
+    //   - parentInterface: P2PInterface? → cross-handle (PUMP_STATION stand-in)
+    //   - killSwitch: KillSwitch? → cross-handle
+
+    @CEntryPoint(name = "TPipe_Connector_getP2pDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Connector_getP2pDescriptorHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.connectorGetP2pDescriptorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_Connector_getP2pTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Connector_getP2pTransportHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.connectorGetP2pTransportHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_Connector_getP2PRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Connector_getP2PRequirementsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.connectorGetP2PRequirementsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_Connector_getParentInterfaceHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Connector_getParentInterfaceHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.connectorGetParentInterfaceHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_Connector_getKillSwitchHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Connector_getKillSwitchHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.connectorGetKillSwitchHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
 }

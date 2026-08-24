@@ -3888,6 +3888,71 @@ object NativeBridge {
         return newHandle.raw
     }
 
+    //============================================= Connector p2p*/killSwitch cross-handle (Cycle 187) ======
+    //
+    // 5 new TPipe_Connector_* entry points for Connector's private
+    // fields that were not previously exposed:
+    //   - p2pDescriptor: P2PDescriptor? → cross-handle
+    //   - p2pTransport: P2PTransport? → cross-handle
+    //   - p2PRequirements: P2PRequirements? → cross-handle
+    //   - parentInterface: P2PInterface? → cross-handle (PUMP_STATION stand-in)
+    //   - killSwitch: KillSwitch? → cross-handle
+    //
+    // The cross-handle getters use a new `connectorGetChildHandle`
+    // helper (mirrors the pattern from cycles 156/186). The
+    // killSwitch handle is exposed here for the first time as a
+    // cross-handle; the existing `connectorGetKillSwitchJson` only
+    // round-trips the serialized form.
+
+    @JvmName("connectorGetP2pDescriptorHandle")
+    fun connectorGetP2pDescriptorHandle(handle: TpipeHandle): Long =
+        connectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2).target as com.TTT.Pipeline.Connector,
+            "p2pDescriptor", HandleKind.P2P_DESCRIPTOR
+        )
+
+    @JvmName("connectorGetP2pTransportHandle")
+    fun connectorGetP2pTransportHandle(handle: TpipeHandle): Long =
+        connectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2).target as com.TTT.Pipeline.Connector,
+            "p2pTransport", HandleKind.P2P_TRANSPORT
+        )
+
+    @JvmName("connectorGetP2PRequirementsHandle")
+    fun connectorGetP2PRequirementsHandle(handle: TpipeHandle): Long =
+        connectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2).target as com.TTT.Pipeline.Connector,
+            "p2PRequirements", HandleKind.P2P_REQUIREMENTS
+        )
+
+    @JvmName("connectorGetParentInterfaceHandle")
+    fun connectorGetParentInterfaceHandle(handle: TpipeHandle): Long =
+        connectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2).target as com.TTT.Pipeline.Connector,
+            "parentInterface", HandleKind.PUMP_STATION
+        )
+
+    @JvmName("connectorGetKillSwitchHandle")
+    fun connectorGetKillSwitchHandle(handle: TpipeHandle): Long =
+        connectorGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2).target as com.TTT.Pipeline.Connector,
+            "killSwitch", HandleKind.KILL_SWITCH
+        )
+
+    /** Helper: extract a child handle from a Connector private `var` of a known HandleKind. */
+    private fun connectorGetChildHandle(c: com.TTT.Pipeline.Connector, fieldName: String, kind: HandleKind): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val f = try {
+            com.TTT.Pipeline.Connector::class.java.getDeclaredField(fieldName).also { it.isAccessible = true }
+        } catch (_: NoSuchFieldException) {
+            return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${c.javaClass.name}") }
+        }
+        val child = f.get(c) ?: return 0L
+        val newHandle = HandleRegistry.allocate(kind, child)
+        if (newHandle.isNull) return -6L
+        return newHandle.raw
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing
