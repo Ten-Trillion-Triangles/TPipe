@@ -17990,6 +17990,295 @@ static void test_ollama_provider_module_cycle210_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-OpenRouter provider module (cycle 211) =========*/
+/*  18 new TPipe_OpenRouter* entry points for the
+ *  TPipe-OpenRouter provider module.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default apiKey is empty
+ *   3. Set + get apiKey
+ *   4. Default baseUrl is "https://openrouter.ai/api/v1"
+ *   5. Set + get baseUrl
+ *   6. Default httpReferer is empty
+ *   7. Set + get httpReferer
+ *   8. Default openRouterTitle is empty
+ *   9. Set + get openRouterTitle
+ *  10. Default serviceTier is null
+ *  11. Set + get serviceTier
+ *  12. Clear serviceTier
+ *  13. Default sessionId is null
+ *  14. Set + get sessionId
+ *  15. Default topLogprobs is null
+ *  16. Set + get topLogprobs
+ *  17. Default minP is null
+ *  18. Set + get minP
+ *  19. Default topA is null
+ *  20. Set + get topA
+ *  21. Default openRouterTopK is null
+ *  22. Set + get openRouterTopK
+ *  23. Invalid handle returns -2
+ */
+
+static void test_openrouter_provider_module_cycle211_lifecycle(void) {
+    printf("\n[tpipe-openrouter provider module cycle 211]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t or = TPipe_OpenRouterPipe_create(g_thread);
+    EXPECT_NONZERO(or);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OpenRouterPipe_create", or);
+
+    /* === Phase 2: default apiKey is empty === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getAPIKey(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_OpenRouterPipe_getAPIKey default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getAPIKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get apiKey === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setAPIKey(g_thread, or, "sk-or-test-123"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getAPIKey(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "sk-or-test-123") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'sk-or-test-123'\n", "TPipe_OpenRouterPipe_getAPIKey after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getAPIKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: default baseUrl === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getBaseUrl(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://openrouter.ai/api/v1") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'https://openrouter.ai/api/v1'\n", "TPipe_OpenRouterPipe_getBaseUrl default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getBaseUrl rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: set + get baseUrl === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setBaseUrl(g_thread, or, "https://custom.example.com"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getBaseUrl(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://custom.example.com") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'https://custom.example.com'\n", "TPipe_OpenRouterPipe_getBaseUrl after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getBaseUrl rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: default httpReferer === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getHttpReferer(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_OpenRouterPipe_getHttpReferer default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getHttpReferer rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 7: set + get httpReferer === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setHttpReferer(g_thread, or, "https://myapp.example.com"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getHttpReferer(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://myapp.example.com") == 0) {
+            g_pass++; printf("  PASS  %-50s set works\n", "TPipe_OpenRouterPipe_getHttpReferer after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getHttpReferer rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 8: default openRouterTitle === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getOpenRouterTitle(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_OpenRouterPipe_getOpenRouterTitle default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getOpenRouterTitle rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 9: set + get openRouterTitle === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setOpenRouterTitle(g_thread, or, "MyApp"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getOpenRouterTitle(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "MyApp") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'MyApp'\n", "TPipe_OpenRouterPipe_getOpenRouterTitle after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getOpenRouterTitle rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 10: default serviceTier is null === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getServiceTier(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_OpenRouterPipe_getServiceTier default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getServiceTier rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 11: set + get serviceTier === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setServiceTier(g_thread, or, "premium", 1), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getServiceTier(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "premium") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'premium'\n", "TPipe_OpenRouterPipe_getServiceTier after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getServiceTier rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 12: clear serviceTier === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setServiceTier(g_thread, or, NULL, 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getServiceTier(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null' (cleared)\n", "TPipe_OpenRouterPipe_getServiceTier after clear");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getServiceTier rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 13: default sessionId is null === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getSessionId(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_OpenRouterPipe_getSessionId default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getSessionId rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 14: set + get sessionId === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setSessionId(g_thread, or, "sess-abc", 1), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getSessionId(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "sess-abc") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'sess-abc'\n", "TPipe_OpenRouterPipe_getSessionId after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getSessionId rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 15: default topLogprobs is null === */
+    {
+        int v = 0, hv = 99;
+        int rc = TPipe_OpenRouterPipe_getTopLogprobs(g_thread, or, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OpenRouterPipe_getTopLogprobs default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getTopLogprobs rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 16: set + get topLogprobs === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setTopLogprobs(g_thread, or, 5, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_OpenRouterPipe_getTopLogprobs(g_thread, or, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 5) {
+            g_pass++; printf("  PASS  %-50s = 5\n", "TPipe_OpenRouterPipe_getTopLogprobs after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getTopLogprobs rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 17: default minP is null === */
+    {
+        double v = 0.0; int hv = 99;
+        int rc = TPipe_OpenRouterPipe_getMinP(g_thread, or, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OpenRouterPipe_getMinP default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getMinP rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 18: set + get minP === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setMinP(g_thread, or, 0.05, 1), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 0;
+        int rc = TPipe_OpenRouterPipe_getMinP(g_thread, or, &v, &hv);
+        if (rc == 0 && hv == 1 && v >= 0.04 && v <= 0.06) {
+            g_pass++; printf("  PASS  %-50s = 0.05\n", "TPipe_OpenRouterPipe_getMinP after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getMinP rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 19: default topA is null === */
+    {
+        double v = 0.0; int hv = 99;
+        int rc = TPipe_OpenRouterPipe_getTopA(g_thread, or, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OpenRouterPipe_getTopA default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getTopA rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 20: set + get topA === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setTopA(g_thread, or, 0.1, 1), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 0;
+        int rc = TPipe_OpenRouterPipe_getTopA(g_thread, or, &v, &hv);
+        if (rc == 0 && hv == 1 && v >= 0.09 && v <= 0.11) {
+            g_pass++; printf("  PASS  %-50s = 0.1\n", "TPipe_OpenRouterPipe_getTopA after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getTopA rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 21: default openRouterTopK is null === */
+    {
+        int v = 0, hv = 99;
+        int rc = TPipe_OpenRouterPipe_getOpenRouterTopK(g_thread, or, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OpenRouterPipe_getOpenRouterTopK default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getOpenRouterTopK rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 22: set + get openRouterTopK === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setOpenRouterTopK(g_thread, or, 40, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_OpenRouterPipe_getOpenRouterTopK(g_thread, or, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 40) {
+            g_pass++; printf("  PASS  %-50s = 40\n", "TPipe_OpenRouterPipe_getOpenRouterTopK after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getOpenRouterTopK rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 23: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_OpenRouterPipe_setAPIKey(g_thread, 0xdeadbeefL, "key"), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setBaseUrl(g_thread, 0xdeadbeefL, "url"), -2);
+
+    EXPECT_RC(TPipe_OpenRouterPipe_release(g_thread, or), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -21473,6 +21762,7 @@ int main(void) {
     test_pump_station_truncation_settings_setter_cycle208_lifecycle();
     test_bedrock_provider_module_cycle209_lifecycle();
     test_ollama_provider_module_cycle210_lifecycle();
+    test_openrouter_provider_module_cycle211_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

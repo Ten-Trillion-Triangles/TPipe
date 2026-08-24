@@ -128,6 +128,12 @@ dependencies {
     // Added in cycle 210.
     runtimeOnly(project(":TPipe-Ollama"))
 
+    // TPipe-OpenRouter provider module — needed at runtime
+    // so the OPEN_ROUTER_PIPE HandleKind can Class.forName
+    // and instantiate real OpenRouterPipe instances.
+    // Added in cycle 211.
+    runtimeOnly(project(":TPipe-OpenRouter"))
+
     // MCP Server Hosting
     implementation("io.modelcontextprotocol:kotlin-sdk:0.11.1")
     implementation("io.ktor:ktor-server-cio:3.3.3")

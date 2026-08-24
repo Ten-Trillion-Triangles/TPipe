@@ -5328,6 +5328,51 @@ int TPipe_OllamaPipe_setNumGpu(graal_isolatethread_t* thread, tpipe_handle_t han
 int TPipe_OllamaPipe_getNumThread(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
 int TPipe_OllamaPipe_setNumThread(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 
+/*  Cycle 211: 18 new TPipe_OpenRouter* entry points for the
+ *  TPipe-OpenRouter provider module. OpenRouterPipe is a
+ *  Pipe subclass that targets the OpenRouter.ai API.
+ *
+ *  - 1 factory:    TPipe_OpenRouterPipe_create
+ *  - 1 release:    TPipe_OpenRouterPipe_release
+ *  - 2 apiKey:     TPipe_OpenRouterPipe_getAPIKey/setAPIKey
+ *  - 2 baseUrl:    TPipe_OpenRouterPipe_getBaseUrl/setBaseUrl
+ *  - 2 httpRef:    TPipe_OpenRouterPipe_getHttpReferer/setHttpReferer
+ *  - 2 title:      TPipe_OpenRouterPipe_getOpenRouterTitle/setOpenRouterTitle
+ *  - 2 serviceTier: TPipe_OpenRouterPipe_getServiceTier (nullable) / setServiceTier
+ *  - 2 sessionId:  TPipe_OpenRouterPipe_getSessionId (nullable) / setSessionId
+ *  - 2 topLogprobs: TPipe_OpenRouterPipe_getTopLogprobs (nullable) / setTopLogprobs
+ *  - 2 minP:       TPipe_OpenRouterPipe_getMinP (nullable Double) / setMinP
+ *  - 2 topA:       TPipe_OpenRouterPipe_getTopA (nullable Double) / setTopA
+ *  - 2 topK:       TPipe_OpenRouterPipe_getOpenRouterTopK (nullable) / setOpenRouterTopK
+ *
+ *  Nullable String fields use the (buffer, hasValue) pattern.
+ *  Nullable Double fields use the (outValue, outHasValue) pattern.
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPE
+ *  feature is disabled. */
+
+tpipe_handle_t TPipe_OpenRouterPipe_create(graal_isolatethread_t* thread);
+int TPipe_OpenRouterPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OpenRouterPipe_getAPIKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterPipe_setAPIKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OpenRouterPipe_getBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterPipe_setBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OpenRouterPipe_getHttpReferer(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterPipe_setHttpReferer(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OpenRouterPipe_getOpenRouterTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterPipe_setOpenRouterTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_OpenRouterPipe_getServiceTier(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterPipe_setServiceTier(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_OpenRouterPipe_getSessionId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterPipe_setSessionId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_OpenRouterPipe_getTopLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OpenRouterPipe_setTopLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OpenRouterPipe_getMinP(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
+int TPipe_OpenRouterPipe_setMinP(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
+int TPipe_OpenRouterPipe_getTopA(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
+int TPipe_OpenRouterPipe_setTopA(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
+int TPipe_OpenRouterPipe_getOpenRouterTopK(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OpenRouterPipe_setOpenRouterTopK(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

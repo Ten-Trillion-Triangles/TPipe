@@ -24839,6 +24839,350 @@ object NativeBridge {
             TpipeNative.setLastError(t); -1
         }
     }
+
+    //=========================================TPipe-OpenRouter provider module (Cycle 211) ==============
+    //
+    // OpenRouterPipe is a Pipe subclass that targets the
+    // OpenRouter.ai aggregation API. Cycle 211 adds 18 new
+    // TPipe_OpenRouter* entry points:
+    //   - 1 factory:    createOpenRouterPipe
+    //   - 1 lifecycle:  releaseOpenRouterPipe
+    //   - 2 apiKey:     openRouterPipeGetAPIKey, openRouterPipeSetAPIKey
+    //   - 2 baseUrl:    openRouterPipeGetBaseUrl, openRouterPipeSetBaseUrl
+    //   - 2 httpRef:    openRouterPipeGetHttpReferer, openRouterPipeSetHttpReferer
+    //   - 2 title:      openRouterPipeGetOpenRouterTitle, openRouterPipeSetOpenRouterTitle
+    //   - 2 serviceTier: openRouterPipeGetServiceTier (nullable), openRouterPipeSetServiceTier
+    //   - 2 sessionId:  openRouterPipeGetSessionId (nullable), openRouterPipeSetSessionId
+    //   - 2 topLogprobs: openRouterPipeGetTopLogprobs (nullable), openRouterPipeSetTopLogprobs
+    //   - 2 minP:       openRouterPipeGetMinP (nullable Double), openRouterPipeSetMinP
+    //   - 2 topA:       openRouterPipeGetTopA (nullable Double), openRouterPipeSetTopA
+    //   - 2 topK:       openRouterPipeGetOpenRouterTopK (nullable), openRouterPipeSetOpenRouterTopK
+    //
+    // The other OpenRouterPipe private var fields (tools,
+    // providerPreferences, cacheControl, plugins,
+    // responseFormat, frequencyPenalty, logprobs,
+    // openRouterRepetitionPenalty) and the env package are
+    // deferred to a future cycle.
+
+    @JvmName("createOpenRouterPipe")
+    fun createOpenRouterPipe(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        val pipe = try {
+            Class.forName("openrouterPipe.OpenRouterPipe").getDeclaredConstructor().newInstance() as com.TTT.Pipe.Pipe
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); return TpipeHandle.NULL
+        }
+        return HandleRegistry.allocate(HandleKind.OPEN_ROUTER_PIPE, pipe)
+    }
+
+    @JvmName("releaseOpenRouterPipe")
+    fun releaseOpenRouterPipe(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        PipeResultStash.remove(entry.target as com.TTT.Pipe.Pipe)
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("openRouterPipeGetAPIKey")
+    fun openRouterPipeGetAPIKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("apiKey")
+            f.isAccessible = true
+            copyStringOut((f.get(p) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetAPIKey")
+    fun openRouterPipeSetAPIKey(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("apiKey")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeGetBaseUrl")
+    fun openRouterPipeGetBaseUrl(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("baseUrl")
+            f.isAccessible = true
+            copyStringOut((f.get(p) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetBaseUrl")
+    fun openRouterPipeSetBaseUrl(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("baseUrl")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeGetHttpReferer")
+    fun openRouterPipeGetHttpReferer(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("httpReferer")
+            f.isAccessible = true
+            copyStringOut((f.get(p) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetHttpReferer")
+    fun openRouterPipeSetHttpReferer(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("httpReferer")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeGetOpenRouterTitle")
+    fun openRouterPipeGetOpenRouterTitle(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("openRouterTitle")
+            f.isAccessible = true
+            copyStringOut((f.get(p) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetOpenRouterTitle")
+    fun openRouterPipeSetOpenRouterTitle(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("openRouterTitle")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeGetServiceTier")
+    fun openRouterPipeGetServiceTier(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("serviceTier")
+            f.isAccessible = true
+            val v = f.get(p) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetServiceTier")
+    fun openRouterPipeSetServiceTier(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("serviceTier")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeGetSessionId")
+    fun openRouterPipeGetSessionId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("sessionId")
+            f.isAccessible = true
+            val v = f.get(p) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetSessionId")
+    fun openRouterPipeSetSessionId(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("sessionId")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeGetTopLogprobs")
+    fun openRouterPipeGetTopLogprobs(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("topLogprobs")
+            f.isAccessible = true
+            val v = f.get(p) as? Int
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetTopLogprobs")
+    fun openRouterPipeSetTopLogprobs(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("topLogprobs")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeGetMinP")
+    fun openRouterPipeGetMinP(handle: TpipeHandle, outValue: DoubleArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("minP")
+            f.isAccessible = true
+            val v = f.get(p) as? Double
+            if (v == null) { outValue[0] = 0.0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetMinP")
+    fun openRouterPipeSetMinP(handle: TpipeHandle, value: Double, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("minP")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeGetTopA")
+    fun openRouterPipeGetTopA(handle: TpipeHandle, outValue: DoubleArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("topA")
+            f.isAccessible = true
+            val v = f.get(p) as? Double
+            if (v == null) { outValue[0] = 0.0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetTopA")
+    fun openRouterPipeSetTopA(handle: TpipeHandle, value: Double, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("topA")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeGetOpenRouterTopK")
+    fun openRouterPipeGetOpenRouterTopK(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("openRouterTopK")
+            f.isAccessible = true
+            val v = f.get(p) as? Int
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("openRouterPipeSetOpenRouterTopK")
+    fun openRouterPipeSetOpenRouterTopK(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("openRouterTopK")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
 }
 
 /**

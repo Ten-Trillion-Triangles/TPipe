@@ -537,4 +537,17 @@ enum class HandleKind {
      * think, numKeep, minP, typicalP, numCtx, numGpu, numThread).
      */
     OLLAMA_PIPE,
+
+    /**
+     * An [openrouterPipe.OpenRouterPipe] instance. Added in cycle 211.
+     *
+     * OpenRouterPipe is a Pipe subclass that targets the
+     * OpenRouter.ai aggregation API. Cycle 211 introduces
+     * real OpenRouterPipe construction with per-field
+     * accessors for the most common configuration knobs
+     * (apiKey, baseUrl, httpReferer, openRouterTitle,
+     * serviceTier, sessionId, topLogprobs, minP, topA,
+     * openRouterTopK).
+     */
+    OPEN_ROUTER_PIPE,
 }
