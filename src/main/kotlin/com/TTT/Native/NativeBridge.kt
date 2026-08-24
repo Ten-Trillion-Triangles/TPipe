@@ -26144,6 +26144,203 @@ object NativeBridge {
             TpipeNative.setLastError(t); -1
         }
     }
+
+    //=========================================BedrockPipe deeper coverage (Cycle 217) ====================
+    //
+    // 14 new TPipe_BedrockPipe_* entry points for the
+    // remaining BedrockPipe private fields:
+    //   - 2 useConverseApi: bedrockPipeGetUseConverseApi, bedrockPipeSetUseConverseApi
+    //   - 2 guardrailId:    bedrockPipeGetGuardrailIdentifier, bedrockPipeSetGuardrailIdentifier
+    //   - 2 guardrailVer:   bedrockPipeGetGuardrailVersion, bedrockPipeSetGuardrailVersion
+    //   - 1 hasGuardrail:   bedrockPipeHasGuardrail
+    //   - 1 clearGuardrail: bedrockPipeClearGuardrail
+    //   - 1 hasPerfConfig:  bedrockPipeHasPerformanceConfig
+    //   - 1 clearPerfConfig: bedrockPipeClearPerformanceConfig
+    //   - 2 serviceTier:    bedrockPipeGetServiceTierOrdinal, bedrockPipeSetServiceTierOrdinal
+    //
+    // BedrockPriorityTier is an enum with values Standard=0, Priority=1.
+
+    @JvmName("bedrockPipeGetUseConverseApi")
+    fun bedrockPipeGetUseConverseApi(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("useConverseApi")
+            f.isAccessible = true
+            if (f.getBoolean(p)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeSetUseConverseApi")
+    fun bedrockPipeSetUseConverseApi(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("useConverseApi")
+            f.isAccessible = true
+            f.setBoolean(p, value != 0)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeGetGuardrailIdentifier")
+    fun bedrockPipeGetGuardrailIdentifier(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("guardrailIdentifier")
+            f.isAccessible = true
+            copyStringOut((f.get(p) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeSetGuardrailIdentifier")
+    fun bedrockPipeSetGuardrailIdentifier(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("guardrailIdentifier")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeGetGuardrailVersion")
+    fun bedrockPipeGetGuardrailVersion(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("guardrailVersion")
+            f.isAccessible = true
+            copyStringOut((f.get(p) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeSetGuardrailVersion")
+    fun bedrockPipeSetGuardrailVersion(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("guardrailVersion")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeHasGuardrail")
+    fun bedrockPipeHasGuardrail(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f1 = p.javaClass.getDeclaredField("guardrailIdentifier")
+            f1.isAccessible = true
+            val id = (f1.get(p) as? String) ?: ""
+            if (id.isNotEmpty()) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeClearGuardrail")
+    fun bedrockPipeClearGuardrail(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f1 = p.javaClass.getDeclaredField("guardrailIdentifier")
+            f1.isAccessible = true
+            f1.set(p, "")
+            val f2 = p.javaClass.getDeclaredField("guardrailVersion")
+            f2.isAccessible = true
+            f2.set(p, "DRAFT")
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeHasPerformanceConfig")
+    fun bedrockPipeHasPerformanceConfig(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("performanceConfig")
+            f.isAccessible = true
+            if (f.get(p) != null) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeClearPerformanceConfig")
+    fun bedrockPipeClearPerformanceConfig(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("performanceConfig")
+            f.isAccessible = true
+            f.set(p, null)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeGetServiceTierOrdinal")
+    fun bedrockPipeGetServiceTierOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("serviceTier")
+            f.isAccessible = true
+            val tier = f.get(p) ?: return 0
+            (tier as? kotlin.Enum<*>)?.ordinal ?: return 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockPipeSetServiceTierOrdinal")
+    fun bedrockPipeSetServiceTierOrdinal(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val enumClass = Class.forName("bedrockPipe.BedrockPriorityTier")
+            val values = enumClass.getDeclaredMethod("values").invoke(null) as Array<*>
+            if (ordinal < 0 || ordinal >= values.size) return -5
+            val f = p.javaClass.getDeclaredField("serviceTier")
+            f.isAccessible = true
+            f.set(p, values[ordinal])
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
 }
 
 /**

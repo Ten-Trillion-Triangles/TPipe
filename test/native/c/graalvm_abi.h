@@ -5515,6 +5515,31 @@ int TPipe_TracePayload_getTagsJson(graal_isolatethread_t* thread, tpipe_handle_t
 int TPipe_Tuner_getDefaultTestString(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
 int TPipe_Tuner_countTokens(graal_isolatethread_t* thread, const char* text, tpipe_handle_t ts_handle);
 
+/*  Cycle 217: 14 new TPipe_BedrockPipe_* entry points for
+ *  the remaining BedrockPipe private fields.
+ *
+ *  - 2 useConverseApi: TPipe_BedrockPipe_getUseConverseApi/setUseConverseApi
+ *  - 2 guardrailId:    TPipe_BedrockPipe_getGuardrailIdentifier/setGuardrailIdentifier
+ *  - 2 guardrailVer:   TPipe_BedrockPipe_getGuardrailVersion/setGuardrailVersion
+ *  - 1 hasGuardrail:   TPipe_BedrockPipe_hasGuardrail
+ *  - 1 clearGuardrail: TPipe_BedrockPipe_clearGuardrail
+ *  - 1 hasPerfConfig:  TPipe_BedrockPipe_hasPerformanceConfig
+ *  - 1 clearPerfConfig: TPipe_BedrockPipe_clearPerformanceConfig
+ *  - 2 serviceTier:    TPipe_BedrockPipe_getServiceTierOrdinal/setServiceTierOrdinal */
+
+int TPipe_BedrockPipe_getUseConverseApi(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_setUseConverseApi(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_BedrockPipe_getGuardrailIdentifier(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockPipe_setGuardrailIdentifier(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockPipe_getGuardrailVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockPipe_setGuardrailVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockPipe_hasGuardrail(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_clearGuardrail(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_hasPerformanceConfig(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_clearPerformanceConfig(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_getServiceTierOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_setServiceTierOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
 #ifdef __cplusplus
 }
 #endif

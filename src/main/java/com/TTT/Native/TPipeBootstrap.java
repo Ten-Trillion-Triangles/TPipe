@@ -24775,4 +24775,84 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.tunerCountTokens(text, com.TTT.Native.TpipeHandleJvm.fromRaw(tsHandle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= BedrockPipe deeper coverage (Cycle 217) ===============
+    //
+    // 14 new TPipe_BedrockPipe_* entry points for the
+    // remaining BedrockPipe private fields: useConverseApi,
+    // guardrail identifier/version, performanceConfig
+    // (presence + clear), serviceTier ordinal.
+
+    @CEntryPoint(name = "TPipe_BedrockPipe_getUseConverseApi", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_getUseConverseApi(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeGetUseConverseApi(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_setUseConverseApi", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_setUseConverseApi(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeSetUseConverseApi(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_getGuardrailIdentifier", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_getGuardrailIdentifier(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeGetGuardrailIdentifier(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_setGuardrailIdentifier", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_setGuardrailIdentifier(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeSetGuardrailIdentifier(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_getGuardrailVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_getGuardrailVersion(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeGetGuardrailVersion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_setGuardrailVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_setGuardrailVersion(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeSetGuardrailVersion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_hasGuardrail", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_hasGuardrail(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeHasGuardrail(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_clearGuardrail", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_clearGuardrail(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeClearGuardrail(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_hasPerformanceConfig", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_hasPerformanceConfig(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeHasPerformanceConfig(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_clearPerformanceConfig", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_clearPerformanceConfig(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeClearPerformanceConfig(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_getServiceTierOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_getServiceTierOrdinal(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeGetServiceTierOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_setServiceTierOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_setServiceTierOrdinal(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeSetServiceTierOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }

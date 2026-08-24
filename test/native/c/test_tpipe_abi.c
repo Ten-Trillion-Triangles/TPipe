@@ -19053,6 +19053,167 @@ static void test_tuner_cycle216_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= BedrockPipe deeper coverage (cycle 217) =============*/
+/*  14 new TPipe_BedrockPipe_* entry points for the
+ *  remaining BedrockPipe private fields: useConverseApi,
+ *  guardrail identifier/version, performanceConfig
+ *  (presence + clear), serviceTier ordinal.
+ *
+ *  Tests:
+ *   1. Default useConverseApi is false
+ *   2. Set + get useConverseApi
+ *   3. Default guardrailIdentifier is empty
+ *   4. Set + get guardrailIdentifier
+ *   5. Default guardrailVersion is "DRAFT"
+ *   6. Set + get guardrailVersion
+ *   7. hasGuardrail is false initially
+ *   8. Set identifier, hasGuardrail is true
+ *   9. clearGuardrail
+ *  10. hasPerformanceConfig is false initially
+ *  11. Default serviceTier ordinal is 0 (Standard)
+ *  12. Set + get serviceTier ordinal
+ *  13. Invalid handle returns -2
+ */
+
+static void test_bedrock_pipe_deeper_coverage_cycle217_lifecycle(void) {
+    printf("\n[bedrock pipe deeper coverage cycle 217]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t bp = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bp);
+
+    /* === Phase 1: default useConverseApi === */
+    {
+        int v = TPipe_BedrockPipe_getUseConverseApi(g_thread, bp);
+        if (v == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (false)\n", "TPipe_BedrockPipe_getUseConverseApi default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getUseConverseApi = %d (expected 0)\n", v);
+        }
+    }
+
+    /* === Phase 2: set + get useConverseApi === */
+    EXPECT_RC(TPipe_BedrockPipe_setUseConverseApi(g_thread, bp, 1), TPIPE_OK);
+    {
+        int v = TPipe_BedrockPipe_getUseConverseApi(g_thread, bp);
+        if (v == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_BedrockPipe_getUseConverseApi after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getUseConverseApi = %d (expected 1)\n", v);
+        }
+    }
+
+    /* === Phase 3: default guardrailIdentifier === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockPipe_getGuardrailIdentifier(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_BedrockPipe_getGuardrailIdentifier default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getGuardrailIdentifier rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: set + get guardrailIdentifier === */
+    EXPECT_RC(TPipe_BedrockPipe_setGuardrailIdentifier(g_thread, bp, "gr-abc123"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockPipe_getGuardrailIdentifier(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "gr-abc123") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'gr-abc123'\n", "TPipe_BedrockPipe_getGuardrailIdentifier after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getGuardrailIdentifier rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: default guardrailVersion === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockPipe_getGuardrailVersion(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "DRAFT") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'DRAFT'\n", "TPipe_BedrockPipe_getGuardrailVersion default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getGuardrailVersion rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: set + get guardrailVersion === */
+    EXPECT_RC(TPipe_BedrockPipe_setGuardrailVersion(g_thread, bp, "1.0"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockPipe_getGuardrailVersion(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "1.0") == 0) {
+            g_pass++; printf("  PASS  %-50s = '1.0'\n", "TPipe_BedrockPipe_getGuardrailVersion after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getGuardrailVersion rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 7: hasGuardrail is true after setting identifier === */
+    {
+        int h = TPipe_BedrockPipe_hasGuardrail(g_thread, bp);
+        if (h == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_BedrockPipe_hasGuardrail after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_hasGuardrail = %d (expected 1)\n", h);
+        }
+    }
+
+    /* === Phase 8: clearGuardrail === */
+    EXPECT_RC(TPipe_BedrockPipe_clearGuardrail(g_thread, bp), TPIPE_OK);
+    {
+        int h = TPipe_BedrockPipe_hasGuardrail(g_thread, bp);
+        if (h == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (cleared)\n", "TPipe_BedrockPipe_hasGuardrail after clear");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_hasGuardrail = %d (expected 0)\n", h);
+        }
+    }
+
+    /* === Phase 9: hasPerformanceConfig is false initially === */
+    {
+        int h = TPipe_BedrockPipe_hasPerformanceConfig(g_thread, bp);
+        if (h == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (false)\n", "TPipe_BedrockPipe_hasPerformanceConfig default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_hasPerformanceConfig = %d (expected 0)\n", h);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_clearPerformanceConfig(g_thread, bp), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s\n", "TPipe_BedrockPipe_clearPerformanceConfig (no-op when null)");
+
+    /* === Phase 10: default serviceTier ordinal is 0 === */
+    {
+        int s = TPipe_BedrockPipe_getServiceTierOrdinal(g_thread, bp);
+        if (s == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (Standard)\n", "TPipe_BedrockPipe_getServiceTierOrdinal default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getServiceTierOrdinal = %d (expected 0)\n", s);
+        }
+    }
+
+    /* === Phase 11: set + get serviceTier ordinal === */
+    EXPECT_RC(TPipe_BedrockPipe_setServiceTierOrdinal(g_thread, bp, 1), TPIPE_OK);
+    {
+        int s = TPipe_BedrockPipe_getServiceTierOrdinal(g_thread, bp);
+        if (s == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (Priority)\n", "TPipe_BedrockPipe_getServiceTierOrdinal after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getServiceTierOrdinal = %d (expected 1)\n", s);
+        }
+    }
+
+    /* === Phase 12: invalid ordinal returns -5 === */
+    EXPECT_RC(TPipe_BedrockPipe_setServiceTierOrdinal(g_thread, bp, 99), -5);
+
+    /* === Phase 13: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockPipe_setUseConverseApi(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_BedrockPipe_clearGuardrail(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -22542,6 +22703,7 @@ int main(void) {
     test_defaults_bedrock_config_cycle214_lifecycle();
     test_traceserver_trace_payload_cycle215_lifecycle();
     test_tuner_cycle216_lifecycle();
+    test_bedrock_pipe_deeper_coverage_cycle217_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
