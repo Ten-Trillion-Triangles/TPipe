@@ -22298,6 +22298,56 @@ object NativeBridge {
         }
     }
 
+    //============================================= Splitter activatorKeys (Cycle 195) ==================
+    //
+    // 2 new TPipe_Splitter_* entry points for Splitter's private
+    // activatorKeys map (a MutableMap<Any, ActivatorValue>):
+    //   - splitterGetActivatorKeyCount → int
+    //   - splitterGetActivatorKeysJson → JSON array of keys
+    //
+    // The ActivatorValue is a private data class containing
+    // MultimodalContent + List<Pipeline>. We expose the keys
+    // (which are typically String) but not the values, since
+    // ActivatorValue is private.
+
+    @JvmName("splitterGetActivatorKeyCount")
+    fun splitterGetActivatorKeyCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("activatorKeys")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(s) as? Map<Any, Any?> ?: return 0
+            map.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("splitterGetActivatorKeysJson")
+    fun splitterGetActivatorKeysJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as com.TTT.Pipeline.Splitter
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("activatorKeys")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(s) as? Map<Any, Any?> ?: emptyMap()
+            // Serialize each key to a JSON-safe string. Most keys are
+            // String, so we use kotlinx.serialization on the key itself.
+            val keyStrings = map.keys.map { key ->
+                com.TTT.Util.serialize(key)
+            }
+            val json = com.TTT.Util.serialize(keyStrings)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a

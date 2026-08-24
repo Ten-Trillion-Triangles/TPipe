@@ -3821,6 +3821,17 @@ int TPipe_PumpStation_getAccumulatedInputTokens(graal_isolatethread_t* thread, t
 int TPipe_PumpStation_getAccumulatedOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
 double TPipe_PumpStation_getCompactionThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 195: 2 new TPipe_Splitter_* entry points for the
+ *  private activatorKeys map (MutableMap<Any, ActivatorValue>):
+ *   - TPipe_Splitter_getActivatorKeyCount (int)
+ *   - TPipe_Splitter_getActivatorKeysJson (JSON array of keys)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. */
+
+int TPipe_Splitter_getActivatorKeyCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_getActivatorKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)

@@ -23574,4 +23574,24 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.pumpStationGetCompactionThreshold(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2.0; }
     }
+
+    //============================================= Splitter activatorKeys (Cycle 195) ==================
+    //
+    // 2 new TPipe_Splitter_* entry points for the private
+    // activatorKeys map (MutableMap<Any, ActivatorValue>):
+    //   - TPipe_Splitter_getActivatorKeyCount (int)
+    //   - TPipe_Splitter_getActivatorKeysJson (JSON array of keys)
+
+    @CEntryPoint(name = "TPipe_Splitter_getActivatorKeyCount", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getActivatorKeyCount(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetActivatorKeyCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Splitter_getActivatorKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getActivatorKeysJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetActivatorKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }

@@ -16865,6 +16865,53 @@ static void test_pump_station_private_fields_cycle194_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Splitter activatorKeys (cycle 195) ===================*/
+/*  2 new TPipe_Splitter_* entry points for the private
+ *  activatorKeys map (MutableMap<Any, ActivatorValue>):
+ *   - splitterGetActivatorKeyCount → int
+ *   - splitterGetActivatorKeysJson → JSON array of keys
+ *
+ *  Tests:
+ *   1. Count defaults to 0 (empty map)
+ *   2. JSON output is a valid JSON array (empty)
+ *   3. Invalid handle returns -2 */
+
+static void test_splitter_activator_keys_cycle195_lifecycle(void) {
+    printf("\n[splitter activator keys cycle 195]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t s = TPipe_Splitter_create(g_thread);
+    EXPECT_NONZERO(s);
+
+    /* === Phase 1: count defaults to 0 === */
+    {
+        int count = TPipe_Splitter_getActivatorKeyCount(g_thread, s);
+        if (count == 0) { g_pass++; printf("  PASS  %-50s = 0 (default empty)\n", "TPipe_Splitter_getActivatorKeyCount default"); }
+        else { g_fail++; printf("  FAIL  TPipe_Splitter_getActivatorKeyCount = %d (expected 0)\n", count); }
+    }
+
+    /* === Phase 2: JSON output is a valid empty array === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_Splitter_getActivatorKeysJson(g_thread, s, buf, &sz);
+        if (rc == 0 && buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s rc=0 starts with '['\n", "TPipe_Splitter_getActivatorKeysJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Splitter_getActivatorKeysJson rc=%d buf=%s\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Splitter_getActivatorKeyCount(g_thread, 0xdeadbeefL), -2);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Splitter_getActivatorKeysJson(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+
+    EXPECT_RC(TPipe_Splitter_release(g_thread, s), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20333,6 +20380,7 @@ int main(void) {
     test_distribution_grid_hooks_cycle192_lifecycle();
     test_outcome_transformation_hook_cycle193_lifecycle();
     test_pump_station_private_fields_cycle194_lifecycle();
+    test_splitter_activator_keys_cycle195_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
