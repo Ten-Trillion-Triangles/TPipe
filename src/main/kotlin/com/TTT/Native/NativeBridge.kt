@@ -3329,90 +3329,6 @@ object NativeBridge {
         }
     }
 
-    //============================================= Manifold more private fields (Cycle 182) =================
-    //
-    // 4 new TPipe_Manifold_* entry points for Manifold's private
-    // fields that were not previously exposed:
-    //   - managerPipeline: Pipeline → PIPELINE cross-handle getter
-    //   - workingContentObject: MultimodalContent → CONTENT cross-handle getter
-    //   - workerComponents: MutableList<P2PInterface> → JSON getter
-    //   - containerObject: Any? → JSON getter (or 0 if null)
-
-    @JvmName("manifoldGetManagerPipelineHandle")
-    fun manifoldGetManagerPipelineHandle(handle: TpipeHandle): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7L
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2L
-        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2L
-        return try {
-            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("managerPipeline")
-            f.isAccessible = true
-            val p = f.get(m) ?: return 0L
-            val existing = HandleRegistry.findByTarget(p)
-            if (existing != null) return existing.handle.raw
-            val newHandle = HandleRegistry.allocate(HandleKind.PIPELINE, p)
-            if (newHandle.isNull) return -6L
-            newHandle.raw
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t)
-            0L
-        }
-    }
-
-    @JvmName("manifoldGetWorkingContentObjectHandle")
-    fun manifoldGetWorkingContentObjectHandle(handle: TpipeHandle): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7L
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2L
-        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2L
-        return try {
-            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("workingContentObject")
-            f.isAccessible = true
-            val wc = f.get(m) ?: return 0L
-            val existing = HandleRegistry.findByTarget(wc)
-            if (existing != null) return existing.handle.raw
-            val newHandle = HandleRegistry.allocate(HandleKind.CONTENT, wc)
-            if (newHandle.isNull) return -6L
-            newHandle.raw
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t)
-            0L
-        }
-    }
-
-    @JvmName("manifoldGetWorkerComponentsJson")
-    fun manifoldGetWorkerComponentsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
-        val m = entry.target as com.TTT.Pipeline.Manifold
-        return try {
-            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("workerComponents")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(m) as? List<Any> ?: return -5
-            val json = com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t)
-            -1
-        }
-    }
-
-    @JvmName("manifoldGetContainerObjectJson")
-    fun manifoldGetContainerObjectJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
-        val m = entry.target as com.TTT.Pipeline.Manifold
-        return try {
-            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("containerObject")
-            f.isAccessible = true
-            val co = f.get(m) ?: return copyStringOut("null", buffer, bufferSize)
-            val json = com.TTT.Util.serialize(co)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t)
-            -1
-        }
-    }
-
     //============================================= DistributionGrid private fields (Cycle 183) ===========
     //
     // 5 new TPipe_DistributionGrid_* entry points for DistributionGrid's
@@ -3509,61 +3425,6 @@ object NativeBridge {
         } catch (t: Throwable) {
             TpipeNative.setLastError(t)
             0L
-        }
-    }
-
-    //============================================= Junction killSwitch accumulators (Cycle 184) =============
-    //
-    // 3 new TPipe_Junction_getKillSwitch* entry points for
-    // Junction's private killSwitch accumulators:
-    //   - killSwitchInputAccumulator: Int
-    //   - killSwitchOutputAccumulator: Int
-    //   - killSwitchExecutionStartTime: Long
-    //
-    // Same pattern as cycle 180 (Splitter) and cycle 181 (PumpStation).
-
-    @JvmName("junctionGetKillSwitchInputAccumulator")
-    fun junctionGetKillSwitchInputAccumulator(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
-        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
-        return try {
-            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("killSwitchInputAccumulator")
-            f.isAccessible = true
-            f.getInt(j)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t)
-            -1
-        }
-    }
-
-    @JvmName("junctionGetKillSwitchOutputAccumulator")
-    fun junctionGetKillSwitchOutputAccumulator(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
-        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2
-        return try {
-            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("killSwitchOutputAccumulator")
-            f.isAccessible = true
-            f.getInt(j)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t)
-            -1
-        }
-    }
-
-    @JvmName("junctionGetKillSwitchExecutionStartTime")
-    fun junctionGetKillSwitchExecutionStartTime(handle: TpipeHandle): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7L
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2L
-        val j = entry.target as? com.TTT.Pipeline.Junction ?: return -2L
-        return try {
-            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("killSwitchExecutionStartTime")
-            f.isAccessible = true
-            f.getLong(j)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t)
-            -1L
         }
     }
 
@@ -6901,17 +6762,6 @@ object NativeBridge {
         val desc = com.TTT.Util.deserialize<com.TTT.P2P.P2PDescriptor>(descriptorJson.toString(Charsets.UTF_8)) ?: return -5
         return try {
             (entry.target as com.TTT.Pipeline.DistributionGrid).addPeerDescriptor(desc)
-            0
-        } catch (t: Throwable) { -1 }
-    }
-
-    @JvmName("distributionGridRemovePeer")
-    fun distributionGridRemovePeer(handle: TpipeHandle, peerKey: ByteArray): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
-        val key = peerKey.toString(Charsets.UTF_8)
-        return try {
-            (entry.target as com.TTT.Pipeline.DistributionGrid).removePeer(key)
             0
         } catch (t: Throwable) { -1 }
     }
@@ -25004,407 +24854,6 @@ object NativeBridge {
         }
     }
 
-    //============================================= PumpStation private fields (Cycle 194) =================
-    //
-    // 14 new TPipe_PumpStation_* entry points for PumpStation's
-    // private fields that were not previously exposed:
-    //   - _runsInBackground: Boolean → bool get
-    //   - _suppressHistoryEmit: Boolean → bool get
-    //   - truncationSettings: TruncationSettings? → cross-handle
-    //   - maxConcurrentBackgroundAgents: Int → int get
-    //   - maxConcurrentForegroundAgents: Int → int get
-    //   - foregroundTurnInterval: Int → int get
-    //   - backgroundTurnInterval: Int → int get
-    //   - stopHarnessOnInvalidPathRequest: Boolean → bool get
-    //   - requirePathSelectionRationale: Boolean → bool get
-    //   - harnessIsReady: Boolean → bool get
-    //   - runStartElapsedMs: Long → long get
-    //   - accumulatedInputTokens: Int → int get
-    //   - accumulatedOutputTokens: Int → int get
-    //   - compactionThreshold: Double → double get
-    //
-    // All accessors are read-only. Setting these from C would corrupt
-    // the PumpStation's internal state machine.
-
-    private fun pumpStationGetChildHandle(p: com.TTT.Pipeline.PumpStation, fieldName: String, kind: HandleKind): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7L
-        val f = try {
-            com.TTT.Pipeline.PumpStation::class.java.getDeclaredField(fieldName).also { it.isAccessible = true }
-        } catch (_: NoSuchFieldException) {
-            return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${p.javaClass.name}") }
-        }
-        val child = f.get(p) ?: return 0L
-        val existing = HandleRegistry.findByTarget(child)
-        if (existing != null) return existing.handle.raw
-        val newHandle = HandleRegistry.allocate(kind, child)
-        return if (newHandle.isNull) -6L else newHandle.raw
-    }
-
-    @JvmName("pumpStationGetTruncationSettingsHandle")
-    fun pumpStationGetTruncationSettingsHandle(handle: TpipeHandle): Long =
-        pumpStationGetChildHandle(
-            (TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2).target as com.TTT.Pipeline.PumpStation,
-            "truncationSettings", HandleKind.TRUNCATION_SETTINGS
-        )
-
-    //============================================= PumpStation truncationSettings setter (Cycle 208) ===
-    //
-    // 1 new TPipe_PumpStation_setTruncationSettingsHandle entry point
-    // for the cross-handle counterpart of pumpStationGetTruncationSettingsHandle
-    // (cycle 194). The setter takes a TRUNCATION_SETTINGS handle and
-    // replaces the PumpStation's private `truncationSettings` field via
-    // reflection. Pass child_handle = 0 to clear the field (set to null).
-    //
-    // Returns 0 on success, -2 on invalid handle, -3 on null handle,
-    // -7 when PIPELINE feature is disabled.
-
-    @JvmName("pumpStationSetTruncationSettingsHandle")
-    fun pumpStationSetTruncationSettingsHandle(handle: TpipeHandle, childHandle: Long): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        if (handle.isNull) return -3
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("truncationSettings")
-            f.isAccessible = true
-            if (childHandle == 0L) {
-                f.set(p, null)
-            } else {
-                val childEntry = TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.TRUNCATION_SETTINGS) ?: return -2
-                val child = childEntry.target as com.TTT.Pipe.TruncationSettings
-                f.set(p, child)
-            }
-            0
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetRunsInBackground")
-    fun pumpStationGetRunsInBackground(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("_runsInBackground")
-            f.isAccessible = true
-            if (f.getBoolean(p)) 1 else 0
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetSuppressHistoryEmit")
-    fun pumpStationGetSuppressHistoryEmit(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("_suppressHistoryEmit")
-            f.isAccessible = true
-            if (f.getBoolean(p)) 1 else 0
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetMaxConcurrentBackgroundAgents")
-    fun pumpStationGetMaxConcurrentBackgroundAgents(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxConcurrentBackgroundAgents")
-            f.isAccessible = true; f.getInt(p)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetMaxConcurrentForegroundAgents")
-    fun pumpStationGetMaxConcurrentForegroundAgents(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("maxConcurrentForegroundAgents")
-            f.isAccessible = true; f.getInt(p)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetForegroundTurnInterval")
-    fun pumpStationGetForegroundTurnInterval(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("foregroundTurnInterval")
-            f.isAccessible = true; f.getInt(p)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetBackgroundTurnInterval")
-    fun pumpStationGetBackgroundTurnInterval(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("backgroundTurnInterval")
-            f.isAccessible = true; f.getInt(p)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetStopHarnessOnInvalidPathRequest")
-    fun pumpStationGetStopHarnessOnInvalidPathRequest(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("stopHarnessOnInvalidPathRequest")
-            f.isAccessible = true
-            if (f.getBoolean(p)) 1 else 0
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetRequirePathSelectionRationale")
-    fun pumpStationGetRequirePathSelectionRationale(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("requirePathSelectionRationale")
-            f.isAccessible = true
-            if (f.getBoolean(p)) 1 else 0
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetHarnessIsReady")
-    fun pumpStationGetHarnessIsReady(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("harnessIsReady")
-            f.isAccessible = true
-            if (f.getBoolean(p)) 1 else 0
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetRunStartElapsedMs")
-    fun pumpStationGetRunStartElapsedMs(handle: TpipeHandle): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7L
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2L
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("runStartElapsedMs")
-            f.isAccessible = true; f.getLong(p)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1L
-        }
-    }
-
-    @JvmName("pumpStationGetAccumulatedInputTokens")
-    fun pumpStationGetAccumulatedInputTokens(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("accumulatedInputTokens")
-            f.isAccessible = true; f.getInt(p)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetAccumulatedOutputTokens")
-    fun pumpStationGetAccumulatedOutputTokens(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("accumulatedOutputTokens")
-            f.isAccessible = true; f.getInt(p)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationGetCompactionThreshold")
-    fun pumpStationGetCompactionThreshold(handle: TpipeHandle): Double {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7.0
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2.0
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("compactionThreshold")
-            f.isAccessible = true; f.getDouble(p)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1.0
-        }
-    }
-
-    //============================================= Splitter activatorKeys (Cycle 195) ==================
-    //
-    // 2 new TPipe_Splitter_* entry points for Splitter's private
-    // activatorKeys map (a MutableMap<Any, ActivatorValue>):
-    //   - splitterGetActivatorKeyCount → int
-    //   - splitterGetActivatorKeysJson → JSON array of keys
-    //
-    // The ActivatorValue is a private data class containing
-    // MultimodalContent + List<Pipeline>. We expose the keys
-    // (which are typically String) but not the values, since
-    // ActivatorValue is private.
-
-    @JvmName("splitterGetActivatorKeyCount")
-    fun splitterGetActivatorKeyCount(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
-        val s = entry.target as com.TTT.Pipeline.Splitter
-        return try {
-            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("activatorKeys")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val map = f.get(s) as? Map<Any, Any?> ?: return 0
-            map.size
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("splitterGetActivatorKeysJson")
-    fun splitterGetActivatorKeysJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
-        val s = entry.target as com.TTT.Pipeline.Splitter
-        return try {
-            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("activatorKeys")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val map = f.get(s) as? Map<Any, Any?> ?: emptyMap()
-            // Serialize each key to a JSON-safe string. Most keys are
-            // String, so we use kotlinx.serialization on the key itself.
-            val keyStrings = map.keys.map { key ->
-                com.TTT.Util.serialize(key)
-            }
-            val json = com.TTT.Util.serialize(keyStrings)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    //============================================= PumpStation lambda FFIs (Cycle 196) ===================
-    //
-    // 2 new TPipe_PumpStation_set*Callback entry points for the
-    // PumpStation's private lambda FFI fields:
-    //   - agentBuilderFunction: (suspend (MutableList<Any>?) -> P2PInterface)?
-    //     The C function (STRING_STRING_CALLBACK kind 11) takes a
-    //     JSON-serialized paramBundle and returns a stringified
-    //     tpipe_handle_t (P2PInterface handle). The bridge then
-    //     looks up the handle in HandleRegistry to get the actual
-    //     P2PInterface.
-    //   - executionFunction: (suspend (MMC, PumpStation, ConverseHistory?, String) -> MMC)?
-    //     The C function (STRING_STRING_CALLBACK kind 11) takes a
-    //     JSON-packed multi-arg object and returns a JSON string for
-    //     the new MMC.
-    //
-    // Both use existing STRING_STRING_CALLBACK (kind 11).
-
-    @JvmName("pumpStationSetAgentBuilderFunctionCallback")
-    fun pumpStationSetAgentBuilderFunctionCallback(handle: TpipeHandle, token: Long): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        if (TpipeAbiFeature.CALLBACKS.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("agentBuilderFunction")
-            f.isAccessible = true
-            if (token == 0L) {
-                f.set(p, null)
-            } else {
-                val wrapper: suspend (MutableList<Any>?) -> com.TTT.P2P.P2PInterface = { paramBundle ->
-                    val bundleJson = if (paramBundle == null) "null" else com.TTT.Util.serialize(paramBundle)
-                    val result = NativeCallbackDispatcher.fireStringString(token, bundleJson)
-                    if (result.isNullOrBlank()) {
-                        // C function returned nothing — synthesize a no-op agent.
-                        // P2PInterface is a Kotlin interface, so we need an inline
-                        // anonymous object. Match the cycle 174 P2PAgentListing stub.
-                        object : com.TTT.P2P.P2PInterface {
-                            override var killSwitch: com.TTT.P2P.KillSwitch? = null
-                            override val killSwitchInputAccumulator: Int = 0
-                            override val killSwitchOutputAccumulator: Int = 0
-                            override val killSwitchExecutionStartTime: Long = 0L
-                        }
-                    } else {
-                        // C function returned a stringified handle.
-                        val handleRaw = result.trim().toLongOrNull() ?: 0L
-                        if (handleRaw == 0L) {
-                            object : com.TTT.P2P.P2PInterface {
-                                override var killSwitch: com.TTT.P2P.KillSwitch? = null
-                                override val killSwitchInputAccumulator: Int = 0
-                                override val killSwitchOutputAccumulator: Int = 0
-                                override val killSwitchExecutionStartTime: Long = 0L
-                            }
-                        } else {
-                            HandleRegistry.lookup(TpipeHandle.fromRaw(handleRaw))?.target as? com.TTT.P2P.P2PInterface
-                                ?: object : com.TTT.P2P.P2PInterface {
-                                    override var killSwitch: com.TTT.P2P.KillSwitch? = null
-                                    override val killSwitchInputAccumulator: Int = 0
-                                    override val killSwitchOutputAccumulator: Int = 0
-                                    override val killSwitchExecutionStartTime: Long = 0L
-                                }
-                        }
-                    }
-                }
-                f.set(p, wrapper)
-            }
-            0
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("pumpStationSetExecutionFunctionCallback")
-    fun pumpStationSetExecutionFunctionCallback(handle: TpipeHandle, token: Long): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        if (TpipeAbiFeature.CALLBACKS.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-        val p = entry.target as com.TTT.Pipeline.PumpStation
-        return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("executionFunction")
-            f.isAccessible = true
-            if (token == 0L) {
-                f.set(p, null)
-            } else {
-                val wrapper: suspend (com.TTT.Pipe.MultimodalContent, com.TTT.Pipeline.PumpStation, com.TTT.Context.ConverseHistory?, String) -> com.TTT.Pipe.MultimodalContent = { content, stationRef, turnHistory, turnSummary ->
-                    val contentJson = com.TTT.Util.serialize(content)
-                    val stationJson = com.TTT.Util.serialize(stationRef)
-                    val historyJson = turnHistory?.let { com.TTT.Util.serialize(it) } ?: "null"
-                    val summaryJson = com.TTT.Util.serialize(turnSummary)
-                    val argJson = "{\"content\":$contentJson,\"station\":$stationJson,\"history\":$historyJson,\"summary\":$summaryJson}"
-                    val resultJson = NativeCallbackDispatcher.fireStringString(token, argJson)
-                    if (resultJson.isNullOrBlank()) content
-                    else com.TTT.Util.deserialize<com.TTT.Pipe.MultimodalContent>(resultJson) ?: content
-                }
-                f.set(p, wrapper)
-            }
-            0
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
     //============================================= DistributionGrid durableStore + trustVerifier (Cycle 197)
     //
     // 2 new TPipe_DistributionGrid_* entry points for the
@@ -26369,34 +25818,6 @@ object NativeBridge {
         val newHandle = com.TTT.Native.HandleRegistry.allocate(
             com.TTT.Native.HandleKind.PIPELINE, agent)
         return newHandle.raw
-    }
-
-    @JvmName("pumpStationGetInterventionAgentHandle")
-    fun pumpStationGetInterventionAgentHandle(handle: TpipeHandle): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return 0L
-        val ps = pumpStationFromHandle(handle) ?: return -2
-        return pumpStationGetAgentHandle(ps, "interventionAgent")
-    }
-
-    @JvmName("pumpStationGetHealthAgentHandle")
-    fun pumpStationGetHealthAgentHandle(handle: TpipeHandle): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return 0L
-        val ps = pumpStationFromHandle(handle) ?: return -2
-        return pumpStationGetAgentHandle(ps, "healthAgent")
-    }
-
-    @JvmName("pumpStationGetLorebookAgentHandle")
-    fun pumpStationGetLorebookAgentHandle(handle: TpipeHandle): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return 0L
-        val ps = pumpStationFromHandle(handle) ?: return -2
-        return pumpStationGetAgentHandle(ps, "lorebookAgent")
-    }
-
-    @JvmName("pumpStationGetSummaryAgentHandle")
-    fun pumpStationGetSummaryAgentHandle(handle: TpipeHandle): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return 0L
-        val ps = pumpStationFromHandle(handle) ?: return -2
-        return pumpStationGetAgentHandle(ps, "summaryAgent")
     }
 
     @JvmName("pumpStationGetGoalAgentHandle")
@@ -30339,203 +29760,6 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
-    //=========================================TPipe-MCP McpAnnotations deeper (Cycle 261) =====================
-    //
-    // 4 new TPipe_MCP_* entry points for the McpAnnotations data
-    // class. Cycle 230 added the factory/release but no per-field
-    // accessors; this cycle adds them.
-    //
-    //   - 2 audience:  _getAudienceJson (List<String>? as JSON, "null" when null),
-    //                  _setAudienceJson
-    //   - 2 priority:  _getPriority (Double? as out_value/out_has_value),
-    //                  _setPriority
-
-    @JvmName("mcpGetMcpAnnotationsAudienceJson")
-    fun mcpGetMcpAnnotationsAudienceJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("audience")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(entry.target) as? List<String>
-            val json = if (list == null) "null" else com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpSetMcpAnnotationsAudienceJson")
-    fun mcpSetMcpAnnotationsAudienceJson(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("audience")
-            f.isAccessible = true
-            if (hasValue == 0) {
-                f.set(entry.target, null)
-            } else {
-                val jsonStr = String(value, Charsets.UTF_8)
-                @Suppress("UNCHECKED_CAST")
-                val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
-                f.set(entry.target, list)
-            }
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpGetMcpAnnotationsPriority")
-    fun mcpGetMcpAnnotationsPriority(handle: TpipeHandle, outValue: DoubleArray, outHasValue: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("priority")
-            f.isAccessible = true
-            val v = f.get(entry.target) as? Double
-            if (v == null) { outValue[0] = 0.0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpSetMcpAnnotationsPriority")
-    fun mcpSetMcpAnnotationsPriority(handle: TpipeHandle, value: Double, hasValue: Int): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("priority")
-            f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else value)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("createMcpAnnotations")
-    fun createMcpAnnotations(): TpipeHandle {
-        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.McpAnnotations")
-            val ctor = cls.getDeclaredConstructor()
-            val annotations = ctor.newInstance()
-            HandleRegistry.allocate(HandleKind.MCP_ANNOTATIONS, annotations)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    //=========================================TPipe-MCP JsonRpcErrorCode constants (Cycle 262) =================
-    //
-    // 7 new TPipe_MCP_getJsonRpcErrorCode_* entry points that expose
-    // the JSON-RPC 2.0 error code constants from the
-    // com.TTT.MCP.Models.JsonRpcErrorCode singleton. These are
-    // integer constants that don't need a HandleKind — they are
-    // pure value accessors.
-    //
-    //   - TPipe_MCP_getJsonRpcErrorCodeParseError       (-32700)
-    //   - TPipe_MCP_getJsonRpcErrorCodeInvalidRequest   (-32600)
-    //   - TPipe_MCP_getJsonRpcErrorCodeMethodNotFound   (-32601)
-    //   - TPipe_MCP_getJsonRpcErrorCodeInvalidParams    (-32602)
-    //   - TPipe_MCP_getJsonRpcErrorCodeInternalError    (-32603)
-    //   - TPipe_MCP_getJsonRpcErrorCodeServerErrorMin  (-32099)
-    //   - TPipe_MCP_getJsonRpcErrorCodeServerErrorMax  (-32000)
-
-    @JvmName("mcpGetJsonRpcErrorCodeParseError")
-    fun mcpGetJsonRpcErrorCodeParseError(): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
-            cls.getDeclaredField("PARSE_ERROR").getInt(null)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpGetJsonRpcErrorCodeInvalidRequest")
-    fun mcpGetJsonRpcErrorCodeInvalidRequest(): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
-            cls.getDeclaredField("INVALID_REQUEST").getInt(null)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpGetJsonRpcErrorCodeMethodNotFound")
-    fun mcpGetJsonRpcErrorCodeMethodNotFound(): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
-            cls.getDeclaredField("METHOD_NOT_FOUND").getInt(null)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpGetJsonRpcErrorCodeInvalidParams")
-    fun mcpGetJsonRpcErrorCodeInvalidParams(): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
-            cls.getDeclaredField("INVALID_PARAMS").getInt(null)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpGetJsonRpcErrorCodeInternalError")
-    fun mcpGetJsonRpcErrorCodeInternalError(): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
-            cls.getDeclaredField("INTERNAL_ERROR").getInt(null)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpGetJsonRpcErrorCodeServerErrorMin")
-    fun mcpGetJsonRpcErrorCodeServerErrorMin(): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
-            cls.getDeclaredField("SERVER_ERROR_MIN").getInt(null)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpGetJsonRpcErrorCodeServerErrorMax")
-    fun mcpGetJsonRpcErrorCodeServerErrorMax(): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcErrorCode")
-            cls.getDeclaredField("SERVER_ERROR_MAX").getInt(null)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("releaseMcpAnnotations")
-    fun releaseMcpAnnotations(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
-        HandleRegistry.release(handle)
-        return 0
-    }
-
-    @JvmName("mcpGetMcpAnnotationsAudienceJson")
-    fun mcpGetMcpAnnotationsAudienceJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("audience")
-            f.isAccessible = true
-            val v = f.get(entry.target)
-            copyStringOut(v?.let { com.TTT.Util.serialize(it) } ?: "null", buffer, bufferSize)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
-
-    @JvmName("mcpGetMcpAnnotationsPriority")
-    fun mcpGetMcpAnnotationsPriority(handle: TpipeHandle, outValue: DoubleArray, outHasValue: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("priority")
-            f.isAccessible = true
-            val v = f.get(entry.target) as? Double
-            if (v == null) { outValue[0] = 0.0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
-            0
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); -1
-        }
-    }
 
     //=========================================TPipe-MCP McpRequest (Cycle 231) ==========================
     //
@@ -31381,512 +30605,6 @@ object NativeBridge {
         }
     }
 
-    //=========================================TPipe-Context Context package audit (Cycle 250) ==============
-    //
-    // 24 new TPipe_Context* entry points for 4 Context data classes
-    // that had reserved HandleKinds but no per-field accessors.
-    //
-    //   MemoryErrorResponse (5):
-    //   - 1 factory:    createMemoryErrorResponse
-    //   - 1 release:    releaseMemoryErrorResponse
-    //   - 2 errorType:  memoryErrorResponseGetErrorType (String as enum name),
-    //                   _setErrorType
-    //   - 2 message:    _getMessage, _setMessage (String)
-    //
-    //   ContextElementSearchResult (5):
-    //   - 1 factory:    createContextElementSearchResult
-    //   - 1 release:    releaseContextElementSearchResult
-    //   - 2 element:    _getElement, _setElement (String)
-    //   - 2 extraction: _getExtraction, _setExtraction (String)
-    //
-    //   MemorySearchResult (5):
-    //   - 1 factory:    createMemorySearchResult
-    //   - 1 release:    releaseMemorySearchResult
-    //   - 2 lorebook:   _getLorebookMatchesJson, _setLorebookMatchesJson
-    //                   (List<LoreBookQueryResult> as JSON)
-    //   - 2 element:    _getElementMatchesJson, _setElementMatchesJson
-    //                   (List<ContextElementSearchResult> as JSON)
-    //
-    //   MemoryIntrospectionConfig (9):
-    //   - 1 factory:          createMemoryIntrospectionConfig
-    //   - 1 release:          releaseMemoryIntrospectionConfig
-    //   - 2 allowedPageKeys:  _getAllowedPageKeysJson, _setAllowedPageKeysJson
-    //                         (MutableSet<String> as JSON)
-    //   - 2 allowPageCreation: _getAllowPageCreation, _setAllowPageCreation (Boolean)
-    //   - 2 allowRead:        _getAllowRead, _setAllowRead (Boolean)
-    //   - 2 allowWrite:       _getAllowWrite, _setAllowWrite (Boolean)
-
-    @JvmName("createMemoryErrorResponse")
-    fun createMemoryErrorResponse(): TpipeHandle {
-        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.Context.MemoryErrorResponse")
-            val ctor = cls.getDeclaredConstructor()
-            val obj = ctor.newInstance()
-            HandleRegistry.allocate(HandleKind.MEMORY_ERROR_RESPONSE, obj)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("releaseMemoryErrorResponse")
-    fun releaseMemoryErrorResponse(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    @JvmName("memoryErrorResponseGetErrorType")
-    fun memoryErrorResponseGetErrorType(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("errorType")
-            f.isAccessible = true
-            val v = f.get(entry.target) as? Enum<*>
-            copyStringOut(v?.name ?: "", buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryErrorResponseSetErrorType")
-    fun memoryErrorResponseSetErrorType(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("errorType")
-            f.isAccessible = true
-            val name = String(value, Charsets.UTF_8)
-            val enumCls = Class.forName("com.TTT.Context.MemoryErrorType")
-            val enumValue = enumCls.getMethod("valueOf", String::class.java).invoke(null, name)
-            f.set(entry.target, enumValue)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryErrorResponseGetMessage")
-    fun memoryErrorResponseGetMessage(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("message")
-            f.isAccessible = true
-            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryErrorResponseSetMessage")
-    fun memoryErrorResponseSetMessage(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_ERROR_RESPONSE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("message")
-            f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("createContextElementSearchResult")
-    fun createContextElementSearchResult(element: ByteArray): TpipeHandle {
-        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.Context.ContextElementSearchResult")
-            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java)
-            val obj = ctor.newInstance(String(element, Charsets.UTF_8), "")
-            HandleRegistry.allocate(HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT, obj)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("releaseContextElementSearchResult")
-    fun releaseContextElementSearchResult(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    @JvmName("contextElementSearchResultGetElement")
-    fun contextElementSearchResultGetElement(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("element")
-            f.isAccessible = true
-            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("contextElementSearchResultSetElement")
-    fun contextElementSearchResultSetElement(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("element")
-            f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("contextElementSearchResultGetExtraction")
-    fun contextElementSearchResultGetExtraction(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("extraction")
-            f.isAccessible = true
-            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("contextElementSearchResultSetExtraction")
-    fun contextElementSearchResultSetExtraction(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.CONTEXT_ELEMENT_SEARCH_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("extraction")
-            f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("createMemorySearchResult")
-    fun createMemorySearchResult(): TpipeHandle {
-        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.Context.MemorySearchResult")
-            val ctor = cls.getDeclaredConstructor(List::class.java, List::class.java)
-            val obj = ctor.newInstance(emptyList<Any>(), emptyList<Any>())
-            HandleRegistry.allocate(HandleKind.MEMORY_SEARCH_RESULT, obj)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("releaseMemorySearchResult")
-    fun releaseMemorySearchResult(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    @JvmName("memorySearchResultGetLorebookMatchesJson")
-    fun memorySearchResultGetLorebookMatchesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("lorebookMatches")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(entry.target) as? List<Any> ?: return -5
-            val json = com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memorySearchResultSetLorebookMatchesJson")
-    fun memorySearchResultSetLorebookMatchesJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("lorebookMatches")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<MutableList<Any>>(jsonStr) ?: return -5
-            f.set(entry.target, list)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memorySearchResultGetElementMatchesJson")
-    fun memorySearchResultGetElementMatchesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("elementMatches")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(entry.target) as? List<Any> ?: return -5
-            val json = com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memorySearchResultSetElementMatchesJson")
-    fun memorySearchResultSetElementMatchesJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_SEARCH_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("elementMatches")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<MutableList<Any>>(jsonStr) ?: return -5
-            f.set(entry.target, list)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("createMemoryIntrospectionConfig")
-    fun createMemoryIntrospectionConfig(): TpipeHandle {
-        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.Context.MemoryIntrospectionConfig")
-            val ctor = cls.getDeclaredConstructor()
-            val obj = ctor.newInstance()
-            HandleRegistry.allocate(HandleKind.MEMORY_INTROSPECTION_CONFIG, obj)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("releaseMemoryIntrospectionConfig")
-    fun releaseMemoryIntrospectionConfig(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    @JvmName("memoryIntrospectionConfigGetAllowedPageKeysJson")
-    fun memoryIntrospectionConfigGetAllowedPageKeysJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("allowedPageKeys")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(entry.target) as? MutableSet<String> ?: return -5
-            val json = com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryIntrospectionConfigSetAllowedPageKeysJson")
-    fun memoryIntrospectionConfigSetAllowedPageKeysJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("allowedPageKeys")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<MutableSet<String>>(jsonStr) ?: return -5
-            f.set(entry.target, list)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryIntrospectionConfigGetAllowPageCreation")
-    fun memoryIntrospectionConfigGetAllowPageCreation(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("allowPageCreation")
-            f.isAccessible = true
-            if (f.getBoolean(entry.target)) 1 else 0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryIntrospectionConfigSetAllowPageCreation")
-    fun memoryIntrospectionConfigSetAllowPageCreation(handle: TpipeHandle, value: Int): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("allowPageCreation")
-            f.isAccessible = true
-            f.setBoolean(entry.target, value != 0)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryIntrospectionConfigGetAllowRead")
-    fun memoryIntrospectionConfigGetAllowRead(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("allowRead")
-            f.isAccessible = true
-            if (f.getBoolean(entry.target)) 1 else 0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryIntrospectionConfigSetAllowRead")
-    fun memoryIntrospectionConfigSetAllowRead(handle: TpipeHandle, value: Int): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("allowRead")
-            f.isAccessible = true
-            f.setBoolean(entry.target, value != 0)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryIntrospectionConfigGetAllowWrite")
-    fun memoryIntrospectionConfigGetAllowWrite(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("allowWrite")
-            f.isAccessible = true
-            if (f.getBoolean(entry.target)) 1 else 0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("memoryIntrospectionConfigSetAllowWrite")
-    fun memoryIntrospectionConfigSetAllowWrite(handle: TpipeHandle, value: Int): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MEMORY_INTROSPECTION_CONFIG) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("allowWrite")
-            f.isAccessible = true
-            f.setBoolean(entry.target, value != 0)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    //=========================================TPipe-Debug TraceNode (Cycle 252) ==============================
-    //
-    // 11 new TPipe_TraceNode* entry points for the
-    // com.TTT.Debug.TraceNode data class.
-    //
-    //   - 1 factory:    createTraceNode
-    //   - 1 release:    releaseTraceNode
-    //   - 2 nodeId:     _getNodeId, _setNodeId (String)
-    //   - 2 pipeName:   _getPipeName, _setPipeName (String)
-    //   - 2 eventIds:   _getEventIdsJson, _setEventIdsJson (List<String> as JSON)
-    //   - 2 status:     _getStatus (String as enum name), _setStatus
-    //
-    // status is exposed as a String (the NodeStatus enum's name).
-    // Accepts: "SUCCESS", "FAILURE", "INFO", "WARNING".
-
-    @JvmName("createTraceNode")
-    fun createTraceNode(nodeId: ByteArray, pipeName: ByteArray, status: ByteArray): TpipeHandle {
-        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.Debug.TraceNode")
-            // Constructor: (nodeId: String, pipeName: String, eventIds: List<String>, status: NodeStatus)
-            val statusCls = Class.forName("com.TTT.Debug.TraceNodeMapper\$NodeStatus")
-            val statusValue = statusCls.getMethod("valueOf", String::class.java).invoke(null, String(status, Charsets.UTF_8))
-            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java, List::class.java, statusCls)
-            val obj = ctor.newInstance(String(nodeId, Charsets.UTF_8), String(pipeName, Charsets.UTF_8), emptyList<String>(), statusValue)
-            HandleRegistry.allocate(HandleKind.TRACE_NODE, obj)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("releaseTraceNode")
-    fun releaseTraceNode(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    @JvmName("traceNodeGetNodeId")
-    fun traceNodeGetNodeId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("nodeId")
-            f.isAccessible = true
-            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("traceNodeSetNodeId")
-    fun traceNodeSetNodeId(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("nodeId")
-            f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("traceNodeGetPipeName")
-    fun traceNodeGetPipeName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("pipeName")
-            f.isAccessible = true
-            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("traceNodeSetPipeName")
-    fun traceNodeSetPipeName(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("pipeName")
-            f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("traceNodeGetEventIdsJson")
-    fun traceNodeGetEventIdsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("eventIds")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(entry.target) as? List<String> ?: return -5
-            val json = com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("traceNodeSetEventIdsJson")
-    fun traceNodeSetEventIdsJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("eventIds")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
-            f.set(entry.target, list)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("traceNodeGetStatus")
-    fun traceNodeGetStatus(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("status")
-            f.isAccessible = true
-            val v = f.get(entry.target) as? Enum<*>
-            copyStringOut(v?.name ?: "", buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("traceNodeSetStatus")
-    fun traceNodeSetStatus(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_NODE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("status")
-            f.isAccessible = true
-            val name = String(value, Charsets.UTF_8)
-            val statusCls = Class.forName("com.TTT.Debug.TraceNodeMapper\$NodeStatus")
-            val statusValue = statusCls.getMethod("valueOf", String::class.java).invoke(null, name)
-            f.set(entry.target, statusValue)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
 
     //=========================================TPipe-TraceServer Auth* data classes (Cycle 235) ==========
     //
@@ -33692,587 +32410,6 @@ object NativeBridge {
             TpipeNative.setLastError(t); -1
         }
     }
-}
-
-/**
- * Read the current user prompt text from a Pipe. The `userPrompt` field is
- * `protected` in Pipe.kt, so we expose this small bridge extension to read it
- * without reflection.
- */
-private fun Pipe.userPromptForBridge(): String = getUserPromptForBridge()
-
-private fun Pipe.getUserPromptForBridge(): String {
-    // Reflection-free access: userPrompt is the field set by setUserPrompt.
-    // We read it via reflection in cycle 1 because the field is protected and
-    // there is no public getter. Cycle 2 adds a public getter to Pipe.kt and
-    // we drop the reflection.
-    val field = Pipe::class.java.getDeclaredField("userPrompt")
-    field.isAccessible = true
-    return (field.get(this) as? String) ?: ""
-}
-
-/**
- * Stash for per-pipe execute() result text. Kept separate from the Pipe's own
- * state because the result is normally consumed by the next pipe in a pipeline;
- * the C side wants to read it back explicitly.
- */
-private object PipeResultStash {
-    private val map = java.util.concurrent.ConcurrentHashMap<Pipe, String>()
-    fun put(pipe: Pipe, text: String) { map[pipe] = text }
-    fun get(pipe: Pipe): String? = map[pipe]
-    fun remove(pipe: Pipe) { map.remove(pipe) }
-}
-
-private object PipelineResultStash {
-    private val map = java.util.concurrent.ConcurrentHashMap<Pipeline, String>()
-    fun put(pipeline: Pipeline, text: String) { map[pipeline] = text }
-    fun get(pipeline: Pipeline): String? = map[pipeline]
-    fun remove(pipeline: Pipeline) { map.remove(pipeline) }
-}
-
-/**
- * Per-Pipe callback token slot. Populated by [pipeSetCompletionCallbackToken]
- * and read by [pipeExecuteWithCompletionCallback]. Stored in a map keyed
- * by the pipe instance so multiple pipes can each have their own callback
- * registered.
- */
-private object PipeCallbackTokens {
-    private val completionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
-    private val pipeCompletionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
-    private val validationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
-    private val transformationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
-    private val p2pRequestToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
-    private val genericToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
-    fun setCompletion(pipe: Pipe, token: Long) {
-        if (token == 0L) completionToken.remove(pipe)
-        else completionToken[pipe] = token
-    }
-    fun getCompletion(pipe: Pipe): Long = completionToken[pipe] ?: 0L
-    fun setPipeCompletion(pipe: Pipe, token: Long) {
-        if (token == 0L) pipeCompletionToken.remove(pipe)
-        else pipeCompletionToken[pipe] = token
-    }
-    fun getPipeCompletion(pipe: Pipe): Long = pipeCompletionToken[pipe] ?: 0L
-    fun setValidation(pipe: Pipe, token: Long) {
-        if (token == 0L) validationToken.remove(pipe)
-        else validationToken[pipe] = token
-    }
-    fun getValidation(pipe: Pipe): Long = validationToken[pipe] ?: 0L
-    fun setTransformation(pipe: Pipe, token: Long) {
-        if (token == 0L) transformationToken.remove(pipe)
-        else transformationToken[pipe] = token
-    }
-    fun getTransformation(pipe: Pipe): Long = transformationToken[pipe] ?: 0L
-    fun setP2PRequest(pipe: Pipe, token: Long) {
-        if (token == 0L) p2pRequestToken.remove(pipe)
-        else p2pRequestToken[pipe] = token
-    }
-    fun getP2PRequest(pipe: Pipe): Long = p2pRequestToken[pipe] ?: 0L
-    fun setGeneric(pipe: Pipe, token: Long) {
-        if (token == 0L) genericToken.remove(pipe)
-        else genericToken[pipe] = token
-    }
-    fun getGeneric(pipe: Pipe): Long = genericToken[pipe] ?: 0L
-    fun clear(pipe: Pipe) {
-        completionToken.remove(pipe)
-        pipeCompletionToken.remove(pipe)
-        validationToken.remove(pipe)
-        transformationToken.remove(pipe)
-        p2pRequestToken.remove(pipe)
-        genericToken.remove(pipe)
-    }
-
-    //=========================================TPipe-Bedrock BedrockPipe deferred (Cycle 254) ===========
-    //
-    // 8 new TPipe_BedrockPipe_* entry points for the deferred
-    // BedrockPipe public methods (tools, toolChoice, requestMetadata,
-    // promptVariables).
-    //
-    //   - 2 requestMetadata:  bedrockPipeGetRequestMetadataJson (Map<String,String> as JSON),
-    //                         bedrockPipeSetRequestMetadataJson
-    //   - 1 clearReqMeta:      bedrockPipeClearRequestMetadata
-    //   - 2 promptVariables:   bedrockPipeGetPromptVariablesJson (Map<String,String>? as JSON,
-    //                         "null" when null), bedrockPipeSetPromptVariablesJson
-    //   - 1 clearPromptVars:   bedrockPipeClearPromptVariables
-    //   - 1 tools:             bedrockPipeSetToolsJson (List<JsonObject> as JSON)
-    //   - 1 toolChoice:        bedrockPipeSetToolChoice (String)
-
-    @JvmName("bedrockPipeGetRequestMetadataJson")
-    fun bedrockPipeGetRequestMetadataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
-        val p = entry.target
-        return try {
-            val f = p.javaClass.getDeclaredField("requestMetadata")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val map = f.get(p) as? Map<String, String> ?: return -5
-            val json = com.TTT.Util.serialize(map)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("bedrockPipeSetRequestMetadataJson")
-    fun bedrockPipeSetRequestMetadataJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
-        val p = entry.target
-        return try {
-            val f = p.javaClass.getDeclaredField("requestMetadata")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val map = com.TTT.Util.deserialize<Map<String, String>>(jsonStr) ?: return -5
-            f.set(p, map.toMutableMap())
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("bedrockPipeClearRequestMetadata")
-    fun bedrockPipeClearRequestMetadata(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
-        val p = entry.target
-        return try {
-            val f = p.javaClass.getDeclaredField("requestMetadata")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val map = f.get(p) as? MutableMap<String, String> ?: return -5
-            map.clear()
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("bedrockPipeGetPromptVariablesJson")
-    fun bedrockPipeGetPromptVariablesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
-        val p = entry.target
-        return try {
-            val f = p.javaClass.getDeclaredField("promptVariables")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val map = f.get(p) as? Map<String, String>
-            val json = if (map == null) "null" else com.TTT.Util.serialize(map)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("bedrockPipeSetPromptVariablesJson")
-    fun bedrockPipeSetPromptVariablesJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
-        val p = entry.target
-        return try {
-            val f = p.javaClass.getDeclaredField("promptVariables")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val map = com.TTT.Util.deserialize<Map<String, String>>(jsonStr) ?: return -5
-            f.set(p, map.toMutableMap())
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("bedrockPipeClearPromptVariables")
-    fun bedrockPipeClearPromptVariables(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
-        val p = entry.target
-        return try {
-            val f = p.javaClass.getDeclaredField("promptVariables")
-            f.isAccessible = true
-            f.set(p, null)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("bedrockPipeSetToolsJson")
-    fun bedrockPipeSetToolsJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
-        val p = entry.target
-        return try {
-            // The underlying field is `toolUse` (setTools assigns to it).
-            val f = p.javaClass.getDeclaredField("toolUse")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
-            f.set(p, list)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("bedrockPipeSetToolChoice")
-    fun bedrockPipeSetToolChoice(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
-        val p = entry.target
-        return try {
-            val f = p.javaClass.getDeclaredField("toolChoice")
-            f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    //=========================================TPipe-MCP ConversionResult (Cycle 255) ==========================
-    //
-    // 9 new TPipe_MCP_ConversionResult* entry points for the
-    // com.TTT.MCP.Models.ConversionResult data class.
-    //
-    //   - 1 factory:     createMcpConversionResult
-    //   - 1 release:     releaseMcpConversionResult
-    //   - 2 success:     _getSuccess, _setSuccess (Boolean)
-    //   - 2 pcpContext:  _getPcpContextJson (PcpContext? as JSON, "null" when null),
-    //                    _setPcpContextJson
-    //   - 2 errors:      _getErrorsJson (List<String> as JSON), _setErrorsJson
-    //   - 2 warnings:    _getWarningsJson (List<String> as JSON), _setWarningsJson
-
-    @JvmName("createMcpConversionResult")
-    fun createMcpConversionResult(success: Boolean): TpipeHandle {
-        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.ConversionResult")
-            // Constructor: (success: Boolean, pcpContext: PcpContext?, errors: List<String>, warnings: List<String>)
-            val pcpCtxCls = Class.forName("com.TTT.PipeContextProtocol.PcpContext")
-            val ctor = cls.getDeclaredConstructor(
-                Boolean::class.javaPrimitiveType,
-                pcpCtxCls,
-                List::class.java,
-                List::class.java
-            )
-            val obj = ctor.newInstance(success, null, emptyList<String>(), emptyList<String>())
-            HandleRegistry.allocate(HandleKind.MCP_CONVERSION_RESULT, obj)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("releaseMcpConversionResult")
-    fun releaseMcpConversionResult(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    @JvmName("mcpConversionResultGetSuccess")
-    fun mcpConversionResultGetSuccess(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("success")
-            f.isAccessible = true
-            if (f.getBoolean(entry.target)) 1 else 0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpConversionResultSetSuccess")
-    fun mcpConversionResultSetSuccess(handle: TpipeHandle, value: Boolean): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("success")
-            f.isAccessible = true
-            f.setBoolean(entry.target, value)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpConversionResultGetPcpContextJson")
-    fun mcpConversionResultGetPcpContextJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("pcpContext")
-            f.isAccessible = true
-            val v = f.get(entry.target)
-            val json = if (v == null) "null" else com.TTT.Util.serialize(v)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpConversionResultSetPcpContextJson")
-    fun mcpConversionResultSetPcpContextJson(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("pcpContext")
-            f.isAccessible = true
-            if (hasValue == 0) {
-                f.set(entry.target, null)
-            } else {
-                val jsonStr = String(value, Charsets.UTF_8)
-                val pcpCtx = com.TTT.Util.deserialize<Any>(jsonStr)
-                f.set(entry.target, pcpCtx)
-            }
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpConversionResultGetErrorsJson")
-    fun mcpConversionResultGetErrorsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("errors")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(entry.target) as? List<String> ?: return -5
-            val json = com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpConversionResultSetErrorsJson")
-    fun mcpConversionResultSetErrorsJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("errors")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
-            f.set(entry.target, list)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpConversionResultGetWarningsJson")
-    fun mcpConversionResultGetWarningsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("warnings")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(entry.target) as? List<String> ?: return -5
-            val json = com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("mcpConversionResultSetWarningsJson")
-    fun mcpConversionResultSetWarningsJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("warnings")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
-            f.set(entry.target, list)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    //=========================================TPipe-MCP JsonRpcBatch types (Cycle 264) =====================
-    //
-    // 6 new TPipe_MCP_* entry points for the 2 batch RPC data classes
-    // from TPipe-MCP: JsonRpcBatchRequest (wraps List<JsonRpcRequest>)
-    // and JsonRpcBatchResponse (wraps List<JsonRpcResponse>).
-    //
-    //   JsonRpcBatchRequest (3):
-    //   - 1 factory:    createJsonRpcBatchRequest (no-arg)
-    //   - 1 release:    releaseJsonRpcBatchRequest
-    //   - 2 requests:   _getRequestsJson (List<JsonRpcRequest> as JSON),
-    //                   _setRequestsJson
-    //
-    //   JsonRpcBatchResponse (3):
-    //   - 1 factory:    createJsonRpcBatchResponse (no-arg)
-    //   - 1 release:    releaseJsonRpcBatchResponse
-    //   - 2 responses:  _getResponsesJson (List<JsonRpcResponse> as JSON),
-    //                   _setResponsesJson
-
-    @JvmName("createJsonRpcBatchRequest")
-    fun createJsonRpcBatchRequest(): TpipeHandle {
-        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcBatchRequest")
-            val ctor = cls.getDeclaredConstructor(List::class.java)
-            val obj = ctor.newInstance(emptyList<Any>())
-            HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_BATCH_REQUEST, obj)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("releaseJsonRpcBatchRequest")
-    fun releaseJsonRpcBatchRequest(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_REQUEST) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    @JvmName("getJsonRpcBatchRequestRequestsJson")
-    fun getJsonRpcBatchRequestRequestsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_REQUEST) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("requests")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(entry.target) as? List<Any> ?: return -5
-            val json = com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("setJsonRpcBatchRequestRequestsJson")
-    fun setJsonRpcBatchRequestRequestsJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_REQUEST) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("requests")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
-            f.set(entry.target, list)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("createJsonRpcBatchResponse")
-    fun createJsonRpcBatchResponse(): TpipeHandle {
-        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcBatchResponse")
-            val ctor = cls.getDeclaredConstructor(List::class.java)
-            val obj = ctor.newInstance(emptyList<Any>())
-            HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_BATCH_RESPONSE, obj)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("releaseJsonRpcBatchResponse")
-    fun releaseJsonRpcBatchResponse(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_RESPONSE) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    @JvmName("getJsonRpcBatchResponseResponsesJson")
-    fun getJsonRpcBatchResponseResponsesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_RESPONSE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("responses")
-            f.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val list = f.get(entry.target) as? List<Any> ?: return -5
-            val json = com.TTT.Util.serialize(list)
-            copyStringOut(json, buffer, bufferSize)
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("setJsonRpcBatchResponseResponsesJson")
-    fun setJsonRpcBatchResponseResponsesJson(handle: TpipeHandle, value: ByteArray): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_RESPONSE) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("responses")
-            f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
-            @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
-            f.set(entry.target, list)
-            0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    //=========================================TPipe-Pipeline JunctionBinding factory (Cycle 265) ============
-    //
-    // 3 new TPipe_* entry points for JunctionBinding creation/release:
-    //
-    //   - 1 factory:  junctionBindingCreate (no-arg, allocates default binding)
-    //   - 1 release:  junctionBindingRelease (handle)
-    //   - 1 junction-level:  junctionSetBindingRelease (alias — matches the
-    //                        test code in cycle 229/236 that calls
-    //                        TPipe_Junction_setBindingRelease)
-    //
-    // These three complete the C-ABI surface for JunctionBinding,
-    // which previously had only factory-less getters/setters. The
-    // cycle 229 test that exercises the per-field setters had to be
-    // stubbed out in cycle 251 because there was no way to create a
-    // JunctionBinding handle from C. With this cycle, that test
-    // can be re-enabled.
-
-    @JvmName("junctionBindingCreate")
-    fun junctionBindingCreate(): TpipeHandle {
-        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("com.TTT.Pipeline.JunctionBinding")
-            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
-            val args = arrayOfNulls<Any>(ctor.parameterCount)
-            // Required fields: roleName: String, component: P2PInterface,
-            // kind: JunctionBindingKind, weight: Double, descriptor: P2PDescriptor,
-            // transport: P2PTransport, requirements: P2PRequirements
-            args[0] = "" // roleName
-            // component, descriptor, transport, requirements: leave as null — they
-            // can be set via the cross-handle setters added in cycle 236
-            args[1] = null // component
-            args[2] = null // kind
-            args[3] = 0.0 // weight
-            args[4] = null // descriptor
-            args[5] = null // transport
-            args[6] = null // requirements
-            val binding = ctor.newInstance(*args)
-            HandleRegistry.allocate(HandleKind.JUNCTION_BINDING, binding)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("junctionBindingRelease")
-    fun junctionBindingRelease(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_BINDING) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    @JvmName("junctionSetBindingRelease")
-    fun junctionSetBindingRelease(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_BINDING) ?: return -2
-        HandleRegistry.release(handle); return 0
-    }
-
-    //=========================================TPipe-P2P P2PInterface factory (Cycle 267) ======================
-    //
-    // 2 new TPipe_P2PInterface_* entry points: a factory + release
-    // for a minimal P2PInterface implementation. This unblocks the
-    // JunctionBinding.component cross-handle setter test, which had
-    // been failing because P2P_INTERFACE is an interface with no
-    // dedicated HandleKind.
-    //
-    // The factory creates an instance of P2PInterfaceImpl (a
-    // top-level class below) which is a minimal no-op implementation
-    // of the P2PInterface interface. All 20+ default methods on
-    // P2PInterface are no-ops, so this class is sufficient for
-    // being assigned to JunctionBinding.component.
-
-    @JvmName("p2pInterfaceCreate")
-    fun p2pInterfaceCreate(): TpipeHandle {
-        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
-        return try {
-            val obj = P2PInterfaceImpl()
-            HandleRegistry.allocate(HandleKind.P2P_INTERFACE, obj)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
-    }
-
-    @JvmName("p2pInterfaceRelease")
-    fun p2pInterfaceRelease(handle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_INTERFACE) ?: return -2
-        HandleRegistry.release(entry.handle); return 0
-    }
 
     //=========================================TPipe-Pipeline data class factory + per-field (Cycle 268) =======
     //
@@ -36070,17 +34207,6 @@ private object PipeCallbackTokens {
             f.set(entry.target, obj); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
-    @JvmName("mcpJsonRpcResponseSetErrorHandle")
-    fun mcpJsonRpcResponseSetErrorHandle(handle: TpipeHandle, childHandle: TpipeHandle): Int {
-        if (TpipeAbiFeature.PIPE.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2
-        val resolved = if (childHandle == 0L) null
-                       else TpipeNative.resolveHandle(childHandle, HandleKind.MCP_JSON_RPC_ERROR_V2)
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("error").apply { isAccessible = true }
-            f.set(entry.target, resolved?.target); 0
-        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
     @JvmName("mcpJsonRpcResponseSetJsonrpc")
     fun mcpJsonRpcResponseSetJsonrpc(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
@@ -36089,6 +34215,587 @@ private object PipeCallbackTokens {
             val f = entry.target.javaClass.getDeclaredField("jsonrpc").apply { isAccessible = true }
             f.set(entry.target, String(value, Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+}
+
+/**
+ * Read the current user prompt text from a Pipe. The `userPrompt` field is
+ * `protected` in Pipe.kt, so we expose this small bridge extension to read it
+ * without reflection.
+ */
+private fun Pipe.userPromptForBridge(): String = getUserPromptForBridge()
+
+private fun Pipe.getUserPromptForBridge(): String {
+    // Reflection-free access: userPrompt is the field set by setUserPrompt.
+    // We read it via reflection in cycle 1 because the field is protected and
+    // there is no public getter. Cycle 2 adds a public getter to Pipe.kt and
+    // we drop the reflection.
+    val field = Pipe::class.java.getDeclaredField("userPrompt")
+    field.isAccessible = true
+    return (field.get(this) as? String) ?: ""
+}
+
+/**
+ * Stash for per-pipe execute() result text. Kept separate from the Pipe's own
+ * state because the result is normally consumed by the next pipe in a pipeline;
+ * the C side wants to read it back explicitly.
+ */
+private object PipeResultStash {
+    private val map = java.util.concurrent.ConcurrentHashMap<Pipe, String>()
+    fun put(pipe: Pipe, text: String) { map[pipe] = text }
+    fun get(pipe: Pipe): String? = map[pipe]
+    fun remove(pipe: Pipe) { map.remove(pipe) }
+}
+
+private object PipelineResultStash {
+    private val map = java.util.concurrent.ConcurrentHashMap<Pipeline, String>()
+    fun put(pipeline: Pipeline, text: String) { map[pipeline] = text }
+    fun get(pipeline: Pipeline): String? = map[pipeline]
+    fun remove(pipeline: Pipeline) { map.remove(pipeline) }
+}
+
+/**
+ * Per-Pipe callback token slot. Populated by [pipeSetCompletionCallbackToken]
+ * and read by [pipeExecuteWithCompletionCallback]. Stored in a map keyed
+ * by the pipe instance so multiple pipes can each have their own callback
+ * registered.
+ */
+private object PipeCallbackTokens {
+    private val completionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val pipeCompletionToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val validationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val transformationToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val p2pRequestToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    private val genericToken = java.util.concurrent.ConcurrentHashMap<Pipe, Long>()
+    fun setCompletion(pipe: Pipe, token: Long) {
+        if (token == 0L) completionToken.remove(pipe)
+        else completionToken[pipe] = token
+    }
+    fun getCompletion(pipe: Pipe): Long = completionToken[pipe] ?: 0L
+    fun setPipeCompletion(pipe: Pipe, token: Long) {
+        if (token == 0L) pipeCompletionToken.remove(pipe)
+        else pipeCompletionToken[pipe] = token
+    }
+    fun getPipeCompletion(pipe: Pipe): Long = pipeCompletionToken[pipe] ?: 0L
+    fun setValidation(pipe: Pipe, token: Long) {
+        if (token == 0L) validationToken.remove(pipe)
+        else validationToken[pipe] = token
+    }
+    fun getValidation(pipe: Pipe): Long = validationToken[pipe] ?: 0L
+    fun setTransformation(pipe: Pipe, token: Long) {
+        if (token == 0L) transformationToken.remove(pipe)
+        else transformationToken[pipe] = token
+    }
+    fun getTransformation(pipe: Pipe): Long = transformationToken[pipe] ?: 0L
+    fun setP2PRequest(pipe: Pipe, token: Long) {
+        if (token == 0L) p2pRequestToken.remove(pipe)
+        else p2pRequestToken[pipe] = token
+    }
+    fun getP2PRequest(pipe: Pipe): Long = p2pRequestToken[pipe] ?: 0L
+    fun setGeneric(pipe: Pipe, token: Long) {
+        if (token == 0L) genericToken.remove(pipe)
+        else genericToken[pipe] = token
+    }
+    fun getGeneric(pipe: Pipe): Long = genericToken[pipe] ?: 0L
+    fun clear(pipe: Pipe) {
+        completionToken.remove(pipe)
+        pipeCompletionToken.remove(pipe)
+        validationToken.remove(pipe)
+        transformationToken.remove(pipe)
+        p2pRequestToken.remove(pipe)
+        genericToken.remove(pipe)
+    }
+
+    //=========================================TPipe-Bedrock BedrockPipe deferred (Cycle 254) ===========
+    //
+    // 8 new TPipe_BedrockPipe_* entry points for the deferred
+    // BedrockPipe public methods (tools, toolChoice, requestMetadata,
+    // promptVariables).
+    //
+    //   - 2 requestMetadata:  bedrockPipeGetRequestMetadataJson (Map<String,String> as JSON),
+    //                         bedrockPipeSetRequestMetadataJson
+    //   - 1 clearReqMeta:      bedrockPipeClearRequestMetadata
+    //   - 2 promptVariables:   bedrockPipeGetPromptVariablesJson (Map<String,String>? as JSON,
+    //                         "null" when null), bedrockPipeSetPromptVariablesJson
+    //   - 1 clearPromptVars:   bedrockPipeClearPromptVariables
+    //   - 1 tools:             bedrockPipeSetToolsJson (List<JsonObject> as JSON)
+    //   - 1 toolChoice:        bedrockPipeSetToolChoice (String)
+
+    @JvmName("bedrockPipeGetRequestMetadataJson")
+    fun bedrockPipeGetRequestMetadataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("requestMetadata")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(p) as? Map<String, String> ?: return -5
+            val json = com.TTT.Util.serialize(map)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeSetRequestMetadataJson")
+    fun bedrockPipeSetRequestMetadataJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("requestMetadata")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val map = com.TTT.Util.deserialize<Map<String, String>>(jsonStr) ?: return -5
+            f.set(p, map.toMutableMap())
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeClearRequestMetadata")
+    fun bedrockPipeClearRequestMetadata(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("requestMetadata")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(p) as? MutableMap<String, String> ?: return -5
+            map.clear()
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeGetPromptVariablesJson")
+    fun bedrockPipeGetPromptVariablesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("promptVariables")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(p) as? Map<String, String>
+            val json = if (map == null) "null" else com.TTT.Util.serialize(map)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeSetPromptVariablesJson")
+    fun bedrockPipeSetPromptVariablesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("promptVariables")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val map = com.TTT.Util.deserialize<Map<String, String>>(jsonStr) ?: return -5
+            f.set(p, map.toMutableMap())
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeClearPromptVariables")
+    fun bedrockPipeClearPromptVariables(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("promptVariables")
+            f.isAccessible = true
+            f.set(p, null)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeSetToolsJson")
+    fun bedrockPipeSetToolsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            // The underlying field is `toolUse` (setTools assigns to it).
+            val f = p.javaClass.getDeclaredField("toolUse")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(p, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeSetToolChoice")
+    fun bedrockPipeSetToolChoice(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("toolChoice")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //=========================================TPipe-MCP ConversionResult (Cycle 255) ==========================
+    //
+    // 9 new TPipe_MCP_ConversionResult* entry points for the
+    // com.TTT.MCP.Models.ConversionResult data class.
+    //
+    //   - 1 factory:     createMcpConversionResult
+    //   - 1 release:     releaseMcpConversionResult
+    //   - 2 success:     _getSuccess, _setSuccess (Boolean)
+    //   - 2 pcpContext:  _getPcpContextJson (PcpContext? as JSON, "null" when null),
+    //                    _setPcpContextJson
+    //   - 2 errors:      _getErrorsJson (List<String> as JSON), _setErrorsJson
+    //   - 2 warnings:    _getWarningsJson (List<String> as JSON), _setWarningsJson
+
+    @JvmName("createMcpConversionResult")
+    fun createMcpConversionResult(success: Boolean): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.ConversionResult")
+            // Constructor: (success: Boolean, pcpContext: PcpContext?, errors: List<String>, warnings: List<String>)
+            val pcpCtxCls = Class.forName("com.TTT.PipeContextProtocol.PcpContext")
+            val ctor = cls.getDeclaredConstructor(
+                Boolean::class.javaPrimitiveType,
+                pcpCtxCls,
+                List::class.java,
+                List::class.java
+            )
+            val obj = ctor.newInstance(success, null, emptyList<String>(), emptyList<String>())
+            HandleRegistry.allocate(HandleKind.MCP_CONVERSION_RESULT, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpConversionResult")
+    fun releaseMcpConversionResult(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("mcpConversionResultGetSuccess")
+    fun mcpConversionResultGetSuccess(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("success")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultSetSuccess")
+    fun mcpConversionResultSetSuccess(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("success")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultGetPcpContextJson")
+    fun mcpConversionResultGetPcpContextJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pcpContext")
+            f.isAccessible = true
+            val v = f.get(entry.target)
+            val json = if (v == null) "null" else com.TTT.Util.serialize(v)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultSetPcpContextJson")
+    fun mcpConversionResultSetPcpContextJson(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pcpContext")
+            f.isAccessible = true
+            if (hasValue == 0) {
+                f.set(entry.target, null)
+            } else {
+                val jsonStr = String(value, Charsets.UTF_8)
+                val pcpCtx = com.TTT.Util.deserialize<Any>(jsonStr)
+                f.set(entry.target, pcpCtx)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultGetErrorsJson")
+    fun mcpConversionResultGetErrorsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("errors")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultSetErrorsJson")
+    fun mcpConversionResultSetErrorsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("errors")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultGetWarningsJson")
+    fun mcpConversionResultGetWarningsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("warnings")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultSetWarningsJson")
+    fun mcpConversionResultSetWarningsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("warnings")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //=========================================TPipe-MCP JsonRpcBatch types (Cycle 264) =====================
+    //
+    // 6 new TPipe_MCP_* entry points for the 2 batch RPC data classes
+    // from TPipe-MCP: JsonRpcBatchRequest (wraps List<JsonRpcRequest>)
+    // and JsonRpcBatchResponse (wraps List<JsonRpcResponse>).
+    //
+    //   JsonRpcBatchRequest (3):
+    //   - 1 factory:    createJsonRpcBatchRequest (no-arg)
+    //   - 1 release:    releaseJsonRpcBatchRequest
+    //   - 2 requests:   _getRequestsJson (List<JsonRpcRequest> as JSON),
+    //                   _setRequestsJson
+    //
+    //   JsonRpcBatchResponse (3):
+    //   - 1 factory:    createJsonRpcBatchResponse (no-arg)
+    //   - 1 release:    releaseJsonRpcBatchResponse
+    //   - 2 responses:  _getResponsesJson (List<JsonRpcResponse> as JSON),
+    //                   _setResponsesJson
+
+    @JvmName("createJsonRpcBatchRequest")
+    fun createJsonRpcBatchRequest(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcBatchRequest")
+            val ctor = cls.getDeclaredConstructor(List::class.java)
+            val obj = ctor.newInstance(emptyList<Any>())
+            HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_BATCH_REQUEST, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseJsonRpcBatchRequest")
+    fun releaseJsonRpcBatchRequest(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_REQUEST) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("getJsonRpcBatchRequestRequestsJson")
+    fun getJsonRpcBatchRequestRequestsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("requests")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("setJsonRpcBatchRequestRequestsJson")
+    fun setJsonRpcBatchRequestRequestsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("requests")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("createJsonRpcBatchResponse")
+    fun createJsonRpcBatchResponse(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.JsonRpcBatchResponse")
+            val ctor = cls.getDeclaredConstructor(List::class.java)
+            val obj = ctor.newInstance(emptyList<Any>())
+            HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_BATCH_RESPONSE, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseJsonRpcBatchResponse")
+    fun releaseJsonRpcBatchResponse(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_RESPONSE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("getJsonRpcBatchResponseResponsesJson")
+    fun getJsonRpcBatchResponseResponsesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("responses")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("setJsonRpcBatchResponseResponsesJson")
+    fun setJsonRpcBatchResponseResponsesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_BATCH_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("responses")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //=========================================TPipe-Pipeline JunctionBinding factory (Cycle 265) ============
+    //
+    // 3 new TPipe_* entry points for JunctionBinding creation/release:
+    //
+    //   - 1 factory:  junctionBindingCreate (no-arg, allocates default binding)
+    //   - 1 release:  junctionBindingRelease (handle)
+    //   - 1 junction-level:  junctionSetBindingRelease (alias — matches the
+    //                        test code in cycle 229/236 that calls
+    //                        TPipe_Junction_setBindingRelease)
+    //
+    // These three complete the C-ABI surface for JunctionBinding,
+    // which previously had only factory-less getters/setters. The
+    // cycle 229 test that exercises the per-field setters had to be
+    // stubbed out in cycle 251 because there was no way to create a
+    // JunctionBinding handle from C. With this cycle, that test
+    // can be re-enabled.
+
+    @JvmName("junctionBindingCreate")
+    fun junctionBindingCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.Pipeline.JunctionBinding")
+            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
+            val args = arrayOfNulls<Any>(ctor.parameterCount)
+            // Required fields: roleName: String, component: P2PInterface,
+            // kind: JunctionBindingKind, weight: Double, descriptor: P2PDescriptor,
+            // transport: P2PTransport, requirements: P2PRequirements
+            args[0] = "" // roleName
+            // component, descriptor, transport, requirements: leave as null — they
+            // can be set via the cross-handle setters added in cycle 236
+            args[1] = null // component
+            args[2] = null // kind
+            args[3] = 0.0 // weight
+            args[4] = null // descriptor
+            args[5] = null // transport
+            args[6] = null // requirements
+            val binding = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.JUNCTION_BINDING, binding)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("junctionBindingRelease")
+    fun junctionBindingRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_BINDING) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("junctionSetBindingRelease")
+    fun junctionSetBindingRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_BINDING) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    //=========================================TPipe-P2P P2PInterface factory (Cycle 267) ======================
+    //
+    // 2 new TPipe_P2PInterface_* entry points: a factory + release
+    // for a minimal P2PInterface implementation. This unblocks the
+    // JunctionBinding.component cross-handle setter test, which had
+    // been failing because P2P_INTERFACE is an interface with no
+    // dedicated HandleKind.
+    //
+    // The factory creates an instance of P2PInterfaceImpl (a
+    // top-level class below) which is a minimal no-op implementation
+    // of the P2PInterface interface. All 20+ default methods on
+    // P2PInterface are no-ops, so this class is sufficient for
+    // being assigned to JunctionBinding.component.
+
+    @JvmName("p2pInterfaceCreate")
+    fun p2pInterfaceCreate(): TpipeHandle {
+        if (TpipeAbiFeature.PIPELINE.not()) return TpipeHandle.NULL
+        return try {
+            val obj = P2PInterfaceImpl()
+            HandleRegistry.allocate(HandleKind.P2P_INTERFACE, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("p2pInterfaceRelease")
+    fun p2pInterfaceRelease(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_INTERFACE) ?: return -2
+        HandleRegistry.release(entry.handle); return 0
     }
 }
 
