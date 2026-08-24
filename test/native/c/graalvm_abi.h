@@ -5860,6 +5860,21 @@ int TPipe_MCP_releaseMcpAnnotations(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_MCP_getMcpAnnotationsAudienceJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_MCP_getMcpAnnotationsPriority(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
 
+/*  Cycle 231: 6 new TPipe_MCP_* entry points for McpRequest.
+ *   - 1 factory: TPipe_MCP_createMcpRequest
+ *   - 1 release: TPipe_MCP_releaseMcpRequest
+ *   - 4 counts:  TPipe_MCP_getMcpRequestToolsCount,
+ *                TPipe_MCP_getMcpRequestResourcesCount,
+ *                TPipe_MCP_getMcpRequestResourceTemplatesCount,
+ *                TPipe_MCP_getMcpRequestPromptsCount */
+
+tpipe_handle_t TPipe_MCP_createMcpRequest(graal_isolatethread_t* thread);
+int TPipe_MCP_releaseMcpRequest(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpRequestToolsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpRequestResourcesCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpRequestResourceTemplatesCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpRequestPromptsCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 #ifdef __cplusplus
 }
 #endif

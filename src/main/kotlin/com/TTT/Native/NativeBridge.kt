@@ -27134,6 +27134,99 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-MCP McpRequest (Cycle 231) ==========================
+    //
+    // 6 new TPipe_MCP_* entry points for the central MCP
+    // request type that aggregates Tools, Resources,
+    // ResourceTemplates, and Prompts.
+    //
+    //   - 1 factory:    createMcpRequest
+    //   - 1 release:    releaseMcpRequest
+    //   - 4 counts:     getToolsCount, getResourcesCount,
+    //                   getResourceTemplatesCount, getPromptsCount
+    //
+    // The 4 list fields are exposed as count getters since
+    // the inner MCP entity types are not registered for AOT
+    // serialization. This matches the cycle 227 approach
+    // for BedrockCallMetadata's AWS SDK lists.
+
+    @JvmName("createMcpRequest")
+    fun createMcpRequest(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.McpRequest")
+            val ctor = cls.getDeclaredConstructor()
+            val request = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.MCP_REQUEST, request)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpRequest")
+    fun releaseMcpRequest(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpRequestGetToolsCount")
+    fun mcpRequestGetToolsCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tools")
+            f.isAccessible = true
+            val list = f.get(entry.target) as? List<*> ?: return 0
+            list.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpRequestGetResourcesCount")
+    fun mcpRequestGetResourcesCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("resources")
+            f.isAccessible = true
+            val list = f.get(entry.target) as? List<*> ?: return 0
+            list.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpRequestGetResourceTemplatesCount")
+    fun mcpRequestGetResourceTemplatesCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("resourceTemplates")
+            f.isAccessible = true
+            val list = f.get(entry.target) as? List<*> ?: return 0
+            list.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpRequestGetPromptsCount")
+    fun mcpRequestGetPromptsCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("prompts")
+            f.isAccessible = true
+            val list = f.get(entry.target) as? List<*> ?: return 0
+            list.size
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //=========================================TPipe-TraceServer TraceEvent/TraceSummary (Cycle 226) ====
     //
     // 13 new TPipe_Trace* entry points for the 2 core

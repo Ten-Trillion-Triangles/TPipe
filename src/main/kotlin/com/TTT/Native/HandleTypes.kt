@@ -625,6 +625,18 @@ enum class HandleKind {
     MCP_ANNOTATIONS,
 
     /**
+     * A [com.TTT.MCP.Models.McpRequest] instance.
+     * Added in cycle 231.
+     *
+     * McpRequest is the central MCP type that aggregates
+     * Tools, Resources, ResourceTemplates, and Prompts.
+     * The 4 list fields are exposed as count getters since
+     * the inner MCP entity types are not registered for AOT
+     * serialization.
+     */
+    MCP_REQUEST,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

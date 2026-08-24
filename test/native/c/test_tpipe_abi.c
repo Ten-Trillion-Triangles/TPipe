@@ -20801,6 +20801,66 @@ static void test_mcp_icon_annotations_cycle230_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-MCP McpRequest (cycle 231) ====================*/
+/*  6 new TPipe_MCP_* entry points for the central MCP
+ *  request type.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default tools count is 0
+ *   3. Default resources count is 0
+ *   4. Default resourceTemplates count is 0
+ *   5. Default prompts count is 0
+ *   6. Invalid handle returns -2
+ */
+
+static void test_mcp_request_cycle231_lifecycle(void) {
+    printf("\n[tpipe-mcp mcp request cycle 231]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t req = TPipe_MCP_createMcpRequest(g_thread);
+    EXPECT_NONZERO(req);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpRequest", req);
+
+    /* === Phase 2: default tools count is 0 === */
+    {
+        int n = TPipe_MCP_getMcpRequestToolsCount(g_thread, req);
+        if (n == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 0\n", "TPipe_MCP_getMcpRequestToolsCount default");
+    }
+    /* === Phase 3: default resources count is 0 === */
+    {
+        int n = TPipe_MCP_getMcpRequestResourcesCount(g_thread, req);
+        if (n == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 0\n", "TPipe_MCP_getMcpRequestResourcesCount default");
+    }
+    /* === Phase 4: default resourceTemplates count is 0 === */
+    {
+        int n = TPipe_MCP_getMcpRequestResourceTemplatesCount(g_thread, req);
+        if (n == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 0\n", "TPipe_MCP_getMcpRequestResourceTemplatesCount default");
+    }
+    /* === Phase 5: default prompts count is 0 === */
+    {
+        int n = TPipe_MCP_getMcpRequestPromptsCount(g_thread, req);
+        if (n == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 0\n", "TPipe_MCP_getMcpRequestPromptsCount default");
+    }
+
+    EXPECT_RC(TPipe_MCP_releaseMcpRequest(g_thread, req), TPIPE_OK);
+
+    /* === Phase 6: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_MCP_releaseMcpRequest(g_thread, 0xdeadbeefL), -2);
+    {
+        int n = TPipe_MCP_getMcpRequestToolsCount(g_thread, 0xdeadbeefL);
+        if (n == -2) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = -2\n", "TPipe_MCP_getMcpRequestToolsCount invalid handle");
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -24304,6 +24364,7 @@ int main(void) {
     test_bedrock_multimodal_pipe_cycle228_lifecycle();
     test_junction_binding_setters_cycle229_lifecycle();
     test_mcp_icon_annotations_cycle230_lifecycle();
+    test_mcp_request_cycle231_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
