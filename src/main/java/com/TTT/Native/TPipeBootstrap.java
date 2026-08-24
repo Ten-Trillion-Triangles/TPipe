@@ -8867,6 +8867,13 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.p2pRegistrySetGlobalAuthMechanismCallback(token); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+    @CEntryPoint(name = "TPipe_P2PRegistry_setFactoryCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PRegistry_setFactoryCallback(IsolateThread thread, long token) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pRegistrySetFactoryCallback(token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 
     //============================================= Lambda FFI continued (cycle 147) ====================
     // 1 new TPipe_* export: DistributionGridMemoryPolicy.summarizer (String -> String).

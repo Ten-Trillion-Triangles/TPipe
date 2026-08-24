@@ -21673,6 +21673,29 @@ object NativeBridge {
      * P2PRegistry is a singleton, so this entry point does not take a
      * handle. token = 0 clears the field.
      */
+    fun p2pRegistrySetFactoryCallback(token: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        return try {
+            val target = com.TTT.P2P.P2PRegistry
+            val field = target::class.java.getDeclaredField("factory")
+            field.isAccessible = true
+            if (token == 0L) {
+                field.set(target, null)
+            } else {
+                val callback: suspend () -> com.TTT.P2P.P2PInterface? = {
+                    val handle = NativeCallbackDispatcher.fireHandleNoArgs(token) ?: 0L
+                    if (handle == 0L) null
+                    else HandleRegistry.lookup(TpipeHandle.fromRaw(handle))?.target as? com.TTT.P2P.P2PInterface
+                }
+                field.set(target, callback)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
 
     /**
      * Cycle 147: Bind a token to the

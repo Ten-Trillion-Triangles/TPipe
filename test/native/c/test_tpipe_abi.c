@@ -16440,6 +16440,55 @@ static void test_pipe_private_fields_cycle188_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PRegistry factory lambda FFI (cycle 189) ======*/
+/*  1 new TPipe_P2PRegistry_setFactoryCallback entry point binds
+ *  a C function pointer to the `factory: (suspend () -> P2PInterface)?`
+ *  field on the P2PRegistry singleton. Uses existing
+ *  HANDLE_NOARGS_CALLBACK (kind 10).
+ *
+ *  Tests:
+ *   1. Setter accepts token 0 (clears the field) and returns 0
+ *   2. Setter accepts a real callback token and binds it to factory
+ *   3. Setter accepts token 0 again to clear */
+
+static tpipe_callback_token_t cycle189_factory_token = 0;
+
+static tpipe_handle_t cycle189_factory_callback(uint64_t user_data) {
+    /* Return 0 to mean "no agent" — this callback is only registered
+     * to verify the field-binding path; it doesn't need to return a
+     * real handle. */
+    (void)user_data;
+    return 0;
+}
+
+static void test_p2p_registry_factory_cycle189_lifecycle(void) {
+    printf("\n[p2p registry factory lambda FFI cycle 189]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: clear factory with token = 0 === */
+    EXPECT_RC(TPipe_P2PRegistry_setFactoryCallback(g_thread, 0), TPIPE_OK);
+
+    /* === Phase 2: register a callback and bind to factory === */
+    cycle189_factory_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_HANDLE_NOARGS, (void*)cycle189_factory_callback, 0);
+    if (cycle189_factory_token != 0) {
+        g_pass++; printf("  PASS  %-50s = %lu\n", "TPipe_RegisterLambda factory", (unsigned long)cycle189_factory_token);
+    } else {
+        g_fail++; printf("  FAIL  TPipe_RegisterLambda factory\n");
+    }
+    EXPECT_RC(TPipe_P2PRegistry_setFactoryCallback(g_thread, cycle189_factory_token), TPIPE_OK);
+
+    /* === Phase 3: clear factory again === */
+    EXPECT_RC(TPipe_P2PRegistry_setFactoryCallback(g_thread, 0), TPIPE_OK);
+
+    /* === Phase 4: release the callback === */
+    if (cycle189_factory_token != 0) {
+        EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle189_factory_token), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19902,6 +19951,7 @@ int main(void) {
     test_multi_connector_private_fields_cycle186_lifecycle();
     test_connector_p2p_killswitch_cycle187_lifecycle();
     test_pipe_private_fields_cycle188_lifecycle();
+    test_p2p_registry_factory_cycle189_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

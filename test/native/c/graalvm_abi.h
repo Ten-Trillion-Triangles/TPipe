@@ -3670,6 +3670,17 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(gra
 
 int TPipe_P2PRegistry_setGlobalAuthMechanismCallback(graal_isolatethread_t* thread, tpipe_callback_token_t token);
 
+/*  Cycle 189: 1 new TPipe_* export. Binds a C function pointer
+ *  to the `factory: (suspend () -> P2PInterface)?` field on the
+ *  P2PRegistry singleton. The C function (HANDLE_NOARGS_CALLBACK
+ *  kind 10) takes no args and returns a tpipe_handle_t pointing
+ *  to a registered P2PInterface. token = 0 clears the field.
+ *
+ *  The P2PRegistry is a Kotlin object singleton, so this entry
+ *  point does not take a handle. */
+
+int TPipe_P2PRegistry_setFactoryCallback(graal_isolatethread_t* thread, tpipe_callback_token_t token);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)
