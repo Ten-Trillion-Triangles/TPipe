@@ -6518,6 +6518,17 @@ int TPipe_DistributionGridDefaults_setBootstrapRegistriesJson(graal_isolatethrea
 long TPipe_DistributionGridDefaults_getDurableStoreHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_DistributionGridDefaults_setDurableStoreHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
 
+/*  Cycle 249: 2 new TPipe_MCP_* entry points for the
+ *  cross-handle `error` field on McpJsonRpcResponse.
+ *
+ *   - 1 getter:  TPipe_MCP_getMcpJsonRpcResponseErrorHandle
+ *                (returns MCP_JSON_RPC_ERROR_V2 handle, 0 if null)
+ *   - 1 setter:  TPipe_MCP_setMcpJsonRpcResponseErrorHandle
+ *                (child_handle=0 clears the field) */
+
+long TPipe_MCP_getMcpJsonRpcResponseErrorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_setMcpJsonRpcResponseErrorHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+
 #ifdef __cplusplus
 }
 #endif

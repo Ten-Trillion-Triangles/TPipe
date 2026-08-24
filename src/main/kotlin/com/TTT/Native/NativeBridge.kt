@@ -30533,6 +30533,56 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-MCP McpJsonRpcResponse cross-handle (Cycle 249) ===========
+    //
+    // 2 new TPipe_MCP_* entry points for the cross-handle `error`
+    // field on McpJsonRpcResponse.
+    //
+    //   - 1 getter:  TPipe_MCP_getMcpJsonRpcResponseErrorHandle
+    //                (returns MCP_JSON_RPC_ERROR_V2 handle, 0 if null)
+    //   - 1 setter:  TPipe_MCP_setMcpJsonRpcResponseErrorHandle
+    //                (parent_handle, child_handle; 0 clears the field)
+    //
+    // Cycle 234 already added `isMcpJsonRpcResponseError` (a boolean
+    // 0/1 check). This cycle adds the full cross-handle pair so the
+    // C side can read/write the actual McpJsonRpcError object.
+
+    @JvmName("mcpJsonRpcResponseGetErrorHandle")
+    fun mcpJsonRpcResponseGetErrorHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("error")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_ERROR_V2, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("mcpJsonRpcResponseSetErrorHandle")
+    fun mcpJsonRpcResponseSetErrorHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.MCP_JSON_RPC_ERROR_V2)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("error")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //=========================================TPipe-TraceServer Auth* data classes (Cycle 235) ==========
     //
     // 22 new TPipe_Trace* entry points for the 5 core

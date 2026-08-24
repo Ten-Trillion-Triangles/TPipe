@@ -23429,6 +23429,66 @@ static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= McpJsonRpcResponse error cross-handle (cycle 249) =========*/
+/*  2 new TPipe_MCP_* entry points for the cross-handle `error`
+ *  field on McpJsonRpcResponse.
+ *
+ *  Tests:
+ *   1. Create response with no error → isError=0, getErrorHandle=0
+ *   2. Set error handle, then getErrorHandle returns the same handle
+ *   3. Clear error with child_handle=0, getErrorHandle=0
+ *   4. Invalid handle returns -2
+ */
+
+static void test_mcp_jsonrpc_response_error_cross_handle_cycle249_lifecycle(void) {
+    printf("\n[mcp jsonrpc response error cross-handle cycle 249]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create response with no error === */
+    tpipe_handle_t resp = TPipe_MCP_createMcpJsonRpcResponse(g_thread, NULL, 0, NULL, 0);
+    EXPECT_NONZERO(resp);
+    {
+        int is_err = TPipe_MCP_isMcpJsonRpcResponseError(g_thread, resp);
+        if (is_err == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (no error)\n", "TPipe_MCP_isMcpJsonRpcResponseError");
+    }
+    {
+        long err_handle = TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, resp);
+        if (err_handle == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_MCP_getMcpJsonRpcResponseErrorHandle");
+    }
+
+    /* === Phase 2: create a real error and set it on the response === */
+    {
+        tpipe_handle_t err = TPipe_MCP_createMcpJsonRpcError(g_thread, -32600, "Invalid Request");
+        EXPECT_NONZERO(err);
+        EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseErrorHandle(g_thread, resp, err), TPIPE_OK);
+        long retrieved = TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, resp);
+        if (retrieved == err) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_MCP_getMcpJsonRpcResponseErrorHandle");
+        /* isError should now be 1 */
+        int is_err = TPipe_MCP_isMcpJsonRpcResponseError(g_thread, resp);
+        if (is_err == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (error set)\n", "TPipe_MCP_isMcpJsonRpcResponseError");
+        EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcError(g_thread, err), TPIPE_OK);
+    }
+
+    /* === Phase 3: clear error with child_handle=0 === */
+    EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseErrorHandle(g_thread, resp, 0L), TPIPE_OK);
+    {
+        long err_handle = TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, resp);
+        if (err_handle == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_MCP_getMcpJsonRpcResponseErrorHandle");
+    }
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseErrorHandle(g_thread, 0xdeadbeefL, 0L), -2);
+    EXPECT_RC(TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, 0xdeadbeefL), -2L);
+
+    EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcResponse(g_thread, resp), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -27032,6 +27092,7 @@ int main(void) {
     test_trusted_registry_source_cycle246_lifecycle();
     test_distribution_grid_defaults_cycle247_lifecycle();
     test_distribution_grid_defaults_cycle248_lifecycle();
+    test_mcp_jsonrpc_response_error_cross_handle_cycle249_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

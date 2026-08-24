@@ -26755,6 +26755,24 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-MCP McpJsonRpcResponse error cross-handle (Cycle 249)
+    //
+    // 2 new TPipe_MCP_* entry points for the cross-handle `error`
+    // field on McpJsonRpcResponse.
+
+    @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcResponseErrorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_getMcpJsonRpcResponseErrorHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.mcpJsonRpcResponseGetErrorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpJsonRpcResponseErrorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpJsonRpcResponseErrorHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpJsonRpcResponseSetErrorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-TraceServer Auth* data classes (Cycle 235) ===
     //
     // 22 new TPipe_Trace* entry points for AuthRequest,
