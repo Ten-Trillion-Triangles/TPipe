@@ -24723,6 +24723,77 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults DistributionGridDefaults (Cycle 248) ============
+    //
+    // 8 new TPipe_DistributionGridDefaults* entry points for the
+    // remaining 4 fields of DistributionGridDefaultsConfiguration
+    // (second batch — covers registryMetadata, trustVerifier,
+    // bootstrapRegistries, durableStore).
+    //
+    //   - 2 registryMetadata:  _getRegistryMetadataHandle (nullable
+    //                         DISTRIBUTION_GRID_REGISTRY_METADATA),
+    //                         _setRegistryMetadataHandle
+    //   - 2 trustVerifier:     _getTrustVerifierHandle (nullable
+    //                         DISTRIBUTION_GRID_TRUST_VERIFIER),
+    //                         _setTrustVerifierHandle
+    //   - 2 bootstrapRegs:     _getBootstrapRegistriesJson (List as JSON),
+    //                         _setBootstrapRegistriesJson
+    //   - 2 durableStore:      _getDurableStoreHandle (nullable
+    //                         DISTRIBUTION_GRID_DURABLE_STORE),
+    //                         _setDurableStoreHandle
+    //
+    // With this batch the DistributionGridDefaultsConfiguration
+    // data class is fully exposed to the C ABI.
+
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getRegistryMetadataHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getRegistryMetadataHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetRegistryMetadataHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setRegistryMetadataHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setRegistryMetadataHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetRegistryMetadataHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getTrustVerifierHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getTrustVerifierHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetTrustVerifierHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setTrustVerifierHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setTrustVerifierHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetTrustVerifierHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getBootstrapRegistriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetBootstrapRegistriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setBootstrapRegistriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setBootstrapRegistriesJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetBootstrapRegistriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getDurableStoreHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getDurableStoreHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetDurableStoreHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setDurableStoreHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setDurableStoreHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetDurableStoreHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7

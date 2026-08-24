@@ -24757,6 +24757,150 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-Defaults DistributionGridDefaults (Cycle 248) ============
+    //
+    // 6 new TPipe_DistributionGridDefaults* entry points for the
+    // remaining 4 fields of DistributionGridDefaultsConfiguration
+    // (second batch — covering registryMetadata, trustVerifier,
+    // bootstrapRegistries, durableStore).
+    //
+    //   - 2 registryMetadata:  _getRegistryMetadataHandle (nullable
+    //                         DISTRIBUTION_GRID_REGISTRY_METADATA),
+    //                         _setRegistryMetadataHandle
+    //   - 2 trustVerifier:     _getTrustVerifierHandle (nullable
+    //                         DISTRIBUTION_GRID_TRUST_VERIFIER),
+    //                         _setTrustVerifierHandle
+    //   - 2 bootstrapRegs:     _getBootstrapRegistriesJson (List as JSON),
+    //                         _setBootstrapRegistriesJson
+    //   - 2 durableStore:      _getDurableStoreHandle (nullable
+    //                         DISTRIBUTION_GRID_DURABLE_STORE),
+    //                         _setDurableStoreHandle
+
+    @JvmName("distributionGridDefaultsGetRegistryMetadataHandle")
+    fun distributionGridDefaultsGetRegistryMetadataHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("registryMetadata")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetRegistryMetadataHandle")
+    fun distributionGridDefaultsSetRegistryMetadataHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.DISTRIBUTION_GRID_REGISTRY_METADATA)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("registryMetadata")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetTrustVerifierHandle")
+    fun distributionGridDefaultsGetTrustVerifierHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("trustVerifier")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_TRUST_VERIFIER, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetTrustVerifierHandle")
+    fun distributionGridDefaultsSetTrustVerifierHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.DISTRIBUTION_GRID_TRUST_VERIFIER)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("trustVerifier")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetBootstrapRegistriesJson")
+    fun distributionGridDefaultsGetBootstrapRegistriesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("bootstrapRegistries")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? MutableList<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsSetBootstrapRegistriesJson")
+    fun distributionGridDefaultsSetBootstrapRegistriesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("bootstrapRegistries")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetDurableStoreHandle")
+    fun distributionGridDefaultsGetDurableStoreHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("durableStore")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_DURABLE_STORE, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetDurableStoreHandle")
+    fun distributionGridDefaultsSetDurableStoreHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.DISTRIBUTION_GRID_DURABLE_STORE)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("durableStore")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

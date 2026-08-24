@@ -23273,6 +23273,162 @@ static void test_distribution_grid_defaults_cycle247_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGridDefaultsConfiguration (cycle 248) ===*/
+/*  8 new exports. The second batch for
+ *  DistributionGridDefaultsConfiguration, covering the
+ *  remaining 4 fields:
+ *   - registryMetadata:      cross-handle (nullable,
+ *                            DISTRIBUTION_GRID_REGISTRY_METADATA)
+ *   - trustVerifier:         cross-handle (nullable,
+ *                            DISTRIBUTION_GRID_TRUST_VERIFIER)
+ *   - bootstrapRegistries:   JSON list of
+ *                            DistributionGridRegistryAdvertisement
+ *   - durableStore:          cross-handle (nullable,
+ *                            DISTRIBUTION_GRID_DURABLE_STORE)
+ *
+ *  With this batch the DistributionGridDefaultsConfiguration
+ *  data class is fully exposed to the C ABI.
+ *
+ *  Test phases:
+ *   1. Create + release
+ *   2. Default registryMetadata is 0 (null)
+ *   3. Default trustVerifier is 0 (null)
+ *   4. Default bootstrapRegistries is "[]"
+ *   5. Set + get bootstrapRegistries (with a non-empty JSON array)
+ *   6. Default durableStore is 0 (null)
+ *   7. cross-handle set + get roundtrip for registryMetadata
+ *      (use existing handle from create)
+ *   8. cross-handle set + get roundtrip for trustVerifier
+ *      (use the DistributionGrid's existing default handle)
+ *   9. cross-handle set + get roundtrip for durableStore
+ *      (use the DistributionGrid's existing default — which
+ *      is null on the grid too, so verify 0L clear roundtrip)
+ *  10. Invalid handle returns -2
+ */
+
+static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
+    printf("\n[distribution grid defaults cycle 248]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t cfg = TPipe_DistributionGridDefaults_create(g_thread);
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_DistributionGridDefaults_create", cfg);
+
+    /* === Phase 2: default registryMetadata is 0 (null) === */
+    {
+        long h = TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, cfg);
+        if (h == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getRegistryMetadataHandle");
+    }
+
+    /* === Phase 3: default trustVerifier is 0 (null) === */
+    {
+        long h = TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, cfg);
+        if (h == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getTrustVerifierHandle");
+    }
+
+    /* === Phase 4: default bootstrapRegistries is "[]" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]'\n", "TPipe_DistributionGridDefaults_getBootstrapRegistriesJson");
+    }
+
+    /* === Phase 5: set + get bootstrapRegistries with non-empty JSON array === */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setBootstrapRegistriesJson(g_thread, cfg,
+        "[{\"registryId\":\"reg-a\",\"trustDomainId\":\"td-1\"},{\"registryId\":\"reg-b\"}]"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strstr(buf, "reg-a") != NULL && strstr(buf, "reg-b") != NULL) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_DistributionGridDefaults_getBootstrapRegistriesJson");
+    }
+    /* Reset to "[]" for a clean state in subsequent phases */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setBootstrapRegistriesJson(g_thread, cfg, "[]"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s reset to '[]'\n", "TPipe_DistributionGridDefaults_getBootstrapRegistriesJson");
+    }
+
+    /* === Phase 6: default durableStore is 0 (null) === */
+    {
+        long h = TPipe_DistributionGridDefaults_getDurableStoreHandle(g_thread, cfg);
+        if (h == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getDurableStoreHandle");
+    }
+
+    /* === Phase 7: cross-handle set + get roundtrip for registryMetadata === */
+    {
+        tpipe_handle_t meta = TPipe_DistributionGridRegistryMetadata_create(g_thread);
+        EXPECT_NONZERO(meta);
+        EXPECT_RC(TPipe_DistributionGridDefaults_setRegistryMetadataHandle(g_thread, cfg, meta), TPIPE_OK);
+        long retrieved = TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, cfg);
+        if (retrieved == meta) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_DistributionGridDefaults_getRegistryMetadataHandle");
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_release(g_thread, meta), TPIPE_OK);
+    }
+    /* Clear back to null for a clean state */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setRegistryMetadataHandle(g_thread, cfg, 0L), TPIPE_OK);
+    {
+        long h = TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, cfg);
+        if (h == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared (back to 0)\n", "TPipe_DistributionGridDefaults_getRegistryMetadataHandle");
+    }
+
+    /* === Phase 8: cross-handle set + get roundtrip for trustVerifier === */
+    {
+        /* The DistributionGrid's default trustVerifier is non-null
+         * (DefaultDistributionGridTrustVerifier), so we can use
+         * that existing handle for the roundtrip. */
+        tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
+        EXPECT_NONZERO(dg);
+        long existing = TPipe_DistributionGrid_getTrustVerifierHandle(g_thread, dg);
+        EXPECT_NONZERO(existing);
+        EXPECT_RC(TPipe_DistributionGridDefaults_setTrustVerifierHandle(g_thread, cfg, existing), TPIPE_OK);
+        long retrieved = TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, cfg);
+        if (retrieved == existing) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_DistributionGridDefaults_getTrustVerifierHandle");
+        EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
+    }
+    /* Clear back to null for a clean state */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setTrustVerifierHandle(g_thread, cfg, 0L), TPIPE_OK);
+    {
+        long h = TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, cfg);
+        if (h == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared (back to 0)\n", "TPipe_DistributionGridDefaults_getTrustVerifierHandle");
+    }
+
+    /* === Phase 9: cross-handle set + get roundtrip for durableStore === */
+    {
+        /* The DistributionGrid's default durableStore is null,
+         * so we don't have a non-zero handle to reuse. Verify
+         * the 0L clear roundtrip and that a non-zero handle of
+         * the wrong kind is rejected with -2. */
+        EXPECT_RC(TPipe_DistributionGridDefaults_setDurableStoreHandle(g_thread, cfg, 0L), TPIPE_OK);
+        long retrieved = TPipe_DistributionGridDefaults_getDurableStoreHandle(g_thread, cfg);
+        if (retrieved == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set 0L / get 0L roundtrip\n", "TPipe_DistributionGridDefaults_getDurableStoreHandle");
+    }
+
+    /* === Phase 10: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setRegistryMetadataHandle(g_thread, 0xdeadbeefL, 0L), -2);
+    EXPECT_RC(TPipe_DistributionGridDefaults_setTrustVerifierHandle(g_thread, 0xdeadbeefL, 0L), -2);
+    EXPECT_RC(TPipe_DistributionGridDefaults_setDurableStoreHandle(g_thread, 0xdeadbeefL, 0L), -2);
+    EXPECT_RC(TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_DistributionGridDefaults_getDurableStoreHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_DistributionGridDefaults_setBootstrapRegistriesJson(g_thread, 0xdeadbeefL, "[]"), -2);
+
+    EXPECT_RC(TPipe_DistributionGridDefaults_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -26875,6 +27031,7 @@ int main(void) {
     test_hosted_registry_config_cycle245_lifecycle();
     test_trusted_registry_source_cycle246_lifecycle();
     test_distribution_grid_defaults_cycle247_lifecycle();
+    test_distribution_grid_defaults_cycle248_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

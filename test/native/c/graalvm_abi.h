@@ -6482,6 +6482,42 @@ int TPipe_DistributionGridDefaults_setRpcTimeoutMillis(graal_isolatethread_t* th
 int TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
 int TPipe_DistributionGridDefaults_setMaxSessionDurationSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 
+/* --- TPipe-Defaults DistributionGridDefaults (Cycle 248) ---
+ *
+ *  8 new TPipe_DistributionGridDefaults_* entry points for the
+ *  remaining 4 fields of DistributionGridDefaultsConfiguration
+ *  (second batch — covers registryMetadata, trustVerifier,
+ *  bootstrapRegistries, durableStore).
+ *
+ *    - 2 registryMetadata:  _getRegistryMetadataHandle
+ *                           (DISTRIBUTION_GRID_REGISTRY_METADATA,
+ *                            nullable, returns 0L for null),
+ *                           _setRegistryMetadataHandle
+ *    - 2 trustVerifier:     _getTrustVerifierHandle
+ *                           (DISTRIBUTION_GRID_TRUST_VERIFIER,
+ *                            nullable, returns 0L for null),
+ *                           _setTrustVerifierHandle
+ *    - 2 bootstrapRegs:     _getBootstrapRegistriesJson
+ *                           (List<DistributionGridRegistryAdvertisement>
+ *                            serialized as JSON, nullable => "[]"),
+ *                           _setBootstrapRegistriesJson
+ *    - 2 durableStore:      _getDurableStoreHandle
+ *                           (DISTRIBUTION_GRID_DURABLE_STORE,
+ *                            nullable, returns 0L for null),
+ *                           _setDurableStoreHandle
+ *
+ *  With this batch the DistributionGridDefaultsConfiguration
+ *  data class is fully exposed to the C ABI.
+ */
+long TPipe_DistributionGridDefaults_getRegistryMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setRegistryMetadataHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+long TPipe_DistributionGridDefaults_getTrustVerifierHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setTrustVerifierHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGridDefaults_setBootstrapRegistriesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+long TPipe_DistributionGridDefaults_getDurableStoreHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setDurableStoreHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+
 #ifdef __cplusplus
 }
 #endif
