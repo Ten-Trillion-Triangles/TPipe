@@ -26539,6 +26539,236 @@ object NativeBridge {
             TpipeNative.setLastError(t); -1
         }
     }
+
+    //=========================================OllamaPipe remaining fields (Cycle 219) ====================
+    //
+    // 14 new TPipe_OllamaPipe_* entry points for the last
+    // 7 OllamaPipe private fields (cycles 210, 218 covered
+    // 12 fields, 7 remain):
+    //   - 2 numa:     ollamaPipeGetNuma, ollamaPipeSetNuma
+    //   - 2 numBatch: ollamaPipeGetNumBatch, ollamaPipeSetNumBatch
+    //   - 2 mainGpu:  ollamaPipeGetMainGpu, ollamaPipeSetMainGpu
+    //   - 2 lowVram:  ollamaPipeGetLowVram, ollamaPipeSetLowVram
+    //   - 2 vocabOnly: ollamaPipeGetVocabOnly, ollamaPipeSetVocabOnly
+    //   - 2 useMmap:  ollamaPipeGetUseMmap, ollamaPipeSetUseMmap
+    //   - 2 useMlock: ollamaPipeGetUseMlock, ollamaPipeSetUseMlock
+
+    @JvmName("ollamaPipeGetNuma")
+    fun ollamaPipeGetNuma(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("numa")
+            f.isAccessible = true
+            val v = f.get(p) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeSetNuma")
+    fun ollamaPipeSetNuma(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("numa")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeGetNumBatch")
+    fun ollamaPipeGetNumBatch(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("numBatch")
+            f.isAccessible = true
+            val v = f.get(p) as? Int
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeSetNumBatch")
+    fun ollamaPipeSetNumBatch(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("numBatch")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeGetMainGpu")
+    fun ollamaPipeGetMainGpu(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("mainGpu")
+            f.isAccessible = true
+            val v = f.get(p) as? Int
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeSetMainGpu")
+    fun ollamaPipeSetMainGpu(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("mainGpu")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeGetLowVram")
+    fun ollamaPipeGetLowVram(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("lowVram")
+            f.isAccessible = true
+            val v = f.get(p) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeSetLowVram")
+    fun ollamaPipeSetLowVram(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("lowVram")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeGetVocabOnly")
+    fun ollamaPipeGetVocabOnly(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("vocabOnly")
+            f.isAccessible = true
+            val v = f.get(p) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeSetVocabOnly")
+    fun ollamaPipeSetVocabOnly(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("vocabOnly")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeGetUseMmap")
+    fun ollamaPipeGetUseMmap(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("useMmap")
+            f.isAccessible = true
+            val v = f.get(p) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeSetUseMmap")
+    fun ollamaPipeSetUseMmap(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("useMmap")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeGetUseMlock")
+    fun ollamaPipeGetUseMlock(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("useMlock")
+            f.isAccessible = true
+            val v = f.get(p) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("ollamaPipeSetUseMlock")
+    fun ollamaPipeSetUseMlock(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("useMlock")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
 }
 
 /**

@@ -5562,6 +5562,31 @@ int TPipe_OllamaPipe_setMirostatEta(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_OllamaPipe_getPenalizeNewline(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
 int TPipe_OllamaPipe_setPenalizeNewline(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 
+/*  Cycle 219: 14 new TPipe_OllamaPipe_* entry points for
+ *  the last 7 OllamaPipe private fields.
+ *   - 2 numa:     TPipe_OllamaPipe_getNuma/setNuma
+ *   - 2 numBatch: TPipe_OllamaPipe_getNumBatch/setNumBatch
+ *   - 2 mainGpu:  TPipe_OllamaPipe_getMainGpu/setMainGpu
+ *   - 2 lowVram:  TPipe_OllamaPipe_getLowVram/setLowVram
+ *   - 2 vocabOnly: TPipe_OllamaPipe_getVocabOnly/setVocabOnly
+ *   - 2 useMmap:  TPipe_OllamaPipe_getUseMmap/setUseMmap
+ *   - 2 useMlock: TPipe_OllamaPipe_getUseMlock/setUseMlock */
+
+int TPipe_OllamaPipe_getNuma(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setNuma(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getNumBatch(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setNumBatch(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getMainGpu(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setMainGpu(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getLowVram(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setLowVram(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getVocabOnly(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setVocabOnly(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getUseMmap(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setUseMmap(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_OllamaPipe_getUseMlock(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setUseMlock(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

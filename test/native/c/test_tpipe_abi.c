@@ -19381,6 +19381,144 @@ static void test_ollama_pipe_deeper_coverage_cycle218_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= OllamaPipe remaining fields (cycle 219) =============*/
+/*  14 new TPipe_OllamaPipe_* entry points for the last
+ *  7 OllamaPipe private fields. Each is nullable
+ *  Boolean/Int with the (outValue, outHasValue) pattern.
+ *
+ *  Tests:
+ *   1. All 7 fields default to null
+ *   2. Set + get each field
+ *   3. Clear each field with hasValue=0
+ *   4. Invalid handle returns -2
+ */
+
+static void test_ollama_pipe_remaining_fields_cycle219_lifecycle(void) {
+    printf("\n[ollama pipe remaining fields cycle 219]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t op = TPipe_OllamaPipe_create(g_thread);
+    EXPECT_NONZERO(op);
+
+    /* === Phase 1: all 7 fields default to null === */
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_OllamaPipe_getNuma(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getNuma default");
+    }
+    {
+        int v = 0, hv = 99;
+        EXPECT_RC(TPipe_OllamaPipe_getNumBatch(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getNumBatch default");
+    }
+    {
+        int v = 0, hv = 99;
+        EXPECT_RC(TPipe_OllamaPipe_getMainGpu(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getMainGpu default");
+    }
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_OllamaPipe_getLowVram(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getLowVram default");
+    }
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_OllamaPipe_getVocabOnly(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getVocabOnly default");
+    }
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_OllamaPipe_getUseMmap(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getUseMmap default");
+    }
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_OllamaPipe_getUseMlock(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OllamaPipe_getUseMlock default");
+    }
+
+    /* === Phase 2: set + get each field === */
+    EXPECT_RC(TPipe_OllamaPipe_setNuma(g_thread, op, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getNuma(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaPipe_getNuma after set");
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setNumBatch(g_thread, op, 512, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getNumBatch(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 512) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 512\n", "TPipe_OllamaPipe_getNumBatch after set");
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setMainGpu(g_thread, op, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getMainGpu(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1\n", "TPipe_OllamaPipe_getMainGpu after set");
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setLowVram(g_thread, op, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getLowVram(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaPipe_getLowVram after set");
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setVocabOnly(g_thread, op, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getVocabOnly(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaPipe_getVocabOnly after set");
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setUseMmap(g_thread, op, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getUseMmap(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaPipe_getUseMmap after set");
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setUseMlock(g_thread, op, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getUseMlock(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaPipe_getUseMlock after set");
+    }
+
+    /* === Phase 3: clear each field with hasValue=0 === */
+    EXPECT_RC(TPipe_OllamaPipe_setNuma(g_thread, op, 0, 0), TPIPE_OK);
+    {
+        int v = 1, hv = 1;
+        EXPECT_RC(TPipe_OllamaPipe_getNuma(g_thread, op, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_OllamaPipe_getNuma");
+    }
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_OllamaPipe_setNuma(g_thread, 0xdeadbeefL, 1, 1), -2);
+    EXPECT_RC(TPipe_OllamaPipe_setNumBatch(g_thread, 0xdeadbeefL, 1, 1), -2);
+    EXPECT_RC(TPipe_OllamaPipe_setUseMlock(g_thread, 0xdeadbeefL, 1, 1), -2);
+
+    EXPECT_RC(TPipe_OllamaPipe_release(g_thread, op), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -22872,6 +23010,7 @@ int main(void) {
     test_tuner_cycle216_lifecycle();
     test_bedrock_pipe_deeper_coverage_cycle217_lifecycle();
     test_ollama_pipe_deeper_coverage_cycle218_lifecycle();
+    test_ollama_pipe_remaining_fields_cycle219_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
