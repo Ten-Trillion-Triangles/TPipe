@@ -5663,6 +5663,32 @@ int TPipe_OpenRouterConfig_setHttpReferer(graal_isolatethread_t* thread, tpipe_h
 int TPipe_OpenRouterConfig_getOpenRouterTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_OpenRouterConfig_setOpenRouterTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Cycle 223: 14 new TPipe_GenericOpenAIPipe_* entry points
+ *  for the 7 GenericOpenAIPipe simple fields not covered
+ *  by cycle 212.
+ *   - 2 structured:    TPipe_GenericOpenAIPipe_getStructuredOutputs (nullable Boolean) / set
+ *   - 2 logprobs:      TPipe_GenericOpenAIPipe_getLogprobs (nullable Boolean) / set
+ *   - 2 reasoning:     TPipe_GenericOpenAIPipe_getReasoningEnabled (nullable Boolean) / set
+ *   - 2 streamReason:  TPipe_GenericOpenAIPipe_getStreamingReasoning / set
+ *   - 2 streamIn:      TPipe_GenericOpenAIPipe_getStreamingInputTokens / set
+ *   - 2 streamOut:     TPipe_GenericOpenAIPipe_getStreamingOutputTokens / set
+ *   - 2 streamReasonT: TPipe_GenericOpenAIPipe_getStreamingReasoningTokens / set */
+
+int TPipe_GenericOpenAIPipe_getStructuredOutputs(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_GenericOpenAIPipe_setStructuredOutputs(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_GenericOpenAIPipe_getLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_GenericOpenAIPipe_setLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_GenericOpenAIPipe_getReasoningEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_GenericOpenAIPipe_setReasoningEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_GenericOpenAIPipe_getStreamingReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIPipe_setStreamingReasoning(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_GenericOpenAIPipe_getStreamingInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIPipe_setStreamingInputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_GenericOpenAIPipe_getStreamingOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIPipe_setStreamingOutputTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_GenericOpenAIPipe_getStreamingReasoningTokens(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIPipe_setStreamingReasoningTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 #ifdef __cplusplus
 }
 #endif

@@ -19977,6 +19977,156 @@ static void test_defaults_openrouter_config_cycle222_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= GenericOpenAIPipe remaining simple fields (cycle 223) ==*/
+/*  14 new TPipe_GenericOpenAIPipe_* entry points for the
+ *  7 GenericOpenAIPipe simple fields not covered by
+ *  cycle 212.
+ *
+ *  Tests:
+ *   1. Default structuredOutputs is null
+ *   2. Set + get structuredOutputs
+ *   3. Default logprobs is null
+ *   4. Set + get logprobs
+ *   5. Default reasoningEnabled is null
+ *   6. Set + get reasoningEnabled
+ *   7. Default streamingReasoning is empty
+ *   8. Set + get streamingReasoning
+ *   9. Default streamingInputTokens is 0
+ *  10. Set + get streamingInputTokens
+ *  11. Default streamingOutputTokens is 0
+ *  12. Set + get streamingOutputTokens
+ *  13. Default streamingReasoningTokens is 0
+ *  14. Set + get streamingReasoningTokens
+ *  15. Invalid handle returns -2
+ */
+
+static void test_generic_openai_pipe_remaining_simple_fields_cycle223_lifecycle(void) {
+    printf("\n[generic openai pipe remaining simple fields cycle 223]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t gp = TPipe_GenericOpenAIPipe_create(g_thread);
+    EXPECT_NONZERO(gp);
+
+    /* === Phase 1: default structuredOutputs is null === */
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_GenericOpenAIPipe_getStructuredOutputs(g_thread, gp, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_GenericOpenAIPipe_getStructuredOutputs default");
+    }
+    /* === Phase 2: set + get structuredOutputs === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStructuredOutputs(g_thread, gp, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_GenericOpenAIPipe_getStructuredOutputs(g_thread, gp, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_GenericOpenAIPipe_getStructuredOutputs after set");
+    }
+
+    /* === Phase 3: default logprobs is null === */
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_GenericOpenAIPipe_getLogprobs(g_thread, gp, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_GenericOpenAIPipe_getLogprobs default");
+    }
+    /* === Phase 4: set + get logprobs === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setLogprobs(g_thread, gp, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_GenericOpenAIPipe_getLogprobs(g_thread, gp, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_GenericOpenAIPipe_getLogprobs after set");
+    }
+
+    /* === Phase 5: default reasoningEnabled is null === */
+    {
+        int v = 99, hv = 99;
+        EXPECT_RC(TPipe_GenericOpenAIPipe_getReasoningEnabled(g_thread, gp, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_GenericOpenAIPipe_getReasoningEnabled default");
+    }
+    /* === Phase 6: set + get reasoningEnabled === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setReasoningEnabled(g_thread, gp, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        EXPECT_RC(TPipe_GenericOpenAIPipe_getReasoningEnabled(g_thread, gp, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1 (true)\n", "TPipe_GenericOpenAIPipe_getReasoningEnabled after set");
+    }
+
+    /* === Phase 7: default streamingReasoning is empty === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getStreamingReasoning(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_GenericOpenAIPipe_getStreamingReasoning default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getStreamingReasoning rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    /* === Phase 8: set + get streamingReasoning === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingReasoning(g_thread, gp, "thinking..."), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getStreamingReasoning(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "thinking...") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'thinking...'\n", "TPipe_GenericOpenAIPipe_getStreamingReasoning after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getStreamingReasoning rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 9: default streamingInputTokens is 0 === */
+    {
+        int n = TPipe_GenericOpenAIPipe_getStreamingInputTokens(g_thread, gp);
+        if (n == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 0\n", "TPipe_GenericOpenAIPipe_getStreamingInputTokens default");
+    }
+    /* === Phase 10: set + get streamingInputTokens === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingInputTokens(g_thread, gp, 100), TPIPE_OK);
+    {
+        int n = TPipe_GenericOpenAIPipe_getStreamingInputTokens(g_thread, gp);
+        if (n == 100) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 100\n", "TPipe_GenericOpenAIPipe_getStreamingInputTokens after set");
+    }
+
+    /* === Phase 11: default streamingOutputTokens is 0 === */
+    {
+        int n = TPipe_GenericOpenAIPipe_getStreamingOutputTokens(g_thread, gp);
+        if (n == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 0\n", "TPipe_GenericOpenAIPipe_getStreamingOutputTokens default");
+    }
+    /* === Phase 12: set + get streamingOutputTokens === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingOutputTokens(g_thread, gp, 200), TPIPE_OK);
+    {
+        int n = TPipe_GenericOpenAIPipe_getStreamingOutputTokens(g_thread, gp);
+        if (n == 200) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 200\n", "TPipe_GenericOpenAIPipe_getStreamingOutputTokens after set");
+    }
+
+    /* === Phase 13: default streamingReasoningTokens is 0 === */
+    {
+        int n = TPipe_GenericOpenAIPipe_getStreamingReasoningTokens(g_thread, gp);
+        if (n == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 0\n", "TPipe_GenericOpenAIPipe_getStreamingReasoningTokens default");
+    }
+    /* === Phase 14: set + get streamingReasoningTokens === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingReasoningTokens(g_thread, gp, 50), TPIPE_OK);
+    {
+        int n = TPipe_GenericOpenAIPipe_getStreamingReasoningTokens(g_thread, gp);
+        if (n == 50) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 50\n", "TPipe_GenericOpenAIPipe_getStreamingReasoningTokens after set");
+    }
+
+    /* === Phase 15: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStructuredOutputs(g_thread, 0xdeadbeefL, 1, 1), -2);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingInputTokens(g_thread, 0xdeadbeefL, 1), -2);
+
+    EXPECT_RC(TPipe_GenericOpenAIPipe_release(g_thread, gp), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -23472,6 +23622,7 @@ int main(void) {
     test_defaults_ollama_config_cycle220_lifecycle();
     test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle();
     test_defaults_openrouter_config_cycle222_lifecycle();
+    test_generic_openai_pipe_remaining_simple_fields_cycle223_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

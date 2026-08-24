@@ -25986,6 +25986,228 @@ object NativeBridge {
         }
     }
 
+    //=========================================GenericOpenAIPipe remaining simple fields (Cycle 223) ====
+    //
+    // 14 new TPipe_GenericOpenAIPipe_* entry points for the
+    // 7 GenericOpenAIPipe simple fields not covered by
+    // cycle 212:
+    //   - 2 structured:    genericOpenAIPipeGetStructuredOutputs (Boolean?), set
+    //   - 2 logprobs:      genericOpenAIPipeGetLogprobs (Boolean?), set
+    //   - 2 reasoning:     genericOpenAIPipeGetReasoningEnabled (Boolean?), set
+    //   - 2 streamReason:  genericOpenAIPipeGetStreamingReasoning (String), set
+    //   - 2 streamIn:      genericOpenAIPipeGetStreamingInputTokens (Int), set
+    //   - 2 streamOut:     genericOpenAIPipeGetStreamingOutputTokens (Int), set
+    //   - 2 streamReasonT: genericOpenAIPipeGetStreamingReasoningTokens (Int), set
+
+    @JvmName("genericOpenAIPipeGetStructuredOutputs")
+    fun genericOpenAIPipeGetStructuredOutputs(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("structuredOutputs")
+            f.isAccessible = true
+            val v = f.get(p) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeSetStructuredOutputs")
+    fun genericOpenAIPipeSetStructuredOutputs(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("structuredOutputs")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeGetLogprobs")
+    fun genericOpenAIPipeGetLogprobs(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("logprobs")
+            f.isAccessible = true
+            val v = f.get(p) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeSetLogprobs")
+    fun genericOpenAIPipeSetLogprobs(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("logprobs")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeGetReasoningEnabled")
+    fun genericOpenAIPipeGetReasoningEnabled(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("reasoningEnabled")
+            f.isAccessible = true
+            val v = f.get(p) as? Boolean
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = if (v) 1 else 0; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeSetReasoningEnabled")
+    fun genericOpenAIPipeSetReasoningEnabled(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("reasoningEnabled")
+            f.isAccessible = true
+            f.set(p, if (hasValue == 0) null else (value != 0))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeGetStreamingReasoning")
+    fun genericOpenAIPipeGetStreamingReasoning(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("streamingReasoning")
+            f.isAccessible = true
+            copyStringOut((f.get(p) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeSetStreamingReasoning")
+    fun genericOpenAIPipeSetStreamingReasoning(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("streamingReasoning")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeGetStreamingInputTokens")
+    fun genericOpenAIPipeGetStreamingInputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("streamingInputTokens")
+            f.isAccessible = true
+            (f.get(p) as? Int) ?: 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeSetStreamingInputTokens")
+    fun genericOpenAIPipeSetStreamingInputTokens(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("streamingInputTokens")
+            f.isAccessible = true
+            f.set(p, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeGetStreamingOutputTokens")
+    fun genericOpenAIPipeGetStreamingOutputTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("streamingOutputTokens")
+            f.isAccessible = true
+            (f.get(p) as? Int) ?: 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeSetStreamingOutputTokens")
+    fun genericOpenAIPipeSetStreamingOutputTokens(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("streamingOutputTokens")
+            f.isAccessible = true
+            f.set(p, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeGetStreamingReasoningTokens")
+    fun genericOpenAIPipeGetStreamingReasoningTokens(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("streamingReasoningTokens")
+            f.isAccessible = true
+            (f.get(p) as? Int) ?: 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("genericOpenAIPipeSetStreamingReasoningTokens")
+    fun genericOpenAIPipeSetStreamingReasoningTokens(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("streamingReasoningTokens")
+            f.isAccessible = true
+            f.set(p, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //=========================================TPipe-MCP JSON-RPC envelopes (Cycle 213) ===================
     //
     // The TPipe-MCP module exposes the JSON-RPC envelope types
