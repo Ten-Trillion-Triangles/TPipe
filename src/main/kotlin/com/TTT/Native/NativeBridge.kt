@@ -3453,6 +3453,95 @@ object NativeBridge {
         }
     }
 
+    //============================================= Manifold more private fields (Cycle 182) =================
+    //
+    // 4 new TPipe_Manifold_* entry points for Manifold's private
+    // fields that were not previously exposed:
+    //   - managerPipeline: Pipeline → PIPELINE cross-handle getter
+    //   - workingContentObject: MultimodalContent → CONTENT cross-handle getter
+    //   - workerComponents: MutableList<P2PInterface> → JSON getter
+    //   - containerObject: Any? → JSON getter (or 0 if null)
+
+    @JvmName("manifoldGetManagerPipelineHandle")
+    fun manifoldGetManagerPipelineHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2L
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("managerPipeline")
+            f.isAccessible = true
+            val p = f.get(m) ?: return 0L
+            val existing = HandleRegistry.findByTarget(p)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.PIPELINE, p)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    @JvmName("manifoldGetWorkingContentObjectHandle")
+    fun manifoldGetWorkingContentObjectHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2L
+        val m = entry.target as? com.TTT.Pipeline.Manifold ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("workingContentObject")
+            f.isAccessible = true
+            val wc = f.get(m) ?: return 0L
+            val existing = HandleRegistry.findByTarget(wc)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.CONTENT, wc)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    @JvmName("manifoldGetWorkerComponentsJson")
+    fun manifoldGetWorkerComponentsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("workerComponents")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(m) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("manifoldGetContainerObjectJson")
+    fun manifoldGetContainerObjectJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("containerObject")
+            f.isAccessible = true
+            val co = f.get(m) ?: return copyStringOut("null", buffer, bufferSize)
+            val json = com.TTT.Util.serialize(co)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing

@@ -16044,6 +16044,49 @@ static void test_manifold_additional_private_fields_cycle181_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Manifold more private fields (cycle 182) ============*/
+/*  4 new TPipe_Manifold_* entry points for Manifold's private
+ *  fields.
+ *
+ *  Tests:
+ *   1. Defaults — managerPipeline and workingContentObject are non-null
+ *   2. Invalid handle returns -2
+ *   3. workerComponents JSON is an array (could be empty) */
+
+static void test_manifold_more_private_fields_cycle182_lifecycle(void) {
+    printf("\n[manifold more private fields cycle 182]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* === Phase 1: defaults — managerPipeline and workingContentObject are non-null === */
+    {
+        long mp = TPipe_Manifold_getManagerPipelineHandle(g_thread, m);
+        if (mp != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "managerPipeline handle"); }
+        else { g_fail++; printf("  FAIL  managerPipeline default returned 0\n"); }
+        if (mp != 0L) EXPECT_RC(TPipe_Pipeline_release(g_thread, mp), TPIPE_OK);
+
+        long wc = TPipe_Manifold_getWorkingContentObjectHandle(g_thread, m);
+        if (wc != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "workingContentObject handle"); }
+        else { g_fail++; printf("  FAIL  workingContentObject default returned 0\n"); }
+        if (wc != 0L) EXPECT_RC(TPipe_Content_release(g_thread, wc), TPIPE_OK);
+
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getWorkerComponentsJson(g_thread, m, buf, &sz), TPIPE_OK);
+        if (buf[0] == '[') { g_pass++; printf("  PASS  %-50s default '[]'\n", "workerComponents default"); }
+        else { g_fail++; printf("  FAIL  workerComponents default = '%s'\n", buf); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Manifold_getManagerPipelineHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Manifold_getContainerObjectJson(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19498,6 +19541,7 @@ int main(void) {
     test_pump_station_agent_handles_cycle179_lifecycle();
     test_splitter_killswitch_accumulators_cycle180_lifecycle();
     test_manifold_additional_private_fields_cycle181_lifecycle();
+    test_manifold_more_private_fields_cycle182_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

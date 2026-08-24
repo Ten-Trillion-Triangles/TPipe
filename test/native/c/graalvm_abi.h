@@ -4296,6 +4296,23 @@ int TPipe_Manifold_getSummaryMiniBankKey(graal_isolatethread_t* thread, tpipe_ha
 int TPipe_Manifold_setSummaryMiniBankKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_Manifold_getManagerContextWindowOverride(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Manifold_setManagerContextWindowOverride(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+/*  Cycle 182: 4 new TPipe_Manifold_* entry points for Manifold's
+ *  private fields that were not previously exposed:
+ *   - managerPipeline: Pipeline → PIPELINE cross-handle
+ *   - workingContentObject: MultimodalContent → CONTENT cross-handle
+ *   - workerComponents: MutableList<P2PInterface> → JSON
+ *   - containerObject: Any? → JSON
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. The JSON getters return a null/empty
+ *  string when the field is null/empty. */
+
+tpipe_handle_t TPipe_Manifold_getManagerPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Manifold_getWorkingContentObjectHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_getWorkerComponentsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getContainerObjectJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 int TPipe_Manifold_getAutoTruncateContext(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Manifold_setAutoTruncateContext(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 int TPipe_Manifold_getInjectSummaryIntoMiniBank(graal_isolatethread_t* thread, tpipe_handle_t handle);
