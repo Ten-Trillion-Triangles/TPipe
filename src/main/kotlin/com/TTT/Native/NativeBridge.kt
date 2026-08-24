@@ -23838,6 +23838,182 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-Defaults HostedRegistryConfiguration (Cycle 245) ==========
+    //
+    // 11 new TPipe_HostedRegistryConfig* entry points for the
+    // HostedRegistryConfiguration data class.
+    //
+    //   - 1 factory:      createHostedRegistryConfiguration (no-arg)
+    //   - 1 release:      releaseHostedRegistryConfiguration
+    //   - 2 registryName: _getRegistryName, _setRegistryName (String)
+    //   - 2 transport:    _getTransportHandle (P2P_TRANSPORT), _setTransportHandle
+    //   - 2 storeMode:    _getStoreMode (String as enum name), _setStoreMode
+    //   - 2 durablePath:  _getDurableFilePath, _setDurableFilePath (String)
+    //   - 2 policy:       _getPolicySettingsHandle (P2P_HOSTED_REGISTRY_POLICY_SETTINGS),
+    //                     _setPolicySettingsHandle
+    //
+    // storeMode is exposed as a String (the enum's name) since
+    // HostedRegistryStoreMode has only 2 values (MEMORY, FILE_JSON).
+    // Setting accepts either "MEMORY" or "FILE_JSON" (case-sensitive).
+    // The setter uses Enum.valueOf to parse the string.
+
+    @JvmName("createHostedRegistryConfiguration")
+    fun createHostedRegistryConfiguration(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.HostedRegistryConfiguration")
+            val ctor = cls.getDeclaredConstructor()
+            val cfg = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.HOSTED_REGISTRY_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseHostedRegistryConfiguration")
+    fun releaseHostedRegistryConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("hostedRegistryConfigGetRegistryName")
+    fun hostedRegistryConfigGetRegistryName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("registryName")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hostedRegistryConfigSetRegistryName")
+    fun hostedRegistryConfigSetRegistryName(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("registryName")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hostedRegistryConfigGetTransportHandle")
+    fun hostedRegistryConfigGetTransportHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transport")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.P2P_TRANSPORT, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("hostedRegistryConfigSetTransportHandle")
+    fun hostedRegistryConfigSetTransportHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_TRANSPORT)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("transport")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hostedRegistryConfigGetStoreMode")
+    fun hostedRegistryConfigGetStoreMode(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("storeMode")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Enum<*>
+            copyStringOut(v?.name ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hostedRegistryConfigSetStoreMode")
+    fun hostedRegistryConfigSetStoreMode(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("storeMode")
+            f.isAccessible = true
+            val name = String(value, Charsets.UTF_8)
+            val enumCls = Class.forName("Defaults.HostedRegistryStoreMode")
+            val enumValue = enumCls.getMethod("valueOf", String::class.java).invoke(null, name)
+            f.set(entry.target, enumValue)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hostedRegistryConfigGetDurableFilePath")
+    fun hostedRegistryConfigGetDurableFilePath(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("durableFilePath")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hostedRegistryConfigSetDurableFilePath")
+    fun hostedRegistryConfigSetDurableFilePath(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("durableFilePath")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("hostedRegistryConfigGetPolicySettingsHandle")
+    fun hostedRegistryConfigGetPolicySettingsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("policySettings")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("hostedRegistryConfigSetPolicySettingsHandle")
+    fun hostedRegistryConfigSetPolicySettingsHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.HOSTED_REGISTRY_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_HOSTED_REGISTRY_POLICY_SETTINGS)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("policySettings")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

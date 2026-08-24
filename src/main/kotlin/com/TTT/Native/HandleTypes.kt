@@ -765,6 +765,12 @@ enum class HandleKind {
     DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION,
 
     /**
+     * A [Defaults.HostedRegistryConfiguration] instance.
+     * Added in cycle 245.
+     */
+    HOSTED_REGISTRY_CONFIGURATION,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

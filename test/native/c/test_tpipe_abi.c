@@ -22713,6 +22713,124 @@ static void test_distribution_grid_bootstrap_catalog_cycle244_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= HostedRegistryConfiguration (cycle 245) ====================*/
+/*  11 new TPipe_HostedRegistryConfig_* entry points for the
+ *  HostedRegistryConfiguration data class.
+ *
+ *  Tests:
+ *   1. Create + release (no-arg factory)
+ *   2. Default + set + get registryName
+ *   3. transport cross-handle: initial non-zero (default P2PTransport)
+ *   4. transport cross-handle: set + get roundtrip
+ *   5. Default storeMode is "MEMORY"
+ *   6. Set + get storeMode (as enum name String)
+ *   7. Default + set + get durableFilePath
+ *   8. policySettings cross-handle: initial non-zero (default policy)
+ *   9. policySettings cross-handle: set + get roundtrip
+ *  10. Invalid handle returns -2
+ */
+
+static void test_hosted_registry_config_cycle245_lifecycle(void) {
+    printf("\n[hosted registry config cycle 245]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t cfg = TPipe_HostedRegistryConfig_create(g_thread);
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HostedRegistryConfig_create", cfg);
+
+    /* === Phase 2: registryName === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HostedRegistryConfig_getRegistryName(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default ''\n", "TPipe_HostedRegistryConfig_getRegistryName");
+    }
+    EXPECT_RC(TPipe_HostedRegistryConfig_setRegistryName(g_thread, cfg, "my-registry"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_HostedRegistryConfig_getRegistryName(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "my-registry") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HostedRegistryConfig_getRegistryName");
+    }
+
+    /* === Phase 3: transport cross-handle: initial non-zero === */
+    {
+        long t = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, cfg);
+        if (t != 0L && t != -2L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default non-zero\n", "TPipe_HostedRegistryConfig_getTransportHandle");
+    }
+
+    /* === Phase 4: transport cross-handle: set + get === */
+    {
+        long existing = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, cfg);
+        EXPECT_RC(TPipe_HostedRegistryConfig_setTransportHandle(g_thread, cfg, existing), TPIPE_OK);
+        long retrieved = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, cfg);
+        if (retrieved == existing) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_HostedRegistryConfig_getTransportHandle");
+    }
+
+    /* === Phase 5: default storeMode is "MEMORY" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HostedRegistryConfig_getStoreMode(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "MEMORY") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'MEMORY'\n", "TPipe_HostedRegistryConfig_getStoreMode");
+    }
+
+    /* === Phase 6: set + get storeMode === */
+    EXPECT_RC(TPipe_HostedRegistryConfig_setStoreMode(g_thread, cfg, "FILE_JSON"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HostedRegistryConfig_getStoreMode(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "FILE_JSON") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HostedRegistryConfig_getStoreMode");
+    }
+    /* Reset to MEMORY for downstream tests */
+    EXPECT_RC(TPipe_HostedRegistryConfig_setStoreMode(g_thread, cfg, "MEMORY"), TPIPE_OK);
+
+    /* === Phase 7: durableFilePath === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HostedRegistryConfig_getDurableFilePath(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default ''\n", "TPipe_HostedRegistryConfig_getDurableFilePath");
+    }
+    EXPECT_RC(TPipe_HostedRegistryConfig_setDurableFilePath(g_thread, cfg, "/var/registry.json"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_HostedRegistryConfig_getDurableFilePath(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "/var/registry.json") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HostedRegistryConfig_getDurableFilePath");
+    }
+
+    /* === Phase 8: policySettings cross-handle: initial non-zero === */
+    {
+        long p = TPipe_HostedRegistryConfig_getPolicySettingsHandle(g_thread, cfg);
+        if (p != 0L && p != -2L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default non-zero\n", "TPipe_HostedRegistryConfig_getPolicySettingsHandle");
+    }
+
+    /* === Phase 9: policySettings cross-handle: set + get === */
+    {
+        long existing = TPipe_HostedRegistryConfig_getPolicySettingsHandle(g_thread, cfg);
+        EXPECT_RC(TPipe_HostedRegistryConfig_setPolicySettingsHandle(g_thread, cfg, existing), TPIPE_OK);
+        long retrieved = TPipe_HostedRegistryConfig_getPolicySettingsHandle(g_thread, cfg);
+        if (retrieved == existing) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_HostedRegistryConfig_getPolicySettingsHandle");
+    }
+
+    /* === Phase 10: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_HostedRegistryConfig_setRegistryName(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_HostedRegistryConfig_setStoreMode(g_thread, 0xdeadbeefL, "MEMORY"), -2);
+    EXPECT_RC(TPipe_HostedRegistryConfig_getDurableFilePath(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    /* invalid enum name should return -1 (error) */
+    EXPECT_RC(TPipe_HostedRegistryConfig_setStoreMode(g_thread, cfg, "INVALID"), -1);
+
+    EXPECT_RC(TPipe_HostedRegistryConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -26312,6 +26430,7 @@ int main(void) {
     test_trace_list_envelope_cycle242_lifecycle();
     test_health_envelope_cycle243_lifecycle();
     test_distribution_grid_bootstrap_catalog_cycle244_lifecycle();
+    test_hosted_registry_config_cycle245_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

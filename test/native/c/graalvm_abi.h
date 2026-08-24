@@ -6348,6 +6348,34 @@ int TPipe_DistributionGridBootstrapCatalog_setTagsJson(graal_isolatethread_t* th
 int TPipe_DistributionGridBootstrapCatalog_getTrustDomainIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DistributionGridBootstrapCatalog_setTrustDomainIdsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Cycle 245: 11 new TPipe_HostedRegistryConfig_* entry points
+ *  for the HostedRegistryConfiguration data class.
+ *
+ *   - 1 factory:      TPipe_HostedRegistryConfig_create
+ *   - 1 release:      TPipe_HostedRegistryConfig_release
+ *   - 2 registryName: _getRegistryName, _setRegistryName
+ *   - 2 transport:    _getTransportHandle (P2P_TRANSPORT),
+ *                     _setTransportHandle
+ *   - 2 storeMode:    _getStoreMode (String as enum name),
+ *                     _setStoreMode (accepts "MEMORY" or "FILE_JSON")
+ *   - 2 durablePath:  _getDurableFilePath, _setDurableFilePath
+ *   - 2 policy:       _getPolicySettingsHandle
+ *                     (P2P_HOSTED_REGISTRY_POLICY_SETTINGS),
+ *                     _setPolicySettingsHandle */
+
+tpipe_handle_t TPipe_HostedRegistryConfig_create(graal_isolatethread_t* thread);
+int TPipe_HostedRegistryConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HostedRegistryConfig_getRegistryName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HostedRegistryConfig_setRegistryName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+long TPipe_HostedRegistryConfig_getTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HostedRegistryConfig_setTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_HostedRegistryConfig_getStoreMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HostedRegistryConfig_setStoreMode(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_HostedRegistryConfig_getDurableFilePath(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HostedRegistryConfig_setDurableFilePath(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+long TPipe_HostedRegistryConfig_getPolicySettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HostedRegistryConfig_setPolicySettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+
 #ifdef __cplusplus
 }
 #endif

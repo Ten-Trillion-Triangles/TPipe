@@ -24305,6 +24305,84 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults HostedRegistryConfiguration (Cycle 245) =====
+    //
+    // 11 new TPipe_HostedRegistryConfig* entry points for the
+    // HostedRegistryConfiguration data class.
+
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_HostedRegistryConfig_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHostedRegistryConfiguration()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HostedRegistryConfig_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseHostedRegistryConfiguration(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_getRegistryName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HostedRegistryConfig_getRegistryName(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigGetRegistryName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_setRegistryName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HostedRegistryConfig_setRegistryName(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigSetRegistryName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_getTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_HostedRegistryConfig_getTransportHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigGetTransportHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_setTransportHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HostedRegistryConfig_setTransportHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigSetTransportHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_getStoreMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HostedRegistryConfig_getStoreMode(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigGetStoreMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_setStoreMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HostedRegistryConfig_setStoreMode(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigSetStoreMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_getDurableFilePath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HostedRegistryConfig_getDurableFilePath(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigGetDurableFilePath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_setDurableFilePath", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HostedRegistryConfig_setDurableFilePath(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigSetDurableFilePath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_getPolicySettingsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_HostedRegistryConfig_getPolicySettingsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigGetPolicySettingsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_HostedRegistryConfig_setPolicySettingsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HostedRegistryConfig_setPolicySettingsHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.hostedRegistryConfigSetPolicySettingsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7
