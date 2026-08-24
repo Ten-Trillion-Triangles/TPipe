@@ -7156,6 +7156,133 @@ int TPipe_DiscussionDecision_setParticipantOpinionsJson(graal_isolatethread_t* t
 int TPipe_DiscussionDecision_getVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_DiscussionDecision_setVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/* ------------------------------------------------------------------ *
+ *  Cycle 269: Pipeline workflow + path data class factories.        *
+ *                                                                     *
+ *  7 new HandleKinds + 75 new TPipe_* entry points:                 *
+ *    - JUNCTION_WORKFLOW_PHASE_RESULT: factory, release, 22 per-field *
+ *    - JUNCTION_WORKFLOW_OUTCOME:  factory, release, 14 per-field     *
+ *    - PATH_DESCRIPTION_DATA:      factory, release, 16 per-field     *
+ *    - PATH_DESCRIPTION_LIST:      factory, release, 2 list get/set   *
+ *    - PATH_REQUEST:               factory, release, 6 per-field      *
+ *    - MEMORY_ACTION_RESULT:       factory, release, 12 per-field     *
+ *    - FAILURE_ANALYSIS:           factory, release, 14 per-field     *
+ *                                                                     *
+ *  All follow the same pattern as cycle 268 (factory uses            *
+ *  Class.forName + getDeclaredConstructor + newInstance, per-field  *
+ *  uses getDeclaredField + setAccessible). Nullable string fields    *
+ *  use "null" as the C-side sentinel for null (the Java side         *
+ *  converts to/from null on read/write).                              */
+
+/* JUNCTION_WORKFLOW_PHASE_RESULT (22 exports) */
+tpipe_handle_t TPipe_JunctionWorkflowPhaseResult_create(graal_isolatethread_t* thread);
+int TPipe_JunctionWorkflowPhaseResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowPhaseResult_getParticipantName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowPhaseResult_setParticipantName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionWorkflowPhaseResult_getText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowPhaseResult_setText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionWorkflowPhaseResult_getInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowPhaseResult_setInstructions(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionWorkflowPhaseResult_getNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowPhaseResult_setNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionWorkflowPhaseResult_getRawOutput(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowPhaseResult_setRawOutput(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionWorkflowPhaseResult_getCycleNumber(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowPhaseResult_setCycleNumber(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_JunctionWorkflowPhaseResult_isPassed(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowPhaseResult_setPassed(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_JunctionWorkflowPhaseResult_isRepeatRequested(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowPhaseResult_setRepeatRequested(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_JunctionWorkflowPhaseResult_isTerminateRequested(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowPhaseResult_setTerminateRequested(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_JunctionWorkflowPhaseResult_getPhaseOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowPhaseResult_setPhaseOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
+/* JUNCTION_WORKFLOW_OUTCOME (14 exports) */
+tpipe_handle_t TPipe_JunctionWorkflowOutcome_create(graal_isolatethread_t* thread);
+int TPipe_JunctionWorkflowOutcome_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowOutcome_getTopic(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowOutcome_setTopic(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionWorkflowOutcome_getFinalText(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowOutcome_setFinalText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionWorkflowOutcome_getNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowOutcome_setNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionWorkflowOutcome_getCyclesExecuted(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowOutcome_setCyclesExecuted(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_JunctionWorkflowOutcome_isCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowOutcome_setCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_JunctionWorkflowOutcome_isHandoffOnly(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowOutcome_setHandoffOnly(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_JunctionWorkflowOutcome_getRecipeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_JunctionWorkflowOutcome_setRecipeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_JunctionWorkflowOutcome_getDiscussionDecisionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowOutcome_setDiscussionDecisionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_JunctionWorkflowOutcome_getPhaseResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionWorkflowOutcome_setPhaseResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/* PATH_DESCRIPTION_DATA (16 exports) */
+tpipe_handle_t TPipe_PathDescriptionData_create(graal_isolatethread_t* thread);
+int TPipe_PathDescriptionData_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathDescriptionData_getName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathDescriptionData_setName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathDescriptionData_getDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathDescriptionData_setDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathDescriptionData_getInputSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathDescriptionData_setInputSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathDescriptionData_getAgentTypeName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathDescriptionData_setAgentTypeName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathDescriptionData_isHasInternalAgent(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathDescriptionData_setHasInternalAgent(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PathDescriptionData_isHasExecutionFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathDescriptionData_setHasExecutionFunction(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PathDescriptionData_isRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathDescriptionData_setRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
+/* PATH_DESCRIPTION_LIST (4 exports) */
+tpipe_handle_t TPipe_PathDescriptionList_create(graal_isolatethread_t* thread);
+int TPipe_PathDescriptionList_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathDescriptionList_getPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathDescriptionList_setPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/* PATH_REQUEST (8 exports) */
+tpipe_handle_t TPipe_PathRequest_create(graal_isolatethread_t* thread);
+int TPipe_PathRequest_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathRequest_getPathName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathRequest_setPathName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathRequest_getPathSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathRequest_setPathSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PathRequest_getPathSelectionRationale(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathRequest_setPathSelectionRationale(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
+/* MEMORY_ACTION_RESULT (12 exports) */
+tpipe_handle_t TPipe_MemoryActionResult_create(graal_isolatethread_t* thread);
+int TPipe_MemoryActionResult_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryActionResult_getMemoryModeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryActionResult_setMemoryModeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_MemoryActionResult_getMemoryStrategyOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryActionResult_setMemoryStrategyOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_MemoryActionResult_isLoreBookActive(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryActionResult_setLoreBookActive(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_MemoryActionResult_isSummaryActive(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryActionResult_setSummaryActive(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+double TPipe_MemoryActionResult_getCompactionPercent(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MemoryActionResult_setCompactionPercent(graal_isolatethread_t* thread, tpipe_handle_t handle, double value);
+int TPipe_MemoryActionResult_getBudgetSettingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+/* FAILURE_ANALYSIS (14 exports) */
+tpipe_handle_t TPipe_FailureAnalysis_create(graal_isolatethread_t* thread);
+int TPipe_FailureAnalysis_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_FailureAnalysis_getLastSuccessfulPipe(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_FailureAnalysis_setLastSuccessfulPipe(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_FailureAnalysis_getFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_FailureAnalysis_setFailureReason(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_FailureAnalysis_getSuggestedFixesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_FailureAnalysis_setSuggestedFixesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_FailureAnalysis_getExecutionPathJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_FailureAnalysis_setExecutionPathJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_FailureAnalysis_getFailurePointJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_FailureAnalysis_getContextAtFailureJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

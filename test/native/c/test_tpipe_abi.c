@@ -25658,6 +25658,165 @@ static void test_pipeline_data_classes_cycle268_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pipeline_workflow_path_classes_cycle269_lifecycle(void) {
+    printf("\n[pipeline workflow + path data classes cycle 269]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: JunctionWorkflowPhaseResult factory + per-field === */
+    tpipe_handle_t jwpr = TPipe_JunctionWorkflowPhaseResult_create(g_thread);
+    EXPECT_NONZERO(jwpr);
+    if (jwpr != 0) {
+        EXPECT_RC(TPipe_JunctionWorkflowPhaseResult_setParticipantName(g_thread, jwpr, "alice"), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowPhaseResult_setText(g_thread, jwpr, "phase text"), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowPhaseResult_setCycleNumber(g_thread, jwpr, 2), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowPhaseResult_setPassed(g_thread, jwpr, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowPhaseResult_setPhaseOrdinal(g_thread, jwpr, 2), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionWorkflowPhaseResult setters");
+
+        if (TPipe_JunctionWorkflowPhaseResult_getCycleNumber(g_thread, jwpr) == 2) {
+            g_pass++; printf("  PASS  %-50s = 2\n", "TPipe_JunctionWorkflowPhaseResult_getCycleNumber");
+        } else { g_fail++; printf("  FAIL  TPipe_JunctionWorkflowPhaseResult_getCycleNumber\n"); }
+        if (TPipe_JunctionWorkflowPhaseResult_isPassed(g_thread, jwpr) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_JunctionWorkflowPhaseResult_isPassed");
+        } else { g_fail++; printf("  FAIL  TPipe_JunctionWorkflowPhaseResult_isPassed\n"); }
+        if (TPipe_JunctionWorkflowPhaseResult_getPhaseOrdinal(g_thread, jwpr) == 2) {
+            g_pass++; printf("  PASS  %-50s = 2\n", "TPipe_JunctionWorkflowPhaseResult_getPhaseOrdinal");
+        } else { g_fail++; printf("  FAIL  TPipe_JunctionWorkflowPhaseResult_getPhaseOrdinal\n"); }
+
+        EXPECT_RC(TPipe_JunctionWorkflowPhaseResult_release(g_thread, jwpr), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionWorkflowPhaseResult_release");
+    }
+
+    /* === Phase 2: JunctionWorkflowOutcome factory + per-field === */
+    tpipe_handle_t jwo = TPipe_JunctionWorkflowOutcome_create(g_thread);
+    EXPECT_NONZERO(jwo);
+    if (jwo != 0) {
+        EXPECT_RC(TPipe_JunctionWorkflowOutcome_setTopic(g_thread, jwo, "topic"), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowOutcome_setFinalText(g_thread, jwo, "result"), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowOutcome_setNotes(g_thread, jwo, "n"), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowOutcome_setCyclesExecuted(g_thread, jwo, 4), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowOutcome_setCompleted(g_thread, jwo, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowOutcome_setHandoffOnly(g_thread, jwo, 0), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionWorkflowOutcome_setRecipeOrdinal(g_thread, jwo, 3), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionWorkflowOutcome setters");
+
+        if (TPipe_JunctionWorkflowOutcome_getCyclesExecuted(g_thread, jwo) == 4) {
+            g_pass++; printf("  PASS  %-50s = 4\n", "TPipe_JunctionWorkflowOutcome_getCyclesExecuted");
+        } else { g_fail++; printf("  FAIL  TPipe_JunctionWorkflowOutcome_getCyclesExecuted\n"); }
+        if (TPipe_JunctionWorkflowOutcome_isCompleted(g_thread, jwo) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_JunctionWorkflowOutcome_isCompleted");
+        } else { g_fail++; printf("  FAIL  TPipe_JunctionWorkflowOutcome_isCompleted\n"); }
+        if (TPipe_JunctionWorkflowOutcome_getRecipeOrdinal(g_thread, jwo) == 3) {
+            g_pass++; printf("  PASS  %-50s = 3\n", "TPipe_JunctionWorkflowOutcome_getRecipeOrdinal");
+        } else { g_fail++; printf("  FAIL  TPipe_JunctionWorkflowOutcome_getRecipeOrdinal\n"); }
+
+        EXPECT_RC(TPipe_JunctionWorkflowOutcome_release(g_thread, jwo), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionWorkflowOutcome_release");
+    }
+
+    /* === Phase 3: PathDescriptionData factory + per-field === */
+    tpipe_handle_t pdd = TPipe_PathDescriptionData_create(g_thread);
+    EXPECT_NONZERO(pdd);
+    if (pdd != 0) {
+        EXPECT_RC(TPipe_PathDescriptionData_setName(g_thread, pdd, "path-1"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathDescriptionData_setDescription(g_thread, pdd, "desc"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathDescriptionData_setInputSchema(g_thread, pdd, "{}"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathDescriptionData_setAgentTypeName(g_thread, pdd, "Pipe"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathDescriptionData_setHasInternalAgent(g_thread, pdd, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_PathDescriptionData_setHasExecutionFunction(g_thread, pdd, 0), TPIPE_OK);
+        EXPECT_RC(TPipe_PathDescriptionData_setRunsInBackground(g_thread, pdd, 1), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathDescriptionData setters");
+
+        if (TPipe_PathDescriptionData_isHasInternalAgent(g_thread, pdd) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_PathDescriptionData_isHasInternalAgent");
+        } else { g_fail++; printf("  FAIL  TPipe_PathDescriptionData_isHasInternalAgent\n"); }
+        if (TPipe_PathDescriptionData_isRunsInBackground(g_thread, pdd) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_PathDescriptionData_isRunsInBackground");
+        } else { g_fail++; printf("  FAIL  TPipe_PathDescriptionData_isRunsInBackground\n"); }
+
+        EXPECT_RC(TPipe_PathDescriptionData_release(g_thread, pdd), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathDescriptionData_release");
+    }
+
+    /* === Phase 4: PathRequest factory + per-field === */
+    tpipe_handle_t pr = TPipe_PathRequest_create(g_thread);
+    EXPECT_NONZERO(pr);
+    if (pr != 0) {
+        EXPECT_RC(TPipe_PathRequest_setPathName(g_thread, pr, "p1"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathRequest_setPathSchema(g_thread, pr, "{}"), TPIPE_OK);
+        EXPECT_RC(TPipe_PathRequest_setPathSelectionRationale(g_thread, pr, "r"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathRequest setters");
+
+        EXPECT_RC(TPipe_PathRequest_release(g_thread, pr), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathRequest_release");
+    }
+
+    /* === Phase 5: MemoryActionResult factory + per-field === */
+    tpipe_handle_t mar = TPipe_MemoryActionResult_create(g_thread);
+    EXPECT_NONZERO(mar);
+    if (mar != 0) {
+        EXPECT_RC(TPipe_MemoryActionResult_setMemoryModeOrdinal(g_thread, mar, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_MemoryActionResult_setMemoryStrategyOrdinal(g_thread, mar, 0), TPIPE_OK);
+        EXPECT_RC(TPipe_MemoryActionResult_setLoreBookActive(g_thread, mar, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_MemoryActionResult_setSummaryActive(g_thread, mar, 0), TPIPE_OK);
+        EXPECT_RC(TPipe_MemoryActionResult_setCompactionPercent(g_thread, mar, 0.5), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MemoryActionResult setters");
+
+        if (TPipe_MemoryActionResult_getMemoryModeOrdinal(g_thread, mar) == 1) {
+            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_MemoryActionResult_getMemoryModeOrdinal");
+        } else { g_fail++; printf("  FAIL  TPipe_MemoryActionResult_getMemoryModeOrdinal\n"); }
+        double pct = TPipe_MemoryActionResult_getCompactionPercent(g_thread, mar);
+        if (pct > 0.49 && pct < 0.51) {
+            g_pass++; printf("  PASS  %-50s = %.2f\n", "TPipe_MemoryActionResult_getCompactionPercent", pct);
+        } else { g_fail++; printf("  FAIL  TPipe_MemoryActionResult_getCompactionPercent = %.4f\n", pct); }
+
+        EXPECT_RC(TPipe_MemoryActionResult_release(g_thread, mar), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MemoryActionResult_release");
+    }
+
+    /* === Phase 6: FailureAnalysis factory + per-field === */
+    tpipe_handle_t fa = TPipe_FailureAnalysis_create(g_thread);
+    EXPECT_NONZERO(fa);
+    if (fa != 0) {
+        EXPECT_RC(TPipe_FailureAnalysis_setLastSuccessfulPipe(g_thread, fa, "pipe-1"), TPIPE_OK);
+        EXPECT_RC(TPipe_FailureAnalysis_setFailureReason(g_thread, fa, "boom"), TPIPE_OK);
+        EXPECT_RC(TPipe_FailureAnalysis_setSuggestedFixesJson(g_thread, fa, "[\"fix1\"]"), TPIPE_OK);
+        EXPECT_RC(TPipe_FailureAnalysis_setExecutionPathJson(g_thread, fa, "[\"p1\",\"p2\"]"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_FailureAnalysis setters");
+
+        EXPECT_RC(TPipe_FailureAnalysis_release(g_thread, fa), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_FailureAnalysis_release");
+    }
+
+    /* === Phase 7: PathDescriptionList factory + JSON === */
+    tpipe_handle_t pdl = TPipe_PathDescriptionList_create(g_thread);
+    EXPECT_NONZERO(pdl);
+    if (pdl != 0) {
+        EXPECT_RC(TPipe_PathDescriptionList_setPathsJson(g_thread, pdl, "[]"), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathDescriptionList setters");
+        EXPECT_RC(TPipe_PathDescriptionList_release(g_thread, pdl), TPIPE_OK);
+        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathDescriptionList_release");
+    }
+
+    /* === Phase 8: invalid handle rejections === */
+    EXPECT_RC(TPipe_JunctionWorkflowPhaseResult_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_JunctionWorkflowPhaseResult_release (invalid)");
+    EXPECT_RC(TPipe_JunctionWorkflowOutcome_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_JunctionWorkflowOutcome_release (invalid)");
+    EXPECT_RC(TPipe_PathDescriptionData_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_PathDescriptionData_release (invalid)");
+    EXPECT_RC(TPipe_PathRequest_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_PathRequest_release (invalid)");
+    EXPECT_RC(TPipe_MemoryActionResult_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_MemoryActionResult_release (invalid)");
+    EXPECT_RC(TPipe_FailureAnalysis_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_FailureAnalysis_release (invalid)");
+    EXPECT_RC(TPipe_PathDescriptionList_release(g_thread, 0xdeadbeefL), -2);
+    g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_PathDescriptionList_release (invalid)");
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -29281,6 +29440,7 @@ int main(void) {
     test_junction_binding_factory_release_cycle265_lifecycle();
     test_p2p_interface_factory_cycle267_lifecycle();
     test_pipeline_data_classes_cycle268_lifecycle();
+    test_pipeline_workflow_path_classes_cycle269_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
