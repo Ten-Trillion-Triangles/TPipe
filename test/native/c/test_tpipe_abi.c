@@ -18693,6 +18693,150 @@ static void test_mcp_jsonrpc_envelopes_cycle213_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-Defaults BedrockConfiguration (cycle 214) =======*/
+/*  10 new TPipe_BedrockConfig* entry points for the
+ *  BedrockConfiguration data class from TPipe-Defaults.
+ *
+ *  Tests:
+ *   1. Create + release with region/model
+ *   2. Default region and model are set
+ *   3. Set + get region
+ *   4. Set + get model
+ *   5. Default pipeCount is 2
+ *   6. Set + get pipeCount
+ *   7. Default inferenceProfile is ""
+ *   8. Set + get inferenceProfile
+ *   9. Default useConverseApi is true
+ *  10. Set + get useConverseApi
+ *  11. Invalid handle returns -2
+ */
+
+static void test_defaults_bedrock_config_cycle214_lifecycle(void) {
+    printf("\n[tpipe-defaults bedrock configuration cycle 214]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t cfg = TPipe_BedrockConfig_create(g_thread, "us-east-1", "anthropic.claude-3-sonnet");
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockConfig_create", cfg);
+
+    /* === Phase 2: default region/model === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getRegion(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "us-east-1") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'us-east-1'\n", "TPipe_BedrockConfig_getRegion default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getRegion rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "anthropic.claude-3-sonnet") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'anthropic.claude-3-sonnet'\n", "TPipe_BedrockConfig_getModel default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get region === */
+    EXPECT_RC(TPipe_BedrockConfig_setRegion(g_thread, cfg, "us-west-2"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getRegion(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "us-west-2") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'us-west-2'\n", "TPipe_BedrockConfig_getRegion after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getRegion rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: set + get model === */
+    EXPECT_RC(TPipe_BedrockConfig_setModel(g_thread, cfg, "anthropic.claude-3-haiku"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "anthropic.claude-3-haiku") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'anthropic.claude-3-haiku'\n", "TPipe_BedrockConfig_getModel after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: default pipeCount is 2 === */
+    {
+        int p = TPipe_BedrockConfig_getPipeCount(g_thread, cfg);
+        if (p == 2) {
+            g_pass++; printf("  PASS  %-50s = 2\n", "TPipe_BedrockConfig_getPipeCount default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getPipeCount = %d (expected 2)\n", p);
+        }
+    }
+
+    /* === Phase 6: set + get pipeCount === */
+    EXPECT_RC(TPipe_BedrockConfig_setPipeCount(g_thread, cfg, 4), TPIPE_OK);
+    {
+        int p = TPipe_BedrockConfig_getPipeCount(g_thread, cfg);
+        if (p == 4) {
+            g_pass++; printf("  PASS  %-50s = 4\n", "TPipe_BedrockConfig_getPipeCount after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getPipeCount = %d (expected 4)\n", p);
+        }
+    }
+
+    /* === Phase 7: default inferenceProfile is "" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getInferenceProfile(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_BedrockConfig_getInferenceProfile default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getInferenceProfile rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 8: set + get inferenceProfile === */
+    EXPECT_RC(TPipe_BedrockConfig_setInferenceProfile(g_thread, cfg, "arn:aws:bedrock:us-west-2:123:application-inference-profile/abc"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockConfig_getInferenceProfile(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strstr(buf, "application-inference-profile/abc") != NULL) {
+            g_pass++; printf("  PASS  %-50s set works\n", "TPipe_BedrockConfig_getInferenceProfile");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getInferenceProfile rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 9: default useConverseApi is true === */
+    {
+        int v = TPipe_BedrockConfig_getUseConverseApi(g_thread, cfg);
+        if (v == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_BedrockConfig_getUseConverseApi default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getUseConverseApi = %d (expected 1)\n", v);
+        }
+    }
+
+    /* === Phase 10: set + get useConverseApi === */
+    EXPECT_RC(TPipe_BedrockConfig_setUseConverseApi(g_thread, cfg, 0), TPIPE_OK);
+    {
+        int v = TPipe_BedrockConfig_getUseConverseApi(g_thread, cfg);
+        if (v == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (false)\n", "TPipe_BedrockConfig_getUseConverseApi after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_BedrockConfig_getUseConverseApi = %d (expected 0)\n", v);
+        }
+    }
+
+    /* === Phase 11: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockConfig_setRegion(g_thread, 0xdeadbeefL, "us-east-1"), -2);
+    EXPECT_RC(TPipe_BedrockConfig_setPipeCount(g_thread, 0xdeadbeefL, 1), -2);
+
+    EXPECT_RC(TPipe_BedrockConfig_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -22179,6 +22323,7 @@ int main(void) {
     test_openrouter_provider_module_cycle211_lifecycle();
     test_generic_openai_provider_module_cycle212_lifecycle();
     test_mcp_jsonrpc_envelopes_cycle213_lifecycle();
+    test_defaults_bedrock_config_cycle214_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

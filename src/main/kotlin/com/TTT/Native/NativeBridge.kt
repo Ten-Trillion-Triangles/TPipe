@@ -25731,6 +25731,179 @@ object NativeBridge {
             TpipeNative.setLastError(t); -1
         }
     }
+
+    //=========================================TPipe-Defaults BedrockConfiguration (Cycle 214) ===========
+    //
+    // BedrockConfiguration is the data class from TPipe-Defaults
+    // that holds AWS Bedrock provider settings. Cycle 214 adds
+    // 10 new TPipe_BedrockConfig* entry points:
+    //   - 1 factory:    createBedrockConfiguration (with default values)
+    //   - 1 release:    releaseBedrockConfiguration
+    //   - 2 region:     bedrockConfigGetRegion, bedrockConfigSetRegion
+    //   - 2 model:      bedrockConfigGetModel, bedrockConfigSetModel
+    //   - 2 pipeCount:  bedrockConfigGetPipeCount, bedrockConfigSetPipeCount
+    //   - 2 inference:  bedrockConfigGetInferenceProfile, bedrockConfigSetInferenceProfile
+    //   - 2 converse:   bedrockConfigGetUseConverseApi, bedrockConfigSetUseConverseApi
+    //
+    // The default factory uses the 2-arg constructor
+    // BedrockConfiguration(region, model) which sets pipeCount=2,
+    // useConverseApi=true, and all other fields to defaults.
+
+    @JvmName("createBedrockConfiguration")
+    fun createBedrockConfiguration(region: ByteArray, model: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.BedrockConfiguration")
+            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java)
+            val cfg = ctor.newInstance(String(region, Charsets.UTF_8), String(model, Charsets.UTF_8))
+            HandleRegistry.allocate(HandleKind.BEDROCK_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseBedrockConfiguration")
+    fun releaseBedrockConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("bedrockConfigGetRegion")
+    fun bedrockConfigGetRegion(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("region")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockConfigSetRegion")
+    fun bedrockConfigSetRegion(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("region")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockConfigGetModel")
+    fun bedrockConfigGetModel(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockConfigSetModel")
+    fun bedrockConfigSetModel(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("model")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockConfigGetPipeCount")
+    fun bedrockConfigGetPipeCount(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockConfigSetPipeCount")
+    fun bedrockConfigSetPipeCount(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipeCount")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockConfigGetInferenceProfile")
+    fun bedrockConfigGetInferenceProfile(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("inferenceProfile")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockConfigSetInferenceProfile")
+    fun bedrockConfigSetInferenceProfile(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("inferenceProfile")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockConfigGetUseConverseApi")
+    fun bedrockConfigGetUseConverseApi(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("useConverseApi")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("bedrockConfigSetUseConverseApi")
+    fun bedrockConfigSetUseConverseApi(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("useConverseApi")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
 }
 
 /**

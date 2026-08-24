@@ -5450,6 +5450,30 @@ int TPipe_MCP_releaseJsonRpcError(graal_isolatethread_t* thread, tpipe_handle_t 
 int TPipe_MCP_getJsonRpcErrorCode(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_MCP_getJsonRpcErrorMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 214: 10 new TPipe_BedrockConfig* entry points for
+ *  the BedrockConfiguration data class from TPipe-Defaults.
+ *
+ *  - 1 factory:    TPipe_BedrockConfig_create
+ *  - 1 release:    TPipe_BedrockConfig_release
+ *  - 2 region:     TPipe_BedrockConfig_getRegion/setRegion
+ *  - 2 model:      TPipe_BedrockConfig_getModel/setModel
+ *  - 2 pipeCount:  TPipe_BedrockConfig_getPipeCount/setPipeCount
+ *  - 2 inference:  TPipe_BedrockConfig_getInferenceProfile/setInferenceProfile
+ *  - 2 converse:   TPipe_BedrockConfig_getUseConverseApi/setUseConverseApi */
+
+tpipe_handle_t TPipe_BedrockConfig_create(graal_isolatethread_t* thread, const char* region, const char* model);
+int TPipe_BedrockConfig_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockConfig_getRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockConfig_setRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockConfig_getModel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockConfig_setModel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockConfig_getPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockConfig_setPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_BedrockConfig_getInferenceProfile(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockConfig_setInferenceProfile(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockConfig_getUseConverseApi(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockConfig_setUseConverseApi(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 #ifdef __cplusplus
 }
 #endif

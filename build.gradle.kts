@@ -147,6 +147,13 @@ dependencies {
     // Added in cycle 213.
     runtimeOnly(project(":TPipe-MCP"))
 
+    // TPipe-Defaults module — needed at runtime so the
+    // BEDROCK_CONFIGURATION and OLLAMA_CONFIGURATION
+    // HandleKinds can Class.forName and instantiate the
+    // configuration data classes from the C ABI.
+    // Added in cycle 214.
+    runtimeOnly(project(":TPipe-Defaults"))
+
     // MCP Server Hosting
     implementation("io.modelcontextprotocol:kotlin-sdk:0.11.1")
     implementation("io.ktor:ktor-server-cio:3.3.3")

@@ -580,4 +580,23 @@ enum class HandleKind {
      * Added in cycle 213.
      */
     MCP_JSON_RPC_ERROR,
+
+    /**
+     * A [Defaults.BedrockConfiguration] instance.
+     * Added in cycle 214.
+     *
+     * BedrockConfiguration is the data class from
+     * TPipe-Defaults that holds AWS Bedrock provider
+     * settings (region, model, pipeCount, inferenceProfile,
+     * useConverseApi, credentials). Exposed to the C ABI
+     * so callers can build a complete configuration
+     * before instantiating a BedrockPipe.
+     */
+    BEDROCK_CONFIGURATION,
+
+    /**
+     * A [Defaults.OllamaConfiguration] instance.
+     * Added in cycle 214.
+     */
+    OLLAMA_CONFIGURATION,
 }
