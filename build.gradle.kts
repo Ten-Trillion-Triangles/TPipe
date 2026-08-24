@@ -140,6 +140,13 @@ dependencies {
     // Added in cycle 212.
     runtimeOnly(project(":TPipe-GenericOpenAI"))
 
+    // TPipe-MCP module — needed at runtime so the
+    // MCP_JSON_RPC_REQUEST/RESPONSE/ERROR HandleKinds can
+    // Class.forName the JsonRpcRequest/Response/Error classes
+    // and parse JSON-RPC envelopes from the C ABI.
+    // Added in cycle 213.
+    runtimeOnly(project(":TPipe-MCP"))
+
     // MCP Server Hosting
     implementation("io.modelcontextprotocol:kotlin-sdk:0.11.1")
     implementation("io.ktor:ktor-server-cio:3.3.3")

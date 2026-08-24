@@ -18561,6 +18561,138 @@ static void test_generic_openai_provider_module_cycle212_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-MCP JSON-RPC envelopes (cycle 213) =============*/
+/*  13 new TPipe_MCP_* entry points for the JSON-RPC
+ *  envelope types used by the Model Context Protocol.
+ *
+ *  Tests:
+ *   1. Parse a valid JSON-RPC request
+ *   2. Get method from parsed request
+ *   3. Get id (as JSON)
+ *   4. Get params (as JSON object)
+ *   5. Create a success JsonRpcResponse
+ *   6. Serialize the response back to JSON
+ *   7. Verify isError = 0
+ *   8. Create a JsonRpcError
+ *   9. Get error code
+ *  10. Get error message
+ *  11. Invalid handle returns -2
+ */
+
+static void test_mcp_jsonrpc_envelopes_cycle213_lifecycle(void) {
+    printf("\n[tpipe-mcp json-rpc envelopes cycle 213]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: parse a valid request === */
+    const char* requestJson =
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}";
+    tpipe_handle_t req = TPipe_MCP_parseJsonRpcRequest(g_thread, requestJson);
+    EXPECT_NONZERO(req);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_parseJsonRpcRequest", req);
+
+    /* === Phase 2: get method === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcRequestMethod(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "tools/list") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'tools/list'\n", "TPipe_MCP_getJsonRpcRequestMethod");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcRequestMethod rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: get id === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcRequestIdJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strstr(buf, "1") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains '1'\n", "TPipe_MCP_getJsonRpcRequestIdJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcRequestIdJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: get params === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcRequestParamsJson(g_thread, req, buf, &sz);
+        if (rc == 0 && buf[0] == '{') {
+            g_pass++; printf("  PASS  %-50s = '{}'\n", "TPipe_MCP_getJsonRpcRequestParamsJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcRequestParamsJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcRequest(g_thread, req), TPIPE_OK);
+
+    /* === Phase 5: create a success response === */
+    tpipe_handle_t resp = TPipe_MCP_createJsonRpcResponse(g_thread, "1", 1, "{\"tools\":[]}", 1);
+    EXPECT_NONZERO(resp);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createJsonRpcResponse", resp);
+
+    /* === Phase 6: serialize === */
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_serializeJsonRpcResponse(g_thread, resp, buf, &sz);
+        if (rc == 0 && strstr(buf, "\"jsonrpc\":\"2.0\"") != NULL && strstr(buf, "\"result\":") != NULL) {
+            g_pass++; printf("  PASS  %-50s = valid JSON\n", "TPipe_MCP_serializeJsonRpcResponse");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_serializeJsonRpcResponse rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 7: isError = 0 === */
+    {
+        int e = TPipe_MCP_isJsonRpcResponseError(g_thread, resp);
+        if (e == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (false)\n", "TPipe_MCP_isJsonRpcResponseError");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_isJsonRpcResponseError = %d (expected 0)\n", e);
+        }
+    }
+
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcResponse(g_thread, resp), TPIPE_OK);
+
+    /* === Phase 8: create error === */
+    tpipe_handle_t err = TPipe_MCP_createJsonRpcError(g_thread, -32601, "Method not found");
+    EXPECT_NONZERO(err);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createJsonRpcError", err);
+
+    /* === Phase 9: get code === */
+    {
+        int c = TPipe_MCP_getJsonRpcErrorCode(g_thread, err);
+        if (c == -32601) {
+            g_pass++; printf("  PASS  %-50s = -32601\n", "TPipe_MCP_getJsonRpcErrorCode");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcErrorCode = %d (expected -32601)\n", c);
+        }
+    }
+
+    /* === Phase 10: get message === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getJsonRpcErrorMessage(g_thread, err, buf, &sz);
+        if (rc == 0 && strcmp(buf, "Method not found") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'Method not found'\n", "TPipe_MCP_getJsonRpcErrorMessage");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getJsonRpcErrorMessage rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcError(g_thread, err), TPIPE_OK);
+
+    /* === Phase 11: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcRequest(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcResponse(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_MCP_releaseJsonRpcError(g_thread, 0xdeadbeefL), -2);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_MCP_getJsonRpcRequestMethod(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -22046,6 +22178,7 @@ int main(void) {
     test_ollama_provider_module_cycle210_lifecycle();
     test_openrouter_provider_module_cycle211_lifecycle();
     test_generic_openai_provider_module_cycle212_lifecycle();
+    test_mcp_jsonrpc_envelopes_cycle213_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

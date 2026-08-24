@@ -5415,6 +5415,41 @@ int TPipe_GenericOpenAIPipe_setMinP(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_GenericOpenAIPipe_getTopA(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
 int TPipe_GenericOpenAIPipe_setTopA(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
 
+/*  Cycle 213: 13 new TPipe_MCP_* entry points for the
+ *  JSON-RPC envelope types (JsonRpcRequest, JsonRpcResponse,
+ *  JsonRpcError) used by the Model Context Protocol.
+ *
+ *  - 1 parse:        TPipe_MCP_parseJsonRpcRequest
+ *  - 1 release req:  TPipe_MCP_releaseJsonRpcRequest
+ *  - 3 req accessors: TPipe_MCP_getJsonRpcRequestMethod,
+ *                     TPipe_MCP_getJsonRpcRequestIdJson,
+ *                     TPipe_MCP_getJsonRpcRequestParamsJson
+ *  - 1 create resp:  TPipe_MCP_createJsonRpcResponse
+ *  - 1 release resp: TPipe_MCP_releaseJsonRpcResponse
+ *  - 2 resp accessors: TPipe_MCP_serializeJsonRpcResponse,
+ *                      TPipe_MCP_isJsonRpcResponseError
+ *  - 1 create err:   TPipe_MCP_createJsonRpcError
+ *  - 1 release err:  TPipe_MCP_releaseJsonRpcError
+ *  - 2 err accessors: TPipe_MCP_getJsonRpcErrorCode,
+ *                     TPipe_MCP_getJsonRpcErrorMessage
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPE
+ *  feature is disabled. */
+
+tpipe_handle_t TPipe_MCP_parseJsonRpcRequest(graal_isolatethread_t* thread, const char* value);
+int TPipe_MCP_releaseJsonRpcRequest(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getJsonRpcRequestMethod(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getJsonRpcRequestIdJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getJsonRpcRequestParamsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_MCP_createJsonRpcResponse(graal_isolatethread_t* thread, const char* id_json, int has_id, const char* result_json, int has_result);
+int TPipe_MCP_releaseJsonRpcResponse(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_serializeJsonRpcResponse(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_isJsonRpcResponseError(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_MCP_createJsonRpcError(graal_isolatethread_t* thread, int code, const char* message);
+int TPipe_MCP_releaseJsonRpcError(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getJsonRpcErrorCode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getJsonRpcErrorMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

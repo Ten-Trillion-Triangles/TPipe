@@ -562,4 +562,22 @@ enum class HandleKind {
      * OpenAIResponses, and AnthropicMessages.
      */
     GENERIC_OPENAI_PIPE,
+
+    /**
+     * A [com.TTT.MCP.Models.JsonRpcRequest] instance.
+     * Added in cycle 213.
+     */
+    MCP_JSON_RPC_REQUEST,
+
+    /**
+     * A [com.TTT.MCP.Models.JsonRpcResponse] instance.
+     * Added in cycle 213.
+     */
+    MCP_JSON_RPC_RESPONSE,
+
+    /**
+     * A [com.TTT.MCP.Models.JsonRpcError] instance.
+     * Added in cycle 213.
+     */
+    MCP_JSON_RPC_ERROR,
 }

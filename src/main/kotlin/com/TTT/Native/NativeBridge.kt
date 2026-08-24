@@ -25545,6 +25545,192 @@ object NativeBridge {
             TpipeNative.setLastError(t); -1
         }
     }
+
+    //=========================================TPipe-MCP JSON-RPC envelopes (Cycle 213) ===================
+    //
+    // The TPipe-MCP module exposes the JSON-RPC envelope types
+    // (JsonRpcRequest, JsonRpcResponse, JsonRpcError) used by
+    // the Model Context Protocol. Cycle 213 adds 13 new
+    // TPipe_MCP_* entry points for the basic envelope parse
+    // and serialize path:
+    //   - 1 parse:        mcpParseJsonRpcRequest
+    //   - 1 release req:  mcpReleaseJsonRpcRequest
+    //   - 3 req accessors: mcpGetJsonRpcRequestMethod,
+    //                      mcpGetJsonRpcRequestIdJson,
+    //                      mcpGetJsonRpcRequestParamsJson
+    //   - 1 create resp:  mcpCreateJsonRpcResponse
+    //   - 1 release resp: mcpReleaseJsonRpcResponse
+    //   - 2 resp accessors: mcpSerializeJsonRpcResponse,
+    //                       mcpIsJsonRpcResponseError
+    //   - 1 create err:   mcpCreateJsonRpcError
+    //   - 1 release err:  mcpReleaseJsonRpcError
+    //   - 2 err accessors: mcpGetJsonRpcErrorCode,
+    //                      mcpGetJsonRpcErrorMessage
+
+    @JvmName("mcpParseJsonRpcRequest")
+    fun mcpParseJsonRpcRequest(value: ByteArray): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        return try {
+            val reqClass = Class.forName("com.TTT.MCP.Models.JsonRpcRequest")
+            val fromJson = reqClass.getDeclaredMethod("fromJson", String::class.java)
+            val req = fromJson.invoke(null, String(value, Charsets.UTF_8))
+            val newHandle = HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_REQUEST, req)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("mcpReleaseJsonRpcRequest")
+    fun mcpReleaseJsonRpcRequest(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpGetJsonRpcRequestMethod")
+    fun mcpGetJsonRpcRequestMethod(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("method")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetJsonRpcRequestIdJson")
+    fun mcpGetJsonRpcRequestIdJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("id")
+            f.isAccessible = true
+            val id = f.get(entry.target)
+            val s = if (id == null) "null" else com.TTT.Util.serialize(id)
+            copyStringOut(s, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetJsonRpcRequestParamsJson")
+    fun mcpGetJsonRpcRequestParamsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("params")
+            f.isAccessible = true
+            val params = f.get(entry.target)
+            val s = if (params == null) "null" else com.TTT.Util.serialize(params)
+            copyStringOut(s, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpCreateJsonRpcResponse")
+    fun mcpCreateJsonRpcResponse(idJson: ByteArray?, hasId: Int, resultJson: ByteArray?, hasResult: Int): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        return try {
+            val respClass = Class.forName("com.TTT.MCP.Models.JsonRpcResponse")
+            val idElement = if (hasId == 0) null
+                            else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonElement>(String(idJson!!, Charsets.UTF_8))
+            val resultObj = if (hasResult == 0) null
+                            else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonObject>(String(resultJson!!, Charsets.UTF_8))
+            // Use success() factory: JsonRpcResponse.success(id: JsonElement, result: JsonObject? = null)
+            val successMethod = respClass.getDeclaredMethod("success", kotlinx.serialization.json.JsonElement::class.java, kotlinx.serialization.json.JsonObject::class.java)
+            val resp = successMethod.invoke(null, idElement, resultObj)
+            val newHandle = HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_RESPONSE, resp)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("mcpReleaseJsonRpcResponse")
+    fun mcpReleaseJsonRpcResponse(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpSerializeJsonRpcResponse")
+    fun mcpSerializeJsonRpcResponse(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE) ?: return -2
+        return try {
+            copyStringOut(com.TTT.Util.serialize(entry.target), buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpIsJsonRpcResponseError")
+    fun mcpIsJsonRpcResponseError(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("error")
+            f.isAccessible = true
+            if (f.get(entry.target) != null) 1 else 0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpCreateJsonRpcError")
+    fun mcpCreateJsonRpcError(code: Int, message: ByteArray): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        return try {
+            val errClass = Class.forName("com.TTT.MCP.Models.JsonRpcError")
+            val ctor = errClass.getDeclaredConstructor(Int::class.java, String::class.java,
+                kotlinx.serialization.json.JsonElement::class.java)
+            val err = ctor.newInstance(code, String(message, Charsets.UTF_8), null)
+            val newHandle = HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_ERROR, err)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
+    }
+
+    @JvmName("mcpReleaseJsonRpcError")
+    fun mcpReleaseJsonRpcError(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_ERROR) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpGetJsonRpcErrorCode")
+    fun mcpGetJsonRpcErrorCode(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_ERROR) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("code")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetJsonRpcErrorMessage")
+    fun mcpGetJsonRpcErrorMessage(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_ERROR) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("message")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
 }
 
 /**
