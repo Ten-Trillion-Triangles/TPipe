@@ -5373,6 +5373,48 @@ int TPipe_OpenRouterPipe_setTopA(graal_isolatethread_t* thread, tpipe_handle_t h
 int TPipe_OpenRouterPipe_getOpenRouterTopK(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
 int TPipe_OpenRouterPipe_setOpenRouterTopK(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 
+/*  Cycle 212: 20 new TPipe_GenericOpenAI* entry points for
+ *  the TPipe-GenericOpenAI provider module.
+ *  GenericOpenAIPipe targets OpenAI Chat Completions /
+ *  Responses / Anthropic Messages APIs.
+ *
+ *  - 1 factory:    TPipe_GenericOpenAIPipe_create
+ *  - 1 release:    TPipe_GenericOpenAIPipe_release
+ *  - 2 apiKey:     TPipe_GenericOpenAIPipe_getAPIKey/setAPIKey
+ *  - 2 baseUrl:    TPipe_GenericOpenAIPipe_getBaseUrl/setBaseUrl
+ *  - 2 apiMode:    TPipe_GenericOpenAIPipe_getApiModeOrdinal/setApiModeOrdinal
+ *                  (0=OpenAI, 1=Anthropic, 2=OpenAIResponses)
+ *  - 2 apiLocked:  TPipe_GenericOpenAIPipe_getApiModeLocked/setApiModeLocked
+ *  - 2 toolChoice: TPipe_GenericOpenAIPipe_getToolChoice (nullable) / setToolChoice
+ *  - 2 parallel:   TPipe_GenericOpenAIPipe_getParallelToolCalls (nullable Boolean) / setParallelToolCalls
+ *  - 2 frequency:  TPipe_GenericOpenAIPipe_getFrequencyPenalty (nullable Double) / setFrequencyPenalty
+ *  - 2 topLogprobs: TPipe_GenericOpenAIPipe_getTopLogprobs (nullable) / setTopLogprobs
+ *  - 2 minP:       TPipe_GenericOpenAIPipe_getMinP (nullable Double) / setMinP
+ *  - 2 topA:       TPipe_GenericOpenAIPipe_getTopA (nullable Double) / setTopA */
+
+tpipe_handle_t TPipe_GenericOpenAIPipe_create(graal_isolatethread_t* thread);
+int TPipe_GenericOpenAIPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIPipe_getAPIKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIPipe_setAPIKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_GenericOpenAIPipe_getBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIPipe_setBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_GenericOpenAIPipe_getApiModeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIPipe_setApiModeOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_GenericOpenAIPipe_getApiModeLocked(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIPipe_setApiModeLocked(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_GenericOpenAIPipe_getToolChoice(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIPipe_setToolChoice(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_GenericOpenAIPipe_getParallelToolCalls(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_GenericOpenAIPipe_setParallelToolCalls(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_GenericOpenAIPipe_getFrequencyPenalty(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
+int TPipe_GenericOpenAIPipe_setFrequencyPenalty(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
+int TPipe_GenericOpenAIPipe_getTopLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_GenericOpenAIPipe_setTopLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_GenericOpenAIPipe_getMinP(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
+int TPipe_GenericOpenAIPipe_setMinP(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
+int TPipe_GenericOpenAIPipe_getTopA(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
+int TPipe_GenericOpenAIPipe_setTopA(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

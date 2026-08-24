@@ -18279,6 +18279,288 @@ static void test_openrouter_provider_module_cycle211_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-GenericOpenAI provider module (cycle 212) =====*/
+/*  20 new TPipe_GenericOpenAI* entry points for the
+ *  TPipe-GenericOpenAI provider module.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default apiKey is empty
+ *   3. Set + get apiKey
+ *   4. Default baseUrl is "https://api.openai.com/v1"
+ *   5. Set + get baseUrl
+ *   6. Default apiMode is OpenAI (0)
+ *   7. Set + get apiMode to Anthropic (1) and OpenAIResponses (2)
+ *   8. Default apiModeLocked is false
+ *   9. Set + get apiModeLocked
+ *  10. Default toolChoice is null
+ *  11. Set + get toolChoice
+ *  12. Default parallelToolCalls is null
+ *  13. Set + get parallelToolCalls
+ *  14. Default frequencyPenalty is null
+ *  15. Set + get frequencyPenalty
+ *  16. Default topLogprobs is null
+ *  17. Set + get topLogprobs
+ *  18. Default minP is null
+ *  19. Set + get minP
+ *  20. Default topA is null
+ *  21. Set + get topA
+ *  22. Invalid handle returns -2
+ */
+
+static void test_generic_openai_provider_module_cycle212_lifecycle(void) {
+    printf("\n[tpipe-genericopenai provider module cycle 212]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t gp = TPipe_GenericOpenAIPipe_create(g_thread);
+    EXPECT_NONZERO(gp);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_GenericOpenAIPipe_create", gp);
+
+    /* === Phase 2: default apiKey is empty === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getAPIKey(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_GenericOpenAIPipe_getAPIKey default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getAPIKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get apiKey === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAPIKey(g_thread, gp, "sk-test"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getAPIKey(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "sk-test") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'sk-test'\n", "TPipe_GenericOpenAIPipe_getAPIKey after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getAPIKey rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: default baseUrl === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getBaseUrl(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://api.openai.com/v1") == 0) {
+            g_pass++; printf("  PASS  %-50s default\n", "TPipe_GenericOpenAIPipe_getBaseUrl");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getBaseUrl rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: set + get baseUrl === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBaseUrl(g_thread, gp, "https://custom.example.com/v1"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getBaseUrl(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://custom.example.com/v1") == 0) {
+            g_pass++; printf("  PASS  %-50s after set\n", "TPipe_GenericOpenAIPipe_getBaseUrl");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getBaseUrl rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: default apiMode is OpenAI (0) === */
+    {
+        int m = TPipe_GenericOpenAIPipe_getApiModeOrdinal(g_thread, gp);
+        if (m == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (OpenAI)\n", "TPipe_GenericOpenAIPipe_getApiModeOrdinal default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getApiModeOrdinal = %d (expected 0)\n", m);
+        }
+    }
+
+    /* === Phase 7: set + get apiMode === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setApiModeOrdinal(g_thread, gp, 1), TPIPE_OK);
+    {
+        int m = TPipe_GenericOpenAIPipe_getApiModeOrdinal(g_thread, gp);
+        if (m == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (Anthropic)\n", "TPipe_GenericOpenAIPipe_getApiModeOrdinal set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getApiModeOrdinal = %d (expected 1)\n", m);
+        }
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setApiModeOrdinal(g_thread, gp, 2), TPIPE_OK);
+    {
+        int m = TPipe_GenericOpenAIPipe_getApiModeOrdinal(g_thread, gp);
+        if (m == 2) {
+            g_pass++; printf("  PASS  %-50s = 2 (OpenAIResponses)\n", "TPipe_GenericOpenAIPipe_getApiModeOrdinal set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getApiModeOrdinal = %d (expected 2)\n", m);
+        }
+    }
+
+    /* === Phase 8: default apiModeLocked is false === */
+    {
+        int l = TPipe_GenericOpenAIPipe_getApiModeLocked(g_thread, gp);
+        if (l == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (false)\n", "TPipe_GenericOpenAIPipe_getApiModeLocked default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getApiModeLocked = %d (expected 0)\n", l);
+        }
+    }
+
+    /* === Phase 9: set + get apiModeLocked === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setApiModeLocked(g_thread, gp, 1), TPIPE_OK);
+    {
+        int l = TPipe_GenericOpenAIPipe_getApiModeLocked(g_thread, gp);
+        if (l == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_GenericOpenAIPipe_getApiModeLocked after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getApiModeLocked = %d (expected 1)\n", l);
+        }
+    }
+
+    /* === Phase 10: default toolChoice is null === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getToolChoice(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_GenericOpenAIPipe_getToolChoice default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getToolChoice rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 11: set + get toolChoice === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setToolChoice(g_thread, gp, "auto", 1), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getToolChoice(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "auto") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'auto'\n", "TPipe_GenericOpenAIPipe_getToolChoice after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getToolChoice rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 12: default parallelToolCalls is null === */
+    {
+        int v = 99, hv = 99;
+        int rc = TPipe_GenericOpenAIPipe_getParallelToolCalls(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_GenericOpenAIPipe_getParallelToolCalls default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getParallelToolCalls rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 13: set + get parallelToolCalls === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setParallelToolCalls(g_thread, gp, 1, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_GenericOpenAIPipe_getParallelToolCalls(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 1) {
+            g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_GenericOpenAIPipe_getParallelToolCalls after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getParallelToolCalls rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 14: default frequencyPenalty is null === */
+    {
+        double v = 0.0; int hv = 99;
+        int rc = TPipe_GenericOpenAIPipe_getFrequencyPenalty(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_GenericOpenAIPipe_getFrequencyPenalty default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getFrequencyPenalty rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 15: set + get frequencyPenalty === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setFrequencyPenalty(g_thread, gp, 0.5, 1), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 0;
+        int rc = TPipe_GenericOpenAIPipe_getFrequencyPenalty(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 1 && v >= 0.49 && v <= 0.51) {
+            g_pass++; printf("  PASS  %-50s = 0.5\n", "TPipe_GenericOpenAIPipe_getFrequencyPenalty after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getFrequencyPenalty rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 16: default topLogprobs is null === */
+    {
+        int v = 0, hv = 99;
+        int rc = TPipe_GenericOpenAIPipe_getTopLogprobs(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_GenericOpenAIPipe_getTopLogprobs default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getTopLogprobs rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 17: set + get topLogprobs === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setTopLogprobs(g_thread, gp, 10, 1), TPIPE_OK);
+    {
+        int v = 0, hv = 0;
+        int rc = TPipe_GenericOpenAIPipe_getTopLogprobs(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 10) {
+            g_pass++; printf("  PASS  %-50s = 10\n", "TPipe_GenericOpenAIPipe_getTopLogprobs after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getTopLogprobs rc=%d v=%d hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 18: default minP is null === */
+    {
+        double v = 0.0; int hv = 99;
+        int rc = TPipe_GenericOpenAIPipe_getMinP(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_GenericOpenAIPipe_getMinP default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getMinP rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 19: set + get minP === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setMinP(g_thread, gp, 0.1, 1), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 0;
+        int rc = TPipe_GenericOpenAIPipe_getMinP(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 1 && v >= 0.09 && v <= 0.11) {
+            g_pass++; printf("  PASS  %-50s = 0.1\n", "TPipe_GenericOpenAIPipe_getMinP after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getMinP rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 20: default topA is null === */
+    {
+        double v = 0.0; int hv = 99;
+        int rc = TPipe_GenericOpenAIPipe_getTopA(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_GenericOpenAIPipe_getTopA default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getTopA rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 21: set + get topA === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setTopA(g_thread, gp, 0.2, 1), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 0;
+        int rc = TPipe_GenericOpenAIPipe_getTopA(g_thread, gp, &v, &hv);
+        if (rc == 0 && hv == 1 && v >= 0.19 && v <= 0.21) {
+            g_pass++; printf("  PASS  %-50s = 0.2\n", "TPipe_GenericOpenAIPipe_getTopA after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getTopA rc=%d v=%f hv=%d\n", rc, v, hv);
+        }
+    }
+
+    /* === Phase 22: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAPIKey(g_thread, 0xdeadbeefL, "key"), -2);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setApiModeOrdinal(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setApiModeLocked(g_thread, 0xdeadbeefL, 1), -2);
+
+    EXPECT_RC(TPipe_GenericOpenAIPipe_release(g_thread, gp), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -21763,6 +22045,7 @@ int main(void) {
     test_bedrock_provider_module_cycle209_lifecycle();
     test_ollama_provider_module_cycle210_lifecycle();
     test_openrouter_provider_module_cycle211_lifecycle();
+    test_generic_openai_provider_module_cycle212_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

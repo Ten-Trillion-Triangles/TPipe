@@ -134,6 +134,12 @@ dependencies {
     // Added in cycle 211.
     runtimeOnly(project(":TPipe-OpenRouter"))
 
+    // TPipe-GenericOpenAI provider module — needed at runtime
+    // so the GENERIC_OPENAI_PIPE HandleKind can Class.forName
+    // and instantiate real GenericOpenAIPipe instances.
+    // Added in cycle 212.
+    runtimeOnly(project(":TPipe-GenericOpenAI"))
+
     // MCP Server Hosting
     implementation("io.modelcontextprotocol:kotlin-sdk:0.11.1")
     implementation("io.ktor:ktor-server-cio:3.3.3")

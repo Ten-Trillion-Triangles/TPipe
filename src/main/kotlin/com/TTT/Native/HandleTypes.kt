@@ -550,4 +550,16 @@ enum class HandleKind {
      * openRouterTopK).
      */
     OPEN_ROUTER_PIPE,
+
+    /**
+     * A [genericOpenAIPipe.GenericOpenAIPipe] instance.
+     * Added in cycle 212.
+     *
+     * GenericOpenAIPipe is a Pipe subclass that targets the
+     * OpenAI Chat Completions / Responses API. It can also
+     * target OpenAI-compatible APIs by changing the
+     * `baseUrl` and switching `apiMode` between OpenAI,
+     * OpenAIResponses, and AnthropicMessages.
+     */
+    GENERIC_OPENAI_PIPE,
 }
