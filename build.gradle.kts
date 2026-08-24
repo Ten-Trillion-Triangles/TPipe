@@ -154,6 +154,12 @@ dependencies {
     // Added in cycle 214.
     runtimeOnly(project(":TPipe-Defaults"))
 
+    // TPipe-TraceServer module — needed at runtime so the
+    // TRACE_PAYLOAD HandleKind can Class.forName and
+    // instantiate TracePayload data class instances.
+    // Added in cycle 215.
+    runtimeOnly(project(":TPipe-TraceServer"))
+
     // MCP Server Hosting
     implementation("io.modelcontextprotocol:kotlin-sdk:0.11.1")
     implementation("io.ktor:ktor-server-cio:3.3.3")

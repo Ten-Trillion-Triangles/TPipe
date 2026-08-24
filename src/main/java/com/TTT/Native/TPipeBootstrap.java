@@ -24671,4 +24671,88 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.bedrockConfigSetUseConverseApi(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= TPipe-TraceServer TracePayload (Cycle 215) ============
+    //
+    // 12 new TPipe_Trace* entry points for the TracePayload
+    // data class from TPipe-TraceServer.
+
+    @CEntryPoint(name = "TPipe_TracePayload_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_TracePayload_create(IsolateThread thread, byte[] pipelineId, byte[] htmlContent, byte[] name, byte[] status) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTracePayload(pipelineId, htmlContent, name, status)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseTracePayload(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_getPipelineId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_getPipelineId(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadGetPipelineId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_setPipelineId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_setPipelineId(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadSetPipelineId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_getHtmlContent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_getHtmlContent(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadGetHtmlContent(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_setHtmlContent", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_setHtmlContent(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadSetHtmlContent(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_getName(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadGetName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_setName", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_setName(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadSetName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_getStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_getStatus(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadGetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_setStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_setStatus(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadSetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_getKind", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_getKind(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadGetKind(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_setKind", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_setKind(IsolateThread thread, long handle, byte[] value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadSetKind(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_TracePayload_getTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_TracePayload_getTagsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.tracePayloadGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }

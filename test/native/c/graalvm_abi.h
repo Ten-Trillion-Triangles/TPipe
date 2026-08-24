@@ -5474,6 +5474,32 @@ int TPipe_BedrockConfig_setInferenceProfile(graal_isolatethread_t* thread, tpipe
 int TPipe_BedrockConfig_getUseConverseApi(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_BedrockConfig_setUseConverseApi(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*  Cycle 215: 12 new TPipe_TracePayload* entry points for
+ *  the TracePayload data class from TPipe-TraceServer.
+ *
+ *  - 1 factory:    TPipe_TracePayload_create
+ *  - 1 release:    TPipe_TracePayload_release
+ *  - 2 pipelineId: TPipe_TracePayload_getPipelineId/setPipelineId
+ *  - 2 htmlContent: TPipe_TracePayload_getHtmlContent/setHtmlContent
+ *  - 2 name:       TPipe_TracePayload_getName/setName
+ *  - 2 status:     TPipe_TracePayload_getStatus/setStatus
+ *  - 2 kind:       TPipe_TracePayload_getKind (nullable) / setKind
+ *  - 1 tagsJson:   TPipe_TracePayload_getTagsJson (read-only) */
+
+tpipe_handle_t TPipe_TracePayload_create(graal_isolatethread_t* thread, const char* pipeline_id, const char* html_content, const char* name, const char* status);
+int TPipe_TracePayload_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_TracePayload_getPipelineId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TracePayload_setPipelineId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TracePayload_getHtmlContent(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TracePayload_setHtmlContent(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TracePayload_getName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TracePayload_setName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TracePayload_getStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TracePayload_setStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TracePayload_getKind(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TracePayload_setKind(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_TracePayload_getTagsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

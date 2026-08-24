@@ -18837,6 +18837,169 @@ static void test_defaults_bedrock_config_cycle214_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-TraceServer TracePayload (cycle 215) ===========*/
+/*  12 new TPipe_TracePayload* entry points for the
+ *  TracePayload data class from TPipe-TraceServer.
+ *
+ *  Tests:
+ *   1. Create + release
+ *   2. Default pipelineId is set
+ *   3. Set + get pipelineId
+ *   4. Default htmlContent is set
+ *   5. Set + get htmlContent
+ *   6. Default name is set
+ *   7. Set + get name
+ *   8. Default status is set
+ *   9. Set + get status
+ *  10. Default kind is null
+ *  11. Set + get kind
+ *  12. Tags default to empty JSON object
+ *  13. Invalid handle returns -2
+ */
+
+static void test_traceserver_trace_payload_cycle215_lifecycle(void) {
+    printf("\n[tpipe-traceserver trace payload cycle 215]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t tp = TPipe_TracePayload_create(g_thread, "pipe-1", "<html></html>", "trace-1", "success");
+    EXPECT_NONZERO(tp);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TracePayload_create", tp);
+
+    /* === Phase 2: default pipelineId === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getPipelineId(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "pipe-1") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'pipe-1'\n", "TPipe_TracePayload_getPipelineId default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getPipelineId rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get pipelineId === */
+    EXPECT_RC(TPipe_TracePayload_setPipelineId(g_thread, tp, "pipe-2"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getPipelineId(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "pipe-2") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'pipe-2'\n", "TPipe_TracePayload_getPipelineId after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getPipelineId rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: default htmlContent === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getHtmlContent(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "<html></html>") == 0) {
+            g_pass++; printf("  PASS  %-50s = '<html></html>'\n", "TPipe_TracePayload_getHtmlContent default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getHtmlContent rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: set + get htmlContent === */
+    EXPECT_RC(TPipe_TracePayload_setHtmlContent(g_thread, tp, "<html>updated</html>"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getHtmlContent(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "<html>updated</html>") == 0) {
+            g_pass++; printf("  PASS  %-50s = updated\n", "TPipe_TracePayload_getHtmlContent after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getHtmlContent rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: default name === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getName(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "trace-1") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'trace-1'\n", "TPipe_TracePayload_getName default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getName rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 7: set + get name === */
+    EXPECT_RC(TPipe_TracePayload_setName(g_thread, tp, "trace-2"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getName(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "trace-2") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'trace-2'\n", "TPipe_TracePayload_getName after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getName rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 8: default status === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getStatus(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "success") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'success'\n", "TPipe_TracePayload_getStatus default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getStatus rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 9: set + get status === */
+    EXPECT_RC(TPipe_TracePayload_setStatus(g_thread, tp, "error"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getStatus(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "error") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'error'\n", "TPipe_TracePayload_getStatus after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getStatus rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 10: default kind is null === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getKind(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_TracePayload_getKind default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getKind rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 11: set + get kind === */
+    EXPECT_RC(TPipe_TracePayload_setKind(g_thread, tp, "v2-wire", 1), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getKind(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "v2-wire") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'v2-wire'\n", "TPipe_TracePayload_getKind after set");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getKind rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 12: tags default to empty JSON object === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_TracePayload_getTagsJson(g_thread, tp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "{}") == 0) {
+            g_pass++; printf("  PASS  %-50s = '{}'\n", "TPipe_TracePayload_getTagsJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_TracePayload_getTagsJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 13: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_TracePayload_setPipelineId(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_TracePayload_setStatus(g_thread, 0xdeadbeefL, "x"), -2);
+
+    EXPECT_RC(TPipe_TracePayload_release(g_thread, tp), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -22324,6 +22487,7 @@ int main(void) {
     test_generic_openai_provider_module_cycle212_lifecycle();
     test_mcp_jsonrpc_envelopes_cycle213_lifecycle();
     test_defaults_bedrock_config_cycle214_lifecycle();
+    test_traceserver_trace_payload_cycle215_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

@@ -599,4 +599,15 @@ enum class HandleKind {
      * Added in cycle 214.
      */
     OLLAMA_CONFIGURATION,
+
+    /**
+     * A [com.TTT.TraceServer.TracePayload] instance.
+     * Added in cycle 215.
+     *
+     * TracePayload is the data class from TPipe-TraceServer
+     * that holds a trace to be uploaded to the trace server.
+     * Fields: pipelineId, htmlContent, name, status, tags,
+     * kind.
+     */
+    TRACE_PAYLOAD,
 }

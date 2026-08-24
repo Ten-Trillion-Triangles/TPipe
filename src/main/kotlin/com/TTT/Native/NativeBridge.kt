@@ -25904,6 +25904,203 @@ object NativeBridge {
             TpipeNative.setLastError(t); -1
         }
     }
+
+    //=========================================TPipe-TraceServer TracePayload (Cycle 215) =================
+    //
+    // TracePayload is the data class from TPipe-TraceServer
+    // that holds a trace to be uploaded to the trace server.
+    // Cycle 215 adds 12 new TPipe_Trace* entry points:
+    //   - 1 factory:    createTracePayload
+    //   - 1 release:    releaseTracePayload
+    //   - 2 pipelineId: tracePayloadGetPipelineId, tracePayloadSetPipelineId
+    //   - 2 htmlContent: tracePayloadGetHtmlContent, tracePayloadSetHtmlContent
+    //   - 2 name:       tracePayloadGetName, tracePayloadSetName
+    //   - 2 status:     tracePayloadGetStatus, tracePayloadSetStatus
+    //   - 2 kind:       tracePayloadGetKind (nullable), tracePayloadSetKind
+    //   - 1 tagsJson:   tracePayloadGetTagsJson (read-only; tags is a Map)
+    //
+    // The 5 primary fields are required by the constructor.
+    // The `kind` is optional and has a (buffer, hasValue)
+    // pattern. The `tags` field is a Map which is exposed
+    // as JSON for read-only access.
+
+    @JvmName("createTracePayload")
+    fun createTracePayload(pipelineId: ByteArray, htmlContent: ByteArray, name: ByteArray, status: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.TracePayload")
+            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java, String::class.java, String::class.java, Map::class.java, String::class.java)
+            val payload = ctor.newInstance(
+                String(pipelineId, Charsets.UTF_8),
+                String(htmlContent, Charsets.UTF_8),
+                String(name, Charsets.UTF_8),
+                String(status, Charsets.UTF_8),
+                emptyMap<String, String>(),
+                null
+            )
+            HandleRegistry.allocate(HandleKind.TRACE_PAYLOAD, payload)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseTracePayload")
+    fun releaseTracePayload(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("tracePayloadGetPipelineId")
+    fun tracePayloadGetPipelineId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipelineId")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadSetPipelineId")
+    fun tracePayloadSetPipelineId(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pipelineId")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadGetHtmlContent")
+    fun tracePayloadGetHtmlContent(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("htmlContent")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadSetHtmlContent")
+    fun tracePayloadSetHtmlContent(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("htmlContent")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadGetName")
+    fun tracePayloadGetName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadSetName")
+    fun tracePayloadSetName(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadGetStatus")
+    fun tracePayloadGetStatus(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("status")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadSetStatus")
+    fun tracePayloadSetStatus(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("status")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadGetKind")
+    fun tracePayloadGetKind(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("kind")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadSetKind")
+    fun tracePayloadSetKind(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("kind")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("tracePayloadGetTagsJson")
+    fun tracePayloadGetTagsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tags")
+            f.isAccessible = true
+            val v = f.get(entry.target)
+            copyStringOut(com.TTT.Util.serialize(v), buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
 }
 
 /**
