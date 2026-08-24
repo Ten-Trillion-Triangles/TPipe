@@ -789,6 +789,12 @@ enum class HandleKind {
     TRACE_NODE,
 
     /**
+     * A [com.TTT.MCP.Models.ConversionResult] instance.
+     * Added in cycle 255.
+     */
+    MCP_CONVERSION_RESULT,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

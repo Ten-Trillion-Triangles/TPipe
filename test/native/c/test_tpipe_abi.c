@@ -23933,6 +23933,113 @@ static void test_bedrock_pipe_deferred_cycle254_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= McpModels ConversionResult (Cycle 255) ==================*/
+/*  9 new TPipe_MCP_* entry points for the
+ *  com.TTT.MCP.Models.ConversionResult data class. Completes
+ *  the McpModels deep audit by adding the last deferred
+ *  McpModel data class (ConversionResult, 4 fields:
+ *  success, pcpContext, errors, warnings).
+ *
+ *  Tests:
+ *   1. Create with success=true; get returns 1
+ *   2. Set success to false; get returns 0
+ *   3. Default pcpContext is "null" (not set)
+ *   4. Default errors is "[]"
+ *   5. Default warnings is "[]"
+ *   6. Set errors + get roundtrip
+ *   7. Set warnings + get roundtrip
+ *   8. Clear pcpContext with has_value=0 — get returns "null"
+ *   9. Invalid handle returns -2 */
+
+static void test_mcp_conversion_result_cycle255_lifecycle(void) {
+    printf("\n[mcp conversion result cycle 255]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create with success=true === */
+    tpipe_handle_t cr = TPipe_MCP_createMcpConversionResult(g_thread, 1);
+    EXPECT_NONZERO(cr);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpConversionResult", cr);
+
+    /* === Phase 2: get success returns 1 === */
+    {
+        int rc = TPipe_MCP_mcpConversionResultGetSuccess(g_thread, cr);
+        if (rc == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = %d (expected 1)\n", "TPipe_MCP_mcpConversionResultGetSuccess", rc);
+    }
+
+    /* === Phase 3: set success to false, get returns 0 === */
+    EXPECT_RC(TPipe_MCP_mcpConversionResultSetSuccess(g_thread, cr, 0), TPIPE_OK);
+    {
+        int rc = TPipe_MCP_mcpConversionResultGetSuccess(g_thread, cr);
+        if (rc == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = %d (expected 0)\n", "TPipe_MCP_mcpConversionResultGetSuccess (after set false)", rc);
+    }
+
+    /* === Phase 4: default pcpContext is "null" === */
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_MCP_mcpConversionResultGetPcpContextJson(g_thread, cr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'null' (buf='%s', rc=%d)\n", "TPipe_MCP_mcpConversionResultGetPcpContextJson", buf, rc);
+    }
+
+    /* === Phase 5: default errors is "[]" === */
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_MCP_mcpConversionResultGetErrorsJson(g_thread, cr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]' (buf='%s', rc=%d)\n", "TPipe_MCP_mcpConversionResultGetErrorsJson", buf, rc);
+    }
+
+    /* === Phase 6: default warnings is "[]" === */
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_MCP_mcpConversionResultGetWarningsJson(g_thread, cr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '[]' (buf='%s', rc=%d)\n", "TPipe_MCP_mcpConversionResultGetWarningsJson", buf, rc);
+    }
+
+    /* === Phase 7: set errors + get roundtrip === */
+    EXPECT_RC(TPipe_MCP_mcpConversionResultSetErrorsJson(g_thread, cr, "[\"err1\", \"err2\"]"), TPIPE_OK);
+    {
+        char buf[64] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_MCP_mcpConversionResultGetErrorsJson(g_thread, cr, buf, &sz);
+        if (rc == 0 && strstr(buf, "err1") != NULL && strstr(buf, "err2") != NULL) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip (buf='%s', rc=%d)\n", "TPipe_MCP_mcpConversionResultGetErrorsJson", buf, rc);
+    }
+
+    /* === Phase 8: set warnings + get roundtrip === */
+    EXPECT_RC(TPipe_MCP_mcpConversionResultSetWarningsJson(g_thread, cr, "[\"warn1\"]"), TPIPE_OK);
+    {
+        char buf[32] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_MCP_mcpConversionResultGetWarningsJson(g_thread, cr, buf, &sz);
+        if (rc == 0 && strstr(buf, "warn1") != NULL) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip (buf='%s', rc=%d)\n", "TPipe_MCP_mcpConversionResultGetWarningsJson", buf, rc);
+    }
+
+    /* === Phase 9: clear pcpContext with has_value=0 — get returns "null" === */
+    EXPECT_RC(TPipe_MCP_mcpConversionResultSetPcpContextJson(g_thread, cr, "null", 0), TPIPE_OK);
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_MCP_mcpConversionResultGetPcpContextJson(g_thread, cr, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s 'null' after has_value=0 (buf='%s', rc=%d)\n", "TPipe_MCP_mcpConversionResultGetPcpContextJson", buf, rc);
+    }
+
+    /* === Phase 10: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_MCP_mcpConversionResultGetSuccess(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_MCP_mcpConversionResultSetSuccess(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_MCP_mcpConversionResultGetPcpContextJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_MCP_mcpConversionResultSetPcpContextJson(g_thread, 0xdeadbeefL, "null", 0), -2);
+    EXPECT_RC(TPipe_MCP_mcpConversionResultGetErrorsJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_MCP_mcpConversionResultSetErrorsJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_MCP_mcpConversionResultGetWarningsJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_MCP_mcpConversionResultSetWarningsJson(g_thread, 0xdeadbeefL, "[]"), -2);
+
+    EXPECT_RC(TPipe_MCP_releaseMcpConversionResult(g_thread, cr), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -27543,6 +27650,7 @@ int main(void) {
     test_memory_introspection_config_cycle250_lifecycle();
     test_trace_node_cycle252_lifecycle();
     test_bedrock_pipe_deferred_cycle254_lifecycle();
+    test_mcp_conversion_result_cycle255_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

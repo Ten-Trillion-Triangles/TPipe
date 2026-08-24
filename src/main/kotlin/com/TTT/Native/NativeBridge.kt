@@ -33118,6 +33118,158 @@ private object PipeCallbackTokens {
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
+
+    //=========================================TPipe-MCP ConversionResult (Cycle 255) ==========================
+    //
+    // 9 new TPipe_MCP_ConversionResult* entry points for the
+    // com.TTT.MCP.Models.ConversionResult data class.
+    //
+    //   - 1 factory:     createMcpConversionResult
+    //   - 1 release:     releaseMcpConversionResult
+    //   - 2 success:     _getSuccess, _setSuccess (Boolean)
+    //   - 2 pcpContext:  _getPcpContextJson (PcpContext? as JSON, "null" when null),
+    //                    _setPcpContextJson
+    //   - 2 errors:      _getErrorsJson (List<String> as JSON), _setErrorsJson
+    //   - 2 warnings:    _getWarningsJson (List<String> as JSON), _setWarningsJson
+
+    @JvmName("createMcpConversionResult")
+    fun createMcpConversionResult(success: Boolean): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.ConversionResult")
+            // Constructor: (success: Boolean, pcpContext: PcpContext?, errors: List<String>, warnings: List<String>)
+            val pcpCtxCls = Class.forName("com.TTT.PipeContextProtocol.PcpContext")
+            val ctor = cls.getDeclaredConstructor(
+                Boolean::class.javaPrimitiveType,
+                pcpCtxCls,
+                List::class.java,
+                List::class.java
+            )
+            val obj = ctor.newInstance(success, null, emptyList<String>(), emptyList<String>())
+            HandleRegistry.allocate(HandleKind.MCP_CONVERSION_RESULT, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpConversionResult")
+    fun releaseMcpConversionResult(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("mcpConversionResultGetSuccess")
+    fun mcpConversionResultGetSuccess(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("success")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultSetSuccess")
+    fun mcpConversionResultSetSuccess(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("success")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultGetPcpContextJson")
+    fun mcpConversionResultGetPcpContextJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pcpContext")
+            f.isAccessible = true
+            val v = f.get(entry.target)
+            val json = if (v == null) "null" else com.TTT.Util.serialize(v)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultSetPcpContextJson")
+    fun mcpConversionResultSetPcpContextJson(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("pcpContext")
+            f.isAccessible = true
+            if (hasValue == 0) {
+                f.set(entry.target, null)
+            } else {
+                val jsonStr = String(value, Charsets.UTF_8)
+                val pcpCtx = com.TTT.Util.deserialize<Any>(jsonStr)
+                f.set(entry.target, pcpCtx)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultGetErrorsJson")
+    fun mcpConversionResultGetErrorsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("errors")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultSetErrorsJson")
+    fun mcpConversionResultSetErrorsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("errors")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultGetWarningsJson")
+    fun mcpConversionResultGetWarningsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("warnings")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpConversionResultSetWarningsJson")
+    fun mcpConversionResultSetWarningsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("warnings")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
 }
 
 /**

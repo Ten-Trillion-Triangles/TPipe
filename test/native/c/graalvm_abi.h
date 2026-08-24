@@ -6656,6 +6656,38 @@ int TPipe_BedrockPipe_clearPromptVariables(graal_isolatethread_t* thread, tpipe_
 int TPipe_BedrockPipe_setToolsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_BedrockPipe_setToolChoice(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Cycle 255: 9 new TPipe_MCP_* entry points for the
+ *  com.TTT.MCP.Models.ConversionResult data class. This
+ *  completes the McpModels deep audit by adding the last
+ *  deferred McpModel data class (ConversionResult, 4 fields:
+ *  success, pcpContext, errors, warnings).
+ *
+ *  - 1 factory:     TPipe_MCP_createMcpConversionResult (takes int success, 0/1)
+ *  - 1 release:     TPipe_MCP_releaseMcpConversionResult
+ *  - 2 success:     TPipe_MCP_mcpConversionResultGetSuccess (int 0/1),
+ *                   TPipe_MCP_mcpConversionResultSetSuccess (int value 0/1)
+ *  - 2 pcpContext:  TPipe_MCP_mcpConversionResultGetPcpContextJson (PcpContext? as JSON,
+ *                   "null" when null),
+ *                   TPipe_MCP_mcpConversionResultSetPcpContextJson (nullable: has_value flag)
+ *  - 2 errors:      TPipe_MCP_mcpConversionResultGetErrorsJson (List<String> as JSON),
+ *                   TPipe_MCP_mcpConversionResultSetErrorsJson
+ *  - 2 warnings:    TPipe_MCP_mcpConversionResultGetWarningsJson (List<String> as JSON),
+ *                   TPipe_MCP_mcpConversionResultSetWarningsJson
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on type error,
+ *  -7 when PIPE feature is disabled. */
+
+tpipe_handle_t TPipe_MCP_createMcpConversionResult(graal_isolatethread_t* thread, int success);
+int TPipe_MCP_releaseMcpConversionResult(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_mcpConversionResultGetSuccess(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_mcpConversionResultSetSuccess(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_MCP_mcpConversionResultGetPcpContextJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_mcpConversionResultSetPcpContextJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_MCP_mcpConversionResultGetErrorsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_mcpConversionResultSetErrorsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_mcpConversionResultGetWarningsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_mcpConversionResultSetWarningsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

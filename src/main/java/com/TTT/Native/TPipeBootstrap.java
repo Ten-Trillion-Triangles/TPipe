@@ -27947,4 +27947,81 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.ollamaConfigSetUseHttps(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= TPipe-MCP ConversionResult (Cycle 255) =================
+    //
+    // 9 new TPipe_MCP_ConversionResult* entry points for the
+    // com.TTT.MCP.Models.ConversionResult data class. This completes
+    // the McpModels deep audit by adding the last deferred McpModel
+    // data class (ConversionResult, with 4 fields: success, pcpContext,
+    // errors, warnings).
+    //
+    //   - 1 factory:     TPipe_MCP_createMcpConversionResult (takes int success)
+    //   - 1 release:     TPipe_MCP_releaseMcpConversionResult
+    //   - 2 success:     _getSuccess (int), _setSuccess (int, 0 or 1)
+    //   - 2 pcpContext:  _getPcpContextJson (PcpContext? as JSON, "null" when null),
+    //                    _setPcpContextJson (nullable: has_value flag)
+    //   - 2 errors:      _getErrorsJson (List<String> as JSON), _setErrorsJson
+    //   - 2 warnings:    _getWarningsJson (List<String> as JSON), _setWarningsJson
+
+    @CEntryPoint(name = "TPipe_MCP_createMcpConversionResult", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_createMcpConversionResult(IsolateThread thread, int success) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpConversionResult(success != 0)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_releaseMcpConversionResult", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_releaseMcpConversionResult(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseMcpConversionResult(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetSuccess", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_mcpConversionResultGetSuccess(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpConversionResultGetSuccess(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_mcpConversionResultSetSuccess", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_mcpConversionResultSetSuccess(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpConversionResultSetSuccess(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value != 0); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetPcpContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_mcpConversionResultGetPcpContextJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpConversionResultGetPcpContextJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_mcpConversionResultSetPcpContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_mcpConversionResultSetPcpContextJson(IsolateThread thread, long handle, byte[] value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpConversionResultSetPcpContextJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetErrorsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_mcpConversionResultGetErrorsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpConversionResultGetErrorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_mcpConversionResultSetErrorsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_mcpConversionResultSetErrorsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpConversionResultSetErrorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetWarningsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_mcpConversionResultGetWarningsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpConversionResultGetWarningsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_mcpConversionResultSetWarningsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_mcpConversionResultSetWarningsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpConversionResultSetWarningsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }
