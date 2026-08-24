@@ -32983,6 +32983,141 @@ private object PipeCallbackTokens {
         p2pRequestToken.remove(pipe)
         genericToken.remove(pipe)
     }
+
+    //=========================================TPipe-Bedrock BedrockPipe deferred (Cycle 254) ===========
+    //
+    // 8 new TPipe_BedrockPipe_* entry points for the deferred
+    // BedrockPipe public methods (tools, toolChoice, requestMetadata,
+    // promptVariables).
+    //
+    //   - 2 requestMetadata:  bedrockPipeGetRequestMetadataJson (Map<String,String> as JSON),
+    //                         bedrockPipeSetRequestMetadataJson
+    //   - 1 clearReqMeta:      bedrockPipeClearRequestMetadata
+    //   - 2 promptVariables:   bedrockPipeGetPromptVariablesJson (Map<String,String>? as JSON,
+    //                         "null" when null), bedrockPipeSetPromptVariablesJson
+    //   - 1 clearPromptVars:   bedrockPipeClearPromptVariables
+    //   - 1 tools:             bedrockPipeSetToolsJson (List<JsonObject> as JSON)
+    //   - 1 toolChoice:        bedrockPipeSetToolChoice (String)
+
+    @JvmName("bedrockPipeGetRequestMetadataJson")
+    fun bedrockPipeGetRequestMetadataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("requestMetadata")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(p) as? Map<String, String> ?: return -5
+            val json = com.TTT.Util.serialize(map)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeSetRequestMetadataJson")
+    fun bedrockPipeSetRequestMetadataJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("requestMetadata")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val map = com.TTT.Util.deserialize<Map<String, String>>(jsonStr) ?: return -5
+            f.set(p, map.toMutableMap())
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeClearRequestMetadata")
+    fun bedrockPipeClearRequestMetadata(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("requestMetadata")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(p) as? MutableMap<String, String> ?: return -5
+            map.clear()
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeGetPromptVariablesJson")
+    fun bedrockPipeGetPromptVariablesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("promptVariables")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(p) as? Map<String, String>
+            val json = if (map == null) "null" else com.TTT.Util.serialize(map)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeSetPromptVariablesJson")
+    fun bedrockPipeSetPromptVariablesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("promptVariables")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val map = com.TTT.Util.deserialize<Map<String, String>>(jsonStr) ?: return -5
+            f.set(p, map.toMutableMap())
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeClearPromptVariables")
+    fun bedrockPipeClearPromptVariables(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("promptVariables")
+            f.isAccessible = true
+            f.set(p, null)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeSetToolsJson")
+    fun bedrockPipeSetToolsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            // The underlying field is `toolUse` (setTools assigns to it).
+            val f = p.javaClass.getDeclaredField("toolUse")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(p, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockPipeSetToolChoice")
+    fun bedrockPipeSetToolChoice(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val p = entry.target
+        return try {
+            val f = p.javaClass.getDeclaredField("toolChoice")
+            f.isAccessible = true
+            f.set(p, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
 }
 
 /**

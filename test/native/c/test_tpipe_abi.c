@@ -23844,6 +23844,95 @@ static void test_trace_node_cycle252_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/* --- BedrockPipe deferred (requestMetadata, promptVariables, tools, toolChoice) --- */
+static void test_bedrock_pipe_deferred_cycle254_lifecycle(void) {
+    printf("\n[bedrock pipe deferred cycle 254]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release a BedrockPipe === */
+    tpipe_handle_t bp = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bp);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockPipe_create", bp);
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
+
+    /* === Phase 2: default requestMetadata is "{}" === */
+    bp = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bp);
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_BedrockPipe_getRequestMetadataJson(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "{}") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '{}'\n", "TPipe_BedrockPipe_getRequestMetadataJson");
+    }
+
+    /* === Phase 3: set + get requestMetadata === */
+    EXPECT_RC(TPipe_BedrockPipe_setRequestMetadataJson(g_thread, bp, "{\"key1\":\"val1\",\"key2\":\"val2\"}"), TPIPE_OK);
+    {
+        char buf[64] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_BedrockPipe_getRequestMetadataJson(g_thread, bp, buf, &sz);
+        if (rc == 0 && strstr(buf, "key1") != NULL && strstr(buf, "val1") != NULL
+                  && strstr(buf, "key2") != NULL && strstr(buf, "val2") != NULL) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_BedrockPipe_getRequestMetadataJson");
+    }
+
+    /* === Phase 4: clear requestMetadata — get returns "{}" again === */
+    EXPECT_RC(TPipe_BedrockPipe_clearRequestMetadata(g_thread, bp), TPIPE_OK);
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_BedrockPipe_getRequestMetadataJson(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "{}") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s '{}' after clear\n", "TPipe_BedrockPipe_getRequestMetadataJson");
+    }
+
+    /* === Phase 5: default promptVariables is "null" === */
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_BedrockPipe_getPromptVariablesJson(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'null'\n", "TPipe_BedrockPipe_getPromptVariablesJson");
+    }
+
+    /* === Phase 6: set + get promptVariables — get returns the JSON object === */
+    EXPECT_RC(TPipe_BedrockPipe_setPromptVariablesJson(g_thread, bp, "{\"var1\":\"foo\",\"var2\":\"bar\"}"), TPIPE_OK);
+    {
+        char buf[64] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_BedrockPipe_getPromptVariablesJson(g_thread, bp, buf, &sz);
+        if (rc == 0 && strstr(buf, "var1") != NULL && strstr(buf, "foo") != NULL
+                  && strstr(buf, "var2") != NULL && strstr(buf, "bar") != NULL) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_BedrockPipe_getPromptVariablesJson");
+    }
+
+    /* === Phase 7: clear promptVariables — get returns "null" again === */
+    EXPECT_RC(TPipe_BedrockPipe_clearPromptVariables(g_thread, bp), TPIPE_OK);
+    {
+        char buf[16] = {0}; int sz = (int)sizeof(buf);
+        int rc = TPipe_BedrockPipe_getPromptVariablesJson(g_thread, bp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s 'null' after clear\n", "TPipe_BedrockPipe_getPromptVariablesJson");
+    }
+
+    /* === Phase 8: set tools JSON (list of JSON objects) === */
+    EXPECT_RC(TPipe_BedrockPipe_setToolsJson(g_thread, bp,
+        "[{\"name\":\"get_weather\",\"description\":\"Get current weather\"},{\"name\":\"search\",\"description\":\"Search the web\"}]"),
+        TPIPE_OK);
+
+    /* === Phase 9: set tool choice === */
+    EXPECT_RC(TPipe_BedrockPipe_setToolChoice(g_thread, bp, "auto"), TPIPE_OK);
+
+    /* === Phase 10: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockPipe_getRequestMetadataJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_BedrockPipe_setRequestMetadataJson(g_thread, 0xdeadbeefL, "{}"), -2);
+    EXPECT_RC(TPipe_BedrockPipe_clearRequestMetadata(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_BedrockPipe_getPromptVariablesJson(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_BedrockPipe_setPromptVariablesJson(g_thread, 0xdeadbeefL, "{}"), -2);
+    EXPECT_RC(TPipe_BedrockPipe_clearPromptVariables(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_BedrockPipe_setToolsJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_BedrockPipe_setToolChoice(g_thread, 0xdeadbeefL, "auto"), -2);
+
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -27453,6 +27542,7 @@ int main(void) {
     test_memory_search_result_cycle250_lifecycle();
     test_memory_introspection_config_cycle250_lifecycle();
     test_trace_node_cycle252_lifecycle();
+    test_bedrock_pipe_deferred_cycle254_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

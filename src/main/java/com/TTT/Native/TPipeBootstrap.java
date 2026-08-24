@@ -25419,6 +25419,71 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.bedrockPipeSetReadTimeoutSeconds(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //=========================================TPipe-Bedrock BedrockPipe deferred (Cycle 254) ===========
+    //
+    // 8 new TPipe_BedrockPipe_* entry points for the deferred
+    // BedrockPipe public methods (requestMetadata, promptVariables,
+    // tools, toolChoice). These complete the public-method surface
+    // for BedrockPipe's deferred items documented in cycle 253.
+    //
+    //   - 3 requestMetadata:  TPipe_BedrockPipe_getRequestMetadataJson (Map<String,String> as JSON),
+    //                         TPipe_BedrockPipe_setRequestMetadataJson,
+    //                         TPipe_BedrockPipe_clearRequestMetadata
+    //   - 3 promptVariables:  TPipe_BedrockPipe_getPromptVariablesJson (Map<String,String>? as JSON,
+    //                         "null" when null), TPipe_BedrockPipe_setPromptVariablesJson,
+    //                         TPipe_BedrockPipe_clearPromptVariables
+    //   - 1 tools:            TPipe_BedrockPipe_setToolsJson (List<JsonObject> as JSON)
+    //   - 1 toolChoice:       TPipe_BedrockPipe_setToolChoice (String)
+
+    @CEntryPoint(name = "TPipe_BedrockPipe_getRequestMetadataJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_getRequestMetadataJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeGetRequestMetadataJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_setRequestMetadataJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_setRequestMetadataJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeSetRequestMetadataJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_clearRequestMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_clearRequestMetadata(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeClearRequestMetadata(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_getPromptVariablesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_getPromptVariablesJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeGetPromptVariablesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_setPromptVariablesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_setPromptVariablesJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeSetPromptVariablesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_clearPromptVariables", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_clearPromptVariables(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeClearPromptVariables(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_setToolsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_setToolsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeSetToolsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockPipe_setToolChoice", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_setToolChoice(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeSetToolChoice(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     @CEntryPoint(name = "TPipe_BedrockPipe_getLastCallMetadataHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_BedrockPipe_getLastCallMetadataHandle(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPE) return -7L;

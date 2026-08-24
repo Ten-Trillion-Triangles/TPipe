@@ -6629,6 +6629,33 @@ int TPipe_TraceNode_setEventIdsJson(graal_isolatethread_t* thread, tpipe_handle_
 int TPipe_TraceNode_getStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_TraceNode_setStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Cycle 254: 8 new TPipe_BedrockPipe_* entry points for the
+ *  deferred BedrockPipe public methods. This completes the
+ *  BedrockPipe public-method surface for the deferred items
+ *  (tools, toolChoice, requestMetadata, promptVariables)
+ *  documented in cycle 253.
+ *
+ *  - 3 requestMetadata:  TPipe_BedrockPipe_getRequestMetadataJson (Map<String,String> as JSON, "{}" if empty),
+ *                        TPipe_BedrockPipe_setRequestMetadataJson,
+ *                        TPipe_BedrockPipe_clearRequestMetadata
+ *  - 3 promptVariables:  TPipe_BedrockPipe_getPromptVariablesJson (Map<String,String>? as JSON, "null" when null),
+ *                        TPipe_BedrockPipe_setPromptVariablesJson,
+ *                        TPipe_BedrockPipe_clearPromptVariables
+ *  - 1 tools:            TPipe_BedrockPipe_setToolsJson (List<JsonObject> as JSON)
+ *  - 1 toolChoice:       TPipe_BedrockPipe_setToolChoice (String)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPE
+ *  feature is disabled. */
+
+int TPipe_BedrockPipe_getRequestMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockPipe_setRequestMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockPipe_clearRequestMetadata(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_getPromptVariablesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockPipe_setPromptVariablesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockPipe_clearPromptVariables(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_setToolsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockPipe_setToolChoice(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif
