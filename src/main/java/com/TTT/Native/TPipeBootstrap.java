@@ -25557,6 +25557,58 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= BedrockCallMetadata list fields JSON (Cycle 263) =========
+    //
+    // 6 new TPipe_BedrockCallMetadata_* entry points for the 3 list
+    // fields of BedrockCallMetadata: toolUse, citations,
+    // guardAssessments. Cycle 227 added count getters; this cycle
+    // adds JSON accessors so the C side can read/write the actual
+    // contents. The element types are AWS SDK types (ToolUseBlock,
+    // Citation, GuardrailAssessment) — serialization requires them
+    // to be registered in reachability-metadata.json, otherwise
+    // the bridge falls back to `toString()` via the Any? serializer.
+    //
+    //   - 2 toolUse:           _getToolUseJson, _setToolUseJson
+    //   - 2 citations:         _getCitationsJson, _setCitationsJson
+    //   - 2 guardAssessments:  _getGuardAssessmentsJson, _setGuardAssessmentsJson
+
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_getToolUseJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_getToolUseJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataGetToolUseJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_setToolUseJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_setToolUseJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataSetToolUseJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_getCitationsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_getCitationsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataGetCitationsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_setCitationsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_setCitationsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataSetCitationsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_getGuardAssessmentsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_getGuardAssessmentsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataGetGuardAssessmentsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_BedrockCallMetadata_setGuardAssessmentsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockCallMetadata_setGuardAssessmentsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockCallMetadataSetGuardAssessmentsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= BedrockCallMetadata setters (Cycle 258) ==================
     //
     // 6 new TPipe_BedrockCallMetadata_* entry points:

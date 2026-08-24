@@ -27455,6 +27455,108 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-Bedrock BedrockCallMetadata list JSON (Cycle 263) =======
+    //
+    // 6 new TPipe_BedrockCallMetadata_* entry points for the 3 list
+    // fields of BedrockCallMetadata: toolUse, citations,
+    // guardAssessments. Cycle 227 added count getters; this cycle
+    // adds JSON accessors so the C side can read/write the actual
+    // contents. The element types are AWS SDK types (ToolUseBlock,
+    // Citation, GuardrailAssessment) — serialization requires them
+    // to be registered in reachability-metadata.json, otherwise
+    // the bridge falls back to `toString()` via the Any? serializer.
+    //
+    //   - 2 toolUse:           _getToolUseJson, _setToolUseJson
+    //   - 2 citations:         _getCitationsJson, _setCitationsJson
+    //   - 2 guardAssessments:  _getGuardAssessmentsJson, _setGuardAssessmentsJson
+
+    @JvmName("bedrockCallMetadataGetToolUseJson")
+    fun bedrockCallMetadataGetToolUseJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("toolUse")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockCallMetadataSetToolUseJson")
+    fun bedrockCallMetadataSetToolUseJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("toolUse")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockCallMetadataGetCitationsJson")
+    fun bedrockCallMetadataGetCitationsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("citations")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockCallMetadataSetCitationsJson")
+    fun bedrockCallMetadataSetCitationsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("citations")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockCallMetadataGetGuardAssessmentsJson")
+    fun bedrockCallMetadataGetGuardAssessmentsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("guardAssessments")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("bedrockCallMetadataSetGuardAssessmentsJson")
+    fun bedrockCallMetadataSetGuardAssessmentsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("guardAssessments")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //=========================================TPipe-Bedrock BedrockCallMetadata setters (Cycle 258) =========
     //
     // 6 new TPipe_BedrockCallMetadata_* entry points:

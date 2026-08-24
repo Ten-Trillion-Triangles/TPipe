@@ -6925,6 +6925,43 @@ int TPipe_MCP_getJsonRpcErrorCodeInternalError(graal_isolatethread_t* thread);
 int TPipe_MCP_getJsonRpcErrorCodeServerErrorMin(graal_isolatethread_t* thread);
 int TPipe_MCP_getJsonRpcErrorCodeServerErrorMax(graal_isolatethread_t* thread);
 
+/*  BedrockCallMetadata list-field JSON accessors. 6 new exports.
+ *  Cycle 227 added count getters for the 3 list fields of
+ *  BedrockCallMetadata (toolUse, citations, guardAssessments);
+ *  cycle 263 closes the per-field surface by adding JSON
+ *  read/write accessors so the C side can both inspect and
+ *  replace the contents.
+ *
+ *  - 2 toolUse:           TPipe_BedrockCallMetadata_getToolUseJson,
+ *                         TPipe_BedrockCallMetadata_setToolUseJson
+ *  - 2 citations:         TPipe_BedrockCallMetadata_getCitationsJson,
+ *                         TPipe_BedrockCallMetadata_setCitationsJson
+ *  - 2 guardAssessments:  TPipe_BedrockCallMetadata_getGuardAssessmentsJson,
+ *                         TPipe_BedrockCallMetadata_setGuardAssessmentsJson
+ *
+ *  The element types are AWS SDK types (ToolUseBlock, Citation,
+ *  GuardrailAssessment) that are NOT registered for AOT
+ *  serialization. The bridge reads/writes them via the Any?
+ *  serializer (which falls back to `toString()` when the
+ *  concrete type is not registered), so real roundtrips of
+ *  non-empty lists may require reachability-metadata updates
+ *  to a future cycle.
+ *
+ *  The getter dumps a NUL-terminated JSON string into buffer;
+ *  the setter accepts a NUL-terminated JSON string and
+ *  replaces the list wholesale.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -4 on buffer
+ *  too small (getter), -5 on invalid JSON (setter), -7 when
+ *  the PIPE feature is disabled. */
+
+int TPipe_BedrockCallMetadata_getToolUseJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockCallMetadata_setToolUseJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockCallMetadata_getCitationsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockCallMetadata_setCitationsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_BedrockCallMetadata_getGuardAssessmentsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_BedrockCallMetadata_setGuardAssessmentsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

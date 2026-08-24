@@ -25068,6 +25068,133 @@ static void test_mcp_jsonrpc_error_code_constants_cycle262_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= BedrockCallMetadata list fields JSON (cycle 263) =================*/
+/*  6 new TPipe_BedrockCallMetadata_* entry points for the
+ *  3 list fields of BedrockCallMetadata: toolUse, citations,
+ *  guardAssessments. Each list field gets a JSON getter and
+ *  a JSON setter, completing the per-field surface that
+ *  cycle 227 opened with count getters.
+ *
+ *  The element types are AWS SDK types (ToolUseBlock, Citation,
+ *  GuardrailAssessment) that are not registered for AOT
+ *  serialization. The bridge falls back to the Any? serializer
+ *  (which calls `toString()`) for the contents, so real
+ *  roundtrips of non-empty lists may require reachability-
+ *  metadata updates in a future cycle. This test exercises
+ *  only the empty-list path (default "[]", roundtrip "[]").
+ *
+ *  Test phases:
+ *   1. Create a BedrockCallMetadata
+ *   2. Default toolUse is "[]"
+ *   3. Default citations is "[]"
+ *   4. Default guardAssessments is "[]"
+ *   5. Set toolUse to "[]" (roundtrip — should still be 0 count)
+ *   6. Set citations to "[]" (roundtrip)
+ *   7. Set guardAssessments to "[]" (roundtrip)
+ *   8. Verify the count is still 0 after set+get roundtrip
+ *   9. Set toolUse to invalid JSON and verify it returns -5
+ *  10. Invalid handle returns -2
+ */
+
+static void test_bedrock_call_metadata_list_json_cycle263_lifecycle(void) {
+    printf("\n[bedrock call metadata list fields json cycle 263]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create a BedrockCallMetadata === */
+    tpipe_handle_t meta = TPipe_BedrockCallMetadata_create(g_thread);
+    EXPECT_NONZERO(meta);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockCallMetadata_create", meta);
+
+    /* === Phase 2: default toolUse is "[]" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockCallMetadata_getToolUseJson(g_thread, meta, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_BedrockCallMetadata_getToolUseJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getToolUseJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 3: default citations is "[]" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockCallMetadata_getCitationsJson(g_thread, meta, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_BedrockCallMetadata_getCitationsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCitationsJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 4: default guardAssessments is "[]" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockCallMetadata_getGuardAssessmentsJson(g_thread, meta, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_BedrockCallMetadata_getGuardAssessmentsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getGuardAssessmentsJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 5: set toolUse to "[]" (roundtrip — should still be 0 count) === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setToolUseJson(g_thread, meta, "[]"), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_BedrockCallMetadata_setToolUseJson \"[]\"");
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockCallMetadata_getToolUseJson(g_thread, meta, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip '[]'\n", "TPipe_BedrockCallMetadata_getToolUseJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getToolUseJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 6: set citations to "[]" (roundtrip) === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setCitationsJson(g_thread, meta, "[]"), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_BedrockCallMetadata_setCitationsJson \"[]\"");
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockCallMetadata_getCitationsJson(g_thread, meta, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip '[]'\n", "TPipe_BedrockCallMetadata_getCitationsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCitationsJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 7: set guardAssessments to "[]" (roundtrip) === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setGuardAssessmentsJson(g_thread, meta, "[]"), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_BedrockCallMetadata_setGuardAssessmentsJson \"[]\"");
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockCallMetadata_getGuardAssessmentsJson(g_thread, meta, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip '[]'\n", "TPipe_BedrockCallMetadata_getGuardAssessmentsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getGuardAssessmentsJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* === Phase 8: verify the count is still 0 after set+get roundtrip === */
+    {
+        int n_tool = TPipe_BedrockCallMetadata_getToolUseCount(g_thread, meta);
+        int n_cit  = TPipe_BedrockCallMetadata_getCitationsCount(g_thread, meta);
+        int n_grd  = TPipe_BedrockCallMetadata_getGuardAssessmentsCount(g_thread, meta);
+        if (n_tool == 0 && n_cit == 0 && n_grd == 0) {
+            g_pass++; printf("  PASS  %-50s = 0/0/0\n", "toolUse/citations/guardAssessments count after roundtrip");
+        } else {
+            g_fail++; printf("  FAIL  count after roundtrip toolUse=%d citations=%d guardAssessments=%d\n", n_tool, n_cit, n_grd);
+        }
+    }
+
+    /* === Phase 9: set toolUse to invalid JSON and verify it returns -5 === */
+    {
+        int rc = TPipe_BedrockCallMetadata_setToolUseJson(g_thread, meta, "not-valid-json");
+        if (rc == -5) { g_pass++; printf("  PASS  %-50s = -5\n", "TPipe_BedrockCallMetadata_setToolUseJson invalid JSON"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_setToolUseJson invalid JSON rc=%d (expected -5)\n", rc); }
+    }
+
+    /* === Phase 10: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_BedrockCallMetadata_setToolUseJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_BedrockCallMetadata_setCitationsJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_BedrockCallMetadata_setGuardAssessmentsJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (3 setters)\n", "TPipe_BedrockCallMetadata_set*Json invalid handle");
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_BedrockCallMetadata_getToolUseJson(g_thread, 0xdeadbeefL, buf, &sz);
+        if (rc == -2) { g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_BedrockCallMetadata_getToolUseJson invalid handle"); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getToolUseJson invalid handle rc=%d (expected -2)\n", rc); }
+    }
+
+    /* Cleanup */
+    EXPECT_RC(TPipe_BedrockCallMetadata_release(g_thread, meta), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -28686,6 +28813,7 @@ int main(void) {
     test_mcp_request_list_fields_cycle260_lifecycle();
     test_mcp_icon_annotations_cycle261_lifecycle();
     test_mcp_jsonrpc_error_code_constants_cycle262_lifecycle();
+    test_bedrock_call_metadata_list_json_cycle263_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
