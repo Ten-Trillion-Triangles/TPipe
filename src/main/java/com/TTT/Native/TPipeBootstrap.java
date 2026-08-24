@@ -130,6 +130,28 @@ public final class TPipeBootstrap {
     }
 
     /**
+     * Unregister a previously-registered C function pointer. Returns 0 on success
+     * (token was found and removed), or -2 if the token is unknown.
+     *
+     * Added in cycle 253. The C tests for cycles 189, 192, 193, 196, 200, 207 had
+     * referenced TPipe_UnregisterLambda but the C ABI entry point was never
+     * implemented; cycle 251 commented out those references as a temporary
+     * workaround. This cycle completes the registration/release pair so those
+     * tests can be re-enabled.
+     */
+    @CEntryPoint(name = "TPipe_UnregisterLambda", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_UnregisterLambda(IsolateThread thread, long token) {
+        if (!TpipeAbiFeatures.CALLBACKS) return -7;
+        try {
+            return com.TTT.Native.CallbackRegistry.INSTANCE.release(token) ? 0 : -2;
+        } catch (Throwable t) {
+            TpipeNative.INSTANCE.setLastError(t);
+            return ErrorCode.UNKNOWN;
+        }
+    }
+    }
+
+    /**
      * Release a previously registered callback. Returns 1 if the token was found
      * and removed, 0 if not.
      */

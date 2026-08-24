@@ -16486,13 +16486,8 @@ static void test_p2p_registry_factory_cycle189_lifecycle(void) {
     EXPECT_RC(TPipe_P2PRegistry_setFactoryCallback(g_thread, 0), TPIPE_OK);
 
     /* === Phase 4: release the callback === */
-    /* NOTE: TPipe_UnregisterLambda is not currently exposed in the C ABI.
-     * The release is done implicitly when the C function pointer goes out
-     * of scope or when the parent handle is released. This block is
-     * intentionally left as a no-op. */
     if (cycle189_factory_token != 0) {
-        /* EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle189_factory_token), TPIPE_OK); */
-        (void)cycle189_factory_token;
+        EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle189_factory_token), TPIPE_OK);
     }
 
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
@@ -16710,12 +16705,9 @@ static void test_distribution_grid_hooks_cycle192_lifecycle(void) {
     EXPECT_RC(TPipe_DistributionGrid_setFailureHookCallback(g_thread, dg, 0), TPIPE_OK);
 
     /* === Phase 4: release all 7 callbacks === */
-    /* NOTE: TPipe_UnregisterLambda is not currently exposed in the C ABI.
-     * The release is done implicitly via the parent's release. */
     for (int i = 0; i < 7; i++) {
         if (cycle192_hook_tokens[i] != 0) {
-            /* EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle192_hook_tokens[i]), TPIPE_OK); */
-            (void)cycle192_hook_tokens[i];
+            EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle192_hook_tokens[i]), TPIPE_OK);
         }
     }
 
@@ -16782,11 +16774,8 @@ static void test_outcome_transformation_hook_cycle193_lifecycle(void) {
     EXPECT_RC(TPipe_DistributionGrid_setOutcomeTransformationHookCallback(g_thread, dg, 0), TPIPE_OK);
 
     /* === Phase 4: release the callback === */
-    /* NOTE: TPipe_UnregisterLambda is not currently exposed in the C ABI.
-     * The release is done implicitly via the parent's release. */
     if (cycle193_outcome_token != 0) {
-        /* EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle193_outcome_token), TPIPE_OK); */
-        (void)cycle193_outcome_token;
+        EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle193_outcome_token), TPIPE_OK);
     }
 
     EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
@@ -16975,11 +16964,9 @@ static void test_pump_station_lambdas_cycle196_lifecycle(void) {
     EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, 0), TPIPE_OK);
 
     /* === Phase 4: release the callbacks === */
-    /* NOTE: TPipe_UnregisterLambda is not currently exposed in the C ABI. */
     for (int i = 0; i < 2; i++) {
         if (cycle196_hook_tokens[i] != 0) {
-            /* EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle196_hook_tokens[i]), TPIPE_OK); */
-            (void)cycle196_hook_tokens[i];
+            EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle196_hook_tokens[i]), TPIPE_OK);
         }
     }
 
@@ -17189,11 +17176,9 @@ static void test_pump_station_agent_builders_cycle200_lifecycle(void) {
     EXPECT_RC(TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
 
     /* === Phase 4: release all 4 callbacks === */
-    /* NOTE: TPipe_UnregisterLambda is not currently exposed in the C ABI. */
     for (int i = 0; i < 4; i++) {
         if (cycle200_hook_tokens[i] != 0) {
-            /* EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle200_hook_tokens[i]), TPIPE_OK); */
-            (void)cycle200_hook_tokens[i];
+            EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle200_hook_tokens[i]), TPIPE_OK);
         }
     }
 
@@ -17546,11 +17531,9 @@ static void test_pump_station_remaining_lambdas_cycle207_lifecycle(void) {
     g_pass++; printf("  PASS  %-50s\n", "Both PS remaining lambda setters reject invalid handle");
 
     /* === Phase 5: release all 2 callbacks === */
-    /* NOTE: TPipe_UnregisterLambda is not currently exposed in the C ABI. */
     for (int i = 0; i < 2; i++) {
         if (cycle207_hook_tokens[i] != 0) {
-            /* EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle207_hook_tokens[i]), TPIPE_OK); */
-            (void)cycle207_hook_tokens[i];
+            EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle207_hook_tokens[i]), TPIPE_OK);
         }
     }
 

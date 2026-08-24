@@ -493,6 +493,16 @@ const char* TPipe_errorString(graal_isolatethread_t* thread, int code);
  */
 tpipe_callback_token_t TPipe_RegisterLambda(graal_isolatethread_t* thread, int kind, void (*function)(void), void* user_data);
 
+/*  Cycle 253: 1 new TPipe_UnregisterLambda entry point that completes
+ *  the C ABI callback register/release pair.
+ *
+ *  TPipe_UnregisterLambda(token) returns 0 on success (the token was
+ *  found and removed from the CallbackRegistry) or -2 if the token
+ *  is unknown. Added so the C tests for cycles 189, 192, 193, 196,
+ *  200, 207 (which had been commented out in cycle 251) can be
+ *  re-enabled. */
+int TPipe_UnregisterLambda(graal_isolatethread_t* thread, tpipe_callback_token_t token);
+
 /* Release a previously registered callback. Returns 1 if found, 0 if not. */
 int TPipe_ReleaseLambda(graal_isolatethread_t* thread, tpipe_callback_token_t token);
 
