@@ -25360,6 +25360,47 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-MCP McpJsonRpcResponse (Cycle 234) ===============
+    //
+    // 6 new TPipe_MCP_* entry points for McpJsonRpcResponse.
+
+    @CEntryPoint(name = "TPipe_MCP_createMcpJsonRpcResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_MCP_createMcpJsonRpcResponse(IsolateThread thread, byte[] idJson, int hasId, byte[] resultJson, int hasResult) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpJsonRpcResponse(idJson, hasId, resultJson, hasResult)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_releaseMcpJsonRpcResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_releaseMcpJsonRpcResponse(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseMcpJsonRpcResponse(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcResponseJsonrpc", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpJsonRpcResponseJsonrpc(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpJsonRpcResponseGetJsonrpc(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcResponseIdJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpJsonRpcResponseIdJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpJsonRpcResponseGetIdJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcResponseResultJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_getMcpJsonRpcResponseResultJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpJsonRpcResponseGetResultJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_isMcpJsonRpcResponseError", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_isMcpJsonRpcResponseError(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpJsonRpcResponseIsError(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-TraceServer TraceEvent/TraceSummary (Cycle 226) =
     //
     // 13 new TPipe_Trace* entry points for the 2 core

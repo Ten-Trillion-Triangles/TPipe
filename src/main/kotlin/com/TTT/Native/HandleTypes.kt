@@ -665,6 +665,8 @@ enum class HandleKind {
      * Added in cycle 233.
      */
     MCP_JSON_RPC_RESPONSE_V2,
+    // (HandleKind reserved in cycle 233; full per-field accessors
+    //  added in cycle 234.)
 
     /**
      * A [com.TTT.TraceServer.TraceEvent] instance.

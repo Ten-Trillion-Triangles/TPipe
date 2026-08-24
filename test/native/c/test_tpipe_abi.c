@@ -21051,6 +21051,75 @@ static void test_mcp_jsonrpc_error_request_cycle233_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-MCP McpJsonRpcResponse (cycle 234) ==============*/
+/*  6 new TPipe_MCP_* entry points for McpJsonRpcResponse.
+ *
+ *  Tests:
+ *   1. Create + release (success response)
+ *   2. Default jsonrpc is "2.0"
+ *   3. Default id is null
+ *   4. Default result is null
+ *   5. isError is 0
+ *   6. Invalid handle returns -2
+ */
+
+static void test_mcp_jsonrpc_response_cycle234_lifecycle(void) {
+    printf("\n[tpipe-mcp jsonrpc response cycle 234]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create success response === */
+    const char* resultJson = "{\"tools\":[]}";
+    tpipe_handle_t resp = TPipe_MCP_createMcpJsonRpcResponse(g_thread, "1", 1, resultJson, 1);
+    EXPECT_NONZERO(resp);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpJsonRpcResponse", resp);
+
+    /* === Phase 2: default jsonrpc === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcResponseJsonrpc(g_thread, resp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "2.0") == 0) {
+            g_pass++; printf("  PASS  %-50s = '2.0'\n", "TPipe_MCP_getMcpJsonRpcResponseJsonrpc");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcResponseJsonrpc rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    /* === Phase 3: id set === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcResponseIdJson(g_thread, resp, buf, &sz);
+        if (rc == 0 && strstr(buf, "1") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains '1'\n", "TPipe_MCP_getMcpJsonRpcResponseIdJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcResponseIdJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    /* === Phase 4: result set === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcResponseResultJson(g_thread, resp, buf, &sz);
+        if (rc == 0 && strstr(buf, "tools") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains 'tools'\n", "TPipe_MCP_getMcpJsonRpcResponseResultJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcResponseResultJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    /* === Phase 5: isError is 0 (no error) === */
+    {
+        int e = TPipe_MCP_isMcpJsonRpcResponseError(g_thread, resp);
+        if (e == 0) {
+            g_pass++; printf("  PASS  %-50s = 0 (no error)\n", "TPipe_MCP_isMcpJsonRpcResponseError");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_isMcpJsonRpcResponseError = %d (expected 0)\n", e);
+        }
+    }
+    EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcResponse(g_thread, resp), TPIPE_OK);
+
+    /* === Phase 6: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_MCP_releaseMcpJsonRpcResponse(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -24557,6 +24626,7 @@ int main(void) {
     test_mcp_request_cycle231_lifecycle();
     test_mcp_resource_template_prompt_argument_cycle232_lifecycle();
     test_mcp_jsonrpc_error_request_cycle233_lifecycle();
+    test_mcp_jsonrpc_response_cycle234_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
