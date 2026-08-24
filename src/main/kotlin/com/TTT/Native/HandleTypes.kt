@@ -777,6 +777,12 @@ enum class HandleKind {
     TRUSTED_REGISTRY_SOURCE_CONFIGURATION,
 
     /**
+     * A [Defaults.DistributionGridDefaultsConfiguration] instance.
+     * Added in cycle 247.
+     */
+    DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

@@ -24545,6 +24545,184 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults DistributionGridDefaults (Cycle 247) ==========
+    //
+    // 22 new TPipe_DistributionGridDefaults* entry points for the
+    // DistributionGridDefaultsConfiguration data class (cycle 247,
+    // first batch — covering the simpler fields).
+    //
+    //   - 1 factory:        TPipe_DistributionGridDefaults_create (no-arg)
+    //   - 1 release:        TPipe_DistributionGridDefaults_release
+    //   - 2 p2pDescriptor:  _getP2pDescriptorHandle (nullable P2P_DESCRIPTOR),
+    //                      _setP2pDescriptorHandle
+    //   - 2 p2pRequire:     _getP2pRequirementsHandle (nullable P2P_REQUIREMENTS),
+    //                      _setP2pRequirementsHandle
+    //   - 2 routerSeed:     _getRouterSeedHandle (DISTRIBUTION_GRID_ROLE_SEED),
+    //                      _setRouterSeedHandle
+    //   - 2 workerSeed:     _getWorkerSeedHandle (DISTRIBUTION_GRID_ROLE_SEED),
+    //                      _setWorkerSeedHandle
+    //   - 2 routingPolicy:  _getRoutingPolicyHandle (nullable
+    //                      DISTRIBUTION_GRID_ROUTING_POLICY),
+    //                      _setRoutingPolicyHandle
+    //   - 2 memoryPolicy:   _getMemoryPolicyHandle (nullable
+    //                      DISTRIBUTION_GRID_MEMORY_POLICY),
+    //                      _setMemoryPolicyHandle
+    //   - 2 traceConfig:    _getTraceConfigHandle (nullable TRACING_CONFIG),
+    //                      _setTraceConfigHandle
+    //   - 2 discoveryMode:  _getDiscoveryMode (String as enum name, nullable),
+    //                      _setDiscoveryMode
+    //   - 2 maxHops:        _getMaxHops (Int? nullable), _setMaxHops
+    //   - 2 rpcTimeoutMs:   _getRpcTimeoutMillis (Long? nullable), _setRpcTimeoutMillis
+    //   - 2 maxSession:     _getMaxSessionDurationSeconds (Int? nullable), _setMaxSessionDurationSeconds
+    //
+    // Cycle 248 will add the remaining fields: registryMetadata,
+    // trustVerifier, bootstrapRegistries, durableStore.
+
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createDistributionGridDefaultsConfiguration()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseDistributionGridDefaultsConfiguration(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getP2pDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getP2pDescriptorHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetP2pDescriptorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setP2pDescriptorHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setP2pDescriptorHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetP2pDescriptorHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getP2pRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getP2pRequirementsHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetP2pRequirementsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setP2pRequirementsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setP2pRequirementsHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetP2pRequirementsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getRouterSeedHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getRouterSeedHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetRouterSeedHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setRouterSeedHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setRouterSeedHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetRouterSeedHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getWorkerSeedHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getWorkerSeedHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetWorkerSeedHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setWorkerSeedHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setWorkerSeedHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetWorkerSeedHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getRoutingPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getRoutingPolicyHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetRoutingPolicyHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setRoutingPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setRoutingPolicyHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetRoutingPolicyHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getMemoryPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getMemoryPolicyHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetMemoryPolicyHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setMemoryPolicyHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setMemoryPolicyHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetMemoryPolicyHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getTraceConfigHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGridDefaults_getTraceConfigHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetTraceConfigHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setTraceConfigHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setTraceConfigHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetTraceConfigHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getDiscoveryMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_getDiscoveryMode(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size, int[] out_has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetDiscoveryMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size, out_has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setDiscoveryMode", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setDiscoveryMode(IsolateThread thread, long handle, byte[] value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetDiscoveryMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getMaxHops", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_getMaxHops(IsolateThread thread, long handle, int[] out_value, int[] out_has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetMaxHops(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), out_value, out_has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setMaxHops", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setMaxHops(IsolateThread thread, long handle, int value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetMaxHops(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getRpcTimeoutMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_getRpcTimeoutMillis(IsolateThread thread, long handle, long[] out_value, int[] out_has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetRpcTimeoutMillis(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), out_value, out_has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setRpcTimeoutMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setRpcTimeoutMillis(IsolateThread thread, long handle, long value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetRpcTimeoutMillis(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds(IsolateThread thread, long handle, int[] out_value, int[] out_has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetMaxSessionDurationSeconds(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), out_value, out_has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGridDefaults_setMaxSessionDurationSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGridDefaults_setMaxSessionDurationSeconds(IsolateThread thread, long handle, int value, int has_value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetMaxSessionDurationSeconds(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7

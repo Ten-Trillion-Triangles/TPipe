@@ -24367,6 +24367,396 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-Defaults DistributionGridDefaults (Cycle 247) ============
+    //
+    // 22 new TPipe_DistributionGridDefaults* entry points for the
+    // DistributionGridDefaultsConfiguration data class (cycle 247,
+    // first batch — covering the simpler fields).
+    //
+    //   - 1 factory:        createDistributionGridDefaultsConfiguration (no-arg)
+    //   - 1 release:        releaseDistributionGridDefaultsConfiguration
+    //   - 2 p2pDescriptor:  _getP2pDescriptorHandle (nullable P2P_DESCRIPTOR),
+    //                      _setP2pDescriptorHandle
+    //   - 2 p2pRequire:     _getP2pRequirementsHandle (nullable P2P_REQUIREMENTS),
+    //                      _setP2pRequirementsHandle
+    //   - 2 routerSeed:     _getRouterSeedHandle (DISTRIBUTION_GRID_ROLE_SEED),
+    //                      _setRouterSeedHandle
+    //   - 2 workerSeed:     _getWorkerSeedHandle (DISTRIBUTION_GRID_ROLE_SEED),
+    //                      _setWorkerSeedHandle
+    //   - 2 routingPolicy:  _getRoutingPolicyHandle (nullable
+    //                      DISTRIBUTION_GRID_ROUTING_POLICY),
+    //                      _setRoutingPolicyHandle
+    //   - 2 memoryPolicy:   _getMemoryPolicyHandle (nullable
+    //                      DISTRIBUTION_GRID_MEMORY_POLICY),
+    //                      _setMemoryPolicyHandle
+    //   - 2 traceConfig:    _getTraceConfigHandle (nullable TRACING_CONFIG),
+    //                      _setTraceConfigHandle
+    //   - 2 discoveryMode:  _getDiscoveryMode (String as enum name, nullable),
+    //                      _setDiscoveryMode
+    //   - 2 maxHops:        _getMaxHops (Int? nullable), _setMaxHops
+    //   - 2 rpcTimeoutMs:   _getRpcTimeoutMillis (Long? nullable), _setRpcTimeoutMillis
+    //   - 2 maxSession:     _getMaxSessionDurationSeconds (Int? nullable), _setMaxSessionDurationSeconds
+    //
+    // Cycle 248 will add the remaining fields: registryMetadata,
+    // trustVerifier, bootstrapRegistries, durableStore.
+
+    @JvmName("createDistributionGridDefaultsConfiguration")
+    fun createDistributionGridDefaultsConfiguration(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.DistributionGridDefaultsConfiguration")
+            val ctor = cls.getDeclaredConstructor()
+            val cfg = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseDistributionGridDefaultsConfiguration")
+    fun releaseDistributionGridDefaultsConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("distributionGridDefaultsGetP2pDescriptorHandle")
+    fun distributionGridDefaultsGetP2pDescriptorHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.P2P_DESCRIPTOR, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetP2pDescriptorHandle")
+    fun distributionGridDefaultsSetP2pDescriptorHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_DESCRIPTOR)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("p2pDescriptor")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetP2pRequirementsHandle")
+    fun distributionGridDefaultsGetP2pRequirementsHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.P2P_REQUIREMENTS, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetP2pRequirementsHandle")
+    fun distributionGridDefaultsSetP2pRequirementsHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.P2P_REQUIREMENTS)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("p2pRequirements")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetRouterSeedHandle")
+    fun distributionGridDefaultsGetRouterSeedHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("routerSeed")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_ROLE_SEED, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetRouterSeedHandle")
+    fun distributionGridDefaultsSetRouterSeedHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.DISTRIBUTION_GRID_ROLE_SEED)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("routerSeed")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetWorkerSeedHandle")
+    fun distributionGridDefaultsGetWorkerSeedHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("workerSeed")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_ROLE_SEED, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetWorkerSeedHandle")
+    fun distributionGridDefaultsSetWorkerSeedHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.DISTRIBUTION_GRID_ROLE_SEED)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("workerSeed")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetRoutingPolicyHandle")
+    fun distributionGridDefaultsGetRoutingPolicyHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("routingPolicy")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetRoutingPolicyHandle")
+    fun distributionGridDefaultsSetRoutingPolicyHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.DISTRIBUTION_GRID_ROUTING_POLICY)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("routingPolicy")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetMemoryPolicyHandle")
+    fun distributionGridDefaultsGetMemoryPolicyHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("memoryPolicy")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetMemoryPolicyHandle")
+    fun distributionGridDefaultsSetMemoryPolicyHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.DISTRIBUTION_GRID_MEMORY_POLICY)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("memoryPolicy")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetTraceConfigHandle")
+    fun distributionGridDefaultsGetTraceConfigHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("traceConfig")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.TRACING_CONFIG, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("distributionGridDefaultsSetTraceConfigHandle")
+    fun distributionGridDefaultsSetTraceConfigHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.TRACING_CONFIG)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("traceConfig")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetDiscoveryMode")
+    fun distributionGridDefaultsGetDiscoveryMode(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("discoveryMode")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Enum<*>
+            if (v == null) {
+                copyStringOut("", buffer, bufferSize)
+                outHasValue[0] = 0
+            } else {
+                copyStringOut(v.name, buffer, bufferSize)
+                outHasValue[0] = 1
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsSetDiscoveryMode")
+    fun distributionGridDefaultsSetDiscoveryMode(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("discoveryMode")
+            f.isAccessible = true
+            if (hasValue == 0) {
+                f.set(entry.target, null)
+            } else {
+                val name = String(value, Charsets.UTF_8)
+                val enumCls = Class.forName("com.TTT.Pipeline.DistributionGridPeerDiscoveryMode")
+                val enumValue = enumCls.getMethod("valueOf", String::class.java).invoke(null, name)
+                f.set(entry.target, enumValue)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetMaxHops")
+    fun distributionGridDefaultsGetMaxHops(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("maxHops")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Int
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsSetMaxHops")
+    fun distributionGridDefaultsSetMaxHops(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("maxHops")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetRpcTimeoutMillis")
+    fun distributionGridDefaultsGetRpcTimeoutMillis(handle: TpipeHandle, outValue: LongArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("rpcTimeoutMillis")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Long
+            if (v == null) { outValue[0] = 0L; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsSetRpcTimeoutMillis")
+    fun distributionGridDefaultsSetRpcTimeoutMillis(handle: TpipeHandle, value: Long, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("rpcTimeoutMillis")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsGetMaxSessionDurationSeconds")
+    fun distributionGridDefaultsGetMaxSessionDurationSeconds(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("maxSessionDurationSeconds")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Int
+            if (v == null) { outValue[0] = 0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("distributionGridDefaultsSetMaxSessionDurationSeconds")
+    fun distributionGridDefaultsSetMaxSessionDurationSeconds(handle: TpipeHandle, value: Int, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("maxSessionDurationSeconds")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

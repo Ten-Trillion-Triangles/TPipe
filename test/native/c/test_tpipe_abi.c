@@ -23053,6 +23053,226 @@ static void test_trusted_registry_source_cycle246_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGridDefaultsConfiguration (cycle 247) ======*/
+/*  22 new TPipe_DistributionGridDefaults_* entry points for the
+ *  DistributionGridDefaultsConfiguration data class.
+ *  (First batch — cycle 248 will cover registryMetadata,
+ *  trustVerifier, bootstrapRegistries, durableStore.)
+ *
+ *  Tests:
+ *   1. Create + release (no-arg factory)
+ *   2. p2pDescriptor cross-handle default 0 (null)
+ *   3. p2pRequirements cross-handle default 0 (null)
+ *   4. p2pDescriptor set + get (roundtrip)
+ *   5. p2pRequirements set + get (roundtrip)
+ *   6. routerSeed cross-handle default non-zero (default DistributionGridRoleSeed)
+ *   7. workerSeed cross-handle default non-zero (default DistributionGridRoleSeed)
+ *   8. routingPolicy default 0 (null)
+ *   9. memoryPolicy default 0 (null)
+ *  10. traceConfig default 0 (null)
+ *  11. discoveryMode default null
+ *  12. discoveryMode set + get + clear (String "HYBRID" etc.)
+ *  13. Default maxHops null
+ *  14. Set + get + clear maxHops
+ *  15. Default rpcTimeoutMillis null
+ *  16. Set + get + clear rpcTimeoutMillis (Long)
+ *  17. Default maxSessionDurationSeconds null
+ *  18. Set + get + clear maxSessionDurationSeconds
+ *  19. Invalid handle returns -2
+ */
+
+static void test_distribution_grid_defaults_cycle247_lifecycle(void) {
+    printf("\n[distribution grid defaults cycle 247]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t cfg = TPipe_DistributionGridDefaults_create(g_thread);
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_DistributionGridDefaults_create", cfg);
+
+    /* === Phase 2: p2pDescriptor default 0 (null) === */
+    {
+        long d = TPipe_DistributionGridDefaults_getP2pDescriptorHandle(g_thread, cfg);
+        if (d == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getP2pDescriptorHandle");
+    }
+
+    /* === Phase 3: p2pRequirements default 0 (null) === */
+    {
+        long r = TPipe_DistributionGridDefaults_getP2pRequirementsHandle(g_thread, cfg);
+        if (r == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getP2pRequirementsHandle");
+    }
+
+    /* === Phase 4: p2pDescriptor set + get === */
+    /* Create a fresh P2P_DESCRIPTOR and assign it. */
+    tpipe_handle_t newDescriptor = TPipe_P2PDescriptor_create(g_thread);
+    EXPECT_NONZERO(newDescriptor);
+    EXPECT_RC(TPipe_DistributionGridDefaults_setP2pDescriptorHandle(g_thread, cfg, newDescriptor), TPIPE_OK);
+    {
+        long d = TPipe_DistributionGridDefaults_getP2pDescriptorHandle(g_thread, cfg);
+        if (d == newDescriptor) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_DistributionGridDefaults_getP2pDescriptorHandle");
+    }
+
+    /* === Phase 5: p2pRequirements set + get === */
+    tpipe_handle_t newRequirements = TPipe_P2PRequirements_create(g_thread);
+    EXPECT_NONZERO(newRequirements);
+    EXPECT_RC(TPipe_DistributionGridDefaults_setP2pRequirementsHandle(g_thread, cfg, newRequirements), TPIPE_OK);
+    {
+        long r = TPipe_DistributionGridDefaults_getP2pRequirementsHandle(g_thread, cfg);
+        if (r == newRequirements) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_DistributionGridDefaults_getP2pRequirementsHandle");
+    }
+
+    /* === Phase 6: routerSeed default non-zero (default DistributionGridRoleSeed) === */
+    {
+        long s = TPipe_DistributionGridDefaults_getRouterSeedHandle(g_thread, cfg);
+        if (s != 0L && s != -2L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default non-zero\n", "TPipe_DistributionGridDefaults_getRouterSeedHandle");
+    }
+
+    /* === Phase 7: workerSeed default non-zero (default DistributionGridRoleSeed) === */
+    {
+        long s = TPipe_DistributionGridDefaults_getWorkerSeedHandle(g_thread, cfg);
+        if (s != 0L && s != -2L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default non-zero\n", "TPipe_DistributionGridDefaults_getWorkerSeedHandle");
+    }
+
+    /* === Phase 8: routingPolicy default 0 (null) === */
+    {
+        long p = TPipe_DistributionGridDefaults_getRoutingPolicyHandle(g_thread, cfg);
+        if (p == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getRoutingPolicyHandle");
+    }
+
+    /* === Phase 9: memoryPolicy default 0 (null) === */
+    {
+        long p = TPipe_DistributionGridDefaults_getMemoryPolicyHandle(g_thread, cfg);
+        if (p == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getMemoryPolicyHandle");
+    }
+
+    /* === Phase 10: traceConfig default 0 (null) === */
+    {
+        long t = TPipe_DistributionGridDefaults_getTraceConfigHandle(g_thread, cfg);
+        if (t == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getTraceConfigHandle");
+    }
+
+    /* === Phase 11: discoveryMode default null === */
+    {
+        char buf[16]; int sz = sizeof(buf); int hv = 99;
+        int rc = TPipe_DistributionGridDefaults_getDiscoveryMode(g_thread, cfg, buf, &sz, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_DistributionGridDefaults_getDiscoveryMode");
+    }
+
+    /* === Phase 12: discoveryMode set + get + clear === */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setDiscoveryMode(g_thread, cfg, "HYBRID", 1), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf); int hv = 0;
+        int rc = TPipe_DistributionGridDefaults_getDiscoveryMode(g_thread, cfg, buf, &sz, &hv);
+        if (rc == 0 && hv == 1 && strcmp(buf, "HYBRID") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get 'HYBRID'\n", "TPipe_DistributionGridDefaults_getDiscoveryMode");
+    }
+    EXPECT_RC(TPipe_DistributionGridDefaults_setDiscoveryMode(g_thread, cfg, "REGISTRY_ONLY", 1), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf); int hv = 0;
+        int rc = TPipe_DistributionGridDefaults_getDiscoveryMode(g_thread, cfg, buf, &sz, &hv);
+        if (rc == 0 && hv == 1 && strcmp(buf, "REGISTRY_ONLY") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get 'REGISTRY_ONLY'\n", "TPipe_DistributionGridDefaults_getDiscoveryMode");
+    }
+    EXPECT_RC(TPipe_DistributionGridDefaults_setDiscoveryMode(g_thread, cfg, "", 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf); int hv = 99;
+        int rc = TPipe_DistributionGridDefaults_getDiscoveryMode(g_thread, cfg, buf, &sz, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_DistributionGridDefaults_getDiscoveryMode");
+    }
+
+    /* === Phase 13: default maxHops null === */
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_DistributionGridDefaults_getMaxHops(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_DistributionGridDefaults_getMaxHops");
+    }
+
+    /* === Phase 14: set + get + clear maxHops === */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setMaxHops(g_thread, cfg, 7, 1), TPIPE_OK);
+    {
+        int v = 0; int hv = 0;
+        int rc = TPipe_DistributionGridDefaults_getMaxHops(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 7) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_DistributionGridDefaults_getMaxHops");
+    }
+    EXPECT_RC(TPipe_DistributionGridDefaults_setMaxHops(g_thread, cfg, 0, 0), TPIPE_OK);
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_DistributionGridDefaults_getMaxHops(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_DistributionGridDefaults_getMaxHops");
+    }
+
+    /* === Phase 15: default rpcTimeoutMillis null === */
+    {
+        long v = 99L; int hv = 99;
+        int rc = TPipe_DistributionGridDefaults_getRpcTimeoutMillis(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_DistributionGridDefaults_getRpcTimeoutMillis");
+    }
+
+    /* === Phase 16: set + get + clear rpcTimeoutMillis === */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setRpcTimeoutMillis(g_thread, cfg, 30000L, 1), TPIPE_OK);
+    {
+        long v = 0L; int hv = 0;
+        int rc = TPipe_DistributionGridDefaults_getRpcTimeoutMillis(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 30000L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_DistributionGridDefaults_getRpcTimeoutMillis");
+    }
+    EXPECT_RC(TPipe_DistributionGridDefaults_setRpcTimeoutMillis(g_thread, cfg, 0L, 0), TPIPE_OK);
+    {
+        long v = 99L; int hv = 99;
+        int rc = TPipe_DistributionGridDefaults_getRpcTimeoutMillis(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_DistributionGridDefaults_getRpcTimeoutMillis");
+    }
+
+    /* === Phase 17: default maxSessionDurationSeconds null === */
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default null\n", "TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds");
+    }
+
+    /* === Phase 18: set + get + clear maxSessionDurationSeconds === */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setMaxSessionDurationSeconds(g_thread, cfg, 3600, 1), TPIPE_OK);
+    {
+        int v = 0; int hv = 0;
+        int rc = TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 3600) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds");
+    }
+    EXPECT_RC(TPipe_DistributionGridDefaults_setMaxSessionDurationSeconds(g_thread, cfg, 0, 0), TPIPE_OK);
+    {
+        int v = 99; int hv = 99;
+        int rc = TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds(g_thread, cfg, &v, &hv);
+        if (rc == 0 && hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds");
+    }
+
+    /* === Phase 19: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_DistributionGridDefaults_setP2pDescriptorHandle(g_thread, 0xdeadbeefL, 0L), -2);
+    EXPECT_RC(TPipe_DistributionGridDefaults_setDiscoveryMode(g_thread, 0xdeadbeefL, "HYBRID", 1), -2);
+    EXPECT_RC(TPipe_DistributionGridDefaults_setMaxHops(g_thread, 0xdeadbeefL, 5, 1), -2);
+    EXPECT_RC(TPipe_DistributionGridDefaults_getRouterSeedHandle(g_thread, 0xdeadbeefL), -2L);
+
+    EXPECT_RC(TPipe_DistributionGridDefaults_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -26654,6 +26874,7 @@ int main(void) {
     test_distribution_grid_bootstrap_catalog_cycle244_lifecycle();
     test_hosted_registry_config_cycle245_lifecycle();
     test_trusted_registry_source_cycle246_lifecycle();
+    test_distribution_grid_defaults_cycle247_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

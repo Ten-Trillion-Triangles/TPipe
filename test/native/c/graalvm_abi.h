@@ -6426,6 +6426,62 @@ int TPipe_TrustedRegistrySource_setRequireVerificationEvidence(graal_isolatethre
 int TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, long* out_value, int* out_has_value);
 int TPipe_TrustedRegistrySource_setMinimumRemainingLeaseMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, long value, int has_value);
 
+/*  Cycle 247: 22 new TPipe_DistributionGridDefaults_* entry points
+ *  for the DistributionGridDefaultsConfiguration data class.
+ *  (First batch — cycle 248 will cover registryMetadata,
+ *  trustVerifier, bootstrapRegistries, durableStore.)
+ *
+ *   - 1 factory:        TPipe_DistributionGridDefaults_create
+ *   - 1 release:        TPipe_DistributionGridDefaults_release
+ *   - 2 p2pDescriptor:  _getP2pDescriptorHandle (P2P_DESCRIPTOR),
+ *                       _setP2pDescriptorHandle
+ *   - 2 p2pRequire:     _getP2pRequirementsHandle (P2P_REQUIREMENTS),
+ *                       _setP2pRequirementsHandle
+ *   - 2 routerSeed:     _getRouterSeedHandle (DISTRIBUTION_GRID_ROLE_SEED),
+ *                       _setRouterSeedHandle
+ *   - 2 workerSeed:     _getWorkerSeedHandle (DISTRIBUTION_GRID_ROLE_SEED),
+ *                       _setWorkerSeedHandle
+ *   - 2 routingPolicy:  _getRoutingPolicyHandle
+ *                       (DISTRIBUTION_GRID_ROUTING_POLICY),
+ *                       _setRoutingPolicyHandle
+ *   - 2 memoryPolicy:   _getMemoryPolicyHandle
+ *                       (DISTRIBUTION_GRID_MEMORY_POLICY),
+ *                       _setMemoryPolicyHandle
+ *   - 2 traceConfig:    _getTraceConfigHandle (TRACING_CONFIG),
+ *                       _setTraceConfigHandle
+ *   - 2 discoveryMode:  _getDiscoveryMode (String as enum name, nullable),
+ *                       _setDiscoveryMode
+ *   - 2 maxHops:        _getMaxHops (Int? nullable), _setMaxHops
+ *   - 2 rpcTimeoutMs:   _getRpcTimeoutMillis (Long? nullable),
+ *                       _setRpcTimeoutMillis
+ *   - 2 maxSession:     _getMaxSessionDurationSeconds (Int? nullable),
+ *                       _setMaxSessionDurationSeconds */
+
+tpipe_handle_t TPipe_DistributionGridDefaults_create(graal_isolatethread_t* thread);
+int TPipe_DistributionGridDefaults_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_DistributionGridDefaults_getP2pDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setP2pDescriptorHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+long TPipe_DistributionGridDefaults_getP2pRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setP2pRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+long TPipe_DistributionGridDefaults_getRouterSeedHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setRouterSeedHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+long TPipe_DistributionGridDefaults_getWorkerSeedHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setWorkerSeedHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+long TPipe_DistributionGridDefaults_getRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setRoutingPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+long TPipe_DistributionGridDefaults_getMemoryPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setMemoryPolicyHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+long TPipe_DistributionGridDefaults_getTraceConfigHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGridDefaults_setTraceConfigHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_DistributionGridDefaults_getDiscoveryMode(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_DistributionGridDefaults_setDiscoveryMode(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_DistributionGridDefaults_getMaxHops(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_DistributionGridDefaults_setMaxHops(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+int TPipe_DistributionGridDefaults_getRpcTimeoutMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, long* out_value, int* out_has_value);
+int TPipe_DistributionGridDefaults_setRpcTimeoutMillis(graal_isolatethread_t* thread, tpipe_handle_t handle, long value, int has_value);
+int TPipe_DistributionGridDefaults_getMaxSessionDurationSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_DistributionGridDefaults_setMaxSessionDurationSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif
