@@ -3747,6 +3747,29 @@ long TPipe_JunctionBinding_getDescriptorHandle(graal_isolatethread_t* thread, tp
 long TPipe_JunctionBinding_getTransportHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 long TPipe_JunctionBinding_getRequirementsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 192: 7 new TPipe_DistributionGrid_setHook* entry points
+ *  for the 7 simple DistributionGrid hook lambdas (Envelope → Envelope).
+ *  The 8th — outcomeTransformationHook (MMC, Envelope) → MMC — is
+ *  deferred to cycle 193.
+ *
+ *  All 7 reuse existing STRING_STRING_CALLBACK (kind 11). The
+ *  envelope is serialized to JSON before invoking the C function.
+ *  C function signature:
+ *    const char* fn(uint64_t token, const char* envelope_json, size_t json_len)
+ *  The C side must return a malloc'd C string (or NULL to keep the
+ *  envelope unchanged). token = 0 clears the field.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. */
+
+int TPipe_DistributionGrid_setBeforeRouteHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_DistributionGrid_setBeforeLocalWorkerHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_DistributionGrid_setAfterLocalWorkerHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_DistributionGrid_setBeforePeerDispatchHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_DistributionGrid_setAfterPeerResponseHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_DistributionGrid_setOutboundMemoryHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_DistributionGrid_setFailureHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)

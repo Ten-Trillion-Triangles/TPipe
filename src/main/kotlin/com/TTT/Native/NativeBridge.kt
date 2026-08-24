@@ -21959,6 +21959,82 @@ object NativeBridge {
         }
     }
 
+    //============================================= DistributionGrid hook lambdas (Cycle 192) ============
+    //
+    // 7 new TPipe_DistributionGrid_setHook* entry points for the 7 simple
+    // DistributionGrid hook lambdas (the 8th — outcomeTransformationHook —
+    // is deferred to cycle 193 since it has a different signature):
+    //   - beforeRouteHook: (suspend (Envelope) -> Envelope)?  → STRING_STRING_CALLBACK
+    //   - beforeLocalWorkerHook: (suspend (Envelope) -> Envelope)?  → STRING_STRING_CALLBACK
+    //   - afterLocalWorkerHook: (suspend (Envelope) -> Envelope)?  → STRING_STRING_CALLBACK
+    //   - beforePeerDispatchHook: (suspend (Envelope) -> Envelope)?  → STRING_STRING_CALLBACK
+    //   - afterPeerResponseHook: (suspend (Envelope) -> Envelope)?  → STRING_STRING_CALLBACK
+    //   - outboundMemoryHook: (suspend (Envelope) -> Envelope)?  → STRING_STRING_CALLBACK
+    //   - failureHook: (suspend (Envelope) -> Envelope)?  → STRING_STRING_CALLBACK
+    //
+    // DistributionGridEnvelope is @Serializable. The wrapper serializes
+    // the envelope to JSON before invoking the C function, and
+    // deserializes the result back to a DistributionGridEnvelope.
+    // Reuses existing STRING_STRING_CALLBACK (kind 11).
+
+    private fun distributionGridSetEnvelopeHookCallback(
+        handle: TpipeHandle,
+        fieldName: String,
+        token: Long
+    ): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField(fieldName)
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(dg, null)
+            } else {
+                val wrapper: suspend (com.TTT.Pipeline.DistributionGridEnvelope) -> com.TTT.Pipeline.DistributionGridEnvelope = { env ->
+                    val json = com.TTT.Util.serialize(env)
+                    val resultJson = NativeCallbackDispatcher.fireStringString(token, json)
+                    if (resultJson.isNullOrBlank()) env
+                    else com.TTT.Util.deserialize<com.TTT.Pipeline.DistributionGridEnvelope>(resultJson) ?: env
+                }
+                f.set(dg, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("distributionGridSetBeforeRouteHookCallback")
+    fun distributionGridSetBeforeRouteHookCallback(handle: TpipeHandle, token: Long): Int =
+        distributionGridSetEnvelopeHookCallback(handle, "beforeRouteHook", token)
+
+    @JvmName("distributionGridSetBeforeLocalWorkerHookCallback")
+    fun distributionGridSetBeforeLocalWorkerHookCallback(handle: TpipeHandle, token: Long): Int =
+        distributionGridSetEnvelopeHookCallback(handle, "beforeLocalWorkerHook", token)
+
+    @JvmName("distributionGridSetAfterLocalWorkerHookCallback")
+    fun distributionGridSetAfterLocalWorkerHookCallback(handle: TpipeHandle, token: Long): Int =
+        distributionGridSetEnvelopeHookCallback(handle, "afterLocalWorkerHook", token)
+
+    @JvmName("distributionGridSetBeforePeerDispatchHookCallback")
+    fun distributionGridSetBeforePeerDispatchHookCallback(handle: TpipeHandle, token: Long): Int =
+        distributionGridSetEnvelopeHookCallback(handle, "beforePeerDispatchHook", token)
+
+    @JvmName("distributionGridSetAfterPeerResponseHookCallback")
+    fun distributionGridSetAfterPeerResponseHookCallback(handle: TpipeHandle, token: Long): Int =
+        distributionGridSetEnvelopeHookCallback(handle, "afterPeerResponseHook", token)
+
+    @JvmName("distributionGridSetOutboundMemoryHookCallback")
+    fun distributionGridSetOutboundMemoryHookCallback(handle: TpipeHandle, token: Long): Int =
+        distributionGridSetEnvelopeHookCallback(handle, "outboundMemoryHook", token)
+
+    @JvmName("distributionGridSetFailureHookCallback")
+    fun distributionGridSetFailureHookCallback(handle: TpipeHandle, token: Long): Int =
+        distributionGridSetEnvelopeHookCallback(handle, "failureHook", token)
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a

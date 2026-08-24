@@ -16631,6 +16631,86 @@ static void test_junction_binding_cycle191_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid hook lambdas (cycle 192) =========*/
+/*  7 new TPipe_DistributionGrid_setHook* entry points for the
+ *  7 simple DistributionGrid hook lambdas (Envelope → Envelope).
+ *  All reuse STRING_STRING_CALLBACK (kind 11).
+ *
+ *  Tests:
+ *   1. Setter accepts token 0 (clears the field) and returns 0
+ *   2. Setter accepts a real callback token and binds it
+ *   3. Setter accepts token 0 again to clear
+ *   4. Unregister the callback */
+
+static tpipe_callback_token_t cycle192_hook_tokens[7] = {0, 0, 0, 0, 0, 0, 0};
+
+static char* cycle192_string_string_cb(uint64_t user_data, const char* arg, size_t arg_len) {
+    /* Echo the input back so the bridge can deserialize it. */
+    (void)user_data;
+    if (arg == NULL || arg_len == 0) return NULL;
+    char* result = (char*)malloc(arg_len + 1);
+    if (result == NULL) return NULL;
+    memcpy(result, arg, arg_len);
+    result[arg_len] = '\0';
+    return result;
+}
+
+static void test_distribution_grid_hooks_cycle192_lifecycle(void) {
+    printf("\n[distribution-grid hook lambdas cycle 192]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(dg);
+
+    /* === Phase 1: clear all 7 hooks with token = 0 === */
+    EXPECT_RC(TPipe_DistributionGrid_setBeforeRouteHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setBeforeLocalWorkerHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setAfterLocalWorkerHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setBeforePeerDispatchHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setAfterPeerResponseHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setOutboundMemoryHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setFailureHookCallback(g_thread, dg, 0), TPIPE_OK);
+
+    /* === Phase 2: register 7 callbacks and bind each to a hook === */
+    for (int i = 0; i < 7; i++) {
+        cycle192_hook_tokens[i] = TPipe_RegisterLambda(
+            g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle192_string_string_cb, 0);
+        if (cycle192_hook_tokens[i] != 0) {
+            g_pass++;
+        } else {
+            g_fail++;
+            printf("  FAIL  TPipe_RegisterLambda hook %d\n", i);
+        }
+    }
+    EXPECT_RC(TPipe_DistributionGrid_setBeforeRouteHookCallback(g_thread, dg, cycle192_hook_tokens[0]), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setBeforeLocalWorkerHookCallback(g_thread, dg, cycle192_hook_tokens[1]), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setAfterLocalWorkerHookCallback(g_thread, dg, cycle192_hook_tokens[2]), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setBeforePeerDispatchHookCallback(g_thread, dg, cycle192_hook_tokens[3]), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setAfterPeerResponseHookCallback(g_thread, dg, cycle192_hook_tokens[4]), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setOutboundMemoryHookCallback(g_thread, dg, cycle192_hook_tokens[5]), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setFailureHookCallback(g_thread, dg, cycle192_hook_tokens[6]), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 7 hooks bound\n", "All 7 DG hook setters accept real tokens");
+
+    /* === Phase 3: clear all 7 hooks again === */
+    EXPECT_RC(TPipe_DistributionGrid_setBeforeRouteHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setBeforeLocalWorkerHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setAfterLocalWorkerHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setBeforePeerDispatchHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setAfterPeerResponseHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setOutboundMemoryHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_setFailureHookCallback(g_thread, dg, 0), TPIPE_OK);
+
+    /* === Phase 4: release all 7 callbacks === */
+    for (int i = 0; i < 7; i++) {
+        if (cycle192_hook_tokens[i] != 0) {
+            EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle192_hook_tokens[i]), TPIPE_OK);
+        }
+    }
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20096,6 +20176,7 @@ int main(void) {
     test_p2p_registry_factory_cycle189_lifecycle();
     test_distribution_grid_private_fields_cycle190_lifecycle();
     test_junction_binding_cycle191_lifecycle();
+    test_distribution_grid_hooks_cycle192_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
