@@ -23705,6 +23705,84 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-Defaults PublicListingDefaults (Cycle 239) =========
+    //
+    // 12 new TPipe_PublicListingDefaults* entry points for the
+    // DistributionGridPublicListingDefaultsConfiguration data class.
+
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_PublicListingDefaults_create(IsolateThread thread) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createPublicListingDefaultsConfiguration()); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releasePublicListingDefaultsConfiguration(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_getTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_getTitle(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsGetTitle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_setTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_setTitle(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsSetTitle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_getSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_getSummary(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsGetSummary(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_setSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_setSummary(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsSetSummary(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_getCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_getCategoriesJson(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_setCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_setCategoriesJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsSetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_getTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_getTagsJson(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_setTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_setTagsJson(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsSetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_getRequestedLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_getRequestedLeaseSeconds(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsGetRequestedLeaseSeconds(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PublicListingDefaults_setRequestedLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PublicListingDefaults_setRequestedLeaseSeconds(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.publicListingDefaultsSetRequestedLeaseSeconds(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7

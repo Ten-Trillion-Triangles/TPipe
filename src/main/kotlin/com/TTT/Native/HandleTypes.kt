@@ -711,6 +711,12 @@ enum class HandleKind {
     OLLAMA_GRID_CONFIGURATION,
 
     /**
+     * A [Defaults.DistributionGridPublicListingDefaultsConfiguration] instance.
+     * Added in cycle 239.
+     */
+    DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

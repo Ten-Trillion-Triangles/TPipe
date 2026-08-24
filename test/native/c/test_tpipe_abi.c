@@ -21787,6 +21787,156 @@ static void test_bedrock_config_credentials_cycle238_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PublicListingDefaults (cycle 239) ===================*/
+/*  12 new TPipe_PublicListingDefaults_* entry points for the
+ *  DistributionGridPublicListingDefaultsConfiguration data class.
+ *
+ *  Tests:
+ *   1. Create + release (no-arg factory)
+ *   2. Default title is ""
+ *   3. Set + get title
+ *   4. Default summary is ""
+ *   5. Set + get summary
+ *   6. Default categories is "[]" (empty JSON array)
+ *   7. Set + get categories as JSON
+ *   8. Default tags is "[]"
+ *   9. Set + get tags as JSON
+ *  10. Default requestedLeaseSeconds is 3600
+ *  11. Set + get requestedLeaseSeconds
+ *  12. Invalid handle returns -2
+ */
+
+static void test_public_listing_defaults_cycle239_lifecycle(void) {
+    printf("\n[public listing defaults cycle 239]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t cfg = TPipe_PublicListingDefaults_create(g_thread);
+    EXPECT_NONZERO(cfg);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_PublicListingDefaults_create", cfg);
+
+    /* === Phase 2: default title === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_PublicListingDefaults_getTitle(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default ''\n", "TPipe_PublicListingDefaults_getTitle");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getTitle rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: set + get title === */
+    EXPECT_RC(TPipe_PublicListingDefaults_setTitle(g_thread, cfg, "My Agent Network"), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_PublicListingDefaults_getTitle(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "My Agent Network") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_PublicListingDefaults_getTitle");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getTitle rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 4: default summary === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_PublicListingDefaults_getSummary(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default ''\n", "TPipe_PublicListingDefaults_getSummary");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getSummary rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 5: set + get summary === */
+    EXPECT_RC(TPipe_PublicListingDefaults_setSummary(g_thread, cfg, "A grid of helper agents"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_PublicListingDefaults_getSummary(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "A grid of helper agents") == 0) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_PublicListingDefaults_getSummary");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getSummary rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 6: default categories is "[]" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_PublicListingDefaults_getCategoriesJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_PublicListingDefaults_getCategoriesJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getCategoriesJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 7: set + get categories === */
+    EXPECT_RC(TPipe_PublicListingDefaults_setCategoriesJson(g_thread, cfg, "[\"chat\",\"reasoning\",\"tools\"]"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_PublicListingDefaults_getCategoriesJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strstr(buf, "chat") != NULL && strstr(buf, "reasoning") != NULL && strstr(buf, "tools") != NULL) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_PublicListingDefaults_getCategoriesJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getCategoriesJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 8: default tags is "[]" === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_PublicListingDefaults_getTagsJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_PublicListingDefaults_getTagsJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getTagsJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 9: set + get tags === */
+    EXPECT_RC(TPipe_PublicListingDefaults_setTagsJson(g_thread, cfg, "[\"agent\",\"v1\",\"production\"]"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_PublicListingDefaults_getTagsJson(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strstr(buf, "agent") != NULL && strstr(buf, "v1") != NULL) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_PublicListingDefaults_getTagsJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getTagsJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 10: default requestedLeaseSeconds is 3600 === */
+    {
+        int n = TPipe_PublicListingDefaults_getRequestedLeaseSeconds(g_thread, cfg);
+        if (n == 3600) {
+            g_pass++; printf("  PASS  %-50s default 3600\n", "TPipe_PublicListingDefaults_getRequestedLeaseSeconds");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getRequestedLeaseSeconds = %d (expected 3600)\n", n);
+        }
+    }
+
+    /* === Phase 11: set + get requestedLeaseSeconds === */
+    EXPECT_RC(TPipe_PublicListingDefaults_setRequestedLeaseSeconds(g_thread, cfg, 7200), TPIPE_OK);
+    {
+        int n = TPipe_PublicListingDefaults_getRequestedLeaseSeconds(g_thread, cfg);
+        if (n == 7200) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_PublicListingDefaults_getRequestedLeaseSeconds");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_PublicListingDefaults_getRequestedLeaseSeconds = %d (expected 7200)\n", n);
+        }
+    }
+
+    /* === Phase 12: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_PublicListingDefaults_setTitle(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_PublicListingDefaults_getSummary(g_thread, 0xdeadbeefL, NULL, NULL), -2);
+    EXPECT_RC(TPipe_PublicListingDefaults_setCategoriesJson(g_thread, 0xdeadbeefL, "[]"), -2);
+
+    EXPECT_RC(TPipe_PublicListingDefaults_release(g_thread, cfg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -25377,6 +25527,7 @@ int main(void) {
     test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle();
     test_bedrock_config_credentials_cycle238_lifecycle();
     test_bedrock_grid_config_credentials_cycle238_lifecycle();
+    test_public_listing_defaults_cycle239_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

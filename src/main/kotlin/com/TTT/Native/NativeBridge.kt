@@ -22578,6 +22578,169 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-Defaults PublicListingDefaults (Cycle 239) ==============
+    //
+    // 12 new TPipe_PublicListingDefaults* entry points for the
+    // DistributionGridPublicListingDefaultsConfiguration data class.
+    //
+    //   - 1 factory:    createPublicListingDefaultsConfiguration
+    //   - 1 release:    releasePublicListingDefaultsConfiguration
+    //   - 2 title:      publicListingDefaultsGetTitle, _setTitle
+    //   - 2 summary:    publicListingDefaultsGetSummary, _setSummary
+    //   - 2 categories: publicListingDefaultsGetCategoriesJson, _setCategoriesJson
+    //   - 2 tags:       publicListingDefaultsGetTagsJson, _setTagsJson
+    //   - 2 lease:      publicListingDefaultsGetRequestedLeaseSeconds, _setRequestedLeaseSeconds
+    //
+    // categories and tags are exposed as JSON arrays of String
+    // (same pattern as cycle 200 manifoldGetAgentPipeNamesJson).
+
+    @JvmName("createPublicListingDefaultsConfiguration")
+    fun createPublicListingDefaultsConfiguration(): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("Defaults.DistributionGridPublicListingDefaultsConfiguration")
+            val ctor = cls.getDeclaredConstructor()
+            val cfg = ctor.newInstance()
+            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION, cfg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releasePublicListingDefaultsConfiguration")
+    fun releasePublicListingDefaultsConfiguration(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("publicListingDefaultsGetTitle")
+    fun publicListingDefaultsGetTitle(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("title")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("publicListingDefaultsSetTitle")
+    fun publicListingDefaultsSetTitle(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("title")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("publicListingDefaultsGetSummary")
+    fun publicListingDefaultsGetSummary(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("summary")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("publicListingDefaultsSetSummary")
+    fun publicListingDefaultsSetSummary(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("summary")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("publicListingDefaultsGetCategoriesJson")
+    fun publicListingDefaultsGetCategoriesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("categories")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? MutableList<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("publicListingDefaultsSetCategoriesJson")
+    fun publicListingDefaultsSetCategoriesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("categories")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("publicListingDefaultsGetTagsJson")
+    fun publicListingDefaultsGetTagsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tags")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? MutableList<String> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("publicListingDefaultsSetTagsJson")
+    fun publicListingDefaultsSetTagsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tags")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("publicListingDefaultsGetRequestedLeaseSeconds")
+    fun publicListingDefaultsGetRequestedLeaseSeconds(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("requestedLeaseSeconds")
+            f.isAccessible = true
+            (f.get(entry.target) as? Int) ?: -2
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("publicListingDefaultsSetRequestedLeaseSeconds")
+    fun publicListingDefaultsSetRequestedLeaseSeconds(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("requestedLeaseSeconds")
+            f.isAccessible = true
+            f.set(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

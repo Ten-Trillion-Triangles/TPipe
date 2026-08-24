@@ -6137,6 +6137,34 @@ int TPipe_BedrockGridConfig_setSessionToken(graal_isolatethread_t* thread, tpipe
 int TPipe_BedrockGridConfig_getProfileName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_BedrockGridConfig_setProfileName(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
 
+/*  Cycle 239: 12 new TPipe_PublicListingDefaults_* entry points
+ *  for the DistributionGridPublicListingDefaultsConfiguration
+ *  data class from TPipe-Defaults.
+ *
+ *   - 1 factory:    TPipe_PublicListingDefaults_create
+ *   - 1 release:    TPipe_PublicListingDefaults_release
+ *   - 2 title:      TPipe_PublicListingDefaults_getTitle, _setTitle
+ *   - 2 summary:    TPipe_PublicListingDefaults_getSummary, _setSummary
+ *   - 2 categories: TPipe_PublicListingDefaults_getCategoriesJson, _setCategoriesJson
+ *   - 2 tags:       TPipe_PublicListingDefaults_getTagsJson, _setTagsJson
+ *   - 2 lease:      TPipe_PublicListingDefaults_getRequestedLeaseSeconds, _setRequestedLeaseSeconds
+ *
+ *  categories and tags are exposed as JSON arrays of String
+ *  (MutableList<String>). The default is an empty array "[]". */
+
+tpipe_handle_t TPipe_PublicListingDefaults_create(graal_isolatethread_t* thread);
+int TPipe_PublicListingDefaults_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PublicListingDefaults_getTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PublicListingDefaults_setTitle(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PublicListingDefaults_getSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PublicListingDefaults_setSummary(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PublicListingDefaults_getCategoriesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PublicListingDefaults_setCategoriesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PublicListingDefaults_getTagsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PublicListingDefaults_setTagsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_PublicListingDefaults_getRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PublicListingDefaults_setRequestedLeaseSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 #ifdef __cplusplus
 }
 #endif
