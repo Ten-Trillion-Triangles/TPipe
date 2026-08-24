@@ -6279,6 +6279,40 @@ int TPipe_TraceListEnvelope_setLimit(graal_isolatethread_t* thread, tpipe_handle
 int TPipe_TraceListEnvelope_getOffset(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_TraceListEnvelope_setOffset(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*  Cycle 243: 14 new TPipe_HealthEnvelope_* entry points for
+ *  the HealthEnvelope data class from TPipe-TraceServer.
+ *
+ *   - 1 factory:  TPipe_HealthEnvelope_create
+ *   - 1 release:  TPipe_HealthEnvelope_release
+ *   - 2 status:   TPipe_HealthEnvelope_getStatus, _setStatus
+ *   - 2 uptime:   TPipe_HealthEnvelope_getUptimeMs, _setUptimeMs
+ *   - 2 traces:   TPipe_HealthEnvelope_getTracesHandle (HEALTH_TRACES_INFO),
+ *                TPipe_HealthEnvelope_setTracesHandle
+ *   - 2 version:  TPipe_HealthEnvelope_getVersion, _setVersion
+ *   - 2 store:    TPipe_HealthEnvelope_getStoreHandle (HEALTH_STORE_INFO, 0=null),
+ *                TPipe_HealthEnvelope_setStoreHandle
+ *   - 2 metrics:  TPipe_HealthEnvelope_getMetricsEnabled, _setMetricsEnabled
+ *
+ *  child_handle = 0 clears the field. For traces (non-nullable),
+ *  child_handle = 0 sets the field to null which is normally not
+ *  allowed; in practice, only set this when you have a valid
+ *  HEALTH_TRACES_INFO handle. */
+
+tpipe_handle_t TPipe_HealthEnvelope_create(graal_isolatethread_t* thread, const char* status, long uptime_ms, const char* version);
+int TPipe_HealthEnvelope_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthEnvelope_getStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HealthEnvelope_setStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+long TPipe_HealthEnvelope_getUptimeMs(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthEnvelope_setUptimeMs(graal_isolatethread_t* thread, tpipe_handle_t handle, long value);
+long TPipe_HealthEnvelope_getTracesHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthEnvelope_setTracesHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_HealthEnvelope_getVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_HealthEnvelope_setVersion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+long TPipe_HealthEnvelope_getStoreHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthEnvelope_setStoreHandle(graal_isolatethread_t* thread, tpipe_handle_t parent_handle, tpipe_handle_t child_handle);
+int TPipe_HealthEnvelope_getMetricsEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_HealthEnvelope_setMetricsEnabled(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+
 #ifdef __cplusplus
 }
 #endif

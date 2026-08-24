@@ -23372,6 +23372,221 @@ object NativeBridge {
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
+    //=========================================TPipe-TraceServer HealthEnvelope (Cycle 243) =====================
+    //
+    // 14 new TPipe_HealthEnvelope* entry points for the
+    // HealthEnvelope data class from TPipe-TraceServer.
+    //
+    //   - 1 factory:    createHealthEnvelope
+    //   - 1 release:    releaseHealthEnvelope
+    //   - 2 status:     healthEnvelopeGetStatus, _setStatus (String)
+    //   - 2 uptimeMs:   healthEnvelopeGetUptimeMs, _setUptimeMs (Long)
+    //   - 2 traces:     healthEnvelopeGetTracesHandle (HEALTH_TRACES_INFO),
+    //                   _setTracesHandle
+    //   - 2 version:    healthEnvelopeGetVersion, _setVersion (String)
+    //   - 2 store:      healthEnvelopeGetStoreHandle (HEALTH_STORE_INFO, 0=null),
+    //                   _setStoreHandle
+    //   - 2 metrics:    healthEnvelopeGetMetricsEnabled, _setMetricsEnabled (Boolean)
+    //
+    // The traces and store fields are exposed as cross-handle pointers
+    // (consistent with the JunctionBinding cross-handle pattern from
+    // cycles 191/236 and the DistributionGridRoleSeed pattern from
+    // cycle 240).
+    //
+    // child_handle = 0 clears the field (sets to null) — for traces,
+    // this would set the field to null which is normally not allowed
+    // (traces is non-nullable); in practice, only set this when you
+    // have a valid HEALTH_TRACES_INFO handle.
+
+    @JvmName("createHealthEnvelope")
+    fun createHealthEnvelope(status: ByteArray, uptimeMs: Long, version: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.TraceServer.HealthEnvelope")
+            // Constructor: (status: String, uptimeMs: Long, traces: HealthTracesInfo, version: String, store: HealthStoreInfo?, metricsEnabled: Boolean)
+            // We can't construct without a HealthTracesInfo, so create a default one
+            // and use the full 6-arg ctor.
+            val tracesCls = Class.forName("com.TTT.TraceServer.HealthTracesInfo")
+            val tracesCtor = tracesCls.getDeclaredConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            val tracesObj = tracesCtor.newInstance(0, 0)
+            val storeCls = Class.forName("com.TTT.TraceServer.HealthStoreInfo")
+            val ctor = cls.getDeclaredConstructor(
+                String::class.java,
+                Long::class.javaPrimitiveType,
+                tracesCls,
+                String::class.java,
+                storeCls,
+                Boolean::class.javaPrimitiveType
+            )
+            val obj = ctor.newInstance(String(status, Charsets.UTF_8), uptimeMs, tracesObj, String(version, Charsets.UTF_8), null, false)
+            HandleRegistry.allocate(HandleKind.HEALTH_ENVELOPE, obj)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseHealthEnvelope")
+    fun releaseHealthEnvelope(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        HandleRegistry.release(handle); return 0
+    }
+
+    @JvmName("healthEnvelopeGetStatus")
+    fun healthEnvelopeGetStatus(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("status")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthEnvelopeSetStatus")
+    fun healthEnvelopeSetStatus(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("status")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthEnvelopeGetUptimeMs")
+    fun healthEnvelopeGetUptimeMs(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("uptimeMs")
+            f.isAccessible = true
+            (f.get(entry.target) as? Long) ?: 0L
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("healthEnvelopeSetUptimeMs")
+    fun healthEnvelopeSetUptimeMs(handle: TpipeHandle, value: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("uptimeMs")
+            f.isAccessible = true
+            f.setLong(entry.target, value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthEnvelopeGetTracesHandle")
+    fun healthEnvelopeGetTracesHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("traces")
+            f.isAccessible = true
+            val target = f.get(entry.target) ?: return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.HEALTH_TRACES_INFO, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("healthEnvelopeSetTracesHandle")
+    fun healthEnvelopeSetTracesHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.HEALTH_TRACES_INFO)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("traces")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthEnvelopeGetVersion")
+    fun healthEnvelopeGetVersion(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("version")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthEnvelopeSetVersion")
+    fun healthEnvelopeSetVersion(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("version")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthEnvelopeGetStoreHandle")
+    fun healthEnvelopeGetStoreHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("store")
+            f.isAccessible = true
+            val target = f.get(entry.target)
+            if (target == null) return 0L
+            val existing = HandleRegistry.findByTarget(target)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.HEALTH_STORE_INFO, target)
+            if (newHandle.isNull) -6L else newHandle.raw
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1L }
+    }
+
+    @JvmName("healthEnvelopeSetStoreHandle")
+    fun healthEnvelopeSetStoreHandle(parentHandle: TpipeHandle, childHandle: Long): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        if (parentHandle.isNull) return -3
+        val entry = TpipeNative.resolveHandle(parentHandle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        val childTarget: Any? = if (childHandle == 0L) null
+            else (TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.HEALTH_STORE_INFO)
+                ?: return -2).target
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("store")
+            f.isAccessible = true
+            f.set(entry.target, childTarget)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthEnvelopeGetMetricsEnabled")
+    fun healthEnvelopeGetMetricsEnabled(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("metricsEnabled")
+            f.isAccessible = true
+            if (f.getBoolean(entry.target)) 1 else 0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("healthEnvelopeSetMetricsEnabled")
+    fun healthEnvelopeSetMetricsEnabled(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.HEALTH_ENVELOPE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("metricsEnabled")
+            f.isAccessible = true
+            f.setBoolean(entry.target, value != 0)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //============================================= DistributionGrid private fields (Cycle 190) ==========
     //
     // 10 new TPipe_DistributionGrid_* entry points for DistributionGrid's

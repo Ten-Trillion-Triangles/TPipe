@@ -24101,6 +24101,96 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-TraceServer HealthEnvelope (Cycle 243) ==============
+    //
+    // 14 new TPipe_HealthEnvelope* entry points for the
+    // HealthEnvelope data class from TPipe-TraceServer.
+
+    @CEntryPoint(name = "TPipe_HealthEnvelope_create", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_HealthEnvelope_create(IsolateThread thread, byte[] status, long uptimeMs, byte[] version) {
+        if (!TpipeAbiFeatures.PIPE) return 0L;
+        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHealthEnvelope(status, uptimeMs, version)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_release", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_release(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.releaseHealthEnvelope(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_getStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_getStatus(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthEnvelopeGetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_setStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_setStatus(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthEnvelopeSetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_getUptimeMs", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_HealthEnvelope_getUptimeMs(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.healthEnvelopeGetUptimeMs(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_setUptimeMs", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_setUptimeMs(IsolateThread thread, long handle, long value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthEnvelopeSetUptimeMs(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_getTracesHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_HealthEnvelope_getTracesHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.healthEnvelopeGetTracesHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_setTracesHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_setTracesHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthEnvelopeSetTracesHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_getVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_getVersion(IsolateThread thread, long handle, byte[] buffer, int[] buffer_size) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthEnvelopeGetVersion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_setVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_setVersion(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthEnvelopeSetVersion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_getStoreHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_HealthEnvelope_getStoreHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return -7L;
+        try { return NativeBridge.INSTANCE.healthEnvelopeGetStoreHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_setStoreHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_setStoreHandle(IsolateThread thread, long parentHandle, long childHandle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthEnvelopeSetStoreHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(parentHandle), childHandle); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_getMetricsEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_getMetricsEnabled(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthEnvelopeGetMetricsEnabled(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_HealthEnvelope_setMetricsEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_HealthEnvelope_setMetricsEnabled(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.healthEnvelopeSetMetricsEnabled(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= DistributionGrid hook lambdas (Cycle 192) ============
     //
     // 7 new TPipe_DistributionGrid_setHook* entry points for the 7

@@ -753,6 +753,12 @@ enum class HandleKind {
     TRACE_LIST_ENVELOPE,
 
     /**
+     * A [com.TTT.TraceServer.HealthEnvelope] instance.
+     * Added in cycle 243.
+     */
+    HEALTH_ENVELOPE,
+
+    /**
      * A [com.TTT.TraceServer.TraceEvent] instance.
      * Added in cycle 226.
      */

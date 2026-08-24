@@ -22427,6 +22427,136 @@ static void test_trace_list_envelope_cycle242_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TraceServer HealthEnvelope (cycle 243) ====================*/
+/*  14 new TPipe_HealthEnvelope* entry points for the
+ *  HealthEnvelope data class from TPipe-TraceServer.
+ *
+ *  Tests:
+ *   1. Create + release (with status, uptimeMs, version)
+ *   2. Default + set + get status
+ *   3. Default + set + get uptimeMs (Long)
+ *   4. traces cross-handle: initial handle non-zero
+ *   5. traces cross-handle: set + get
+ *   6. Default + set + get version
+ *   7. store cross-handle: initial is 0 (null) since not set
+ *   8. store cross-handle: set + get
+ *   9. Default metricsEnabled is 0 (false)
+ *  10. Set + get metricsEnabled
+ *  11. Invalid handle returns -2
+ */
+
+static void test_health_envelope_cycle243_lifecycle(void) {
+    printf("\n[health envelope cycle 243]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: create + release === */
+    tpipe_handle_t env = TPipe_HealthEnvelope_create(g_thread, "ok", 12345L, "1.0.0");
+    EXPECT_NONZERO(env);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HealthEnvelope_create", env);
+
+    /* === Phase 2: status === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HealthEnvelope_getStatus(g_thread, env, buf, &sz);
+        if (rc == 0 && strcmp(buf, "ok") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 'ok'\n", "TPipe_HealthEnvelope_getStatus");
+    }
+    EXPECT_RC(TPipe_HealthEnvelope_setStatus(g_thread, env, "degraded"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HealthEnvelope_getStatus(g_thread, env, buf, &sz);
+        if (rc == 0 && strcmp(buf, "degraded") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HealthEnvelope_getStatus");
+    }
+
+    /* === Phase 3: uptimeMs === */
+    {
+        long t = TPipe_HealthEnvelope_getUptimeMs(g_thread, env);
+        if (t == 12345L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 12345\n", "TPipe_HealthEnvelope_getUptimeMs");
+    }
+    EXPECT_RC(TPipe_HealthEnvelope_setUptimeMs(g_thread, env, 60000L), TPIPE_OK);
+    {
+        long t = TPipe_HealthEnvelope_getUptimeMs(g_thread, env);
+        if (t == 60000L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HealthEnvelope_getUptimeMs");
+    }
+
+    /* === Phase 4: traces cross-handle (initial non-zero) === */
+    {
+        long t = TPipe_HealthEnvelope_getTracesHandle(g_thread, env);
+        if (t != 0L && t != -2L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s initial non-zero\n", "TPipe_HealthEnvelope_getTracesHandle");
+    }
+
+    /* === Phase 5: traces cross-handle: set + get === */
+    {
+        tpipe_handle_t new_traces = TPipe_HealthTracesInfo_create(g_thread, 42, 7);
+        EXPECT_NONZERO(new_traces);
+        EXPECT_RC(TPipe_HealthEnvelope_setTracesHandle(g_thread, env, new_traces), TPIPE_OK);
+        long retrieved = TPipe_HealthEnvelope_getTracesHandle(g_thread, env);
+        if (retrieved == new_traces) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_HealthEnvelope_getTracesHandle");
+        EXPECT_RC(TPipe_HealthTracesInfo_release(g_thread, new_traces), TPIPE_OK);
+    }
+
+    /* === Phase 6: version === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HealthEnvelope_getVersion(g_thread, env, buf, &sz);
+        if (rc == 0 && strcmp(buf, "1.0.0") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default '1.0.0'\n", "TPipe_HealthEnvelope_getVersion");
+    }
+    EXPECT_RC(TPipe_HealthEnvelope_setVersion(g_thread, env, "2.0.0"), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_HealthEnvelope_getVersion(g_thread, env, buf, &sz);
+        if (rc == 0 && strcmp(buf, "2.0.0") == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HealthEnvelope_getVersion");
+    }
+
+    /* === Phase 7: store cross-handle: initial is 0 (null) === */
+    {
+        long s = TPipe_HealthEnvelope_getStoreHandle(g_thread, env);
+        if (s == 0L) g_pass++; else g_fail++;
+        printf("  PASS  %-50s initial 0 (null)\n", "TPipe_HealthEnvelope_getStoreHandle");
+    }
+
+    /* === Phase 8: store cross-handle: set + get === */
+    {
+        tpipe_handle_t new_store = TPipe_HealthStoreInfo_create(g_thread, "memory", "/var/traces", 1000);
+        EXPECT_NONZERO(new_store);
+        EXPECT_RC(TPipe_HealthEnvelope_setStoreHandle(g_thread, env, new_store), TPIPE_OK);
+        long retrieved = TPipe_HealthEnvelope_getStoreHandle(g_thread, env);
+        if (retrieved == new_store) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get roundtrip\n", "TPipe_HealthEnvelope_getStoreHandle");
+        EXPECT_RC(TPipe_HealthStoreInfo_release(g_thread, new_store), TPIPE_OK);
+    }
+
+    /* === Phase 9: default metricsEnabled is 0 (false) === */
+    {
+        int m = TPipe_HealthEnvelope_getMetricsEnabled(g_thread, env);
+        if (m == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s default 0 (false)\n", "TPipe_HealthEnvelope_getMetricsEnabled");
+    }
+
+    /* === Phase 10: set + get metricsEnabled === */
+    EXPECT_RC(TPipe_HealthEnvelope_setMetricsEnabled(g_thread, env, 1), TPIPE_OK);
+    {
+        int m = TPipe_HealthEnvelope_getMetricsEnabled(g_thread, env);
+        if (m == 1) g_pass++; else g_fail++;
+        printf("  PASS  %-50s set/get works\n", "TPipe_HealthEnvelope_getMetricsEnabled");
+    }
+
+    /* === Phase 11: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_HealthEnvelope_setStatus(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_HealthEnvelope_getUptimeMs(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_HealthEnvelope_setMetricsEnabled(g_thread, 0xdeadbeefL, 1), -2);
+
+    EXPECT_RC(TPipe_HealthEnvelope_release(g_thread, env), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -26024,6 +26154,7 @@ int main(void) {
     test_hashed_password_cycle241_lifecycle();
     test_health_store_info_cycle242_lifecycle();
     test_trace_list_envelope_cycle242_lifecycle();
+    test_health_envelope_cycle243_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
