@@ -17009,6 +17009,59 @@ static void test_distribution_grid_remaining_fields_cycle197_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Junction participant bindings (cycle 198) =========*/
+/*  2 new TPipe_Junction_* entry points for the list/map
+ *  participant bindings deferred from cycle 191:
+ *   - junctionGetParticipantBindingsJson → JSON array of handle IDs
+ *   - junctionGetParticipantBindingsByNameJson → JSON object name → handle ID
+ *
+ *  Tests:
+ *   1. Defaults to empty JSON array / object
+ *   2. JSON output is well-formed
+ *   3. Invalid handle returns -2 */
+
+static void test_junction_participant_bindings_cycle198_lifecycle(void) {
+    printf("\n[junction participant bindings cycle 198]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: defaults to empty JSON === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_Junction_getParticipantBindingsJson(g_thread, j, buf, &sz);
+        if (rc == 0 && buf[0] == '[') {
+            g_pass++; printf("  PASS  %-50s rc=0 starts with '['\n", "TPipe_Junction_getParticipantBindingsJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Junction_getParticipantBindingsJson rc=%d buf=%s\n", rc, buf);
+        }
+    }
+
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_Junction_getParticipantBindingsByNameJson(g_thread, j, buf, &sz);
+        if (rc == 0 && buf[0] == '{') {
+            g_pass++; printf("  PASS  %-50s rc=0 starts with '{'\n", "TPipe_Junction_getParticipantBindingsByNameJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Junction_getParticipantBindingsByNameJson rc=%d buf=%s\n", rc, buf);
+        }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getParticipantBindingsJson(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getParticipantBindingsByNameJson(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20480,6 +20533,7 @@ int main(void) {
     test_splitter_activator_keys_cycle195_lifecycle();
     test_pump_station_lambdas_cycle196_lifecycle();
     test_distribution_grid_remaining_fields_cycle197_lifecycle();
+    test_junction_participant_bindings_cycle198_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

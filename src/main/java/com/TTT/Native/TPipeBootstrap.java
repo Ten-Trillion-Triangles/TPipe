@@ -23641,4 +23641,24 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.distributionGridGetTrustVerifierHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
     }
+
+    //============================================= Junction participant bindings (Cycle 198) ============
+    //
+    // 2 new TPipe_Junction_* entry points for the list/map
+    // participant bindings that were deferred from cycle 191:
+    //   - TPipe_Junction_getParticipantBindingsJson (JSON array of handle IDs)
+    //   - TPipe_Junction_getParticipantBindingsByNameJson (JSON object name → handle ID)
+
+    @CEntryPoint(name = "TPipe_Junction_getParticipantBindingsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getParticipantBindingsJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetParticipantBindingsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_getParticipantBindingsByNameJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_getParticipantBindingsByNameJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionGetParticipantBindingsByNameJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }

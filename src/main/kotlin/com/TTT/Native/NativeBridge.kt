@@ -22476,6 +22476,67 @@ object NativeBridge {
             "trustVerifier", HandleKind.DISTRIBUTION_GRID_TRUST_VERIFIER
         )
 
+    //============================================= Junction participant bindings (Cycle 198) ============
+    //
+    // 2 new TPipe_Junction_* entry points for the list/map
+    // participant bindings that were deferred from cycle 191:
+    //   - participantBindings: MutableList<JunctionBinding> → JSON
+    //     array of handle IDs (HandleKind.JUNCTION_BINDING)
+    //   - participantBindingsByName: MutableMap<String, JunctionBinding>
+    //     → JSON object mapping name → handle ID
+    //
+    // Both are exposed as JSON since the C side typically needs
+    // a snapshot of the current state for diagnostic / hot-reload
+    // tooling.
+
+    @JvmName("junctionGetParticipantBindingsJson")
+    fun junctionGetParticipantBindingsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("participantBindings")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(j) as? List<com.TTT.Pipeline.JunctionBinding> ?: emptyList()
+            // Allocate a handle for each binding and serialize the list of handle IDs.
+            val handleIds = list.map { binding ->
+                val existing = HandleRegistry.findByTarget(binding)
+                val h = if (existing != null) existing.handle
+                else HandleRegistry.allocate(HandleKind.JUNCTION_BINDING, binding)
+                h.raw
+            }
+            val json = com.TTT.Util.serialize(handleIds)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("junctionGetParticipantBindingsByNameJson")
+    fun junctionGetParticipantBindingsByNameJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val j = entry.target as com.TTT.Pipeline.Junction
+        return try {
+            val f = com.TTT.Pipeline.Junction::class.java.getDeclaredField("participantBindingsByName")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(j) as? Map<String, com.TTT.Pipeline.JunctionBinding> ?: emptyMap()
+            // Allocate a handle for each binding.
+            val nameToHandle = map.mapValues { (_, binding) ->
+                val existing = HandleRegistry.findByTarget(binding)
+                val h = if (existing != null) existing.handle
+                else HandleRegistry.allocate(HandleKind.JUNCTION_BINDING, binding)
+                h.raw
+            }
+            val json = com.TTT.Util.serialize(nameToHandle)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a

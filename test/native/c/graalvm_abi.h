@@ -3865,6 +3865,17 @@ int TPipe_PumpStation_setExecutionFunctionCallback(graal_isolatethread_t* thread
 long TPipe_DistributionGrid_getDurableStoreHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 long TPipe_DistributionGrid_getTrustVerifierHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 198: 2 new TPipe_Junction_* entry points for the
+ *  list/map participant bindings deferred from cycle 191:
+ *   - TPipe_Junction_getParticipantBindingsJson (JSON array of handle IDs)
+ *   - TPipe_Junction_getParticipantBindingsByNameJson (JSON object name → handle ID)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. */
+
+int TPipe_Junction_getParticipantBindingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_getParticipantBindingsByNameJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)
