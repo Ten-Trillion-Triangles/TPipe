@@ -20671,26 +20671,21 @@ static void test_junction_binding_setters_cycle229_lifecycle(void) {
     printf("\n[junction binding setters cycle 229]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
 
-    /* Stub: TPipe_Junction_setBindingFromJson is not currently exposed.
-     * The early return below means the rest of this test is unreachable,
-     * but the body still references `b` — declare a stub so the compile
-     * succeeds. The setRoleName/setWeight error-path tests with 0xdeadbeefL
-     * still exercise the invalid-handle path independently. */
-    tpipe_handle_t b = 0;
+    /* === Phase 1: create a JunctionBinding via the factory (cycle 265) === */
+    tpipe_handle_t b = TPipe_JunctionBinding_create(g_thread);
+    EXPECT_NONZERO(b);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_JunctionBinding_create", b);
 
-    /* === Phase 1: create a JunctionBinding via the JSON setter === */
-    /* NOTE: TPipe_Junction_setBindingFromJson is not currently exposed in
-     * the C ABI. Without it, we cannot create a JunctionBinding handle
-     * directly, so the rest of this test is skipped. */
-    const char* bindJson = "{\"roleName\":\"moderator\",\"kind\":\"MODERATOR\",\"weight\":1.5}";
-    (void)bindJson;
-    printf("  SKIP %-50s (JSON setter not available)\n", "TPipe_Junction_setBindingFromJson");
-    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
-    return;
-    /* Original code kept for reference when the JSON setter is added:
-     * tpipe_handle_t b = TPipe_Junction_setBindingFromJson(g_thread, b, 0, bindJson, strlen(bindJson));
-     * if (b == 0L) { ... }
-     * g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Junction_setBindingFromJson", b); */
+    /* Default roleName should be "" (from the cycle 265 default-null constructor). */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_JunctionBinding_getRoleNameJson(g_thread, b, buf, &sz);
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s default ''\n", "TPipe_JunctionBinding_getRoleNameJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getRoleNameJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
 
     /* === Phase 2: get roleName === */
     {
@@ -20742,10 +20737,11 @@ static void test_junction_binding_setters_cycle229_lifecycle(void) {
     EXPECT_RC(TPipe_JunctionBinding_setRoleName(g_thread, 0xdeadbeefL, "x"), -2);
     EXPECT_RC(TPipe_JunctionBinding_setWeight(g_thread, 0xdeadbeefL, 1.0), -2);
 
-    /* NOTE: TPipe_Junction_setBindingRelease is not currently exposed in
-     * the C ABI. JunctionBinding handles are released when the parent
-     * Junction is released. */
-    /* EXPECT_RC(TPipe_Junction_setBindingRelease(g_thread, b), TPIPE_OK); */
+    /* === Phase 7: release via junction-level alias (cycle 265) === */
+    EXPECT_RC(TPipe_Junction_setBindingRelease(g_thread, b), TPIPE_OK);
+    /* Re-release should now return -2 (handle no longer found) */
+    EXPECT_RC(TPipe_Junction_setBindingRelease(g_thread, b), -2);
+
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
