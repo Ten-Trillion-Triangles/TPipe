@@ -26616,6 +26616,240 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-MCP McpTool/McpResource/McpPrompt (Cycle 225) =========
+    //
+    // 18 new TPipe_MCP_* entry points for the 3 core MCP
+    // data class types:
+    //   - 4 mcpTool:       createMcpTool, releaseMcpTool,
+    //                      mcpGetMcpToolName, mcpGetMcpToolDescription,
+    //                      mcpGetMcpToolInputSchemaJson,
+    //                      mcpGetMcpToolOutputSchemaJson
+    //   - 5 mcpResource:   createMcpResource, releaseMcpResource,
+    //                      mcpGetMcpResourceUri, mcpGetMcpResourceName,
+    //                      mcpGetMcpResourceDescription,
+    //                      mcpGetMcpResourceMimeType
+    //   - 4 mcpPrompt:     createMcpPrompt, releaseMcpPrompt,
+    //                      mcpGetMcpPromptName, mcpGetMcpPromptDescription
+    //
+    // (1 release + 1 per-field × 3-5 fields per type = 18)
+
+    @JvmName("createMcpTool")
+    fun createMcpTool(name: ByteArray, inputSchemaJson: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.McpTool")
+            val ctor = cls.getDeclaredConstructors().first { it.parameterCount == 6 || it.parameterCount == 4 }
+            val nameStr = String(name, Charsets.UTF_8)
+            val inputSchema = com.TTT.Util.deserialize<kotlinx.serialization.json.JsonObject>(String(inputSchemaJson, Charsets.UTF_8))
+            val args = if (ctor.parameterCount == 6) {
+                arrayOf(nameStr, null, inputSchema, null, null, null)
+            } else {
+                arrayOf(nameStr, null, inputSchema, null)
+            }
+            val tool = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.MCP_TOOL, tool)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpTool")
+    fun releaseMcpTool(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_TOOL) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpGetMcpToolName")
+    fun mcpGetMcpToolName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_TOOL) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpToolDescription")
+    fun mcpGetMcpToolDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_TOOL) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("description")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpToolInputSchemaJson")
+    fun mcpGetMcpToolInputSchemaJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_TOOL) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("inputSchema")
+            f.isAccessible = true
+            val v = f.get(entry.target)
+            copyStringOut(com.TTT.Util.serialize(v), buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpToolOutputSchemaJson")
+    fun mcpGetMcpToolOutputSchemaJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_TOOL) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("outputSchema")
+            f.isAccessible = true
+            val v = f.get(entry.target)
+            copyStringOut(v?.let { com.TTT.Util.serialize(it) } ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("createMcpResource")
+    fun createMcpResource(uri: ByteArray, name: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.McpResource")
+            val ctor = cls.getDeclaredConstructors().first { it.parameterCount == 5 || it.parameterCount == 2 }
+            val uriStr = String(uri, Charsets.UTF_8)
+            val nameStr = String(name, Charsets.UTF_8)
+            val args = if (ctor.parameterCount == 5) {
+                arrayOf(uriStr, nameStr, null, null, null)
+            } else {
+                arrayOf(uriStr, nameStr, null, null, null)
+            }
+            val resource = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.MCP_RESOURCE, resource)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpResource")
+    fun releaseMcpResource(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpGetMcpResourceUri")
+    fun mcpGetMcpResourceUri(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("uri")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpResourceName")
+    fun mcpGetMcpResourceName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpResourceDescription")
+    fun mcpGetMcpResourceDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("description")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpResourceMimeType")
+    fun mcpGetMcpResourceMimeType(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("mimeType")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("createMcpPrompt")
+    fun createMcpPrompt(name: ByteArray): TpipeHandle {
+        if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+        return try {
+            val cls = Class.forName("com.TTT.MCP.Models.McpPrompt")
+            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
+            val nameStr = String(name, Charsets.UTF_8)
+            val args = arrayOfNulls<Any>(ctor.parameterCount)
+            args[0] = nameStr
+            for (i in 1 until ctor.parameterCount) args[i] = null
+            val prompt = ctor.newInstance(*args)
+            HandleRegistry.allocate(HandleKind.MCP_PROMPT, prompt)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); TpipeHandle.NULL
+        }
+    }
+
+    @JvmName("releaseMcpPrompt")
+    fun releaseMcpPrompt(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT) ?: return -2
+        HandleRegistry.release(handle)
+        return 0
+    }
+
+    @JvmName("mcpGetMcpPromptName")
+    fun mcpGetMcpPromptName(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("name")
+            f.isAccessible = true
+            copyStringOut((f.get(entry.target) as? String) ?: "", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("mcpGetMcpPromptDescription")
+    fun mcpGetMcpPromptDescription(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("description")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? String
+            copyStringOut(v ?: "null", buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     //=========================================TPipe-Defaults BedrockConfiguration (Cycle 214) ===========
     //
     // BedrockConfiguration is the data class from TPipe-Defaults

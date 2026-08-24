@@ -20275,6 +20275,138 @@ static void test_defaults_generic_openai_config_cycle224_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-MCP McpTool/McpResource/McpPrompt (cycle 225) ===*/
+/*  18 new TPipe_MCP_* entry points for the 3 core MCP
+ *  data class types: McpTool, McpResource, McpPrompt.
+ *
+ *  Tests:
+ *   1. McpTool: create, get name/description/inputSchema/outputSchema
+ *   2. McpResource: create, get uri/name/description/mimeType
+ *   3. McpPrompt: create, get name/description
+ *   4. Invalid handle returns -2
+ */
+
+static void test_mcp_tool_resource_prompt_cycle225_lifecycle(void) {
+    printf("\n[tpipe-mcp tool/resource/prompt cycle 225]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === Phase 1: McpTool === */
+    const char* inputSchemaJson = "{\"type\":\"object\",\"properties\":{\"x\":{\"type\":\"number\"}}}";
+    tpipe_handle_t tool = TPipe_MCP_createMcpTool(g_thread, "test_tool", inputSchemaJson);
+    EXPECT_NONZERO(tool);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpTool", tool);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpToolName(g_thread, tool, buf, &sz);
+        if (rc == 0 && strcmp(buf, "test_tool") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'test_tool'\n", "TPipe_MCP_getMcpToolName");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpToolName rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpToolDescription(g_thread, tool, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpToolDescription default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpToolDescription rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpToolInputSchemaJson(g_thread, tool, buf, &sz);
+        if (rc == 0 && strstr(buf, "\"properties\"") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains properties\n", "TPipe_MCP_getMcpToolInputSchemaJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpToolInputSchemaJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpToolOutputSchemaJson(g_thread, tool, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpToolOutputSchemaJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpToolOutputSchemaJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_MCP_releaseMcpTool(g_thread, tool), TPIPE_OK);
+
+    /* === Phase 2: McpResource === */
+    tpipe_handle_t res = TPipe_MCP_createMcpResource(g_thread, "file:///x.txt", "myfile");
+    EXPECT_NONZERO(res);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpResource", res);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceUri(g_thread, res, buf, &sz);
+        if (rc == 0 && strcmp(buf, "file:///x.txt") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'file:///x.txt'\n", "TPipe_MCP_getMcpResourceUri");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceUri rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceName(g_thread, res, buf, &sz);
+        if (rc == 0 && strcmp(buf, "myfile") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'myfile'\n", "TPipe_MCP_getMcpResourceName");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceName rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceDescription(g_thread, res, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpResourceDescription default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceDescription rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpResourceMimeType(g_thread, res, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpResourceMimeType default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpResourceMimeType rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_MCP_releaseMcpResource(g_thread, res), TPIPE_OK);
+
+    /* === Phase 3: McpPrompt === */
+    tpipe_handle_t prompt = TPipe_MCP_createMcpPrompt(g_thread, "test_prompt");
+    EXPECT_NONZERO(prompt);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpPrompt", prompt);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpPromptName(g_thread, prompt, buf, &sz);
+        if (rc == 0 && strcmp(buf, "test_prompt") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'test_prompt'\n", "TPipe_MCP_getMcpPromptName");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpPromptName rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpPromptDescription(g_thread, prompt, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = 'null'\n", "TPipe_MCP_getMcpPromptDescription default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpPromptDescription rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_MCP_releaseMcpPrompt(g_thread, prompt), TPIPE_OK);
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_MCP_releaseMcpTool(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_MCP_releaseMcpResource(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_MCP_releaseMcpPrompt(g_thread, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -23772,6 +23904,7 @@ int main(void) {
     test_defaults_openrouter_config_cycle222_lifecycle();
     test_generic_openai_pipe_remaining_simple_fields_cycle223_lifecycle();
     test_defaults_generic_openai_config_cycle224_lifecycle();
+    test_mcp_tool_resource_prompt_cycle225_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

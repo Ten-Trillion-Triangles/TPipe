@@ -582,6 +582,24 @@ enum class HandleKind {
     MCP_JSON_RPC_ERROR,
 
     /**
+     * A [com.TTT.MCP.Models.McpTool] instance.
+     * Added in cycle 225.
+     */
+    MCP_TOOL,
+
+    /**
+     * A [com.TTT.MCP.Models.McpResource] instance.
+     * Added in cycle 225.
+     */
+    MCP_RESOURCE,
+
+    /**
+     * A [com.TTT.MCP.Models.McpPrompt] instance.
+     * Added in cycle 225.
+     */
+    MCP_PROMPT,
+
+    /**
      * A [Defaults.BedrockConfiguration] instance.
      * Added in cycle 214.
      *

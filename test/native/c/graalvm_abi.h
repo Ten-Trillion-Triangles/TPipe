@@ -5716,6 +5716,48 @@ int TPipe_GenericOpenAIConfig_setApiMode(graal_isolatethread_t* thread, tpipe_ha
 int TPipe_GenericOpenAIConfig_getHttpReferer(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_GenericOpenAIConfig_setHttpReferer(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  Cycle 225: 18 new TPipe_MCP_* entry points for the 3
+ *  core MCP data class types: McpTool, McpResource, McpPrompt.
+ *
+ *  McpTool (4 per-field + 2 lifecycle = 6):
+ *   - 1 factory:    TPipe_MCP_createMcpTool
+ *   - 1 release:    TPipe_MCP_releaseMcpTool
+ *   - 2 name:       TPipe_MCP_getMcpToolName (String)
+ *   - 1 description: TPipe_MCP_getMcpToolDescription (nullable)
+ *   - 2 schema:     TPipe_MCP_getMcpToolInputSchemaJson (JsonObject),
+ *                   TPipe_MCP_getMcpToolOutputSchemaJson (nullable)
+ *
+ *  McpResource (4 per-field + 2 lifecycle = 6):
+ *   - 1 factory:    TPipe_MCP_createMcpResource
+ *   - 1 release:    TPipe_MCP_releaseMcpResource
+ *   - 2 uri:        TPipe_MCP_getMcpResourceUri (String)
+ *   - 2 name:       TPipe_MCP_getMcpResourceName (String)
+ *   - 1 description: TPipe_MCP_getMcpResourceDescription (nullable)
+ *   - 1 mimeType:   TPipe_MCP_getMcpResourceMimeType (nullable)
+ *
+ *  McpPrompt (2 per-field + 2 lifecycle = 4):
+ *   - 1 factory:    TPipe_MCP_createMcpPrompt
+ *   - 1 release:    TPipe_MCP_releaseMcpPrompt
+ *   - 2 name:       TPipe_MCP_getMcpPromptName (String)
+ *   - 1 description: TPipe_MCP_getMcpPromptDescription (nullable) */
+
+tpipe_handle_t TPipe_MCP_createMcpTool(graal_isolatethread_t* thread, const char* name, const char* input_schema_json);
+int TPipe_MCP_releaseMcpTool(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpToolName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpToolDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpToolInputSchemaJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpToolOutputSchemaJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_MCP_createMcpResource(graal_isolatethread_t* thread, const char* uri, const char* name);
+int TPipe_MCP_releaseMcpResource(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpResourceUri(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpResourceName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpResourceDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpResourceMimeType(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_MCP_createMcpPrompt(graal_isolatethread_t* thread, const char* name);
+int TPipe_MCP_releaseMcpPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MCP_getMcpPromptName(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_getMcpPromptDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif
