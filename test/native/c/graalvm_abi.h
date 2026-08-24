@@ -3832,6 +3832,25 @@ double TPipe_PumpStation_getCompactionThreshold(graal_isolatethread_t* thread, t
 int TPipe_Splitter_getActivatorKeyCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Splitter_getActivatorKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 196: 2 new TPipe_PumpStation_set*Callback entry points
+ *  for the PumpStation's private lambda FFI fields:
+ *   - TPipe_PumpStation_setAgentBuilderFunctionCallback:
+ *     (suspend (MutableList<Any>?) -> P2PInterface)? — C returns
+ *     a stringified handle (P2PInterface).
+ *   - TPipe_PumpStation_setExecutionFunctionCallback:
+ *     (suspend (MMC, PumpStation, ConverseHistory?, String) -> MMC)?
+ *     C returns JSON for the new MultimodalContent.
+ *
+ *  Both use STRING_STRING_CALLBACK (kind 11). C signature:
+ *    const char* fn(uint64_t token, const char* arg_json, size_t arg_len)
+ *  token = 0 clears the field.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. */
+
+int TPipe_PumpStation_setAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+int TPipe_PumpStation_setExecutionFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)

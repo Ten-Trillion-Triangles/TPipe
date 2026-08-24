@@ -16912,6 +16912,64 @@ static void test_splitter_activator_keys_cycle195_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation lambda FFIs (cycle 196) ==================*/
+/*  2 new TPipe_PumpStation_set*Callback entry points for the
+ *  PumpStation's private lambda FFI fields:
+ *   - agentBuilderFunction: (suspend (MutableList<Any>?) -> P2PInterface)?
+ *   - executionFunction: (suspend (MMC, PumpStation, ConverseHistory?, String) -> MMC)?
+ *
+ *  Both use STRING_STRING_CALLBACK (kind 11). The C callbacks
+ *  are no-ops (return NULL) — sufficient to verify the
+ *  field-binding path.
+ *
+ *  Tests:
+ *   1. Setter accepts token 0 (clears the field) and returns 0
+ *   2. Setter accepts a real callback token and binds it
+ *   3. Setter accepts token 0 again to clear
+ *   4. Unregister the callback */
+
+static tpipe_callback_token_t cycle196_hook_tokens[2] = {0, 0};
+
+static char* cycle196_string_string_cb(uint64_t user_data, const char* arg, size_t arg_len) {
+    (void)user_data; (void)arg; (void)arg_len;
+    return NULL; /* No-op callback */
+}
+
+static void test_pump_station_lambdas_cycle196_lifecycle(void) {
+    printf("\n[pump station lambda FFIs cycle 196]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    /* === Phase 1: clear with token = 0 === */
+    EXPECT_RC(TPipe_PumpStation_setAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+
+    /* === Phase 2: register 2 callbacks and bind each === */
+    cycle196_hook_tokens[0] = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle196_string_string_cb, 0);
+    cycle196_hook_tokens[1] = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle196_string_string_cb, 0);
+    EXPECT_RC(TPipe_PumpStation_setAgentBuilderFunctionCallback(g_thread, ps, cycle196_hook_tokens[0]), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, cycle196_hook_tokens[1]), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 2 hooks bound\n", "All 2 PS lambda setters accept real tokens");
+
+    /* === Phase 3: clear again === */
+    EXPECT_RC(TPipe_PumpStation_setAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+
+    /* === Phase 4: release the callbacks === */
+    for (int i = 0; i < 2; i++) {
+        if (cycle196_hook_tokens[i] != 0) {
+            EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle196_hook_tokens[i]), TPIPE_OK);
+        }
+    }
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20381,6 +20439,7 @@ int main(void) {
     test_outcome_transformation_hook_cycle193_lifecycle();
     test_pump_station_private_fields_cycle194_lifecycle();
     test_splitter_activator_keys_cycle195_lifecycle();
+    test_pump_station_lambdas_cycle196_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

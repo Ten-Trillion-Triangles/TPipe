@@ -22348,6 +22348,107 @@ object NativeBridge {
         }
     }
 
+    //============================================= PumpStation lambda FFIs (Cycle 196) ===================
+    //
+    // 2 new TPipe_PumpStation_set*Callback entry points for the
+    // PumpStation's private lambda FFI fields:
+    //   - agentBuilderFunction: (suspend (MutableList<Any>?) -> P2PInterface)?
+    //     The C function (STRING_STRING_CALLBACK kind 11) takes a
+    //     JSON-serialized paramBundle and returns a stringified
+    //     tpipe_handle_t (P2PInterface handle). The bridge then
+    //     looks up the handle in HandleRegistry to get the actual
+    //     P2PInterface.
+    //   - executionFunction: (suspend (MMC, PumpStation, ConverseHistory?, String) -> MMC)?
+    //     The C function (STRING_STRING_CALLBACK kind 11) takes a
+    //     JSON-packed multi-arg object and returns a JSON string for
+    //     the new MMC.
+    //
+    // Both use existing STRING_STRING_CALLBACK (kind 11).
+
+    @JvmName("pumpStationSetAgentBuilderFunctionCallback")
+    fun pumpStationSetAgentBuilderFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("agentBuilderFunction")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(p, null)
+            } else {
+                val wrapper: suspend (MutableList<Any>?) -> com.TTT.P2P.P2PInterface = { paramBundle ->
+                    val bundleJson = if (paramBundle == null) "null" else com.TTT.Util.serialize(paramBundle)
+                    val result = NativeCallbackDispatcher.fireStringString(token, bundleJson)
+                    if (result.isNullOrBlank()) {
+                        // C function returned nothing — synthesize a no-op agent.
+                        // P2PInterface is a Kotlin interface, so we need an inline
+                        // anonymous object. Match the cycle 174 P2PAgentListing stub.
+                        object : com.TTT.P2P.P2PInterface {
+                            override var killSwitch: com.TTT.P2P.KillSwitch? = null
+                            override val killSwitchInputAccumulator: Int = 0
+                            override val killSwitchOutputAccumulator: Int = 0
+                            override val killSwitchExecutionStartTime: Long = 0L
+                        }
+                    } else {
+                        // C function returned a stringified handle.
+                        val handleRaw = result.trim().toLongOrNull() ?: 0L
+                        if (handleRaw == 0L) {
+                            object : com.TTT.P2P.P2PInterface {
+                                override var killSwitch: com.TTT.P2P.KillSwitch? = null
+                                override val killSwitchInputAccumulator: Int = 0
+                                override val killSwitchOutputAccumulator: Int = 0
+                                override val killSwitchExecutionStartTime: Long = 0L
+                            }
+                        } else {
+                            HandleRegistry.lookup(TpipeHandle.fromRaw(handleRaw))?.target as? com.TTT.P2P.P2PInterface
+                                ?: object : com.TTT.P2P.P2PInterface {
+                                    override var killSwitch: com.TTT.P2P.KillSwitch? = null
+                                    override val killSwitchInputAccumulator: Int = 0
+                                    override val killSwitchOutputAccumulator: Int = 0
+                                    override val killSwitchExecutionStartTime: Long = 0L
+                                }
+                        }
+                    }
+                }
+                f.set(p, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("pumpStationSetExecutionFunctionCallback")
+    fun pumpStationSetExecutionFunctionCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val p = entry.target as com.TTT.Pipeline.PumpStation
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("executionFunction")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(p, null)
+            } else {
+                val wrapper: suspend (com.TTT.Pipe.MultimodalContent, com.TTT.Pipeline.PumpStation, com.TTT.Context.ConverseHistory?, String) -> com.TTT.Pipe.MultimodalContent = { content, stationRef, turnHistory, turnSummary ->
+                    val contentJson = com.TTT.Util.serialize(content)
+                    val stationJson = com.TTT.Util.serialize(stationRef)
+                    val historyJson = turnHistory?.let { com.TTT.Util.serialize(it) } ?: "null"
+                    val summaryJson = com.TTT.Util.serialize(turnSummary)
+                    val argJson = "{\"content\":$contentJson,\"station\":$stationJson,\"history\":$historyJson,\"summary\":$summaryJson}"
+                    val resultJson = NativeCallbackDispatcher.fireStringString(token, argJson)
+                    if (resultJson.isNullOrBlank()) content
+                    else com.TTT.Util.deserialize<com.TTT.Pipe.MultimodalContent>(resultJson) ?: content
+                }
+                f.set(p, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a

@@ -23594,4 +23594,32 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.splitterGetActivatorKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= PumpStation lambda FFIs (Cycle 196) ===================
+    //
+    // 2 new TPipe_PumpStation_set*Callback entry points for the
+    // PumpStation's private lambda FFI fields:
+    //   - agentBuilderFunction: (suspend (MutableList<Any>?) -> P2PInterface)?
+    //   - executionFunction: (suspend (MMC, PumpStation, ConverseHistory?, String) -> MMC)?
+    //
+    // Both use STRING_STRING_CALLBACK (kind 11). C signatures:
+    //   const char* fn(uint64_t token, const char* arg_json, size_t arg_len)
+    //   - agentBuilder: returns stringified handle (P2PInterface)
+    //   - executionFunction: returns JSON for new MultimodalContent
+    // token = 0 clears the field.
+
+    @CEntryPoint(name = "TPipe_PumpStation_setAgentBuilderFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setAgentBuilderFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetAgentBuilderFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_PumpStation_setExecutionFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setExecutionFunctionCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetExecutionFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }
