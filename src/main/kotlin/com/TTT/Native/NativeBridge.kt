@@ -22537,6 +22537,58 @@ object NativeBridge {
         }
     }
 
+    //============================================= Manifold remaining private fields (Cycle 199) ==========
+    //
+    // 2 new TPipe_Manifold_* entry points for the 2 remaining
+    // Manifold private fields that were not previously exposed:
+    //   - workerComponentsByAgentName: MutableMap<String, P2PInterface>
+    //     → JSON object mapping agent name → PUMP_STATION handle
+    //   - workingContentObject: MultimodalContent (cross-handle,
+    //     covered by cycle 156/181 but check for missing entry point)
+    //
+    // Note: most other Manifold fields were already covered by
+    // cycles 30/81/87/156/181/182/191/198.
+
+    @JvmName("manifoldGetWorkerComponentsByAgentNameJson")
+    fun manifoldGetWorkerComponentsByAgentNameJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("workerComponentsByAgentName")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val map = f.get(m) as? Map<String, com.TTT.P2P.P2PInterface> ?: emptyMap()
+            // Allocate a PUMP_STATION handle for each component.
+            val nameToHandle = map.mapValues { (_, component) ->
+                val existing = HandleRegistry.findByTarget(component)
+                val h = if (existing != null) existing.handle
+                else HandleRegistry.allocate(HandleKind.PUMP_STATION, component)
+                h.raw
+            }
+            val json = com.TTT.Util.serialize(nameToHandle)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
+    @JvmName("manifoldGetWorkingContentObjectJson")
+    fun manifoldGetWorkingContentObjectJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2
+        val m = entry.target as com.TTT.Pipeline.Manifold
+        return try {
+            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("workingContentObject")
+            f.isAccessible = true
+            val mmc = f.get(m) as? com.TTT.Pipe.MultimodalContent ?: return copyStringOut("null", buffer, bufferSize)
+            val json = com.TTT.Util.serialize(mmc)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
+    }
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a

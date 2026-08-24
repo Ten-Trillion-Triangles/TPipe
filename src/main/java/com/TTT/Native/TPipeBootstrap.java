@@ -23661,4 +23661,24 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.junctionGetParticipantBindingsByNameJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= Manifold remaining private fields (Cycle 199) ==========
+    //
+    // 2 new TPipe_Manifold_* entry points for the 2 remaining
+    // Manifold private fields that were not previously exposed:
+    //   - workerComponentsByAgentName: JSON object name → PUMP_STATION handle
+    //   - workingContentObject: JSON for MultimodalContent
+
+    @CEntryPoint(name = "TPipe_Manifold_getWorkerComponentsByAgentNameJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getWorkerComponentsByAgentNameJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetWorkerComponentsByAgentNameJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Manifold_getWorkingContentObjectJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Manifold_getWorkingContentObjectJson(IsolateThread thread, long handle, byte[] buffer, int[] bufferSize) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.manifoldGetWorkingContentObjectJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
 }

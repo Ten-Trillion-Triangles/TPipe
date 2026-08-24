@@ -17062,6 +17062,59 @@ static void test_junction_participant_bindings_cycle198_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Manifold remaining private fields (cycle 199) =======*/
+/*  2 new TPipe_Manifold_* entry points for the remaining
+ *  Manifold private fields:
+ *   - workerComponentsByAgentName (JSON object name → handle)
+ *   - workingContentObject (JSON for MultimodalContent)
+ *
+ *  Tests:
+ *   1. Defaults — empty JSON object / null
+ *   2. Invalid handle returns -2 */
+
+static void test_manifold_remaining_fields_cycle199_lifecycle(void) {
+    printf("\n[manifold remaining fields cycle 199]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(m);
+
+    /* === Phase 1: workerComponentsByAgentName defaults to empty === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_Manifold_getWorkerComponentsByAgentNameJson(g_thread, m, buf, &sz);
+        if (rc == 0 && buf[0] == '{') {
+            g_pass++; printf("  PASS  %-50s rc=0 starts with '{'\n", "TPipe_Manifold_getWorkerComponentsByAgentNameJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Manifold_getWorkerComponentsByAgentNameJson rc=%d buf=%s\n", rc, buf);
+        }
+    }
+
+    /* === Phase 2: workingContentObject defaults to a real MMC === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_Manifold_getWorkingContentObjectJson(g_thread, m, buf, &sz);
+        if (rc == 0) {
+            g_pass++; printf("  PASS  %-50s rc=0 (default MMC JSON)\n", "TPipe_Manifold_getWorkingContentObjectJson default");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Manifold_getWorkingContentObjectJson rc=%d buf=%s\n", rc, buf);
+        }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getWorkerComponentsByAgentNameJson(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Manifold_getWorkingContentObjectJson(g_thread, 0xdeadbeefL, buf, &sz), -2);
+    }
+
+    EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20534,6 +20587,7 @@ int main(void) {
     test_pump_station_lambdas_cycle196_lifecycle();
     test_distribution_grid_remaining_fields_cycle197_lifecycle();
     test_junction_participant_bindings_cycle198_lifecycle();
+    test_manifold_remaining_fields_cycle199_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

@@ -3876,6 +3876,17 @@ long TPipe_DistributionGrid_getTrustVerifierHandle(graal_isolatethread_t* thread
 int TPipe_Junction_getParticipantBindingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_getParticipantBindingsByNameJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 199: 2 new TPipe_Manifold_* entry points for the
+ *  remaining Manifold private fields:
+ *   - TPipe_Manifold_getWorkerComponentsByAgentNameJson (JSON object name → handle)
+ *   - TPipe_Manifold_getWorkingContentObjectJson (JSON for MultimodalContent)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when
+ *  PIPELINE feature is disabled. */
+
+int TPipe_Manifold_getWorkerComponentsByAgentNameJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Manifold_getWorkingContentObjectJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)
