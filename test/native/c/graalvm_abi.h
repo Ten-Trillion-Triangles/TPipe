@@ -4481,6 +4481,21 @@ int TPipe_Junction_setWorkflowStatePhaseOrderJson(graal_isolatethread_t* thread,
 int TPipe_Junction_setWorkflowStatePhaseResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 int TPipe_Junction_setWorkflowStateRoundLogJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 
+/*  Cycle 174: 1 new TPipe_P2PAgentListing_setFactoryCallback entry
+ *  point closing the deferred factory field on P2PAgentListing.
+ *
+ *  factory: (suspend () -> P2PInterface)?
+ *    Reuses existing HANDLE_NOARGS_CALLBACK (kind 10). C signature:
+ *      tpipe_handle_t fn(uint64_t) — for () -> Handle lambdas
+ *
+ *  The C function returns a handle. The bridge looks up the
+ *  handle in HandleRegistry to get the actual P2PInterface.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when P2P
+ *  feature is disabled. token = 0 clears the field. */
+
+int TPipe_P2PAgentListing_setFactoryCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

@@ -15901,6 +15901,55 @@ static void test_junction_discussion_state_deferred_cycle172_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= P2PAgentListing factory Lambda FFI (cycle 174) ====*/
+/*  1 new TPipe_P2PAgentListing_setFactoryCallback entry point
+ *  closing the deferred factory field.
+ *
+ *  factory: (suspend () -> P2PInterface)?
+ *    Reuses existing HANDLE_NOARGS_CALLBACK (kind 10). C signature:
+ *      tpipe_handle_t fn(uint64_t) — for () -> Handle lambdas
+ *
+ *  Tests:
+ *   1. token = 0 clears the field
+ *   2. Invalid handle returns -2
+ *   3. Register HANDLE_NOARGS callback (kind 10), bind via
+ *      setFactoryCallback, then release */
+
+static long cycle174_factory_cb(uint64_t token) {
+    (void)token;
+    /* Return 0 (null handle) — the wrapper will throw on invoke */
+    return 0L;
+}
+
+static void test_p2p_agent_listing_factory_lambda_cycle174_lifecycle(void) {
+    printf("\n[p2p agent listing factory lambda cycle 174]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t al = TPipe_P2PAgentListing_create(g_thread);
+    EXPECT_NONZERO(al);
+
+    EXPECT_RC(TPipe_P2PAgentListing_setFactoryCallback(g_thread, al, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PAgentListing_setFactoryCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
+
+    {
+        tpipe_callback_token_t token = TPipe_RegisterLambda(g_thread,
+            TPIPE_CALLBACK_KIND_HANDLE_NOARGS, (void*)cycle174_factory_cb, 0L);
+        if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "P2PAgentListing.factory RegisterLambda"); }
+        else { g_fail++; printf("  FAIL  P2PAgentListing.factory RegisterLambda returned 0\n"); }
+
+        if (token != 0) {
+            int rc = TPipe_P2PAgentListing_setFactoryCallback(g_thread, al, token);
+            if (rc == TPIPE_OK) { g_pass++; printf("  PASS  %-50s bound\n", "P2PAgentListing.factory setCallback"); }
+            else { g_fail++; printf("  FAIL  P2PAgentListing.factory setCallback returned %d\n", rc); }
+            EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+        }
+        EXPECT_RC(TPipe_P2PAgentListing_setFactoryCallback(g_thread, al, 0L), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_P2PAgentListing_release(g_thread, al), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= JunctionWorkflowState setters (cycle 173) =============*/
 /*  10 new TPipe_Junction_setWorkflowState* entry points for the
  *  JunctionWorkflowState fields.
@@ -19125,6 +19174,7 @@ int main(void) {
     test_junction_memory_policy_summarizer_cycle171_lifecycle();
     test_junction_discussion_state_deferred_cycle172_lifecycle();
     test_junction_workflow_state_setters_cycle173_lifecycle();
+    test_p2p_agent_listing_factory_lambda_cycle174_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

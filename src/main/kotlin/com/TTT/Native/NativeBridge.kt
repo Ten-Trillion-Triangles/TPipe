@@ -2792,6 +2792,61 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
+    //
+    // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing
+    // the deferred factory field on P2PAgentListing.
+    //
+    // factory: (suspend () -> P2PInterface)?
+    //   Reuses existing HANDLE_NOARGS_CALLBACK (kind 10). C signature:
+    //     tpipe_handle_t fn(uint64_t) — for () -> Handle lambdas
+    //
+    // The C function returns a handle. The bridge looks up the handle
+    // in HandleRegistry to get the actual P2PInterface. If the handle
+    // is 0 (not found), the bridge throws an exception (caller decides
+    // what to do).
+    //
+    // The C side must register a P2PInterface handle (via create or
+    // any cross-handle getter) before invoking the callback. The
+    // returned handle is then used by the P2PRegistry factory to
+    // create a new P2PInterface instance.
+
+    /**
+     * Bind a token to the `factory` field on a P2PAgentListing. The C
+     * function returns a handle to a P2PInterface; the bridge looks
+     * up the handle in HandleRegistry.
+     */
+    @JvmName("p2pAgentListingSetFactoryCallback")
+    fun p2pAgentListingSetFactoryCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.P2P.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_AGENT_LISTING) ?: return -2
+        return try {
+            val f = com.TTT.P2P.P2PAgentListing::class.java.getDeclaredField("factory")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(entry.target, null)
+            } else {
+                val callback: suspend () -> com.TTT.P2P.P2PInterface = {
+                    val newHandle = NativeCallbackDispatcher.fireHandleNoArgs(token) ?: 0L
+                    if (newHandle == 0L) {
+                        throw IllegalStateException("factory callback returned 0 handle")
+                    }
+                    // Look up the handle in the registry by raw value
+                    val registryEntry = HandleRegistry.findByTarget(newHandle)
+                        ?: HandleRegistry.entries.values.firstOrNull { it.handle.raw == newHandle }
+                        ?: throw IllegalStateException("factory callback returned unknown handle: $newHandle")
+                    registryEntry.target as com.TTT.P2P.P2PInterface
+                }
+                f.set(entry.target, callback)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================
 
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================

@@ -13541,6 +13541,25 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) =====
+    //
+    // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point
+    // closing the deferred factory field on P2PAgentListing.
+    //
+    // factory: (suspend () -> P2PInterface)?
+    //   Reuses existing HANDLE_NOARGS_CALLBACK (kind 10). C signature:
+    //     tpipe_handle_t fn(uint64_t) — for () -> Handle lambdas
+    //
+    // The C function returns a handle. The bridge looks up the
+    // handle in HandleRegistry to get the actual P2PInterface.
+
+    @CEntryPoint(name = "TPipe_P2PAgentListing_setFactoryCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_P2PAgentListing_setFactoryCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.p2pAgentListingSetFactoryCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose
