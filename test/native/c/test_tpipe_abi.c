@@ -16970,6 +16970,45 @@ static void test_pump_station_lambdas_cycle196_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid durableStore + trustVerifier (cycle 197) */
+/*  2 new TPipe_DistributionGrid_* cross-handle entry points:
+ *   - TPipe_DistributionGrid_getDurableStoreHandle
+ *   - TPipe_DistributionGrid_getTrustVerifierHandle
+ *
+ *  Tests:
+ *   1. durableStore defaults to null (handle 0)
+ *   2. trustVerifier defaults to a real instance (handle != 0)
+ *   3. Invalid handle returns -2 */
+
+static void test_distribution_grid_remaining_fields_cycle197_lifecycle(void) {
+    printf("\n[distribution-grid remaining fields cycle 197]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(dg);
+
+    /* === Phase 1: durableStore defaults to null === */
+    {
+        long h = TPipe_DistributionGrid_getDurableStoreHandle(g_thread, dg);
+        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_DistributionGrid_getDurableStoreHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getDurableStoreHandle = %ld\n", h); }
+    }
+
+    /* === Phase 2: trustVerifier defaults to a real instance === */
+    {
+        long h = TPipe_DistributionGrid_getTrustVerifierHandle(g_thread, dg);
+        if (h != 0) { g_pass++; printf("  PASS  %-50s != 0 (default instance)\n", "TPipe_DistributionGrid_getTrustVerifierHandle default"); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getTrustVerifierHandle = 0\n"); }
+    }
+
+    /* === Phase 3: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_DistributionGrid_getDurableStoreHandle(g_thread, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_DistributionGrid_getTrustVerifierHandle(g_thread, 0xdeadbeefL), -2L);
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20440,6 +20479,7 @@ int main(void) {
     test_pump_station_private_fields_cycle194_lifecycle();
     test_splitter_activator_keys_cycle195_lifecycle();
     test_pump_station_lambdas_cycle196_lifecycle();
+    test_distribution_grid_remaining_fields_cycle197_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

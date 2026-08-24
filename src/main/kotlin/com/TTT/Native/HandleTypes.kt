@@ -487,4 +487,22 @@ enum class HandleKind {
      * C-side handle representation.
      */
     JUNCTION_BINDING,
+
+    /**
+     * A [com.TTT.Pipeline.DistributionGridDurableStore] instance.
+     * Added in cycle 197.
+     *
+     * DistributionGrid has a private `durableStore: DistributionGridDurableStore?`
+     * field that was not previously accessible from the C ABI.
+     */
+    DISTRIBUTION_GRID_DURABLE_STORE,
+
+    /**
+     * A [com.TTT.Pipeline.DistributionGridTrustVerifier] instance.
+     * Added in cycle 197.
+     *
+     * DistributionGrid has a private `trustVerifier: DistributionGridTrustVerifier`
+     * field that was not previously accessible from the C ABI.
+     */
+    DISTRIBUTION_GRID_TRUST_VERIFIER,
 }

@@ -23622,4 +23622,23 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.pumpStationSetExecutionFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= DistributionGrid durableStore + trustVerifier (Cycle 197)
+    //
+    // 2 new TPipe_DistributionGrid_* cross-handle entry points:
+    //   - TPipe_DistributionGrid_getDurableStoreHandle (DISTRIBUTION_GRID_DURABLE_STORE)
+    //   - TPipe_DistributionGrid_getTrustVerifierHandle (DISTRIBUTION_GRID_TRUST_VERIFIER)
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_getDurableStoreHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGrid_getDurableStoreHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridGetDurableStoreHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGrid_getTrustVerifierHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGrid_getTrustVerifierHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridGetTrustVerifierHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
+    }
 }

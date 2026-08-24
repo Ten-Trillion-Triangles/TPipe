@@ -3851,6 +3851,20 @@ int TPipe_Splitter_getActivatorKeysJson(graal_isolatethread_t* thread, tpipe_han
 int TPipe_PumpStation_setAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_PumpStation_setExecutionFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 197: 2 new TPipe_DistributionGrid_* cross-handle entry
+ *  points for the remaining private fields that were not
+ *  previously exposed:
+ *   - TPipe_DistributionGrid_getDurableStoreHandle
+ *     (DISTRIBUTION_GRID_DURABLE_STORE)
+ *   - TPipe_DistributionGrid_getTrustVerifierHandle
+ *     (DISTRIBUTION_GRID_TRUST_VERIFIER)
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on missing
+ *  field, -7 when PIPELINE feature is disabled. */
+
+long TPipe_DistributionGrid_getDurableStoreHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_DistributionGrid_getTrustVerifierHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)

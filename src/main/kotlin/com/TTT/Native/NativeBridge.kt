@@ -22449,6 +22449,33 @@ object NativeBridge {
         }
     }
 
+    //============================================= DistributionGrid durableStore + trustVerifier (Cycle 197)
+    //
+    // 2 new TPipe_DistributionGrid_* entry points for the
+    // remaining private fields that were not previously
+    // exposed:
+    //   - durableStore: DistributionGridDurableStore? → cross-handle
+    //   - trustVerifier: DistributionGridTrustVerifier → cross-handle
+    //     (not nullable — defaults to DefaultDistributionGridTrustVerifier())
+    //
+    // 2 new HandleKinds added in cycle 197:
+    //   - DISTRIBUTION_GRID_DURABLE_STORE
+    //   - DISTRIBUTION_GRID_TRUST_VERIFIER
+
+    @JvmName("distributionGridGetDurableStoreHandle")
+    fun distributionGridGetDurableStoreHandle(handle: TpipeHandle): Long =
+        distributionGridGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2).target as com.TTT.Pipeline.DistributionGrid,
+            "durableStore", HandleKind.DISTRIBUTION_GRID_DURABLE_STORE
+        )
+
+    @JvmName("distributionGridGetTrustVerifierHandle")
+    fun distributionGridGetTrustVerifierHandle(handle: TpipeHandle): Long =
+        distributionGridGetChildHandle(
+            (TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2).target as com.TTT.Pipeline.DistributionGrid,
+            "trustVerifier", HandleKind.DISTRIBUTION_GRID_TRUST_VERIFIER
+        )
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a
