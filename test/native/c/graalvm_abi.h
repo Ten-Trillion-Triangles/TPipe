@@ -4452,6 +4452,35 @@ int TPipe_Junction_setDiscussionStateVoteResultsJson(graal_isolatethread_t* thre
 int TPipe_Junction_getDiscussionStateRoundLogJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_Junction_setDiscussionStateRoundLogJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 
+/*  Cycle 173: 10 new TPipe_Junction_setWorkflowState* entry points
+ *  for the JunctionWorkflowState fields. Cycle 101 exposed all 17
+ *  fields as getters; cycle 173 adds setters for the 10 most
+ *  important ones (6 simple + 4 JSON list setters).
+ *
+ *  Simple setters (6):
+ *    recipe (int enum ordinal), currentCycle, maxCycles,
+ *    completed, handoffOnly, repeatRequested, verificationPassed
+ *  JSON list setters (4):
+ *    phaseOrder, phaseResults, roundLog
+ *
+ *  The 6 text fields (planText, voteText, actText, verifyText,
+ *  adjustText, outputText) and the discussionDecision nested field
+ *  are deferred to a future cycle.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on type
+ *  mismatch. The bool setters take int (0/1) for ABI consistency. */
+
+int TPipe_Junction_setWorkflowStateRecipe(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Junction_setWorkflowStateCurrentCycle(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_setWorkflowStateMaxCycles(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_setWorkflowStateCompleted(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_setWorkflowStateHandoffOnly(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_setWorkflowStateRepeatRequested(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_setWorkflowStateVerificationPassed(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_setWorkflowStatePhaseOrderJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_setWorkflowStatePhaseResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_setWorkflowStateRoundLogJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

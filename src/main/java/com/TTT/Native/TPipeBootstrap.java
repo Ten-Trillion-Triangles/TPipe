@@ -13467,6 +13467,80 @@ public final class TPipeBootstrap {
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= JunctionWorkflowState setters (Cycle 173) ===========
+    //
+    // 10 new TPipe_Junction_setWorkflowState* entry points for the
+    // JunctionWorkflowState fields. Cycle 101 exposed all 17 fields
+    // as getters; cycle 173 adds setters for the 10 most important
+    // ones (6 simple + 4 JSON list setters).
+
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateRecipe", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateRecipe(IsolateThread thread, long handle, int ordinal) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetWorkflowStateRecipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), ordinal); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateCurrentCycle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateCurrentCycle(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetWorkflowStateCurrentCycle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateMaxCycles", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateMaxCycles(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetWorkflowStateMaxCycles(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateCompleted", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateCompleted(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetWorkflowStateCompleted(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value != 0); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateHandoffOnly", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateHandoffOnly(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetWorkflowStateHandoffOnly(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value != 0); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateRepeatRequested", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateRepeatRequested(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetWorkflowStateRepeatRequested(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value != 0); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateVerificationPassed", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateVerificationPassed(IsolateThread thread, long handle, int value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.junctionSetWorkflowStateVerificationPassed(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value != 0); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStatePhaseOrderJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStatePhaseOrderJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStatePhaseOrderJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStatePhaseResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStatePhaseResultsJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStatePhaseResultsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Junction_setWorkflowStateRoundLogJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Junction_setWorkflowStateRoundLogJson(IsolateThread thread, long handle, CCharPointer value) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            String s = value.isNull() ? "" : CTypeConversion.toJavaString(value);
+            return NativeBridge.INSTANCE.junctionSetWorkflowStateRoundLogJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), s.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose

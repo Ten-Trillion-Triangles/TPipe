@@ -2682,6 +2682,116 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= JunctionWorkflowState setters (Cycle 173) ===============
+    //
+    // 10 new TPipe_Junction_setWorkflowState* entry points for the
+    // JunctionWorkflowState fields. Cycle 101 exposed all 17 fields
+    // as getters; cycle 173 adds setters for the 10 most important
+    // ones (the 6 simple fields + 4 lists/nested that need JSON).
+    //
+    // Simple field setters (6):
+    //   - recipe (enum ordinal, int)
+    //   - currentCycle (int)
+    //   - maxCycles (int)
+    //   - completed (bool)
+    //   - handoffOnly (bool)
+    //   - repeatRequested (bool)
+    //   - verificationPassed (bool)
+    //
+    // JSON list setters (3):
+    //   - phaseOrder: MutableList<JunctionWorkflowPhase>
+    //   - phaseResults: MutableList<JunctionWorkflowPhaseResult>
+    //   - roundLog: MutableList<String>
+    //
+    // The 6 text fields (planText, voteText, actText, verifyText,
+    // adjustText, outputText) and the discussionDecision nested
+    // field are deferred to a future cycle (would add 7 more
+    // entry points; the workflow state has many text fields that
+    // the C side typically doesn't write to directly).
+
+    fun junctionSetWorkflowStateRecipe(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val recipeClass = com.TTT.Pipeline.JunctionWorkflowRecipe::class.java
+        val enumConstants = recipeClass.enumConstants
+        if (value < 0 || value >= enumConstants.size) return -5
+        ws.recipe = enumConstants[value]
+        return 0
+    }
+    fun junctionSetWorkflowStateCurrentCycle(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.currentCycle = value
+        return 0
+    }
+    fun junctionSetWorkflowStateMaxCycles(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.maxCycles = value
+        return 0
+    }
+    fun junctionSetWorkflowStateCompleted(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.completed = value
+        return 0
+    }
+    fun junctionSetWorkflowStateHandoffOnly(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.handoffOnly = value
+        return 0
+    }
+    fun junctionSetWorkflowStateRepeatRequested(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.repeatRequested = value
+        return 0
+    }
+    fun junctionSetWorkflowStateVerificationPassed(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.verificationPassed = value
+        return 0
+    }
+    fun junctionSetWorkflowStatePhaseOrderJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.JunctionWorkflowPhase>>(jsonStr) ?: return -5
+        ws.phaseOrder = list
+        return 0
+    }
+    fun junctionSetWorkflowStatePhaseResultsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.JunctionWorkflowPhaseResult>>(jsonStr) ?: return -5
+        ws.phaseResults = list
+        return 0
+    }
+    fun junctionSetWorkflowStateRoundLogJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
+        ws.roundLog = list
+        return 0
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================
 
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================

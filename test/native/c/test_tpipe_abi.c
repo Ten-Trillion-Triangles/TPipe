@@ -15901,6 +15901,59 @@ static void test_junction_discussion_state_deferred_cycle172_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= JunctionWorkflowState setters (cycle 173) =============*/
+/*  10 new TPipe_Junction_setWorkflowState* entry points for the
+ *  JunctionWorkflowState fields.
+ *
+ *  Tests:
+ *   1. Defaults — currentCycle=0, maxCycles=3, completed=false
+ *   2. Set + get round-trip for 4 of the 10 setters */
+
+static void test_junction_workflow_state_setters_cycle173_lifecycle(void) {
+    printf("\n[junction workflow state setters cycle 173]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: defaults === */
+    {
+        int v = TPipe_Junction_getWorkflowStateCurrentCycle(g_thread, j);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "currentCycle default"); }
+        else { g_fail++; printf("  FAIL  currentCycle default = %d\n", v); }
+
+        v = TPipe_Junction_getWorkflowStateMaxCycles(g_thread, j);
+        if (v == 3) { g_pass++; printf("  PASS  %-50s default 3\n", "maxCycles default"); }
+        else { g_fail++; printf("  FAIL  maxCycles default = %d\n", v); }
+    }
+
+    /* === Phase 2: set + get round-trip === */
+    {
+        EXPECT_RC(TPipe_Junction_setWorkflowStateCurrentCycle(g_thread, j, 5), TPIPE_OK);
+        int v = TPipe_Junction_getWorkflowStateCurrentCycle(g_thread, j);
+        if (v == 5) { g_pass++; printf("  PASS  %-50s set+get\n", "currentCycle"); }
+        else { g_fail++; printf("  FAIL  currentCycle after set = %d\n", v); }
+
+        EXPECT_RC(TPipe_Junction_setWorkflowStateMaxCycles(g_thread, j, 10), TPIPE_OK);
+        v = TPipe_Junction_getWorkflowStateMaxCycles(g_thread, j);
+        if (v == 10) { g_pass++; printf("  PASS  %-50s set+get\n", "maxCycles"); }
+        else { g_fail++; printf("  FAIL  maxCycles after set = %d\n", v); }
+
+        EXPECT_RC(TPipe_Junction_setWorkflowStateCompleted(g_thread, j, 1), TPIPE_OK);
+        v = TPipe_Junction_getWorkflowStateCompleted(g_thread, j);
+        if (v == 1) { g_pass++; printf("  PASS  %-50s set+get\n", "completed"); }
+        else { g_fail++; printf("  FAIL  completed after set = %d\n", v); }
+
+        EXPECT_RC(TPipe_Junction_setWorkflowStateVerificationPassed(g_thread, j, 0), TPIPE_OK);
+        v = TPipe_Junction_getWorkflowStateVerificationPassed(g_thread, j);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "verificationPassed"); }
+        else { g_fail++; printf("  FAIL  verificationPassed after set = %d\n", v); }
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= JunctionMemoryPolicy summarizer (cycle 171) =========*/
 /*  1 new TPipe_JunctionMemoryPolicy_setSummarizerCallback entry
  *  point closing the deferred summarizer field.
@@ -19071,6 +19124,7 @@ int main(void) {
     test_junction_memory_policy_per_field_cycle170_lifecycle();
     test_junction_memory_policy_summarizer_cycle171_lifecycle();
     test_junction_discussion_state_deferred_cycle172_lifecycle();
+    test_junction_workflow_state_setters_cycle173_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
