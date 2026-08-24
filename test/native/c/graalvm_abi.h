@@ -6862,6 +6862,40 @@ int TPipe_MCP_setMcpRequestResourceTemplatesJson(graal_isolatethread_t* thread, 
 int TPipe_MCP_getMcpRequestPromptsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_MCP_setMcpRequestPromptsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 
+/*  McpIcon/McpAnnotations per-field surface completion. 6 new exports.
+ *  Cycle 230 added the factory/release entries for both
+ *  types and the 2 getters for McpIcon (src, type). Cycle
+ *  230 also added 2 getters for McpAnnotations
+ *  (audience JSON, priority as nullable Double). Cycle 261
+ *  closes the per-field surface by adding the deferred
+ *  setters and (for McpAnnotations) the dual getter/setter
+ *  pair that was only the getter before.
+ *
+ *  McpIcon (2):
+ *   - 1 src setter:    TPipe_MCP_setMcpIconSrc (String)
+ *   - 1 type setter:   TPipe_MCP_setMcpIconType (String, nullable: has_value flag)
+ *
+ *  McpAnnotations (4 — 2 getters + 2 setters, but
+ *  both getters already existed in cycle 230; cycle 261
+ *  re-exports them in this header for ABI surface
+ *  documentation purposes and adds the 2 setters):
+ *   - 1 audience:      TPipe_MCP_getMcpAnnotationsAudienceJson
+ *                      (List<String>? as JSON, "null" when null),
+ *                      TPipe_MCP_setMcpAnnotationsAudienceJson
+ *   - 1 priority:      TPipe_MCP_getMcpAnnotationsPriority
+ *                      (Double? as out_value/out_has_value),
+ *                      TPipe_MCP_setMcpAnnotationsPriority
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on
+ *  invalid JSON, -7 when PIPE feature is disabled. */
+
+int TPipe_MCP_setMcpIconSrc(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_setMcpIconType(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_MCP_getMcpAnnotationsAudienceJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_setMcpAnnotationsAudienceJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_MCP_getMcpAnnotationsPriority(graal_isolatethread_t* thread, tpipe_handle_t handle, double* out_value, int* out_has_value);
+int TPipe_MCP_setMcpAnnotationsPriority(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
+
 #ifdef __cplusplus
 }
 #endif

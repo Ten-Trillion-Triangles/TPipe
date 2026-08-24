@@ -30372,6 +30372,99 @@ object NativeBridge {
         }
     }
 
+    @JvmName("mcpSetMcpIconSrc")
+    fun mcpSetMcpIconSrc(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ICON) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("src")
+            f.isAccessible = true
+            f.set(entry.target, String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpSetMcpIconType")
+    fun mcpSetMcpIconType(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ICON) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("type")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    //=========================================TPipe-MCP McpAnnotations deeper (Cycle 261) =====================
+    //
+    // 4 new TPipe_MCP_* entry points for the McpAnnotations data
+    // class. Cycle 230 added the factory/release but no per-field
+    // accessors; this cycle adds them.
+    //
+    //   - 2 audience:  _getAudienceJson (List<String>? as JSON, "null" when null),
+    //                  _setAudienceJson
+    //   - 2 priority:  _getPriority (Double? as out_value/out_has_value),
+    //                  _setPriority
+
+    @JvmName("mcpGetMcpAnnotationsAudienceJson")
+    fun mcpGetMcpAnnotationsAudienceJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("audience")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<String>
+            val json = if (list == null) "null" else com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpSetMcpAnnotationsAudienceJson")
+    fun mcpSetMcpAnnotationsAudienceJson(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("audience")
+            f.isAccessible = true
+            if (hasValue == 0) {
+                f.set(entry.target, null)
+            } else {
+                val jsonStr = String(value, Charsets.UTF_8)
+                @Suppress("UNCHECKED_CAST")
+                val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
+                f.set(entry.target, list)
+            }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpGetMcpAnnotationsPriority")
+    fun mcpGetMcpAnnotationsPriority(handle: TpipeHandle, outValue: DoubleArray, outHasValue: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("priority")
+            f.isAccessible = true
+            val v = f.get(entry.target) as? Double
+            if (v == null) { outValue[0] = 0.0; outHasValue[0] = 0 } else { outValue[0] = v; outHasValue[0] = 1 }
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpSetMcpAnnotationsPriority")
+    fun mcpSetMcpAnnotationsPriority(handle: TpipeHandle, value: Double, hasValue: Int): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("priority")
+            f.isAccessible = true
+            f.set(entry.target, if (hasValue == 0) null else value)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     @JvmName("createMcpAnnotations")
     fun createMcpAnnotations(): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL

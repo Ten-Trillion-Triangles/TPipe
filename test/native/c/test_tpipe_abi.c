@@ -24822,6 +24822,159 @@ static void test_mcp_request_list_fields_cycle260_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= McpIcon setters + McpAnnotations per-field (cycle 261) =====================*/
+/*  6 new TPipe_MCP_* entry points completing the per-field
+ *  surface for McpIcon (2 setters) and McpAnnotations
+ *  (2 setters for the 2 fields whose getters already exist
+ *  from cycle 230). Cycle 230 added the factory/release
+ *  for both types and the 2 McpIcon getters (src, type)
+ *  and the 2 McpAnnotations getters (audience JSON,
+ *  priority as nullable Double). Cycle 261 adds:
+ *
+ *  McpIcon (2 setters):
+ *   - TPipe_MCP_setMcpIconSrc
+ *   - TPipe_MCP_setMcpIconType (nullable: has_value flag)
+ *
+ *  McpAnnotations (2 setters — the getters already exist
+ *  from cycle 230):
+ *   - TPipe_MCP_setMcpAnnotationsAudienceJson
+ *   - TPipe_MCP_setMcpAnnotationsPriority (nullable: has_value flag)
+ *
+ *  Test phases:
+ *   1. McpIcon: factory + default type is "null" (nullable)
+ *   2. McpIcon: set src + get src roundtrip
+ *   3. McpIcon: set type + get type roundtrip
+ *   4. McpIcon: clear type with has_value=0
+ *   5. McpIcon: invalid handle returns -2
+ *   6. McpAnnotations: factory + default audience is "null" (nullable)
+ *   7. McpAnnotations: default priority is null (out_has_value=0)
+ *   8. McpAnnotations: set audience JSON, get back
+ *   9. McpAnnotations: clear audience with has_value=0
+ *  10. McpAnnotations: set priority to 0.5, has_value=1 — get returns 0.5
+ *  11. McpAnnotations: clear priority with has_value=0
+ *  12. McpAnnotations: invalid handle returns -2
+ */
+
+static void test_mcp_icon_annotations_cycle261_lifecycle(void) {
+    printf("\n[mcp icon setters + mcp annotations per-field cycle 261]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* === McpIcon === */
+    tpipe_handle_t icon = TPipe_MCP_createMcpIcon(g_thread, "https://example.com/icon.png");
+    EXPECT_NONZERO(icon);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpIcon (for cycle 261)", icon);
+
+    /* Phase 1: default type is "null" (nullable) */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpIconType(g_thread, icon, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_MCP_getMcpIconType"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpIconType rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 2: set src + get src roundtrip */
+    EXPECT_RC(TPipe_MCP_setMcpIconSrc(g_thread, icon, "https://cdn.example.com/v2/icon.svg"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpIconSrc(g_thread, icon, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://cdn.example.com/v2/icon.svg") == 0) { g_pass++; printf("  PASS  %-50s = updated src\n", "TPipe_MCP_setMcpIconSrc roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpIconSrc rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 3: set type + get type roundtrip */
+    EXPECT_RC(TPipe_MCP_setMcpIconType(g_thread, icon, "image/svg+xml", 1), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpIconType(g_thread, icon, buf, &sz);
+        if (rc == 0 && strcmp(buf, "image/svg+xml") == 0) { g_pass++; printf("  PASS  %-50s = 'image/svg+xml'\n", "TPipe_MCP_setMcpIconType roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpIconType rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 4: clear type with has_value=0 */
+    EXPECT_RC(TPipe_MCP_setMcpIconType(g_thread, icon, "", 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpIconType(g_thread, icon, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s cleared\n", "TPipe_MCP_setMcpIconType"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpIconType rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 5: invalid handle returns -2 */
+    EXPECT_RC(TPipe_MCP_setMcpIconSrc(g_thread, 0xdeadbeefL, "x"), -2);
+    EXPECT_RC(TPipe_MCP_setMcpIconType(g_thread, 0xdeadbeefL, "x", 1), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (2 setters)\n", "TPipe_MCP_setMcpIcon* invalid handle");
+
+    /* Cleanup McpIcon */
+    EXPECT_RC(TPipe_MCP_releaseMcpIcon(g_thread, icon), TPIPE_OK);
+
+    /* === McpAnnotations === */
+    tpipe_handle_t ann = TPipe_MCP_createMcpAnnotations(g_thread);
+    EXPECT_NONZERO(ann);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpAnnotations (for cycle 261)", ann);
+
+    /* Phase 6: default audience is "null" (nullable) */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpAnnotationsAudienceJson(g_thread, ann, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s default 'null'\n", "TPipe_MCP_getMcpAnnotationsAudienceJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpAnnotationsAudienceJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 7: default priority is null (out_has_value=0) */
+    {
+        double v = 99.0; int hv = 99;
+        int rc = TPipe_MCP_getMcpAnnotationsPriority(g_thread, ann, &v, &hv);
+        if (rc == 0 && hv == 0) { g_pass++; printf("  PASS  %-50s default null (hv=0)\n", "TPipe_MCP_getMcpAnnotationsPriority"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpAnnotationsPriority rc=%d v=%f hv=%d\n", rc, v, hv); }
+    }
+
+    /* Phase 8: set audience JSON, get back */
+    EXPECT_RC(TPipe_MCP_setMcpAnnotationsAudienceJson(g_thread, ann, "[\"user\",\"assistant\"]", 1), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpAnnotationsAudienceJson(g_thread, ann, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[\"user\",\"assistant\"]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip user/assistant\n", "TPipe_MCP_setMcpAnnotationsAudienceJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpAnnotationsAudienceJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 9: clear audience with has_value=0 */
+    EXPECT_RC(TPipe_MCP_setMcpAnnotationsAudienceJson(g_thread, ann, "", 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpAnnotationsAudienceJson(g_thread, ann, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s cleared\n", "TPipe_MCP_setMcpAnnotationsAudienceJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpAnnotationsAudienceJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 10: set priority to 0.5, has_value=1 — get returns 0.5 */
+    EXPECT_RC(TPipe_MCP_setMcpAnnotationsPriority(g_thread, ann, 0.5, 1), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 0;
+        int rc = TPipe_MCP_getMcpAnnotationsPriority(g_thread, ann, &v, &hv);
+        if (rc == 0 && hv == 1 && v == 0.5) { g_pass++; printf("  PASS  %-50s = 0.5\n", "TPipe_MCP_setMcpAnnotationsPriority roundtrip"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpAnnotationsPriority rc=%d v=%f hv=%d\n", rc, v, hv); }
+    }
+
+    /* Phase 11: clear priority with has_value=0 */
+    EXPECT_RC(TPipe_MCP_setMcpAnnotationsPriority(g_thread, ann, 0.0, 0), TPIPE_OK);
+    {
+        double v = 99.0; int hv = 99;
+        int rc = TPipe_MCP_getMcpAnnotationsPriority(g_thread, ann, &v, &hv);
+        if (rc == 0 && hv == 0) { g_pass++; printf("  PASS  %-50s cleared (hv=0)\n", "TPipe_MCP_setMcpAnnotationsPriority"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpAnnotationsPriority rc=%d v=%f hv=%d\n", rc, v, hv); }
+    }
+
+    /* Phase 12: invalid handle returns -2 */
+    EXPECT_RC(TPipe_MCP_setMcpAnnotationsAudienceJson(g_thread, 0xdeadbeefL, "[]", 1), -2);
+    EXPECT_RC(TPipe_MCP_setMcpAnnotationsPriority(g_thread, 0xdeadbeefL, 0.5, 1), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (2 setters)\n", "TPipe_MCP_setMcpAnnotations* invalid handle");
+
+    /* Cleanup McpAnnotations */
+    EXPECT_RC(TPipe_MCP_releaseMcpAnnotations(g_thread, ann), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -28438,6 +28591,7 @@ int main(void) {
     test_bedrock_call_metadata_setters_cycle258_lifecycle();
     test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycle();
     test_mcp_request_list_fields_cycle260_lifecycle();
+    test_mcp_icon_annotations_cycle261_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

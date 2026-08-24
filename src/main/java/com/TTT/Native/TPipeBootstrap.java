@@ -26804,6 +26804,51 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= TPipe-MCP McpIcon/McpAnnotations per-field completion (Cycle 261) =====================
+    //
+    // 6 new TPipe_MCP_* entry points completing the
+    // per-field surface for McpIcon (2 setters) and
+    // McpAnnotations (2 getters + 2 setters = 4). Cycle 230
+    // added the factory/release entries and the 2 getters
+    // for McpIcon, but no setters. Cycle 230 also added
+    // the factory/release for McpAnnotations and the 2
+    // getters, but no setters. This cycle closes the
+    // per-field surface for both types.
+    //
+    //   - 2 McpIcon setters:  TPipe_MCP_setMcpIconSrc, TPipe_MCP_setMcpIconType
+    //   - 2 McpAnnotations setters:  TPipe_MCP_setMcpAnnotationsAudienceJson,
+    //                                 TPipe_MCP_setMcpAnnotationsPriority
+    //
+    // (The 2 cycle 230 McpAnnotations getters
+    //  TPipe_MCP_getMcpAnnotationsAudienceJson and
+    //  TPipe_MCP_getMcpAnnotationsPriority are unchanged; the
+    //  re-declared getter copies above stay for ABI stability.)
+
+    @CEntryPoint(name = "TPipe_MCP_setMcpIconSrc", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpIconSrc(IsolateThread thread, long handle, byte[] value) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpIconSrc(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpIconType", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpIconType(IsolateThread thread, long handle, byte[] value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpIconType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpAnnotationsAudienceJson", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpAnnotationsAudienceJson(IsolateThread thread, long handle, byte[] value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpAnnotationsAudienceJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_MCP_setMcpAnnotationsPriority", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_MCP_setMcpAnnotationsPriority(IsolateThread thread, long handle, double value, int hasValue) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.mcpSetMcpAnnotationsPriority(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= TPipe-MCP McpRequest (Cycle 231) =====================
     //
     // 6 new TPipe_MCP_* entry points for the central MCP
