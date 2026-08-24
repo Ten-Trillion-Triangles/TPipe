@@ -16711,6 +16711,73 @@ static void test_distribution_grid_hooks_cycle192_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= outcomeTransformationHook (cycle 193) =============*/
+/*  1 new TPipe_DistributionGrid_setOutcomeTransformationHookCallback
+ *  entry point. Hook signature is
+ *    (suspend (MultimodalContent, DistributionGridEnvelope) -> MultimodalContent)?
+ *
+ *  The bridge packs both args into a JSON object of the form
+ *    {"content": <MMC JSON>, "envelope": <Envelope JSON>}
+ *  and reuses STRING_STRING_CALLBACK (kind 11).
+ *
+ *  Tests:
+ *   1. Setter accepts token 0 (clears the field) and returns 0
+ *   2. Setter accepts a real callback token and binds it
+ *   3. Setter accepts token 0 again to clear
+ *   4. Unregister the callback */
+
+static tpipe_callback_token_t cycle193_outcome_token = 0;
+
+static char* cycle193_string_string_cb(uint64_t user_data, const char* arg, size_t arg_len) {
+    /* Echo the input back so the bridge can deserialize it. The
+     * C function gets a JSON object {"content": <MMC>, "envelope": <Env>}
+     * and is expected to return a JSON string for the new content. */
+    (void)user_data;
+    if (arg == NULL || arg_len == 0) return NULL;
+    /* Find the start of the content JSON object within the packed arg.
+     * The arg is {"content":...,"envelope":...}. The content value starts
+     * after "content": and ends before ,"envelope":. For the test we
+     * just return a fresh empty MMC JSON. */
+    (void)arg;
+    static const char* emptyContent = "{\"textContent\":\"\",\"images\":[],\"audioContent\":[]}";
+    char* result = (char*)malloc(strlen(emptyContent) + 1);
+    if (result == NULL) return NULL;
+    strcpy(result, emptyContent);
+    return result;
+}
+
+static void test_outcome_transformation_hook_cycle193_lifecycle(void) {
+    printf("\n[outcome transformation hook cycle 193]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(dg);
+
+    /* === Phase 1: clear with token = 0 === */
+    EXPECT_RC(TPipe_DistributionGrid_setOutcomeTransformationHookCallback(g_thread, dg, 0), TPIPE_OK);
+
+    /* === Phase 2: register a callback and bind to outcomeTransformationHook === */
+    cycle193_outcome_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle193_string_string_cb, 0);
+    if (cycle193_outcome_token != 0) {
+        g_pass++; printf("  PASS  %-50s = %lu\n", "TPipe_RegisterLambda outcome", (unsigned long)cycle193_outcome_token);
+    } else {
+        g_fail++; printf("  FAIL  TPipe_RegisterLambda outcome\n");
+    }
+    EXPECT_RC(TPipe_DistributionGrid_setOutcomeTransformationHookCallback(g_thread, dg, cycle193_outcome_token), TPIPE_OK);
+
+    /* === Phase 3: clear again === */
+    EXPECT_RC(TPipe_DistributionGrid_setOutcomeTransformationHookCallback(g_thread, dg, 0), TPIPE_OK);
+
+    /* === Phase 4: release the callback === */
+    if (cycle193_outcome_token != 0) {
+        EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle193_outcome_token), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -20177,6 +20244,7 @@ int main(void) {
     test_distribution_grid_private_fields_cycle190_lifecycle();
     test_junction_binding_cycle191_lifecycle();
     test_distribution_grid_hooks_cycle192_lifecycle();
+    test_outcome_transformation_hook_cycle193_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

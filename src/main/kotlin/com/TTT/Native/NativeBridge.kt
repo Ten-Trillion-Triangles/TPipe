@@ -22035,6 +22035,52 @@ object NativeBridge {
     fun distributionGridSetFailureHookCallback(handle: TpipeHandle, token: Long): Int =
         distributionGridSetEnvelopeHookCallback(handle, "failureHook", token)
 
+    //============================================= outcomeTransformationHook (Cycle 193) ===================
+    //
+    // 1 new TPipe_DistributionGrid_setOutcomeTransformationHookCallback
+    // entry point. The signature is
+    //   (suspend (MultimodalContent, DistributionGridEnvelope) -> MultimodalContent)?
+    // which is harder than the simple Envelope → Envelope hooks because
+    // it has 2 args (one a complex object).
+    //
+    // Approach: pack both args into a single JSON object of the form
+    //   {"content": <MMC JSON>, "envelope": <Envelope JSON>}
+    // and reuse STRING_STRING_CALLBACK (kind 11). The C function
+    // returns a JSON string for the new MultimodalContent, which
+    // the bridge deserializes.
+    //
+    // On null/blank/error the original MultimodalContent is returned.
+
+    @JvmName("distributionGridSetOutcomeTransformationHookCallback")
+    fun distributionGridSetOutcomeTransformationHookCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as com.TTT.Pipeline.DistributionGrid
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("outcomeTransformationHook")
+            f.isAccessible = true
+            if (token == 0L) {
+                f.set(dg, null)
+            } else {
+                val wrapper: suspend (com.TTT.Pipe.MultimodalContent, com.TTT.Pipeline.DistributionGridEnvelope) -> com.TTT.Pipe.MultimodalContent = { mmc, env ->
+                    val contentJson = com.TTT.Util.serialize(mmc)
+                    val envelopeJson = com.TTT.Util.serialize(env)
+                    // Pack as a JSON object. Manual concat avoids needing a Map<String,String>.
+                    val argJson = "{\"content\":$contentJson,\"envelope\":$envelopeJson}"
+                    val resultJson = NativeCallbackDispatcher.fireStringString(token, argJson)
+                    if (resultJson.isNullOrBlank()) mmc
+                    else com.TTT.Util.deserialize<com.TTT.Pipe.MultimodalContent>(resultJson) ?: mmc
+                }
+                f.set(dg, wrapper)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     /**
      * Cycle 147: Bind a token to the
      * `summarizer: ((String) -> String)?` field on a

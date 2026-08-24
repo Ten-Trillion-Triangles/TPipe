@@ -3770,6 +3770,20 @@ int TPipe_DistributionGrid_setAfterPeerResponseHookCallback(graal_isolatethread_
 int TPipe_DistributionGrid_setOutboundMemoryHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 int TPipe_DistributionGrid_setFailureHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
+/*  Cycle 193: 1 new TPipe_DistributionGrid_setOutcomeTransformationHookCallback
+ *  entry point. The hook signature is
+ *    (suspend (MultimodalContent, DistributionGridEnvelope) -> MultimodalContent)?
+ *
+ *  Approach: pack both args into a single JSON object of the form
+ *    {"content": <MMC JSON>, "envelope": <Envelope JSON>}
+ *  and reuse STRING_STRING_CALLBACK (kind 11). The C function
+ *  returns a JSON string for the new MultimodalContent.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. */
+
+int TPipe_DistributionGrid_setOutcomeTransformationHookCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
 /*  Cycle 147: 1 new TPipe_* export. Binds a C function pointer to the
  *  summarizer field on DistributionGridMemoryPolicy (String -> String).
  *  C function signature: const char* fn(uint64_t token, const char* arg, size_t arg_len)
