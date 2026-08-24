@@ -95,6 +95,7 @@ extern "C" {
 #define TPIPE_CALLBACK_KIND_MMC_HANDLE_BOOL  22
 #define TPIPE_CALLBACK_KIND_MMC_HANDLE_HANDLE_BOOL 23
 #define TPIPE_CALLBACK_KIND_HANDLE_VOID      24
+#define TPIPE_CALLBACK_KIND_INT_STRING_BOOL  25
 #define TPIPE_CALLBACK_KIND_GENERIC          99
 
 /*============================================= Enum ordinals (Cycle 23) ==============================*/
@@ -638,6 +639,22 @@ int TPipe_Splitter_setOnSplitterFinishCallback(graal_isolatethread_t* thread, tp
  *  feature is disabled. token = 0 clears the field. */
 
 int TPipe_PumpStation_setOutputCaptureFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
+
+/*  Cycle 168: 1 new TPipe_PumpStation_setRevealWhenCallback entry
+ *  point closing the deferred revealWhen field on PumpStation.
+ *
+ *  revealWhen: (taskState, externalContext) -> Boolean
+ *    New INT_STRING_BOOL_CALLBACK (kind 25). C signature:
+ *      int32_t fn(uint64_t token, int32_t task_state_ordinal,
+ *                  const char* context_json, size_t context_len)
+ *
+ *  The MutableMap<String, Any> is serialized as a JSON string on
+ *  the Kotlin side. The C side parses the JSON to read the context.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. token = 0 clears the field. */
+
+int TPipe_PumpStation_setRevealWhenCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
 
 /*  Cycle 163: 11 new TPipe_P2PHostedRegistryPolicySettings_* entry
  *  points covering all 7 fields of P2PHostedRegistryPolicySettings.

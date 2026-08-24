@@ -15448,6 +15448,55 @@ static void test_pump_station_output_capture_lambda_cycle162_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation revealWhen Lambda FFI (cycle 168) =========*/
+/*  1 new TPipe_PumpStation_setRevealWhenCallback entry point closing
+ *  the deferred revealWhen field on PumpStation.
+ *
+ *  revealWhen: (taskState, externalContext) -> Boolean
+ *    New INT_STRING_BOOL_CALLBACK (kind 25). C signature:
+ *      int32_t fn(uint64_t token, int32_t task_state_ordinal,
+ *                  const char* context_json, size_t context_len)
+ *
+ *  Tests:
+ *   1. token = 0 clears the field (idempotent)
+ *   2. Invalid handle returns -2
+ *   3. Register INT_STRING_BOOL callback (kind 25), bind via
+ *      setRevealWhenCallback, then release */
+
+static int cycle168_reveal_when_cb(uint64_t token, int32_t task_state, const char* bytes, size_t len) {
+    (void)token; (void)task_state; (void)bytes; (void)len;
+    return 1;
+}
+
+static void test_pump_station_reveal_when_lambda_cycle168_lifecycle(void) {
+    printf("\n[pump station revealWhen lambda cycle 168]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+
+    EXPECT_RC(TPipe_PumpStation_setRevealWhenCallback(g_thread, ps, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setRevealWhenCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
+
+    {
+        tpipe_callback_token_t token = TPipe_RegisterLambda(g_thread,
+            TPIPE_CALLBACK_KIND_INT_STRING_BOOL, (void*)cycle168_reveal_when_cb, 0L);
+        if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "PumpStation.revealWhen RegisterLambda"); }
+        else { g_fail++; printf("  FAIL  PumpStation.revealWhen RegisterLambda returned 0\n"); }
+
+        if (token != 0) {
+            int rc = TPipe_PumpStation_setRevealWhenCallback(g_thread, ps, token);
+            if (rc == TPIPE_OK) { g_pass++; printf("  PASS  %-50s bound\n", "PumpStation.revealWhen setCallback"); }
+            else { g_fail++; printf("  FAIL  PumpStation.revealWhen setCallback returned %d\n", rc); }
+            EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+        }
+        EXPECT_RC(TPipe_PumpStation_setRevealWhenCallback(g_thread, ps, 0L), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= P2PHostedRegistryPolicySettings (cycle 163) ==========*/
 /*  11 new TPipe_* entry points covering all 7 fields of
  *  P2PHostedRegistryPolicySettings.
@@ -18775,6 +18824,7 @@ int main(void) {
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
+    test_pump_station_reveal_when_lambda_cycle168_lifecycle();
     test_p2p_hosted_registry_policy_settings_cycle163_lifecycle();
     test_manifold_current_task_progress_cycle164_lifecycle();
     test_task_progress_per_field_cycle165_lifecycle();

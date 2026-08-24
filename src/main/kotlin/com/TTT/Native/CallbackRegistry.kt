@@ -79,6 +79,11 @@ object CallbackRegistry {
         // HANDLE_HANDLE_MMC_VOID_CALLBACK (kind 21). onSplitterFinish is
         // (Handle) -> Unit which has no existing kind.
         HANDLE_VOID_CALLBACK(24),             // void fn(uint64_t, long handle) — for (Handle) -> Unit
+        // Cycle 168: PumpStation.revealWhen lambda. The signature is
+        // (PumpStationTaskState, MutableMap<String, Any>) -> Boolean.
+        // The map is serialized as a JSON string on the Kotlin side
+        // before being passed to the C function.
+        INT_STRING_BOOL_CALLBACK(25),         // int32_t fn(uint64_t, int32_t task_state_ordinal, const char* context_json, size_t context_len) — for (TaskState, Map) -> Boolean
         GENERIC(99);                // void fn(uint64_t, void*, size_t)
 
         companion object {

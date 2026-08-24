@@ -375,6 +375,30 @@ object NativeCallbackDispatcher {
     private val HANDLE_VOID_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(HANDLE_VOID_DESCRIPTOR)
 
+    // -- Cycle 168: PumpStation.revealWhen lambda callback --------------------
+
+    /**
+     * `int32_t fn(uint64_t token, int32_t task_state_ordinal,
+     * const char* context_json, size_t context_len)` — for
+     * [CallbackRegistry.CallbackKind.INT_STRING_BOOL_CALLBACK]. The C
+     * function receives a task state ordinal and a JSON-encoded
+     * context map, returns 0 (false) or non-zero (true). For
+     * [com.TTT.Pipeline.PumpStation.revealWhen] which takes a
+     * PumpStationTaskState and a MutableMap<String, Any> and returns
+     * a Boolean.
+     */
+    @JvmField
+    val INT_STRING_BOOL_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.JAVA_INT,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_INT,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG
+    )
+
+    private val INT_STRING_BOOL_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(INT_STRING_BOOL_DESCRIPTOR)
+
     // -- Cycle 154: Manifold lambda callbacks ----------------------------------
 
     /**
@@ -913,6 +937,33 @@ object NativeCallbackDispatcher {
             true
         } catch (t: Throwable) {
             false
+        }
+    }
+
+    /**
+     * Cycle 168: Fire a INT_STRING_BOOL_CALLBACK for
+     * [com.TTT.Pipeline.PumpStation.revealWhen] which takes a task
+     * state ordinal and a JSON-encoded context map, returns Boolean.
+     * Returns null on kind-mismatch / exception / token-not-found.
+     */
+    fun fireIntStringBool(token: Long, taskStateOrdinal: Int, contextJson: String?): Boolean? {
+        val entry = CallbackRegistry.lookup(token) ?: return null
+        if (entry.kind != CallbackRegistry.CallbackKind.INT_STRING_BOOL_CALLBACK) return null
+        return try {
+            if (contextJson == null) {
+                val result = invokeDowncall(INT_STRING_BOOL_DOWNCALL, entry.function, arrayOf(token, taskStateOrdinal, 0L, 0L)) as Int
+                result != 0
+            } else {
+                val bytes = contextJson.toByteArray(Charsets.UTF_8)
+                Arena.ofConfined().use { arena ->
+                    val seg = arena.allocate(bytes.size.toLong(), 1)
+                    for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                    val result = invokeDowncall(INT_STRING_BOOL_DOWNCALL, entry.function, arrayOf(token, taskStateOrdinal, seg, bytes.size.toLong())) as Int
+                    result != 0
+                }
+            }
+        } catch (t: Throwable) {
+            null
         }
     }
 

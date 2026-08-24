@@ -2088,6 +2088,59 @@ object NativeBridge {
         }
     }
 
+    //============================================= PumpStation revealWhen Lambda FFI (Cycle 168) =====
+    //
+    // 1 new TPipe_PumpStation_setRevealWhenCallback entry point closing
+    // the deferred revealWhen field on PumpStation.
+    //
+    // revealWhen: (taskState: PumpStationTaskState, externalContext: MutableMap<String, Any>) -> Boolean
+    //   New INT_STRING_BOOL_CALLBACK (kind 25). C signature:
+    //     int32_t fn(uint64_t token, int32_t task_state_ordinal,
+    //                 const char* context_json, size_t context_len)
+    //
+    // The MutableMap<String, Any> is serialized to a JSON string on
+    // the Kotlin side before being passed to the C function. The C
+    // side parses the JSON to read the context.
+    //
+    // The PumpStation itself is not bound — the taskState is passed
+    // as an ordinal (0..N) representing the PumpStationTaskState enum.
+
+    /**
+     * Bind a token to the `revealWhen` field on the PumpStation. The
+     * C function receives the task state ordinal and a JSON-encoded
+     * context map, returns 0/1 (false/true).
+     */
+    @JvmName("pumpStationSetRevealWhenCallback")
+    fun pumpStationSetRevealWhenCallback(handle: TpipeHandle, token: Long): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        if (TpipeAbiFeature.CALLBACKS.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
+        val ps = entry.target as? com.TTT.Pipeline.PumpStation ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("revealWhen")
+            f.isAccessible = true
+            if (token == 0L) {
+                // Reset to the default (the default is a lambda that
+                // returns false for any task state/context). We can't
+                // restore the exact default lambda, but we can set
+                // it to a no-op that returns false.
+                val default: (Any, MutableMap<String, Any>) -> Boolean = { _, _ -> false }
+                f.set(ps, default)
+            } else {
+                val callback: (Any, MutableMap<String, Any>) -> Boolean = { taskState, externalContext ->
+                    val ordinal = (taskState as? Enum<*>)?.ordinal ?: 0
+                    val json = com.TTT.Util.serialize(externalContext)
+                    NativeCallbackDispatcher.fireIntStringBool(token, ordinal, json) ?: false
+                }
+                f.set(ps, callback)
+            }
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     //============================================= Junction additional fields (Cycle 155) =====================
     //
     // Cycle 155 closes 18 of the missing fields on

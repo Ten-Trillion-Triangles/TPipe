@@ -12762,6 +12762,27 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
+    //============================================= PumpStation revealWhen Lambda FFI (Cycle 168) ===========
+    //
+    // 1 new TPipe_PumpStation_setRevealWhenCallback entry point
+    // closing the deferred revealWhen field on PumpStation.
+    //
+    // revealWhen: (taskState, externalContext) -> Boolean
+    //   New INT_STRING_BOOL_CALLBACK (kind 25). C signature:
+    //     int32_t fn(uint64_t token, int32_t task_state_ordinal,
+    //                 const char* context_json, size_t context_len)
+    //
+    // The MutableMap<String, Any> is serialized as a JSON string on
+    // the Kotlin side. The C side parses the JSON to read the
+    // context.
+
+    @CEntryPoint(name = "TPipe_PumpStation_setRevealWhenCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_PumpStation_setRevealWhenCallback(IsolateThread thread, long handle, long token) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.pumpStationSetRevealWhenCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+
     //============================================= Junction additional fields (Cycle 155) =========================
     //
     // 13 new entry points for the missing fields on
