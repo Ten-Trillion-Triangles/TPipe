@@ -13956,6 +13956,40 @@ public final class TPipeBootstrap {
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
     }
 
+    //============================================= Splitter killSwitch accumulators + parentInterface (Cycle 180) ==
+    //
+    // 4 new TPipe_Splitter_* entry points for Splitter's private
+    // killSwitch accumulators and parent interface:
+    //   - killSwitchInputAccumulator: Int
+    //   - killSwitchOutputAccumulator: Int
+    //   - killSwitchExecutionStartTime: Long
+    //   - parentInterface: P2PInterface? → PUMP_STATION
+
+    @CEntryPoint(name = "TPipe_Splitter_getKillSwitchInputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getKillSwitchInputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetKillSwitchInputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Splitter_getKillSwitchOutputAccumulator", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_Splitter_getKillSwitchOutputAccumulator(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetKillSwitchOutputAccumulator(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_Splitter_getKillSwitchExecutionStartTime", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Splitter_getKillSwitchExecutionStartTime(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetKillSwitchExecutionStartTime(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_Splitter_getParentInterfaceHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_Splitter_getParentInterfaceHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.splitterGetParentInterfaceHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ===========
     //
     // 7 new TPipe_* exports. Cross-handle getters for P2P fields whose

@@ -15947,6 +15947,50 @@ static void test_pump_station_agent_handles_cycle179_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Splitter killSwitch accumulators (cycle 180) =========*/
+/*  4 new TPipe_Splitter_* entry points for Splitter's private
+ *  killSwitch accumulators and parent interface.
+ *
+ *  Tests:
+ *   1. Defaults — all accumulators are 0, parentInterface is null
+ *   2. Invalid handle returns -2 */
+
+static void test_splitter_killswitch_accumulators_cycle180_lifecycle(void) {
+    printf("\n[splitter killSwitch accumulators cycle 180]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t s = TPipe_Splitter_create(g_thread);
+    EXPECT_NONZERO(s);
+
+    /* === Phase 1: defaults === */
+    {
+        int v;
+
+        v = TPipe_Splitter_getKillSwitchInputAccumulator(g_thread, s);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchInputAccumulator default"); }
+        else { g_fail++; printf("  FAIL  killSwitchInputAccumulator default = %d\n", v); }
+
+        v = TPipe_Splitter_getKillSwitchOutputAccumulator(g_thread, s);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchOutputAccumulator default"); }
+        else { g_fail++; printf("  FAIL  killSwitchOutputAccumulator default = %d\n", v); }
+
+        long lv = TPipe_Splitter_getKillSwitchExecutionStartTime(g_thread, s);
+        if (lv == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchExecutionStartTime default"); }
+        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %ld\n", lv); }
+
+        long ph = TPipe_Splitter_getParentInterfaceHandle(g_thread, s);
+        if (ph == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "parentInterface default"); }
+        else { g_fail++; printf("  FAIL  parentInterface default returned non-0: %ld\n", ph); }
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_Splitter_getKillSwitchInputAccumulator(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Splitter_getParentInterfaceHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Splitter_release(g_thread, s), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19399,6 +19443,7 @@ int main(void) {
     test_participant_opinion_per_field_cycle177_lifecycle();
     test_voting_result_per_field_cycle178_lifecycle();
     test_pump_station_agent_handles_cycle179_lifecycle();
+    test_splitter_killswitch_accumulators_cycle180_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

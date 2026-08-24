@@ -3213,6 +3213,84 @@ object NativeBridge {
         }
     }
 
+    //============================================= Splitter killSwitch accumulators + parentInterface (Cycle 180) =====
+    //
+    // 4 new TPipe_Splitter_* entry points for Splitter's private
+    // killSwitch accumulators and parent interface:
+    //   - killSwitchInputAccumulator: Int (private var)
+    //   - killSwitchOutputAccumulator: Int (private var)
+    //   - killSwitchExecutionStartTime: Long (private var)
+    //   - parentInterface: P2PInterface? → PUMP_STATION stand-in
+    //
+    // The accumulators are read-only via the C ABI (the C side
+    // can read them to monitor the Splitter's progress).
+    // Setting them is the Kotlin side's responsibility.
+
+    @JvmName("splitterGetKillSwitchInputAccumulator")
+    fun splitterGetKillSwitchInputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("killSwitchInputAccumulator")
+            f.isAccessible = true
+            f.getInt(s)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("splitterGetKillSwitchOutputAccumulator")
+    fun splitterGetKillSwitchOutputAccumulator(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("killSwitchOutputAccumulator")
+            f.isAccessible = true
+            f.getInt(s)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("splitterGetKillSwitchExecutionStartTime")
+    fun splitterGetKillSwitchExecutionStartTime(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2L
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("killSwitchExecutionStartTime")
+            f.isAccessible = true
+            f.getLong(s)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1L
+        }
+    }
+
+    @JvmName("splitterGetParentInterfaceHandle")
+    fun splitterGetParentInterfaceHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER) ?: return -2L
+        val s = entry.target as? com.TTT.Pipeline.Splitter ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.Splitter::class.java.getDeclaredField("parentInterface")
+            f.isAccessible = true
+            val pi = f.get(s) ?: return 0L
+            val existing = HandleRegistry.findByTarget(pi)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.PUMP_STATION, pi)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing

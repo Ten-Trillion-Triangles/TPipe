@@ -1770,6 +1770,22 @@ tpipe_handle_t TPipe_PumpStation_getPostGoalAgentHandle(graal_isolatethread_t* t
 tpipe_handle_t TPipe_PumpStation_getPreInitAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 tpipe_handle_t TPipe_PumpStation_getPathSafetyAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/*  Cycle 180: 4 new TPipe_Splitter_* entry points for Splitter's
+ *  private killSwitch accumulators and parent interface:
+ *   - killSwitchInputAccumulator: Int
+ *   - killSwitchOutputAccumulator: Int
+ *   - killSwitchExecutionStartTime: Long
+ *   - parentInterface: P2PInterface? → PUMP_STATION
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. The accumulators return their int value
+ *  (0 by default). */
+
+int TPipe_Splitter_getKillSwitchInputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_getKillSwitchOutputAccumulator(graal_isolatethread_t* thread, tpipe_handle_t handle);
+long TPipe_Splitter_getKillSwitchExecutionStartTime(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_Splitter_getParentInterfaceHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Junction binding handle getters (Cycle 94) =====================*/
 /*  5 read-only accessors that return 0L (NULL handle) when the
  *  binding slot is unset, or a valid tpipe_handle_t aliasing the
