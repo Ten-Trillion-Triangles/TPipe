@@ -2856,6 +2856,142 @@ object NativeBridge {
         return 0
     }
 
+    //============================================= DiscussionDecision per-field accessors (Cycle 176) =====
+    //
+    // 16 new TPipe_Junction_(get|set)DiscussionDecision* entry points
+    // exposing all 8 fields of com.TTT.Pipeline.DiscussionDecision:
+    //   - 4 string get/set pairs (topic, decision, moderatorNotes,
+    //     strategy as string)
+    //   - 1 bool get/set pair (consensusReached)
+    //   - 1 int get/set pair (roundsExecuted)
+    //   - 1 map JSON get/set pair (participantOpinions)
+    //   - 1 list JSON get/set pair (voteResults)
+    //
+    // The C side can use the existing TPipe_Junction_getWorkflowState
+    // DiscussionDecisionJson to get the whole object. Per-field
+    // accessors provide convenient granular control.
+    //
+    // All setters mutate the existing workflowState.discussionDecision
+    // field on the Junction. No new HandleKind is needed because
+    // DiscussionDecision is not a separately addressable object —
+    // it's always a child of JunctionWorkflowState.
+
+    fun junctionGetDiscussionDecisionTopic(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        return copyStringOut(ws.discussionDecision.topic, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionDecisionTopic(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.discussionDecision.topic = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionGetDiscussionDecisionDecision(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        return copyStringOut(ws.discussionDecision.decision, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionDecisionDecision(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.discussionDecision.decision = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionGetDiscussionDecisionConsensusReached(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        return if (ws.discussionDecision.consensusReached) 1 else 0
+    }
+    fun junctionSetDiscussionDecisionConsensusReached(handle: TpipeHandle, value: Boolean): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.discussionDecision.consensusReached = value
+        return 0
+    }
+    fun junctionGetDiscussionDecisionRoundsExecuted(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        return ws.discussionDecision.roundsExecuted
+    }
+    fun junctionSetDiscussionDecisionRoundsExecuted(handle: TpipeHandle, value: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.discussionDecision.roundsExecuted = value
+        return 0
+    }
+    fun junctionGetDiscussionDecisionStrategy(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        return copyStringOut(ws.discussionDecision.strategy.name, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionDecisionStrategy(handle: TpipeHandle, ordinal: Int): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val strategyClass = com.TTT.Pipeline.DiscussionStrategy::class.java
+        val enumConstants = strategyClass.enumConstants
+        if (ordinal < 0 || ordinal >= enumConstants.size) return -5
+        ws.discussionDecision.strategy = enumConstants[ordinal]
+        return 0
+    }
+    fun junctionGetDiscussionDecisionModeratorNotes(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        return copyStringOut(ws.discussionDecision.moderatorNotes, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionDecisionModeratorNotes(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        ws.discussionDecision.moderatorNotes = value.toString(Charsets.UTF_8)
+        return 0
+    }
+    fun junctionGetDiscussionDecisionParticipantOpinionsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val json = com.TTT.Util.serialize(ws.discussionDecision.participantOpinions)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionDecisionParticipantOpinionsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val map = com.TTT.Util.deserialize<MutableMap<String, com.TTT.Pipeline.ParticipantOpinion>>(jsonStr) ?: return -5
+        ws.discussionDecision.participantOpinions = map
+        return 0
+    }
+    fun junctionGetDiscussionDecisionVoteResultsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val json = com.TTT.Util.serialize(ws.discussionDecision.voteResults)
+        return copyStringOut(json, buffer, bufferSize)
+    }
+    fun junctionSetDiscussionDecisionVoteResultsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
+        val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
+        val jsonStr = value.toString(Charsets.UTF_8)
+        @Suppress("UNCHECKED_CAST")
+        val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.VotingResult>>(jsonStr) ?: return -5
+        ws.discussionDecision.voteResults = list
+        return 0
+    }
+
     //============================================= P2PAgentListing factory Lambda FFI (Cycle 174) ==========
     //
     // 1 new TPipe_P2PAgentListing_setFactoryCallback entry point closing

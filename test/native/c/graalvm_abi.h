@@ -4517,6 +4517,44 @@ int TPipe_Junction_setWorkflowStateAdjustText(graal_isolatethread_t* thread, tpi
 int TPipe_Junction_setWorkflowStateOutputText(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
 int TPipe_Junction_setWorkflowStateDiscussionDecisionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 
+/*  Cycle 176: 16 new TPipe_Junction_(get|set)DiscussionDecision*
+ *  entry points exposing all 8 fields of
+ *  com.TTT.Pipeline.DiscussionDecision.
+ *
+ *  Fields:
+ *   - 3 string get/set pairs (topic, decision, moderatorNotes)
+ *   - 1 bool get/set pair (consensusReached)
+ *   - 1 int get/set pair (roundsExecuted)
+ *   - 1 strategy get/set pair (string / int ordinal)
+ *   - 1 map JSON get/set pair (participantOpinions)
+ *   - 1 list JSON get/set pair (voteResults)
+ *
+ *  All setters mutate the existing workflowState.discussionDecision
+ *  field on the Junction. No new HandleKind is needed because
+ *  DiscussionDecision is not a separately addressable object —
+ *  it's always a child of JunctionWorkflowState.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. The bool setters take int (0/1). The
+ *  strategy setter takes an int ordinal of the DiscussionStrategy enum. */
+
+int TPipe_Junction_getDiscussionDecisionTopic(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionDecisionTopic(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_Junction_getDiscussionDecisionDecision(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionDecisionDecision(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_Junction_getDiscussionDecisionConsensusReached(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_setDiscussionDecisionConsensusReached(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_getDiscussionDecisionRoundsExecuted(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_setDiscussionDecisionRoundsExecuted(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_Junction_getDiscussionDecisionStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionDecisionStrategy(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+int TPipe_Junction_getDiscussionDecisionModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionDecisionModeratorNotes(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* text);
+int TPipe_Junction_getDiscussionDecisionParticipantOpinionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionDecisionParticipantOpinionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_Junction_getDiscussionDecisionVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Junction_setDiscussionDecisionVoteResultsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

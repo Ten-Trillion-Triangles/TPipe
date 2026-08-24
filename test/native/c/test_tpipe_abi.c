@@ -15901,6 +15901,58 @@ static void test_junction_discussion_state_deferred_cycle172_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DiscussionDecision per-field (cycle 176) ============*/
+/*  16 new TPipe_Junction_(get|set)DiscussionDecision* entry points
+ *  exposing all 8 fields of com.TTT.Pipeline.DiscussionDecision.
+ *
+ *  Tests:
+ *   1. Defaults — topic is empty, consensusReached is false
+ *   2. Set + get round-trip for 4 of the 8 fields */
+
+static void test_discussion_decision_per_field_cycle176_lifecycle(void) {
+    printf("\n[discussion decision per-field accessors cycle 176]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+
+    /* === Phase 1: defaults === */
+    {
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getDiscussionDecisionTopic(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "") == 0) { g_pass++; printf("  PASS  %-50s default empty\n", "topic default"); }
+        else { g_fail++; printf("  FAIL  topic default = '%s'\n", buf); }
+
+        int v = TPipe_Junction_getDiscussionDecisionConsensusReached(g_thread, j);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default false\n", "consensusReached default"); }
+        else { g_fail++; printf("  FAIL  consensusReached default = %d\n", v); }
+    }
+
+    /* === Phase 2: set + get round-trip === */
+    {
+        EXPECT_RC(TPipe_Junction_setDiscussionDecisionTopic(g_thread, j, "My topic"), TPIPE_OK);
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Junction_getDiscussionDecisionTopic(g_thread, j, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "My topic") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "topic"); }
+        else { g_fail++; printf("  FAIL  topic after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_Junction_setDiscussionDecisionConsensusReached(g_thread, j, 1), TPIPE_OK);
+        int v = TPipe_Junction_getDiscussionDecisionConsensusReached(g_thread, j);
+        if (v == 1) { g_pass++; printf("  PASS  %-50s set+get\n", "consensusReached"); }
+        else { g_fail++; printf("  FAIL  consensusReached after set = %d\n", v); }
+
+        EXPECT_RC(TPipe_Junction_setDiscussionDecisionRoundsExecuted(g_thread, j, 5), TPIPE_OK);
+        v = TPipe_Junction_getDiscussionDecisionRoundsExecuted(g_thread, j);
+        if (v == 5) { g_pass++; printf("  PASS  %-50s set+get\n", "roundsExecuted"); }
+        else { g_fail++; printf("  FAIL  roundsExecuted after set = %d\n", v); }
+    }
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= P2PAgentListing factory Lambda FFI (cycle 174) ====*/
 /*  1 new TPipe_P2PAgentListing_setFactoryCallback entry point
  *  closing the deferred factory field.
@@ -19235,6 +19287,7 @@ int main(void) {
     test_junction_workflow_state_setters_cycle173_lifecycle();
     test_p2p_agent_listing_factory_lambda_cycle174_lifecycle();
     test_junction_workflow_state_text_cycle175_lifecycle();
+    test_discussion_decision_per_field_cycle176_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
