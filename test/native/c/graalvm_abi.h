@@ -6824,6 +6824,44 @@ int TPipe_MCP_setMcpPromptArgumentName(graal_isolatethread_t* thread, tpipe_hand
 int TPipe_MCP_setMcpPromptArgumentDescription(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
 int TPipe_MCP_setMcpPromptArgumentRequired(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 
+/*  McpRequest list field JSON accessors. 8 new exports.
+ *  Cycle 231 added the per-field count getters
+ *  (TPipe_MCP_getMcpRequestToolsCount etc.) and the lifecycle
+ *  entry points for McpRequest, but deferred the JSON
+ *  accessors for the 4 list fields (tools, resources,
+ *  resourceTemplates, prompts) because the per-field getter
+ *  is just a count while the JSON accessor is the actual
+ *  list payload. Cycle 260 closes the per-field surface by
+ *  adding the 4 get/set pairs.
+ *
+ *   - 2 tools:             TPipe_MCP_getMcpRequestToolsJson,
+ *                          TPipe_MCP_setMcpRequestToolsJson
+ *   - 2 resources:         TPipe_MCP_getMcpRequestResourcesJson,
+ *                          TPipe_MCP_setMcpRequestResourcesJson
+ *   - 2 resourceTemplates: TPipe_MCP_getMcpRequestResourceTemplatesJson,
+ *                          TPipe_MCP_setMcpRequestResourceTemplatesJson
+ *   - 2 prompts:           TPipe_MCP_getMcpRequestPromptsJson,
+ *                          TPipe_MCP_setMcpRequestPromptsJson
+ *
+ *  Each list is a JSON-serialized array of the underlying
+ *  Kotlin type (McpTool, McpResource, McpResourceTemplate,
+ *  McpPrompt). The getters use the standard
+ *  (buffer, buffer_size) roundtrip; the setters take a UTF-8
+ *  NUL-terminated JSON string and replace the list wholesale.
+ *
+ *  Returns 0 on success, -2 on invalid handle, -4 on buffer
+ *  too small (getter), -5 on invalid JSON (setter), -7 when
+ *  the PIPE feature is disabled. */
+
+int TPipe_MCP_getMcpRequestToolsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_setMcpRequestToolsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_getMcpRequestResourcesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_setMcpRequestResourcesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_getMcpRequestResourceTemplatesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_setMcpRequestResourceTemplatesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_MCP_getMcpRequestPromptsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MCP_setMcpRequestPromptsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+
 #ifdef __cplusplus
 }
 #endif

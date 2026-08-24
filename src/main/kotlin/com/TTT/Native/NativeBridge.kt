@@ -30515,6 +30515,135 @@ object NativeBridge {
         }
     }
 
+    //=========================================TPipe-MCP McpRequest list field JSON (Cycle 260) ================
+    //
+    // 8 new TPipe_MCP_* entry points for the 4 list fields of
+    // McpRequest: tools, resources, resourceTemplates, prompts.
+    // Cycle 231 added count getters; this cycle adds JSON
+    // accessors so the C side can read/write the actual contents.
+    //
+    //   - 2 tools:             _getToolsJson, _setToolsJson (List<McpTool> as JSON)
+    //   - 2 resources:         _getResourcesJson, _setResourcesJson (List<McpResource> as JSON)
+    //   - 2 resourceTemplates: _getResourceTemplatesJson, _setResourceTemplatesJson
+    //                          (List<McpResourceTemplate> as JSON)
+    //   - 2 prompts:           _getPromptsJson, _setPromptsJson (List<McpPrompt> as JSON)
+
+    @JvmName("mcpRequestGetToolsJson")
+    fun mcpRequestGetToolsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tools")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpRequestSetToolsJson")
+    fun mcpRequestSetToolsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("tools")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpRequestGetResourcesJson")
+    fun mcpRequestGetResourcesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("resources")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpRequestSetResourcesJson")
+    fun mcpRequestSetResourcesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("resources")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpRequestGetResourceTemplatesJson")
+    fun mcpRequestGetResourceTemplatesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("resourceTemplates")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpRequestSetResourceTemplatesJson")
+    fun mcpRequestSetResourceTemplatesJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("resourceTemplates")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpRequestGetPromptsJson")
+    fun mcpRequestGetPromptsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("prompts")
+            f.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val list = f.get(entry.target) as? List<Any> ?: return -5
+            val json = com.TTT.Util.serialize(list)
+            copyStringOut(json, buffer, bufferSize)
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
+    @JvmName("mcpRequestSetPromptsJson")
+    fun mcpRequestSetPromptsJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_REQUEST) ?: return -2
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("prompts")
+            f.isAccessible = true
+            val jsonStr = String(value, Charsets.UTF_8)
+            @Suppress("UNCHECKED_CAST")
+            val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
+            f.set(entry.target, list)
+            0
+        } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
+    }
+
     //=========================================TPipe-MCP McpResourceTemplate/McpPromptArgument (Cycle 232) ==
     //
     // 14 new TPipe_MCP_* entry points for the 2 MCP data class

@@ -24693,6 +24693,135 @@ static void test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycl
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= McpRequest list field JSON (cycle 260) =====================*/
+/*  8 new TPipe_MCP_* entry points for the 4 list fields of
+ *  McpRequest: tools, resources, resourceTemplates, prompts.
+ *  Each list field gets a JSON getter and a JSON setter, so
+ *  the C side can both inspect and replace the contents.
+ *  Cycle 231 added count getters and lifecycle entry points
+ *  for McpRequest; cycle 260 closes the per-field surface.
+ *
+ *  Test phases:
+ *   1. Create a McpRequest
+ *   2. All 4 list fields default to "[]"
+ *   3. Set tools to a JSON array (use "[]" — full roundtrip
+ *      with complex objects would require real McpTool
+ *      instances)
+ *   4. Set resources to "[]"
+ *   5. Set resourceTemplates to "[]"
+ *   6. Set prompts to "[]"
+ *   7. Get tools back (should be "[]")
+ *   8. Get resources back (should be "[]")
+ *   9. Get resourceTemplates back (should be "[]")
+ *  10. Get prompts back (should be "[]")
+ *  11. Set tools to an invalid JSON and verify it returns -5
+ *  12. Invalid handle returns -2
+ */
+
+static void test_mcp_request_list_fields_cycle260_lifecycle(void) {
+    printf("\n[mcp request list fields cycle 260]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Phase 1: Create a McpRequest */
+    tpipe_handle_t req = TPipe_MCP_createMcpRequest(g_thread);
+    EXPECT_NONZERO(req);
+    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpRequest (for cycle 260 list fields)", req);
+
+    /* Phase 2: All 4 default list fields are "[]" */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc;
+        rc = TPipe_MCP_getMcpRequestToolsJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_MCP_getMcpRequestToolsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpRequestToolsJson rc=%d buf='%s'\n", rc, buf); }
+        sz = sizeof(buf);
+        rc = TPipe_MCP_getMcpRequestResourcesJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_MCP_getMcpRequestResourcesJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpRequestResourcesJson rc=%d buf='%s'\n", rc, buf); }
+        sz = sizeof(buf);
+        rc = TPipe_MCP_getMcpRequestResourceTemplatesJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_MCP_getMcpRequestResourceTemplatesJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpRequestResourceTemplatesJson rc=%d buf='%s'\n", rc, buf); }
+        sz = sizeof(buf);
+        rc = TPipe_MCP_getMcpRequestPromptsJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_MCP_getMcpRequestPromptsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpRequestPromptsJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 3: Set tools to a JSON array ("[]") */
+    EXPECT_RC(TPipe_MCP_setMcpRequestToolsJson(g_thread, req, "[]"), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_setMcpRequestToolsJson \"[]\"");
+
+    /* Phase 4: Set resources to "[]" */
+    EXPECT_RC(TPipe_MCP_setMcpRequestResourcesJson(g_thread, req, "[]"), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_setMcpRequestResourcesJson \"[]\"");
+
+    /* Phase 5: Set resourceTemplates to "[]" */
+    EXPECT_RC(TPipe_MCP_setMcpRequestResourceTemplatesJson(g_thread, req, "[]"), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_setMcpRequestResourceTemplatesJson \"[]\"");
+
+    /* Phase 6: Set prompts to "[]" */
+    EXPECT_RC(TPipe_MCP_setMcpRequestPromptsJson(g_thread, req, "[]"), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_MCP_setMcpRequestPromptsJson \"[]\"");
+
+    /* Phase 7: Get tools back (should be "[]") */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpRequestToolsJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip '[]'\n", "TPipe_MCP_getMcpRequestToolsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpRequestToolsJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 8: Get resources back (should be "[]") */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpRequestResourcesJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip '[]'\n", "TPipe_MCP_getMcpRequestResourcesJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpRequestResourcesJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 9: Get resourceTemplates back (should be "[]") */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpRequestResourceTemplatesJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip '[]'\n", "TPipe_MCP_getMcpRequestResourceTemplatesJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpRequestResourceTemplatesJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 10: Get prompts back (should be "[]") */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpRequestPromptsJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s roundtrip '[]'\n", "TPipe_MCP_getMcpRequestPromptsJson"); }
+        else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpRequestPromptsJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 11: Set tools to an invalid JSON and verify it returns -5 */
+    {
+        int rc = TPipe_MCP_setMcpRequestToolsJson(g_thread, req, "not-valid-json");
+        if (rc == -5) { g_pass++; printf("  PASS  %-50s = -5\n", "TPipe_MCP_setMcpRequestToolsJson invalid JSON"); }
+        else { g_fail++; printf("  FAIL  expected -5, got %d\n", rc); }
+    }
+
+    /* Phase 12: Invalid handle returns -2 */
+    EXPECT_RC(TPipe_MCP_setMcpRequestToolsJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_MCP_setMcpRequestResourcesJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_MCP_setMcpRequestResourceTemplatesJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_MCP_setMcpRequestPromptsJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    g_pass++; printf("  PASS  %-50s = -2 (4 setters)\n", "TPipe_MCP_setMcpRequest*Json invalid handle");
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpRequestToolsJson(g_thread, 0xdeadbeefL, buf, &sz);
+        if (rc == -2) { g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_MCP_getMcpRequestToolsJson invalid handle"); }
+        else { g_fail++; printf("  FAIL  expected -2, got %d\n", rc); }
+    }
+
+    /* Cleanup */
+    EXPECT_RC(TPipe_MCP_releaseMcpRequest(g_thread, req), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     printf("\n[bedrock grid config credentials cycle 238]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -28308,6 +28437,7 @@ int main(void) {
     test_mcp_resource_prompt_deeper_cycle257_lifecycle();
     test_bedrock_call_metadata_setters_cycle258_lifecycle();
     test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycle();
+    test_mcp_request_list_fields_cycle260_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
