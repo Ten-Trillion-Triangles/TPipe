@@ -16087,6 +16087,57 @@ static void test_manifold_more_private_fields_cycle182_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= DistributionGrid private fields (cycle 183) =======*/
+/*  5 new TPipe_DistributionGrid_* entry points for DistributionGrid's
+ *  private fields.
+ *
+ *  Tests:
+ *   1. Defaults — gridId is non-empty UUID, defaultMaxNestedDepth=8,
+ *      synthesizedPeerOrdinal=0, entryPipeline and judgePipeline non-null
+ *   2. Invalid handle returns -2 */
+
+static void test_distribution_grid_private_fields_cycle183_lifecycle(void) {
+    printf("\n[distribution grid private fields cycle 183]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
+    EXPECT_NONZERO(dg);
+
+    /* === Phase 1: defaults === */
+    {
+        char buf[64];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_DistributionGrid_getGridId(g_thread, dg, buf, &sz), TPIPE_OK);
+        if (sz > 1) { g_pass++; printf("  PASS  %-50s non-empty UUID\n", "gridId default"); }
+        else { g_fail++; printf("  FAIL  gridId default empty\n"); }
+
+        int v = TPipe_DistributionGrid_getDefaultMaxNestedDepth(g_thread, dg);
+        if (v == 8) { g_pass++; printf("  PASS  %-50s default 8\n", "defaultMaxNestedDepth default"); }
+        else { g_fail++; printf("  FAIL  defaultMaxNestedDepth default = %d\n", v); }
+
+        v = TPipe_DistributionGrid_getSynthesizedPeerOrdinal(g_thread, dg);
+        if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "synthesizedPeerOrdinal default"); }
+        else { g_fail++; printf("  FAIL  synthesizedPeerOrdinal default = %d\n", v); }
+
+        long ep = TPipe_DistributionGrid_getEntryPipelineHandle(g_thread, dg);
+        if (ep != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "entryPipeline handle"); }
+        else { g_fail++; printf("  FAIL  entryPipeline default returned 0\n"); }
+        if (ep != 0L) EXPECT_RC(TPipe_Pipeline_release(g_thread, ep), TPIPE_OK);
+
+        long jp = TPipe_DistributionGrid_getJudgePipelineHandle(g_thread, dg);
+        if (jp != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "judgePipeline handle"); }
+        else { g_fail++; printf("  FAIL  judgePipeline default returned 0\n"); }
+        if (jp != 0L) EXPECT_RC(TPipe_Pipeline_release(g_thread, jp), TPIPE_OK);
+    }
+
+    /* === Phase 2: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_DistributionGrid_getGridId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_DistributionGrid_getDefaultMaxNestedDepth(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= VotingResult per-field setters (cycle 178) ========*/
 /*  5 new TPipe_Junction_setVotingResult* entry points for the
  *  5 fields of com.TTT.Pipeline.VotingResult.
@@ -19542,6 +19593,7 @@ int main(void) {
     test_splitter_killswitch_accumulators_cycle180_lifecycle();
     test_manifold_additional_private_fields_cycle181_lifecycle();
     test_manifold_more_private_fields_cycle182_lifecycle();
+    test_distribution_grid_private_fields_cycle183_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();

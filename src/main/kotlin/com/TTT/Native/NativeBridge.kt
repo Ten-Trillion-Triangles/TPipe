@@ -3536,6 +3536,105 @@ object NativeBridge {
             -1
         }
     }
+
+    //============================================= DistributionGrid private fields (Cycle 183) ===========
+    //
+    // 5 new TPipe_DistributionGrid_* entry points for DistributionGrid's
+    // private fields that were not previously exposed:
+    //   - gridId: String (private val) → string getter
+    //   - defaultMaxNestedDepth: Int (private val) → int getter
+    //   - synthesizedPeerOrdinal: Int (private var) → int getter
+    //   - entryPipeline: Pipeline? (private var) → PIPELINE cross-handle getter
+    //   - judgePipeline: Pipeline? (private var) → PIPELINE cross-handle getter
+    //
+    // The routerBinding and workerBinding (DistributionGridBinding?)
+    // are deferred — would need a new DISTRIBUTION_GRID_BINDING HandleKind.
+
+    @JvmName("distributionGridGetGridId")
+    fun distributionGridGetGridId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("gridId")
+            f.isAccessible = true
+            val id = f.get(dg) as? String ?: return -5
+            copyStringOut(id, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("distributionGridGetDefaultMaxNestedDepth")
+    fun distributionGridGetDefaultMaxNestedDepth(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("defaultMaxNestedDepth")
+            f.isAccessible = true
+            f.getInt(dg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("distributionGridGetSynthesizedPeerOrdinal")
+    fun distributionGridGetSynthesizedPeerOrdinal(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("synthesizedPeerOrdinal")
+            f.isAccessible = true
+            f.getInt(dg)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
+    @JvmName("distributionGridGetEntryPipelineHandle")
+    fun distributionGridGetEntryPipelineHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2L
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("entryPipeline")
+            f.isAccessible = true
+            val p = f.get(dg) ?: return 0L
+            val existing = HandleRegistry.findByTarget(p)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.PIPELINE, p)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
+    @JvmName("distributionGridGetJudgePipelineHandle")
+    fun distributionGridGetJudgePipelineHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2L
+        val dg = entry.target as? com.TTT.Pipeline.DistributionGrid ?: return -2L
+        return try {
+            val f = com.TTT.Pipeline.DistributionGrid::class.java.getDeclaredField("judgePipeline")
+            f.isAccessible = true
+            val p = f.get(dg) ?: return 0L
+            val existing = HandleRegistry.findByTarget(p)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.PIPELINE, p)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
         } catch (t: Throwable) {
             TpipeNative.setLastError(t)
             -1

@@ -1413,6 +1413,25 @@ tpipe_handle_t TPipe_Manifold_getParentP2PInterfaceHandle(graal_isolatethread_t*
 int TPipe_Manifold_getLoopIterationCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Manifold_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
+/*  Cycle 183: 5 new TPipe_DistributionGrid_* entry points for
+ *  DistributionGrid's private fields that were not previously
+ *  exposed:
+ *   - gridId: String → string getter
+ *   - defaultMaxNestedDepth: Int → int getter
+ *   - synthesizedPeerOrdinal: Int → int getter
+ *   - entryPipeline: Pipeline? → PIPELINE cross-handle
+ *   - judgePipeline: Pipeline? → PIPELINE cross-handle
+ *
+ *  Returns 0 on success, -2 on invalid handle, -7 when PIPELINE
+ *  feature is disabled. The cross-handle getters return 0 for
+ *  null pipelines. */
+
+int TPipe_DistributionGrid_getGridId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_DistributionGrid_getDefaultMaxNestedDepth(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_getSynthesizedPeerOrdinal(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_DistributionGrid_getEntryPipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+tpipe_handle_t TPipe_DistributionGrid_getJudgePipelineHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*============================================= Manifold bindings mutate (Cycle 33) ===========================*/
 
 int TPipe_Manifold_addWorkerHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t component_handle, const char* agent_name, const char* descriptor_json, const char* requirements_json);

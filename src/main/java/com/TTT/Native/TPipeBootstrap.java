@@ -12638,6 +12638,59 @@ public final class TPipeBootstrap {
             return rc;
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+
+    //============================================= DistributionGrid private fields (Cycle 183) ============
+    //
+    // 5 new TPipe_DistributionGrid_* entry points for DistributionGrid's
+    // private fields that were not previously exposed:
+    //   - gridId: String → string getter
+    //   - defaultMaxNestedDepth: Int → int getter
+    //   - synthesizedPeerOrdinal: Int → int getter
+    //   - entryPipeline: Pipeline? → PIPELINE cross-handle
+    //   - judgePipeline: Pipeline? → PIPELINE cross-handle
+
+    @CEntryPoint(name = "TPipe_DistributionGrid_getGridId", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_getGridId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.distributionGridGetGridId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGrid_getDefaultMaxNestedDepth", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_getDefaultMaxNestedDepth(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridGetDefaultMaxNestedDepth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGrid_getSynthesizedPeerOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_DistributionGrid_getSynthesizedPeerOrdinal(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridGetSynthesizedPeerOrdinal(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGrid_getEntryPipelineHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGrid_getEntryPipelineHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridGetEntryPipelineHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+    @CEntryPoint(name = "TPipe_DistributionGrid_getJudgePipelineHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static long TPipe_DistributionGrid_getJudgePipelineHandle(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.distributionGridGetJudgePipelineHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+    }
+}
+            int rc = NativeBridge.INSTANCE.manifoldGetContainerObjectJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
     @CEntryPoint(name = "TPipe_Manifold_getAutoTruncateContext", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getAutoTruncateContext(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
