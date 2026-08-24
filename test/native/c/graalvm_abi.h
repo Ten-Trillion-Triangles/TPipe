@@ -4380,6 +4380,46 @@ int TPipe_TraceConfig_setDetailLevel(graal_isolatethread_t* thread, tpipe_handle
 int TPipe_TraceConfig_getExportPath(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_TraceConfig_setExportPath(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
 
+/*  Cycle 170: 19 new TPipe_JunctionMemoryPolicy_* entry points
+ *  exposing all 9 int + 1 bool + 1 cross-handle fields of
+ *  com.TTT.Pipeline.JunctionMemoryPolicy.
+ *
+ *  Fields:
+ *   - 9 int get/set pairs (outboundTokenBudget, safetyReserveTokens,
+ *     minimumCriticalBudget, minimumRecentBudget, recentDiscussionEntries,
+ *     recentOpinionCount, recentPhaseResultCount, summaryBudget,
+ *     maxSummaryCharacters)
+ *   - 1 bool get/set pair (enableSummarization)
+ *   - 1 cross-handle getter (summaryAgent: P2PInterface? → PUMP_STATION)
+ *
+ *  The summarizer field is a function-typed (String) -> String? —
+ *  deferred to a future cycle (would need a STRING_STRING setter).
+ *
+ *  Returns 0 on success, -2 on invalid handle, -5 on type mismatch.
+ *  The setters take JSON-encoded values. */
+
+int TPipe_JunctionMemoryPolicy_getOutboundTokenBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setOutboundTokenBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_JunctionMemoryPolicy_getSafetyReserveTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setSafetyReserveTokens(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_JunctionMemoryPolicy_getMinimumCriticalBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setMinimumCriticalBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_JunctionMemoryPolicy_getMinimumRecentBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setMinimumRecentBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_JunctionMemoryPolicy_getRecentDiscussionEntries(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setRecentDiscussionEntries(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_JunctionMemoryPolicy_getRecentOpinionCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setRecentOpinionCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_JunctionMemoryPolicy_getRecentPhaseResultCount(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setRecentPhaseResultCount(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_JunctionMemoryPolicy_getSummaryBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setSummaryBudget(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_JunctionMemoryPolicy_getMaxSummaryCharacters(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setMaxSummaryCharacters(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_JunctionMemoryPolicy_getEnableSummarization(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_JunctionMemoryPolicy_setEnableSummarization(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+tpipe_handle_t TPipe_JunctionMemoryPolicy_getSummaryAgentHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
 /*  Cycle 157: 7 new TPipe_*_get*Handle cross-handle getters for P2P
  *  fields whose type is already a HandleKind but was not previously
  *  exposed as a C-callable handle getter. Complement the existing

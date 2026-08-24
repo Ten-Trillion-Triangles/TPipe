@@ -2469,6 +2469,90 @@ object NativeBridge {
     fun traceConfigSetExportPath(handle: Long, value: ByteArray): Int =
         optionFieldSetJson(handle, HandleKind.TRACING_CONFIG, "exportPath", value)
 
+    //============================================= JunctionMemoryPolicy per-field accessors (Cycle 170) =============
+    //
+    // 19 new TPipe_*_JunctionMemoryPolicy_* entry points exposing all
+    // 12 fields of com.TTT.Pipeline.JunctionMemoryPolicy (9 ints, 1 bool,
+    // 1 summaryAgent cross-handle, 1 summarizer lambda FFI deferred):
+    //   - 9 int get/set pairs (outboundTokenBudget, safetyReserveTokens,
+    //     minimumCriticalBudget, minimumRecentBudget, recentDiscussionEntries,
+    //     recentOpinionCount, recentPhaseResultCount, summaryBudget,
+    //     maxSummaryCharacters)
+    //   - 1 bool get/set pair (enableSummarization)
+    //
+    // The summaryAgent field is a P2PInterface? (cross-handle via
+    // PUMP_STATION stand-in). The summarizer field is a function-typed
+    // (String) -> String? — deferred to a future cycle (would need a
+    // STRING_STRING_CALLBACK setter, like cycle 163's principalResolver).
+    //
+    // The JUNCTION_MEMORY_POLICY HandleKind was added in cycle 156 as a
+    // cross-handle getter on Junction.
+
+    fun junctionMemoryPolicyGetOutboundTokenBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "outboundTokenBudget", buffer, bufferSize)
+    fun junctionMemoryPolicySetOutboundTokenBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "outboundTokenBudget", value)
+    fun junctionMemoryPolicyGetSafetyReserveTokens(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "safetyReserveTokens", buffer, bufferSize)
+    fun junctionMemoryPolicySetSafetyReserveTokens(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "safetyReserveTokens", value)
+    fun junctionMemoryPolicyGetMinimumCriticalBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "minimumCriticalBudget", buffer, bufferSize)
+    fun junctionMemoryPolicySetMinimumCriticalBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "minimumCriticalBudget", value)
+    fun junctionMemoryPolicyGetMinimumRecentBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "minimumRecentBudget", buffer, bufferSize)
+    fun junctionMemoryPolicySetMinimumRecentBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "minimumRecentBudget", value)
+    fun junctionMemoryPolicyGetRecentDiscussionEntries(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "recentDiscussionEntries", buffer, bufferSize)
+    fun junctionMemoryPolicySetRecentDiscussionEntries(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "recentDiscussionEntries", value)
+    fun junctionMemoryPolicyGetRecentOpinionCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "recentOpinionCount", buffer, bufferSize)
+    fun junctionMemoryPolicySetRecentOpinionCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "recentOpinionCount", value)
+    fun junctionMemoryPolicyGetRecentPhaseResultCount(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "recentPhaseResultCount", buffer, bufferSize)
+    fun junctionMemoryPolicySetRecentPhaseResultCount(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "recentPhaseResultCount", value)
+    fun junctionMemoryPolicyGetSummaryBudget(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "summaryBudget", buffer, bufferSize)
+    fun junctionMemoryPolicySetSummaryBudget(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "summaryBudget", value)
+    fun junctionMemoryPolicyGetMaxSummaryCharacters(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "maxSummaryCharacters", buffer, bufferSize)
+    fun junctionMemoryPolicySetMaxSummaryCharacters(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "maxSummaryCharacters", value)
+
+    // --- 1 bool get/set pair ---
+    fun junctionMemoryPolicyGetEnableSummarization(handle: Long, buffer: ByteArray?, bufferSize: IntArray): Int =
+        optionFieldGetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "enableSummarization", buffer, bufferSize)
+    fun junctionMemoryPolicySetEnableSummarization(handle: Long, value: ByteArray): Int =
+        optionFieldSetJson(handle, HandleKind.JUNCTION_MEMORY_POLICY, "enableSummarization", value)
+
+    // --- 1 cross-handle getter (summaryAgent: P2PInterface? → PUMP_STATION stand-in) ---
+    @JvmName("junctionMemoryPolicyGetSummaryAgentHandle")
+    fun junctionMemoryPolicyGetSummaryAgentHandle(handle: TpipeHandle): Long {
+        if (TpipeAbiFeature.PIPELINE.not()) return -7L
+        if (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_MEMORY_POLICY) == null) return -2L
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_MEMORY_POLICY) ?: return -2L
+        val pol = entry.target
+        return try {
+            val f = com.TTT.Pipeline.JunctionMemoryPolicy::class.java.getDeclaredField("summaryAgent")
+            f.isAccessible = true
+            val agent = f.get(pol) ?: return 0L
+            val existing = HandleRegistry.findByTarget(agent)
+            if (existing != null) return existing.handle.raw
+            val newHandle = HandleRegistry.allocate(HandleKind.PUMP_STATION, agent)
+            if (newHandle.isNull) return -6L
+            newHandle.raw
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            0L
+        }
+    }
+
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================
 
     //============================================= P2P additional cross-handle getters (Cycle 157) ==================

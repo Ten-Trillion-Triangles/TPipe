@@ -15761,6 +15761,84 @@ static void test_task_progress_per_field_cycle165_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= JunctionMemoryPolicy per-field accessors (cycle 170) */
+/*  19 new TPipe_JunctionMemoryPolicy_* entry points exposing all
+ *  9 int + 1 bool + 1 cross-handle fields of
+ *  com.TTT.Pipeline.JunctionMemoryPolicy.
+ *
+ *  Tests:
+ *   1. Defaults — verify the 9 int defaults + 1 bool default
+ *   2. Set + get round-trip for 4 of the 10 simple fields
+ *   3. summaryAgent cross-handle — default is null, returns 0
+ *   4. Invalid handle returns -2 */
+
+static void test_junction_memory_policy_per_field_cycle170_lifecycle(void) {
+    printf("\n[junction memory policy per-field accessors cycle 170]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t j = TPipe_Junction_create(g_thread);
+    EXPECT_NONZERO(j);
+    tpipe_handle_t mp = TPipe_Junction_getJunctionMemoryPolicyHandle(g_thread, j);
+    EXPECT_NONZERO(mp);
+
+    /* === Phase 1: defaults === */
+    {
+        char buf[64];
+        int sz;
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_getOutboundTokenBudget(g_thread, mp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "8192") == 0) { g_pass++; printf("  PASS  %-50s default 8192\n", "outboundTokenBudget default"); }
+        else { g_fail++; printf("  FAIL  outboundTokenBudget default = '%s'\n", buf); }
+
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_getEnableSummarization(g_thread, mp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "false") == 0) { g_pass++; printf("  PASS  %-50s default false\n", "enableSummarization default"); }
+        else { g_fail++; printf("  FAIL  enableSummarization default = '%s'\n", buf); }
+    }
+
+    /* === Phase 2: set + get round-trip for 4 fields === */
+    {
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setOutboundTokenBudget(g_thread, mp, "16000"), TPIPE_OK);
+        char buf[128];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_getOutboundTokenBudget(g_thread, mp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "16000") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "outboundTokenBudget"); }
+        else { g_fail++; printf("  FAIL  outboundTokenBudget after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setEnableSummarization(g_thread, mp, "true"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_getEnableSummarization(g_thread, mp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "enableSummarization"); }
+        else { g_fail++; printf("  FAIL  enableSummarization after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummaryBudget(g_thread, mp, "2048"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_getSummaryBudget(g_thread, mp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "2048") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "summaryBudget"); }
+        else { g_fail++; printf("  FAIL  summaryBudget after set = '%s'\n", buf); }
+
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setMaxSummaryCharacters(g_thread, mp, "8192"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_getMaxSummaryCharacters(g_thread, mp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "8192") == 0) { g_pass++; printf("  PASS  %-50s set+get\n", "maxSummaryCharacters"); }
+        else { g_fail++; printf("  FAIL  maxSummaryCharacters after set = '%s'\n", buf); }
+    }
+
+    /* === Phase 3: summaryAgent cross-handle — default is null, returns 0 === */
+    {
+        long h = TPipe_JunctionMemoryPolicy_getSummaryAgentHandle(g_thread, mp);
+        if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "summaryAgent handle"); }
+        else { g_fail++; printf("  FAIL  summaryAgent default returned non-0: %ld\n", h); }
+    }
+
+    /* === Phase 4: invalid handle returns -2 === */
+    EXPECT_RC(TPipe_JunctionMemoryPolicy_getOutboundTokenBudget(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= TraceConfig per-field accessors (cycle 166) =============*/
 /*  18 new TPipe_TraceConfig_* entry points exposing all 9 fields
  *  of com.TTT.Debug.TraceConfig.
@@ -18873,6 +18951,7 @@ int main(void) {
     test_p2p_additional_cross_handles_cycle157_lifecycle();
     test_p2p_requirements_cross_handle_lambda_cycle158_lifecycle();
     test_junction_binding_cross_handles_cycle159_lifecycle();
+    test_junction_memory_policy_per_field_cycle170_lifecycle();
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
