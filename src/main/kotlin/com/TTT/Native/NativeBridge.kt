@@ -3441,25 +3441,6 @@ object NativeBridge {
             -1
         }
     }
-    @JvmName("manifoldGetManagerTokenBudgetHandle")
-    fun manifoldGetManagerTokenBudgetHandle(handle: TpipeHandle): Long {
-        if (TpipeAbiFeature.PIPELINE.not()) return -7L
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD) ?: return -2L
-        val m = entry.target as com.TTT.Pipeline.Manifold
-        return try {
-            val f = com.TTT.Pipeline.Manifold::class.java.getDeclaredField("managerTokenBudget")
-            f.isAccessible = true
-            val tb = f.get(m) ?: return 0L
-            val existing = HandleRegistry.findByTarget(tb)
-            if (existing != null) return existing.handle.raw
-            val newHandle = HandleRegistry.allocate(HandleKind.TOKEN_BUDGET, tb)
-            if (newHandle.isNull) return -6L
-            newHandle.raw
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t)
-            0L
-        }
-    }
     @JvmName("manifoldGetManagerContextWindowOverride")
     fun manifoldGetManagerContextWindowOverride(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7

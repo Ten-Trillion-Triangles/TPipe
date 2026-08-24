@@ -81,7 +81,6 @@ enum class JunctionBindingKind
         const val COUNT: Int = 7
     }
 }
-}
 
 /**
  * Junction is TPipe's discussion harness for democratic, multi-participant decision making.
