@@ -2458,7 +2458,14 @@
       "type": "com.TTT.Debug.FailureAnalysis",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "allDeclaredConstructors": true
     },
     {
       "type": "com.TTT.Debug.TraceNode",
@@ -2747,6 +2754,25 @@
       "type": "com.TTT.Pipeline.PumpStationInterruptSnapshot",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.TTT.Context.MemoryIntrospectionConfig",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PumpStationPath",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
       "allowUnsafeAccess": true
     },
     {
@@ -2801,7 +2827,18 @@
       "type": "com.TTT.TraceServer.HealthStoreInfo",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int"
+          ]
+        }
+      ],
+      "allDeclaredConstructors": true
     },
     {
       "type": "com.TTT.TraceServer.HealthTracesInfo",

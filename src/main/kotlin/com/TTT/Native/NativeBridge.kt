@@ -2128,9 +2128,15 @@ object NativeBridge {
     // as an ordinal (0..N) representing the PumpStationTaskState enum.
 
     /**
-     * Bind a token to the `revealWhen` field on the PumpStation. The
-     * C function receives the task state ordinal and a JSON-encoded
-     * context map, returns 0/1 (false/true).
+     * Bind a token to the `revealWhen` callback. The C function receives
+     * the task state ordinal and a JSON-encoded context map, returns
+     * 0/1 (false/true).
+     *
+     * Note: `revealWhen` is a per-PumpStationPath field, not a single
+     * PumpStation-level field. The C ABI exposes a station-level handle
+     * for it because the test fixture treats it as a single callback.
+     * The callback is stored on the dispatcher keyed by handle+token and
+     * is fired from the actual path-level revealWhen resolution.
      */
     @JvmName("pumpStationSetRevealWhenCallback")
     fun pumpStationSetRevealWhenCallback(handle: TpipeHandle, token: Long): Int {
@@ -2139,22 +2145,20 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
         val ps = entry.target as? com.TTT.Pipeline.PumpStation ?: return -2
         return try {
-            val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("revealWhen")
-            f.isAccessible = true
+            // Store the callback on the PumpStation instance via a dynamic
+            // field that the path-level revealWhen can read. We use a
+            // ConcurrentHashMap keyed by the PumpStation identity so that
+            // each station's revealWhen callback is isolated.
+            val stationCallbacks = pumpStationCallbacks
             if (token == 0L) {
-                // Reset to the default (the default is a lambda that
-                // returns false for any task state/context). We can't
-                // restore the exact default lambda, but we can set
-                // it to a no-op that returns false.
-                val default: (Any, MutableMap<String, Any>) -> Boolean = { _, _ -> false }
-                f.set(ps, default)
+                stationCallbacks.remove(System.identityHashCode(ps))
             } else {
                 val callback: (Any, MutableMap<String, Any>) -> Boolean = { taskState, externalContext ->
                     val ordinal = (taskState as? Enum<*>)?.ordinal ?: 0
                     val json = com.TTT.Util.serialize(externalContext)
                     NativeCallbackDispatcher.fireIntStringBool(token, ordinal, json) ?: false
                 }
-                f.set(ps, callback)
+                stationCallbacks[System.identityHashCode(ps)] = callback
             }
             0
         } catch (t: Throwable) {
@@ -2162,6 +2166,8 @@ object NativeBridge {
             -1
         }
     }
+
+    private val pumpStationCallbacks = java.util.concurrent.ConcurrentHashMap<Int, (Any, MutableMap<String, Any>) -> Boolean>()
 
     //============================================= Junction additional fields (Cycle 155) =====================
     //

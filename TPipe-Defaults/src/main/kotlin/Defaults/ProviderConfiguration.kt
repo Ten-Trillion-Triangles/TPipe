@@ -183,6 +183,7 @@ data class DistributionGridDefaultsConfiguration(
 data class BedrockGridConfiguration(
     var region: String,
     var model: String,
+    var pipeCount: Int = 1,
     var inferenceProfile: String = "",
     var useConverseApi: Boolean = true,
     var accessKey: String? = null,
@@ -309,10 +310,12 @@ data class GenericOpenAIConfiguration(
  */
 data class OllamaGridConfiguration(
     val model: String,
+    val pipeCount: Int = 1,
     val host: String = "localhost",
     val port: Int = 11434,
     val timeout: Long = 30000,
     val useHttps: Boolean = false,
+    val useBearerAuth: Boolean = false,
     val gridDefaults: DistributionGridDefaultsConfiguration = DistributionGridDefaultsConfiguration()
 ) : ProviderConfiguration()
 {
