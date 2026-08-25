@@ -1977,6 +1977,420 @@
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.BedrockGridConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.DistributionGridBootstrapCatalogConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.DistributionGridDefaultsConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.DistributionGridPublicListingDefaultsConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.DistributionGridRoleSeed",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.HostedRegistryConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.HostedRegistryStoreMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.ManifoldMemoryConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.OllamaGridConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.TrustedRegistrySourceConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "bedrockPipe.BedrockCallMetadata",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "bedrockPipe.BedrockMultimodalPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "bedrockPipe.BedrockPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "bedrockPipe.BedrockPriorityTier",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Context.Dictionary",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Debug.FailureAnalysis",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Debug.TraceNode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.McpAnnotations",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.ConversionResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcBatchRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcBatchResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.JsonRpcResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpIcon",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpJsonRpcError",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpJsonRpcRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpJsonRpcResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpPrompt",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpPromptArgument",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpResource",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpResourceTemplate",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.MCP.Models.McpTool",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.ContextElementSearchResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DiscussionDecision",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGridPeerDiscoveryMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionBindingKind",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionWorkflowOutcome",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.JunctionWorkflowPhaseResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Junction\\$JunctionBinding",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.MemoryActionResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.ModeratorDirective",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.ParticipantOpinion",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathDescriptionData",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathDescriptionList",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PathRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.PumpStationInterruptSnapshot",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.VotingResult",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.AuthConfigEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.AuthRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.AuthResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.ErrorEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.HealthEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.HealthStoreInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.HealthTracesInfo",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.RefreshRequest",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.RefreshResponse",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceEvent",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceListEnvelope",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TraceSummary",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.auth.HashedPassword",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Tuner.TunerApp",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "genericOpenAIPipe.GenericOpenAIPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ApiMode",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "kotlin.collections.List",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "ollamaPipe.OllamaPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "openrouterPipe.OpenRouterPipe",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "software.amazon.awssdk.services.bedrockruntime.model.ServiceTierType",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
     }
   ],
   "resources": [
