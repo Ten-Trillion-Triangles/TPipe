@@ -2726,6 +2726,30 @@
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Connector",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.P2P.P2PInterface",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.P2P.KillSwitch",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Context.TruncationSettings",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
     }
   ],
   "resources": [
