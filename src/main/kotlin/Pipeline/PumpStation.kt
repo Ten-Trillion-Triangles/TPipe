@@ -821,6 +821,15 @@ class PumpStation(
     )? = null
 
     /**
+     * Truncation settings applied to new [PathObject]s. The C ABI's
+     * `pumpStationSetTruncationSettingsHandle` writes here via reflection. Cycle 298
+     * promotion: original per-path field on PathObject, mirrored here so the
+     * station-level setter has somewhere to write.
+     */
+    @kotlinx.serialization.Transient
+    var truncationSettings: TruncationSettings? = null
+
+    /**
      * The steering service instance used by the harness loop to inject [MultimodalContent]
      * into turnHistory at [PumpStationPausePhase] boundaries. Always non-null — defaults
      * to an empty [PumpStationSteeringService] when no `steeringPolicy { }` is configured.

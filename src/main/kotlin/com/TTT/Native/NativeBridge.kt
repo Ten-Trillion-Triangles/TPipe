@@ -14260,7 +14260,7 @@ object NativeBridge {
     fun p2pDescriptorSetTransportAddress(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.P2P.not()) return -7
         val d = p2pDescFromHandle(handle) ?: return -2
-        d.transport.transportAddress = String(value, Charsets.UTF_8)
+        d.transport.transportAddress = String(value ?: byteArrayOf(), Charsets.UTF_8)
         return 0
     }
 
@@ -14275,7 +14275,7 @@ object NativeBridge {
     fun p2pDescriptorSetTransportAuthBody(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.P2P.not()) return -7
         val d = p2pDescFromHandle(handle) ?: return -2
-        d.transport.transportAuthBody = String(value, Charsets.UTF_8)
+        d.transport.transportAuthBody = String(value ?: byteArrayOf(), Charsets.UTF_8)
         return 0
     }
 
@@ -21742,7 +21742,7 @@ object NativeBridge {
         return try {
             val f = b.javaClass.getDeclaredField("roleName")
             f.isAccessible = true
-            f.set(b, String(value, Charsets.UTF_8))
+            f.set(b, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -21932,7 +21932,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("model")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -21955,7 +21955,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("region")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22001,7 +22001,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("inferenceProfile")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22046,13 +22046,13 @@ object NativeBridge {
     }
 
     @JvmName("bedrockGridConfigSetAccessKey")
-    fun bedrockGridConfigSetAccessKey(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun bedrockGridConfigSetAccessKey(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("accessKey")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22070,13 +22070,13 @@ object NativeBridge {
     }
 
     @JvmName("bedrockGridConfigSetSecretKey")
-    fun bedrockGridConfigSetSecretKey(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun bedrockGridConfigSetSecretKey(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("secretKey")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22094,13 +22094,13 @@ object NativeBridge {
     }
 
     @JvmName("bedrockGridConfigSetSessionToken")
-    fun bedrockGridConfigSetSessionToken(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun bedrockGridConfigSetSessionToken(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("sessionToken")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22118,13 +22118,13 @@ object NativeBridge {
     }
 
     @JvmName("bedrockGridConfigSetProfileName")
-    fun bedrockGridConfigSetProfileName(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun bedrockGridConfigSetProfileName(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("profileName")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22185,7 +22185,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("model")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22208,7 +22208,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("host")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22384,7 +22384,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("title")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22407,7 +22407,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("summary")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22433,7 +22433,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("categories")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -22462,7 +22462,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("tags")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -22723,7 +22723,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("mode")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22778,7 +22778,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("algorithm")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22801,7 +22801,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("salt")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22847,7 +22847,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("hash")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22903,7 +22903,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("type")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -22926,7 +22926,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("directory")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23202,7 +23202,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("status")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23279,7 +23279,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("version")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23397,7 +23397,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("sourceId")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23452,7 +23452,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("authBody")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23475,7 +23475,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("transportAuthBody")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23524,7 +23524,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("categories")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -23553,7 +23553,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("tags")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -23582,7 +23582,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("trustDomainIds")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -23647,7 +23647,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("registryName")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23703,7 +23703,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("storeMode")
             f.isAccessible = true
-            val name = String(value, Charsets.UTF_8)
+            val name = String(value ?: byteArrayOf(), Charsets.UTF_8)
             val enumCls = Class.forName("Defaults.HostedRegistryStoreMode")
             val enumValue = enumCls.getMethod("valueOf", String::class.java).invoke(null, name)
             f.set(entry.target, enumValue)
@@ -23729,7 +23729,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("durableFilePath")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23827,7 +23827,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("sourceId")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23882,7 +23882,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("authBody")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23905,7 +23905,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("transportAuthBody")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -23974,7 +23974,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("textQuery")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -24000,7 +24000,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("categories")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -24029,7 +24029,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("tags")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -24416,7 +24416,7 @@ object NativeBridge {
     }
 
     @JvmName("distributionGridDefaultsSetDiscoveryMode")
-    fun distributionGridDefaultsSetDiscoveryMode(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun distributionGridDefaultsSetDiscoveryMode(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION) ?: return -2
         return try {
@@ -24425,7 +24425,7 @@ object NativeBridge {
             if (hasValue == 0) {
                 f.set(entry.target, null)
             } else {
-                val name = String(value, Charsets.UTF_8)
+                val name = String(value ?: byteArrayOf(), Charsets.UTF_8)
                 val enumCls = Class.forName("com.TTT.Pipeline.DistributionGridPeerDiscoveryMode")
                 val enumValue = enumCls.getMethod("valueOf", String::class.java).invoke(null, name)
                 f.set(entry.target, enumValue)
@@ -24613,7 +24613,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("bootstrapRegistries")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<MutableList<Any?>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -26583,7 +26583,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("region")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -26828,7 +26828,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("toolUse")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -26857,7 +26857,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("citations")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -26886,7 +26886,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("guardAssessments")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -26986,13 +26986,13 @@ object NativeBridge {
     }
 
     @JvmName("bedrockCallMetadataSetStopReasonJson")
-    fun bedrockCallMetadataSetStopReasonJson(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun bedrockCallMetadataSetStopReasonJson(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("stopReason")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -27132,7 +27132,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("ip")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -27219,7 +27219,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("keepAlive")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -27507,7 +27507,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("apiKey")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -27536,7 +27536,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("baseUrl")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -27565,7 +27565,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("httpReferer")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -27594,7 +27594,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("openRouterTitle")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -27617,14 +27617,14 @@ object NativeBridge {
     }
 
     @JvmName("openRouterPipeSetServiceTier")
-    fun openRouterPipeSetServiceTier(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun openRouterPipeSetServiceTier(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
         val p = entry.target
         return try {
             val f = p.javaClass.getDeclaredField("serviceTier")
             f.isAccessible = true
-            f.set(p, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(p, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -27647,14 +27647,14 @@ object NativeBridge {
     }
 
     @JvmName("openRouterPipeSetSessionId")
-    fun openRouterPipeSetSessionId(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun openRouterPipeSetSessionId(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
         val p = entry.target
         return try {
             val f = p.javaClass.getDeclaredField("sessionId")
             f.isAccessible = true
-            f.set(p, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(p, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -27941,14 +27941,14 @@ object NativeBridge {
     }
 
     @JvmName("openRouterPipeSetVerbosity")
-    fun openRouterPipeSetVerbosity(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun openRouterPipeSetVerbosity(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
         val p = entry.target
         return try {
             val f = p.javaClass.getDeclaredField("verbosity")
             f.isAccessible = true
-            f.set(p, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(p, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -27971,14 +27971,14 @@ object NativeBridge {
     }
 
     @JvmName("openRouterPipeSetOpenRouterUser")
-    fun openRouterPipeSetOpenRouterUser(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun openRouterPipeSetOpenRouterUser(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
         val p = entry.target
         return try {
             val f = p.javaClass.getDeclaredField("openRouterUser")
             f.isAccessible = true
-            f.set(p, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(p, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28083,7 +28083,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("model")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28110,7 +28110,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("apiKey")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28164,7 +28164,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("baseUrl")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28191,7 +28191,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("httpReferer")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28218,7 +28218,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("openRouterTitle")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28293,7 +28293,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("apiKey")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28322,7 +28322,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("baseUrl")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28421,14 +28421,14 @@ object NativeBridge {
     }
 
     @JvmName("genericOpenAIPipeSetToolChoice")
-    fun genericOpenAIPipeSetToolChoice(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun genericOpenAIPipeSetToolChoice(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
         val p = entry.target
         return try {
             val f = p.javaClass.getDeclaredField("toolChoice")
             f.isAccessible = true
-            f.set(p, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(p, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28718,7 +28718,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("streamingReasoning")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28892,7 +28892,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("model")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28919,7 +28919,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("apiKey")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -28973,7 +28973,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("baseUrl")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -29000,7 +29000,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("apiMode")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -29027,7 +29027,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("httpReferer")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -29061,7 +29061,7 @@ object NativeBridge {
         return try {
             val reqClass = Class.forName("com.TTT.MCP.Models.JsonRpcRequest")
             val fromJson = reqClass.getDeclaredMethod("fromJson", String::class.java)
-            val req = fromJson.invoke(null, String(value, Charsets.UTF_8))
+            val req = fromJson.invoke(null, String(value ?: byteArrayOf(), Charsets.UTF_8))
             val newHandle = HandleRegistry.allocate(HandleKind.MCP_JSON_RPC_REQUEST, req)
             if (newHandle.isNull) -6L else newHandle.raw
         } catch (t: Throwable) {
@@ -29579,7 +29579,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("uri")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -29591,31 +29591,31 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("name")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
     @JvmName("mcpSetMcpResourceDescription")
-    fun mcpSetMcpResourceDescription(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun mcpSetMcpResourceDescription(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("description")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
     @JvmName("mcpSetMcpResourceMimeType")
-    fun mcpSetMcpResourceMimeType(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun mcpSetMcpResourceMimeType(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("mimeType")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -29660,19 +29660,19 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("name")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
     @JvmName("mcpSetMcpPromptDescription")
-    fun mcpSetMcpPromptDescription(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun mcpSetMcpPromptDescription(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("description")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -29821,19 +29821,19 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("src")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
     @JvmName("mcpSetMcpIconType")
-    fun mcpSetMcpIconType(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun mcpSetMcpIconType(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ICON) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("type")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -29966,7 +29966,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("tools")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -29995,7 +29995,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("resources")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -30024,7 +30024,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("resourceTemplates")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -30053,7 +30053,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("prompts")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -30191,7 +30191,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("uriTemplate")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -30203,31 +30203,31 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("name")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
     @JvmName("mcpSetMcpResourceTemplateDescription")
-    fun mcpSetMcpResourceTemplateDescription(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun mcpSetMcpResourceTemplateDescription(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE_TEMPLATE) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("description")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
     @JvmName("mcpSetMcpResourceTemplateMimeType")
-    fun mcpSetMcpResourceTemplateMimeType(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun mcpSetMcpResourceTemplateMimeType(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_RESOURCE_TEMPLATE) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("mimeType")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -30270,19 +30270,19 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("name")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
     @JvmName("mcpSetMcpPromptArgumentDescription")
-    fun mcpSetMcpPromptArgumentDescription(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun mcpSetMcpPromptArgumentDescription(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_PROMPT_ARGUMENT) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("description")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -31184,7 +31184,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("region")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -31211,7 +31211,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("model")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -31265,7 +31265,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("inferenceProfile")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -31333,13 +31333,13 @@ object NativeBridge {
     }
 
     @JvmName("bedrockConfigSetAccessKey")
-    fun bedrockConfigSetAccessKey(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun bedrockConfigSetAccessKey(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("accessKey")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -31357,13 +31357,13 @@ object NativeBridge {
     }
 
     @JvmName("bedrockConfigSetSecretKey")
-    fun bedrockConfigSetSecretKey(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun bedrockConfigSetSecretKey(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("secretKey")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -31381,13 +31381,13 @@ object NativeBridge {
     }
 
     @JvmName("bedrockConfigSetSessionToken")
-    fun bedrockConfigSetSessionToken(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun bedrockConfigSetSessionToken(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("sessionToken")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -31405,13 +31405,13 @@ object NativeBridge {
     }
 
     @JvmName("bedrockConfigSetProfileName")
-    fun bedrockConfigSetProfileName(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun bedrockConfigSetProfileName(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CONFIGURATION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("profileName")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -31483,7 +31483,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("pipelineId")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -31510,7 +31510,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("htmlContent")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -31537,7 +31537,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("name")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -31564,7 +31564,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("status")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -31586,13 +31586,13 @@ object NativeBridge {
     }
 
     @JvmName("tracePayloadSetKind")
-    fun tracePayloadSetKind(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun tracePayloadSetKind(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.TRACE_PAYLOAD) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("kind")
             f.isAccessible = true
-            f.set(entry.target, if (hasValue == 0) null else String(value, Charsets.UTF_8))
+            f.set(entry.target, if (hasValue == 0) null else String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -31722,7 +31722,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("guardrailIdentifier")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -31751,7 +31751,7 @@ object NativeBridge {
         return try {
             val f = p.javaClass.getDeclaredField("guardrailVersion")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -32347,7 +32347,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("model")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -32401,7 +32401,7 @@ object NativeBridge {
         return try {
             val f = entry.target.javaClass.getDeclaredField("host")
             f.isAccessible = true
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -32542,7 +32542,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PARTICIPANT_OPINION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8))
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -32650,7 +32650,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("option").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("votingResultGetWeight")
@@ -32723,7 +32723,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.VOTING_RESULT) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("supporters").apply { isAccessible = true }
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             val list = com.TTT.Util.deserialize<MutableList<String>>(jsonStr) ?: return -5
             f.set(entry.target, list); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
@@ -32764,7 +32764,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MODERATOR_DIRECTIVE) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
@@ -32820,7 +32820,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MODERATOR_DIRECTIVE) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("selectedParticipants").apply { isAccessible = true }
-            val list = com.TTT.Util.deserialize<MutableList<String>>(String(value, Charsets.UTF_8)) ?: return -5
+            val list = com.TTT.Util.deserialize<MutableList<String>>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
             f.set(entry.target, list); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -32861,7 +32861,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("topic").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("discussionDecisionGetDecision")
@@ -32879,7 +32879,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("decision").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("discussionDecisionGetModeratorNotes")
@@ -32897,7 +32897,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("moderatorNotes").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("discussionDecisionIsConsensusReached")
@@ -32975,7 +32975,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("participantOpinions").apply { isAccessible = true }
-            val map = com.TTT.Util.deserialize<MutableMap<String, com.TTT.Pipeline.ParticipantOpinion>>(String(value, Charsets.UTF_8)) ?: return -5
+            val map = com.TTT.Util.deserialize<MutableMap<String, com.TTT.Pipeline.ParticipantOpinion>>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
             f.set(entry.target, map); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -32995,7 +32995,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.DISCUSSION_DECISION) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("voteResults").apply { isAccessible = true }
-            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.VotingResult>>(String(value, Charsets.UTF_8)) ?: return -5
+            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.VotingResult>>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
             f.set(entry.target, list); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -33046,7 +33046,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_WORKFLOW_PHASE_RESULT) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
@@ -33211,7 +33211,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_WORKFLOW_OUTCOME) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
@@ -33326,7 +33326,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_WORKFLOW_OUTCOME) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("discussionDecision").apply { isAccessible = true }
-            val obj = com.TTT.Util.deserialize<com.TTT.Pipeline.DiscussionDecision>(String(value, Charsets.UTF_8)) ?: return -5
+            val obj = com.TTT.Util.deserialize<com.TTT.Pipeline.DiscussionDecision>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
             f.set(entry.target, obj); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -33346,7 +33346,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION_WORKFLOW_OUTCOME) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("phaseResults").apply { isAccessible = true }
-            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.JunctionWorkflowPhaseResult>>(String(value, Charsets.UTF_8)) ?: return -5
+            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.JunctionWorkflowPhaseResult>>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
             f.set(entry.target, list); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -33390,7 +33390,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_DESCRIPTION_DATA) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
@@ -33428,7 +33428,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_DESCRIPTION_DATA) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("agentTypeName").apply { isAccessible = true }
-            val s = String(value, Charsets.UTF_8)
+            val s = String(value ?: byteArrayOf(), Charsets.UTF_8)
             f.set(entry.target, if (s == "null") null else s); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -33524,7 +33524,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_DESCRIPTION_LIST) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("paths").apply { isAccessible = true }
-            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.PathDescriptionData>>(String(value, Charsets.UTF_8)) ?: return -5
+            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Pipeline.PathDescriptionData>>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
             f.set(entry.target, list); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -33565,7 +33565,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_REQUEST) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("pathName").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("pathRequestGetPathSchema")
@@ -33583,7 +33583,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_REQUEST) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("pathSchema").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("pathRequestGetPathSelectionRationale")
@@ -33602,7 +33602,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_REQUEST) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("pathSelectionRationale").apply { isAccessible = true }
-            val s = String(value, Charsets.UTF_8)
+            val s = String(value ?: byteArrayOf(), Charsets.UTF_8)
             f.set(entry.target, if (s == "null") null else s); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -33778,7 +33778,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.FAILURE_ANALYSIS) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("lastSuccessfulPipe").apply { isAccessible = true }
-            val s = String(value, Charsets.UTF_8)
+            val s = String(value ?: byteArrayOf(), Charsets.UTF_8)
             f.set(entry.target, if (s == "null") null else s); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -33797,7 +33797,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.FAILURE_ANALYSIS) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("failureReason").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("failureAnalysisGetSuggestedFixesJson")
@@ -33816,7 +33816,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.FAILURE_ANALYSIS) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("suggestedFixes").apply { isAccessible = true }
-            val list = com.TTT.Util.deserialize<List<String>>(String(value, Charsets.UTF_8)) ?: return -5
+            val list = com.TTT.Util.deserialize<List<String>>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
             f.set(entry.target, list); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -33836,7 +33836,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.FAILURE_ANALYSIS) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("executionPath").apply { isAccessible = true }
-            val list = com.TTT.Util.deserialize<List<String>>(String(value, Charsets.UTF_8)) ?: return -5
+            val list = com.TTT.Util.deserialize<List<String>>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
             f.set(entry.target, list); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -33904,7 +33904,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField(field).apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
@@ -34128,7 +34128,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("selectedPathName").apply { isAccessible = true }
-            val s = String(value, Charsets.UTF_8)
+            val s = String(value ?: byteArrayOf(), Charsets.UTF_8)
             f.set(entry.target, if (s == "null") null else s); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -34178,7 +34178,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_INTERRUPT_SNAPSHOT) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("turnHistoryCopy").apply { isAccessible = true }
-            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Context.ConverseData>>(String(value, Charsets.UTF_8)) ?: return -5
+            val list = com.TTT.Util.deserialize<MutableList<com.TTT.Context.ConverseData>>(String(value ?: byteArrayOf(), Charsets.UTF_8)) ?: return -5
             f.set(entry.target, list); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -34196,7 +34196,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST_V2) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("method").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("mcpJsonRpcRequestSetJsonrpc")
@@ -34205,7 +34205,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST_V2) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("jsonrpc").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("mcpJsonRpcRequestSetIdJson")
@@ -34214,7 +34214,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST_V2) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("id").apply { isAccessible = true }
-            val json = String(value, Charsets.UTF_8)
+            val json = String(value ?: byteArrayOf(), Charsets.UTF_8)
             val element = if (json == "null") null
                           else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonElement>(json)
             f.set(entry.target, element); 0
@@ -34226,7 +34226,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_REQUEST_V2) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("params").apply { isAccessible = true }
-            val json = String(value, Charsets.UTF_8)
+            val json = String(value ?: byteArrayOf(), Charsets.UTF_8)
             val obj = if (json == "null") null
                       else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonObject>(json)
             f.set(entry.target, obj); 0
@@ -34247,7 +34247,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_ERROR_V2) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("message").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
     @JvmName("mcpJsonRpcErrorSetDataJson")
@@ -34256,7 +34256,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_ERROR_V2) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("data").apply { isAccessible = true }
-            val json = String(value, Charsets.UTF_8)
+            val json = String(value ?: byteArrayOf(), Charsets.UTF_8)
             val element = if (json == "null") null
                           else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonElement>(json)
             f.set(entry.target, element); 0
@@ -34268,7 +34268,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("id").apply { isAccessible = true }
-            val json = String(value, Charsets.UTF_8)
+            val json = String(value ?: byteArrayOf(), Charsets.UTF_8)
             val element = if (json == "null") null
                           else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonElement>(json)
             f.set(entry.target, element); 0
@@ -34280,7 +34280,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("result").apply { isAccessible = true }
-            val json = String(value, Charsets.UTF_8)
+            val json = String(value ?: byteArrayOf(), Charsets.UTF_8)
             val obj = if (json == "null") null
                       else com.TTT.Util.deserialize<kotlinx.serialization.json.JsonObject>(json)
             f.set(entry.target, obj); 0
@@ -34292,7 +34292,7 @@ object NativeBridge {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_JSON_RPC_RESPONSE_V2) ?: return -2
         return try {
             val f = entry.target.javaClass.getDeclaredField("jsonrpc").apply { isAccessible = true }
-            f.set(entry.target, String(value, Charsets.UTF_8)); 0
+            f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8)); 0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 }
@@ -34425,7 +34425,7 @@ private object PipeCallbackTokens {
         return try {
             val f = p.javaClass.getDeclaredField("requestMetadata")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val map = com.TTT.Util.deserialize<Map<String, String>>(jsonStr) ?: return -5
             f.set(p, map.toMutableMap())
@@ -34471,7 +34471,7 @@ private object PipeCallbackTokens {
         return try {
             val f = p.javaClass.getDeclaredField("promptVariables")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val map = com.TTT.Util.deserialize<Map<String, String>>(jsonStr) ?: return -5
             f.set(p, map.toMutableMap())
@@ -34501,7 +34501,7 @@ private object PipeCallbackTokens {
             // The underlying field is `toolUse` (setTools assigns to it).
             val f = p.javaClass.getDeclaredField("toolUse")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(p, list)
@@ -34517,7 +34517,7 @@ private object PipeCallbackTokens {
         return try {
             val f = p.javaClass.getDeclaredField("toolChoice")
             f.isAccessible = true
-            f.set(p, String(value, Charsets.UTF_8))
+            f.set(p, String(value ?: byteArrayOf(), Charsets.UTF_8))
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
@@ -34599,7 +34599,7 @@ private object PipeCallbackTokens {
     }
 
     @JvmName("mcpConversionResultSetPcpContextJson")
-    fun mcpConversionResultSetPcpContextJson(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+    fun mcpConversionResultSetPcpContextJson(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_CONVERSION_RESULT) ?: return -2
         return try {
@@ -34608,7 +34608,7 @@ private object PipeCallbackTokens {
             if (hasValue == 0) {
                 f.set(entry.target, null)
             } else {
-                val jsonStr = String(value, Charsets.UTF_8)
+                val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
                 val pcpCtx = com.TTT.Util.deserialize<Any>(jsonStr)
                 f.set(entry.target, pcpCtx)
             }
@@ -34637,7 +34637,7 @@ private object PipeCallbackTokens {
         return try {
             val f = entry.target.javaClass.getDeclaredField("errors")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -34666,7 +34666,7 @@ private object PipeCallbackTokens {
         return try {
             val f = entry.target.javaClass.getDeclaredField("warnings")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<String>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -34733,7 +34733,7 @@ private object PipeCallbackTokens {
         return try {
             val f = entry.target.javaClass.getDeclaredField("requests")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -34782,7 +34782,7 @@ private object PipeCallbackTokens {
         return try {
             val f = entry.target.javaClass.getDeclaredField("responses")
             f.isAccessible = true
-            val jsonStr = String(value, Charsets.UTF_8)
+            val jsonStr = String(value ?: byteArrayOf(), Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
             val list = com.TTT.Util.deserialize<List<Any>>(jsonStr) ?: return -5
             f.set(entry.target, list)
@@ -34957,7 +34957,7 @@ fun manifoldSetAgentPipeNamesJson(handle: TpipeHandle, value: ByteArray): Int {
     return try {
         val f = entry.target.javaClass.getDeclaredField("agentPipeNames")
         f.isAccessible = true
-        val list = com.TTT.Util.deserialize<List<String>>(String(value, Charsets.UTF_8))
+        val list = com.TTT.Util.deserialize<List<String>>(String(value ?: byteArrayOf(), Charsets.UTF_8))
         f.set(entry.target, list)
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
@@ -35191,7 +35191,7 @@ fun memoryIntrospectionConfigSetAllowedPageKeysJson(handle: TpipeHandle, value: 
     return try {
         val f = entry.target.javaClass.getDeclaredField("allowedPageKeys")
         f.isAccessible = true
-        val keys = com.TTT.Util.deserialize<Set<String>>(String(value, Charsets.UTF_8))
+        val keys = com.TTT.Util.deserialize<Set<String>>(String(value ?: byteArrayOf(), Charsets.UTF_8))
         f.set(entry.target, keys)
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
@@ -35204,7 +35204,7 @@ fun contextElementSearchResultSetElement(handle: TpipeHandle, value: ByteArray):
     return try {
         val f = entry.target.javaClass.getDeclaredField("element")
         f.isAccessible = true
-        f.set(entry.target, String(value, Charsets.UTF_8))
+        f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
 }
@@ -35216,7 +35216,7 @@ fun contextElementSearchResultSetExtraction(handle: TpipeHandle, value: ByteArra
     return try {
         val f = entry.target.javaClass.getDeclaredField("extraction")
         f.isAccessible = true
-        f.set(entry.target, String(value, Charsets.UTF_8))
+        f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
 }
@@ -35248,7 +35248,7 @@ fun mcpGetMcpAnnotationsPriority(handle: TpipeHandle, outValue: DoubleArray, out
 }
 
 @JvmName("mcpSetMcpAnnotationsAudienceJson")
-fun mcpSetMcpAnnotationsAudienceJson(handle: TpipeHandle, value: ByteArray, hasValue: Int): Int {
+fun mcpSetMcpAnnotationsAudienceJson(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
     if (TpipeAbiFeature.PIPELINE.not()) return -7
     val entry = TpipeNative.resolveHandle(handle, HandleKind.MCP_ANNOTATIONS) ?: return -2
     return try {
@@ -35259,7 +35259,7 @@ fun mcpSetMcpAnnotationsAudienceJson(handle: TpipeHandle, value: ByteArray, hasV
         } else {
             val f = entry.target.javaClass.getDeclaredField("audience")
             f.isAccessible = true
-            val list = com.TTT.Util.deserialize<List<String>>(String(value, Charsets.UTF_8))
+            val list = com.TTT.Util.deserialize<List<String>>(String(value ?: byteArrayOf(), Charsets.UTF_8))
             f.set(entry.target, list)
         }
         0
@@ -35304,7 +35304,7 @@ fun memorySearchResultSetLorebookMatchesJson(handle: TpipeHandle, value: ByteArr
     return try {
         val f = entry.target.javaClass.getDeclaredField("lorebookMatches")
         f.isAccessible = true
-        val list = com.TTT.Util.deserialize<List<String>>(String(value, Charsets.UTF_8))
+        val list = com.TTT.Util.deserialize<List<String>>(String(value ?: byteArrayOf(), Charsets.UTF_8))
         f.set(entry.target, list)
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
@@ -35330,7 +35330,7 @@ fun memorySearchResultSetElementMatchesJson(handle: TpipeHandle, value: ByteArra
     return try {
         val f = entry.target.javaClass.getDeclaredField("elementMatches")
         f.isAccessible = true
-        val list = com.TTT.Util.deserialize<List<String>>(String(value, Charsets.UTF_8))
+        val list = com.TTT.Util.deserialize<List<String>>(String(value ?: byteArrayOf(), Charsets.UTF_8))
         f.set(entry.target, list)
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
@@ -35391,7 +35391,7 @@ fun traceNodeSetNodeId(handle: TpipeHandle, value: ByteArray): Int {
     return try {
         val f = entry.target.javaClass.getDeclaredField("nodeId")
         f.isAccessible = true
-        f.set(entry.target, String(value, Charsets.UTF_8))
+        f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
 }
@@ -35415,7 +35415,7 @@ fun traceNodeSetPipeName(handle: TpipeHandle, value: ByteArray): Int {
     return try {
         val f = entry.target.javaClass.getDeclaredField("pipeName")
         f.isAccessible = true
-        f.set(entry.target, String(value, Charsets.UTF_8))
+        f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
 }
@@ -35440,7 +35440,7 @@ fun traceNodeSetEventIdsJson(handle: TpipeHandle, value: ByteArray): Int {
     return try {
         val f = entry.target.javaClass.getDeclaredField("eventIds")
         f.isAccessible = true
-        val list = com.TTT.Util.deserialize<List<String>>(String(value, Charsets.UTF_8))
+        val list = com.TTT.Util.deserialize<List<String>>(String(value ?: byteArrayOf(), Charsets.UTF_8))
         f.set(entry.target, list)
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
@@ -35465,7 +35465,7 @@ fun traceNodeSetStatus(handle: TpipeHandle, value: ByteArray): Int {
     return try {
         val f = entry.target.javaClass.getDeclaredField("status")
         f.isAccessible = true
-        f.set(entry.target, String(value, Charsets.UTF_8))
+        f.set(entry.target, String(value ?: byteArrayOf(), Charsets.UTF_8))
         0
     } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
 }
