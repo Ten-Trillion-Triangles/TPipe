@@ -26560,6 +26560,33 @@ object NativeBridge {
         return 0
     }
 
+    /**
+     * Execute the BedrockPipe (suspend → C sync via runBlocking) and stash
+     * the result text so the host can read it back via
+     * [pipeGetResultText]. Cycle 304 addition: provides a
+     * provider-specific execute entry point that the C ABI host can
+     * call without going through the polymorphic [TPipe_Pipe_execute].
+     * Without this, the C ABI could only ever drive Bedrock through the
+     * generic Pipe.execute path, which can't be told apart from any
+     * other Pipe on the C side. Returns 0 on success, -2 on invalid
+     * handle, -7 if PIPE feature is disabled, -200 on pipe throw.
+     */
+    @JvmName("bedrockPipeExecute")
+    fun bedrockPipeExecute(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val prompt = pipe.userPromptForBridge()
+            val result = runBlocking { pipe.execute(prompt) }
+            PipeResultStash.put(pipe, result)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -200
+        }
+    }
+
     @JvmName("bedrockPipeGetRegion")
     fun bedrockPipeGetRegion(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
@@ -27060,6 +27087,28 @@ object NativeBridge {
         return 0
     }
 
+    /**
+     * Cycle 304: provider-specific execute for BedrockMultimodalPipe.
+     * Same pattern as [bedrockPipeExecute]. The C host can call
+     * `TPipe_BedrockMultimodalPipe_execute` to drive a multimodal
+     * Bedrock call (images + text) directly from native code.
+     */
+    @JvmName("bedrockMultimodalPipeExecute")
+    fun bedrockMultimodalPipeExecute(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val prompt = pipe.userPromptForBridge()
+            val result = runBlocking { pipe.execute(prompt) }
+            PipeResultStash.put(pipe, result)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -200
+        }
+    }
+
     @JvmName("bedrockMultimodalPipeIsMultimodal")
     fun bedrockMultimodalPipeIsMultimodal(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
@@ -27108,6 +27157,27 @@ object NativeBridge {
         PipeResultStash.remove(entry.target as com.TTT.Pipe.Pipe)
         HandleRegistry.release(handle)
         return 0
+    }
+
+    /**
+     * Cycle 304: provider-specific execute for OllamaPipe. Same pattern
+     * as [bedrockPipeExecute] — runs the pipe, stashes the result, and
+     * returns 0/-2/-7/-200.
+     */
+    @JvmName("ollamaPipeExecute")
+    fun ollamaPipeExecute(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val prompt = pipe.userPromptForBridge()
+            val result = runBlocking { pipe.execute(prompt) }
+            PipeResultStash.put(pipe, result)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -200
+        }
     }
 
     @JvmName("ollamaPipeGetIP")
@@ -27483,6 +27553,26 @@ object NativeBridge {
         PipeResultStash.remove(entry.target as com.TTT.Pipe.Pipe)
         HandleRegistry.release(handle)
         return 0
+    }
+
+    /**
+     * Cycle 304: provider-specific execute for OpenRouterPipe. Same
+     * pattern as [bedrockPipeExecute].
+     */
+    @JvmName("openRouterPipeExecute")
+    fun openRouterPipeExecute(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val prompt = pipe.userPromptForBridge()
+            val result = runBlocking { pipe.execute(prompt) }
+            PipeResultStash.put(pipe, result)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -200
+        }
     }
 
     @JvmName("openRouterPipeGetAPIKey")
@@ -28269,6 +28359,26 @@ object NativeBridge {
         PipeResultStash.remove(entry.target as com.TTT.Pipe.Pipe)
         HandleRegistry.release(handle)
         return 0
+    }
+
+    /**
+     * Cycle 304: provider-specific execute for GenericOpenAIPipe. Same
+     * pattern as [bedrockPipeExecute].
+     */
+    @JvmName("genericOpenAIPipeExecute")
+    fun genericOpenAIPipeExecute(handle: TpipeHandle): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        val pipe = entry.target as com.TTT.Pipe.Pipe
+        return try {
+            val prompt = pipe.userPromptForBridge()
+            val result = runBlocking { pipe.execute(prompt) }
+            PipeResultStash.put(pipe, result)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -200
+        }
     }
 
     @JvmName("genericOpenAIPipeGetAPIKey")

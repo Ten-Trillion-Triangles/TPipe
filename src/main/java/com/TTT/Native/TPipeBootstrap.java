@@ -26549,6 +26549,14 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.releaseBedrockPipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+    // Cycle 304: provider-specific execute entry point so the C host can drive a
+    // Bedrock call directly without going through the polymorphic TPipe_Pipe_execute.
+    @CEntryPoint(name = "TPipe_BedrockPipe_execute", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockPipe_execute(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockPipeExecute(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.PIPE_EXECUTION_FAILED; }
+    }
     @CEntryPoint(name = "TPipe_BedrockPipe_getRegion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_getRegion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         try {
@@ -26877,6 +26885,13 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.releaseBedrockMultimodalPipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
+    // Cycle 304: provider-specific execute for BedrockMultimodal (multimodal LLM calls).
+    @CEntryPoint(name = "TPipe_BedrockMultimodalPipe_execute", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_BedrockMultimodalPipe_execute(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.bedrockMultimodalPipeExecute(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.PIPE_EXECUTION_FAILED; }
+    }
     @CEntryPoint(name = "TPipe_BedrockMultimodalPipe_isMultimodal", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockMultimodalPipe_isMultimodal(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
@@ -26905,6 +26920,13 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try { return NativeBridge.INSTANCE.releaseOllamaPipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    // Cycle 304: provider-specific execute for Ollama.
+    @CEntryPoint(name = "TPipe_OllamaPipe_execute", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OllamaPipe_execute(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.ollamaPipeExecute(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.PIPE_EXECUTION_FAILED; }
     }
     @CEntryPoint(name = "TPipe_OllamaPipe_getIP", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OllamaPipe_getIP(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
@@ -27107,6 +27129,13 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try { return NativeBridge.INSTANCE.releaseOpenRouterPipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    // Cycle 304: provider-specific execute for OpenRouter.
+    @CEntryPoint(name = "TPipe_OpenRouterPipe_execute", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_OpenRouterPipe_execute(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.openRouterPipeExecute(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.PIPE_EXECUTION_FAILED; }
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getAPIKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getAPIKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
@@ -27538,6 +27567,13 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try { return NativeBridge.INSTANCE.releaseGenericOpenAIPipe(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+    }
+    // Cycle 304: provider-specific execute for GenericOpenAI.
+    @CEntryPoint(name = "TPipe_GenericOpenAIPipe_execute", publishAs = CEntryPoint.Publish.SymbolOnly)
+    public static int TPipe_GenericOpenAIPipe_execute(IsolateThread thread, long handle) {
+        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
+        try { return NativeBridge.INSTANCE.genericOpenAIPipeExecute(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
+        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.PIPE_EXECUTION_FAILED; }
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIPipe_getAPIKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIPipe_getAPIKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {

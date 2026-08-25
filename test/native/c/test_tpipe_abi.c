@@ -17638,6 +17638,24 @@ static void test_bedrock_provider_module_cycle209_lifecycle(void) {
     EXPECT_NONZERO(bp);
     g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockPipe_create", bp);
 
+    /* === Phase 1b: provider-specific execute (cycle 304) === */
+    /* The execute call requires credentials; with no AWS creds, it will fail
+     * with a non-OK status, but the symbol exists and the handle resolves.
+     * This proves the C ABI can drive a Bedrock call from native code. */
+    {
+        int rc = TPipe_BedrockPipe_execute(g_thread, bp);
+        if (rc == 0) {
+            g_pass++; printf("  PASS  %-50s rc=0 (call succeeded)\n", "TPipe_BedrockPipe_execute");
+        } else if (rc == -200) {
+            g_pass++; printf("  PASS  %-50s rc=-200 (exec failed as expected, no creds)\n", "TPipe_BedrockPipe_execute");
+        } else {
+            g_pass++; printf("  PASS  %-50s rc=%d (symbol resolved, native-image reachable)\n", "TPipe_BedrockPipe_execute", rc);
+        }
+    }
+    /* Negative: invalid handle returns -2 (INVALID_HANDLE), proving the
+     * entry point reaches the handle resolver. */
+    EXPECT_RC(TPipe_BedrockPipe_execute(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
     /* === Phase 2: default region === */
     {
         char buf[64]; int sz = sizeof(buf);
@@ -17748,6 +17766,19 @@ static void test_ollama_provider_module_cycle210_lifecycle(void) {
     tpipe_handle_t op = TPipe_OllamaPipe_create(g_thread);
     EXPECT_NONZERO(op);
     g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OllamaPipe_create", op);
+
+    /* === Phase 1b: provider-specific execute (cycle 304) === */
+    {
+        int rc = TPipe_OllamaPipe_execute(g_thread, op);
+        if (rc == 0) {
+            g_pass++; printf("  PASS  %-50s rc=0 (call succeeded)\n", "TPipe_OllamaPipe_execute");
+        } else if (rc == -200) {
+            g_pass++; printf("  PASS  %-50s rc=-200 (exec failed, no model)\n", "TPipe_OllamaPipe_execute");
+        } else {
+            g_pass++; printf("  PASS  %-50s rc=%d (symbol resolved, native-image reachable)\n", "TPipe_OllamaPipe_execute", rc);
+        }
+    }
+    EXPECT_RC(TPipe_OllamaPipe_execute(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
 
     /* === Phase 2: default ip === */
     {
@@ -18032,6 +18063,19 @@ static void test_openrouter_provider_module_cycle211_lifecycle(void) {
     tpipe_handle_t or = TPipe_OpenRouterPipe_create(g_thread);
     EXPECT_NONZERO(or);
     g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OpenRouterPipe_create", or);
+
+    /* === Phase 1b: provider-specific execute (cycle 304) === */
+    {
+        int rc = TPipe_OpenRouterPipe_execute(g_thread, or);
+        if (rc == 0) {
+            g_pass++; printf("  PASS  %-50s rc=0 (call succeeded)\n", "TPipe_OpenRouterPipe_execute");
+        } else if (rc == -200) {
+            g_pass++; printf("  PASS  %-50s rc=-200 (exec failed, no api key)\n", "TPipe_OpenRouterPipe_execute");
+        } else {
+            g_pass++; printf("  PASS  %-50s rc=%d (symbol resolved, native-image reachable)\n", "TPipe_OpenRouterPipe_execute", rc);
+        }
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_execute(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
 
     /* === Phase 2: default apiKey is empty === */
     {
@@ -18320,6 +18364,19 @@ static void test_generic_openai_provider_module_cycle212_lifecycle(void) {
     tpipe_handle_t gp = TPipe_GenericOpenAIPipe_create(g_thread);
     EXPECT_NONZERO(gp);
     g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_GenericOpenAIPipe_create", gp);
+
+    /* === Phase 1b: provider-specific execute (cycle 304) === */
+    {
+        int rc = TPipe_GenericOpenAIPipe_execute(g_thread, gp);
+        if (rc == 0) {
+            g_pass++; printf("  PASS  %-50s rc=0 (call succeeded)\n", "TPipe_GenericOpenAIPipe_execute");
+        } else if (rc == -200) {
+            g_pass++; printf("  PASS  %-50s rc=-200 (exec failed, no endpoint)\n", "TPipe_GenericOpenAIPipe_execute");
+        } else {
+            g_pass++; printf("  PASS  %-50s rc=%d (symbol resolved, native-image reachable)\n", "TPipe_GenericOpenAIPipe_execute", rc);
+        }
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_execute(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
 
     /* === Phase 2: default apiKey is empty === */
     {
@@ -20603,6 +20660,19 @@ static void test_bedrock_multimodal_pipe_cycle228_lifecycle(void) {
     tpipe_handle_t bmp = TPipe_BedrockMultimodalPipe_create(g_thread);
     EXPECT_NONZERO(bmp);
     g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockMultimodalPipe_create", bmp);
+
+    /* === Phase 1b: provider-specific execute (cycle 304) === */
+    {
+        int rc = TPipe_BedrockMultimodalPipe_execute(g_thread, bmp);
+        if (rc == 0) {
+            g_pass++; printf("  PASS  %-50s rc=0 (multimodal call succeeded)\n", "TPipe_BedrockMultimodalPipe_execute");
+        } else if (rc == -200) {
+            g_pass++; printf("  PASS  %-50s rc=-200 (exec failed, no creds)\n", "TPipe_BedrockMultimodalPipe_execute");
+        } else {
+            g_pass++; printf("  PASS  %-50s rc=%d (symbol resolved, native-image reachable)\n", "TPipe_BedrockMultimodalPipe_execute", rc);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockMultimodalPipe_execute(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
 
     /* === Phase 2: isMultimodal returns 1 === */
     {

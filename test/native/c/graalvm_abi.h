@@ -5279,6 +5279,7 @@ int TPipe_Junction_getOutputBindingJson(graal_isolatethread_t* thread, tpipe_han
 
 tpipe_handle_t TPipe_BedrockPipe_create(graal_isolatethread_t* thread);
 int TPipe_BedrockPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockPipe_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_BedrockPipe_getRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_BedrockPipe_setRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 long TPipe_BedrockPipe_getReadTimeoutSeconds(graal_isolatethread_t* thread, tpipe_handle_t handle);
@@ -5315,6 +5316,7 @@ int TPipe_BedrockCallMetadata_getServiceTierOrdinal(graal_isolatethread_t* threa
 
 tpipe_handle_t TPipe_OllamaPipe_create(graal_isolatethread_t* thread);
 int TPipe_OllamaPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaPipe_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_OllamaPipe_getIP(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_OllamaPipe_setIP(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_OllamaPipe_getPort(graal_isolatethread_t* thread, tpipe_handle_t handle);
@@ -5362,6 +5364,7 @@ int TPipe_OllamaPipe_setNumThread(graal_isolatethread_t* thread, tpipe_handle_t 
 
 tpipe_handle_t TPipe_OpenRouterPipe_create(graal_isolatethread_t* thread);
 int TPipe_OpenRouterPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OpenRouterPipe_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_OpenRouterPipe_getAPIKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_OpenRouterPipe_setAPIKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_OpenRouterPipe_getBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
@@ -5404,6 +5407,7 @@ int TPipe_OpenRouterPipe_setOpenRouterTopK(graal_isolatethread_t* thread, tpipe_
 
 tpipe_handle_t TPipe_GenericOpenAIPipe_create(graal_isolatethread_t* thread);
 int TPipe_GenericOpenAIPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIPipe_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_GenericOpenAIPipe_getAPIKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_GenericOpenAIPipe_setAPIKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_GenericOpenAIPipe_getBaseUrl(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
@@ -5831,6 +5835,7 @@ int TPipe_BedrockCallMetadata_getGuardAssessmentsCount(graal_isolatethread_t* th
 
 tpipe_handle_t TPipe_BedrockMultimodalPipe_create(graal_isolatethread_t* thread);
 int TPipe_BedrockMultimodalPipe_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_BedrockMultimodalPipe_execute(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_BedrockMultimodalPipe_isMultimodal(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
 /*  Cycle 229: 3 new TPipe_JunctionBinding_set* entry points
