@@ -3756,11 +3756,19 @@ object NativeBridge {
     /** Helper: extract a child handle from a Connector private `var` of a known HandleKind. */
     private fun connectorGetChildHandle(c: com.TTT.Pipeline.Connector, fieldName: String, kind: HandleKind): Long {
         if (TpipeAbiFeature.PIPELINE.not()) return -7L
-        val f = try {
-            com.TTT.Pipeline.Connector::class.java.getDeclaredField(fieldName).also { it.isAccessible = true }
-        } catch (_: NoSuchFieldException) {
-            return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${c.javaClass.name}") }
+        // Walk the class hierarchy so MultiConnector (which doesn't extend
+        // Connector) can still find fields declared on Connector.
+        var cls: Class<*>? = c.javaClass
+        var f: java.lang.reflect.Field? = null
+        while (cls != null) {
+            try {
+                f = cls.getDeclaredField(fieldName).also { it.isAccessible = true }
+                break
+            } catch (_: NoSuchFieldException) {
+                cls = cls.superclass
+            }
         }
+        if (f == null) return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${c.javaClass.name}") }
         val child = f.get(c) ?: return 0L
         val newHandle = HandleRegistry.allocate(kind, child)
         if (newHandle.isNull) return -6L
