@@ -15,4 +15,5 @@ package com.TTT.Native
 fun fromRaw(raw: Long): TpipeHandle = TpipeHandle(raw)
 
 /** Java-visible access to the raw bits of a [TpipeHandle]. */
+@JvmName("toRaw")
 fun toRaw(handle: TpipeHandle): Long = handle.raw

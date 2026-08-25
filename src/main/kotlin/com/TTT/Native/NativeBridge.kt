@@ -2659,6 +2659,7 @@ object NativeBridge {
     // currentRound + maxRounds + consensusThreshold + consensusReached
     // are already exposed).
 
+    @JvmName("junctionGetDiscussionStateMaxNestedDepth")
     fun junctionGetDiscussionStateMaxNestedDepth(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2666,6 +2667,7 @@ object NativeBridge {
         val s = ds.maxNestedDepth.toString()
         return copyStringOut(s, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionStateMaxNestedDepth")
     fun junctionSetDiscussionStateMaxNestedDepth(handle: TpipeHandle, value: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2673,6 +2675,7 @@ object NativeBridge {
         ds.maxNestedDepth = value
         return 0
     }
+    @JvmName("junctionGetDiscussionStateSelectedParticipantsJson")
     fun junctionGetDiscussionStateSelectedParticipantsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2680,6 +2683,7 @@ object NativeBridge {
         val json = com.TTT.Util.serialize(ds.selectedParticipants)
         return copyStringOut(json, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionStateSelectedParticipantsJson")
     fun junctionSetDiscussionStateSelectedParticipantsJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2690,6 +2694,7 @@ object NativeBridge {
         ds.selectedParticipants = list
         return 0
     }
+    @JvmName("junctionGetDiscussionStateParticipantOpinionsJson")
     fun junctionGetDiscussionStateParticipantOpinionsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2697,6 +2702,7 @@ object NativeBridge {
         val json = com.TTT.Util.serialize(ds.participantOpinions)
         return copyStringOut(json, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionStateParticipantOpinionsJson")
     fun junctionSetDiscussionStateParticipantOpinionsJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2707,6 +2713,7 @@ object NativeBridge {
         ds.participantOpinions = map
         return 0
     }
+    @JvmName("junctionGetDiscussionStateVoteResultsJson")
     fun junctionGetDiscussionStateVoteResultsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2714,6 +2721,7 @@ object NativeBridge {
         val json = com.TTT.Util.serialize(ds.voteResults)
         return copyStringOut(json, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionStateVoteResultsJson")
     fun junctionSetDiscussionStateVoteResultsJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2724,6 +2732,7 @@ object NativeBridge {
         ds.voteResults = list
         return 0
     }
+    @JvmName("junctionGetDiscussionStateRoundLogJson")
     fun junctionGetDiscussionStateRoundLogJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2731,6 +2740,7 @@ object NativeBridge {
         val json = com.TTT.Util.serialize(ds.roundLog)
         return copyStringOut(json, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionStateRoundLogJson")
     fun junctionSetDiscussionStateRoundLogJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2769,6 +2779,7 @@ object NativeBridge {
     // entry points; the workflow state has many text fields that
     // the C side typically doesn't write to directly).
 
+    @JvmName("junctionSetWorkflowStateRecipe")
     fun junctionSetWorkflowStateRecipe(handle: TpipeHandle, value: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2779,6 +2790,7 @@ object NativeBridge {
         ws.recipe = enumConstants[value]
         return 0
     }
+    @JvmName("junctionSetWorkflowStateCurrentCycle")
     fun junctionSetWorkflowStateCurrentCycle(handle: TpipeHandle, value: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2786,6 +2798,7 @@ object NativeBridge {
         ws.currentCycle = value
         return 0
     }
+    @JvmName("junctionSetWorkflowStateMaxCycles")
     fun junctionSetWorkflowStateMaxCycles(handle: TpipeHandle, value: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2793,6 +2806,7 @@ object NativeBridge {
         ws.maxCycles = value
         return 0
     }
+    @JvmName("junctionSetWorkflowStateCompleted")
     fun junctionSetWorkflowStateCompleted(handle: TpipeHandle, value: Boolean): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2800,6 +2814,7 @@ object NativeBridge {
         ws.completed = value
         return 0
     }
+    @JvmName("junctionSetWorkflowStateHandoffOnly")
     fun junctionSetWorkflowStateHandoffOnly(handle: TpipeHandle, value: Boolean): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2807,6 +2822,7 @@ object NativeBridge {
         ws.handoffOnly = value
         return 0
     }
+    @JvmName("junctionSetWorkflowStateRepeatRequested")
     fun junctionSetWorkflowStateRepeatRequested(handle: TpipeHandle, value: Boolean): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2814,6 +2830,7 @@ object NativeBridge {
         ws.repeatRequested = value
         return 0
     }
+    @JvmName("junctionSetWorkflowStateVerificationPassed")
     fun junctionSetWorkflowStateVerificationPassed(handle: TpipeHandle, value: Boolean): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2821,6 +2838,7 @@ object NativeBridge {
         ws.verificationPassed = value
         return 0
     }
+    @JvmName("junctionSetWorkflowStatePhaseOrderJson")
     fun junctionSetWorkflowStatePhaseOrderJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2831,6 +2849,7 @@ object NativeBridge {
         ws.phaseOrder = list
         return 0
     }
+    @JvmName("junctionSetWorkflowStatePhaseResultsJson")
     fun junctionSetWorkflowStatePhaseResultsJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2841,6 +2860,7 @@ object NativeBridge {
         ws.phaseResults = list
         return 0
     }
+    @JvmName("junctionSetWorkflowStateRoundLogJson")
     fun junctionSetWorkflowStateRoundLogJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2863,6 +2883,7 @@ object NativeBridge {
     //   - 1 JSON setter for discussionDecision (the nested
     //     DiscussionDecision data class)
 
+    @JvmName("junctionSetWorkflowStatePlanText")
     fun junctionSetWorkflowStatePlanText(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2870,6 +2891,7 @@ object NativeBridge {
         ws.planText = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetWorkflowStateVoteText")
     fun junctionSetWorkflowStateVoteText(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2877,6 +2899,7 @@ object NativeBridge {
         ws.voteText = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetWorkflowStateActText")
     fun junctionSetWorkflowStateActText(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2884,6 +2907,7 @@ object NativeBridge {
         ws.actText = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetWorkflowStateVerifyText")
     fun junctionSetWorkflowStateVerifyText(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2891,6 +2915,7 @@ object NativeBridge {
         ws.verifyText = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetWorkflowStateAdjustText")
     fun junctionSetWorkflowStateAdjustText(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2898,6 +2923,7 @@ object NativeBridge {
         ws.adjustText = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetWorkflowStateOutputText")
     fun junctionSetWorkflowStateOutputText(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2905,6 +2931,7 @@ object NativeBridge {
         ws.outputText = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetWorkflowStateDiscussionDecisionJson")
     fun junctionSetWorkflowStateDiscussionDecisionJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2936,12 +2963,14 @@ object NativeBridge {
     // DiscussionDecision is not a separately addressable object —
     // it's always a child of JunctionWorkflowState.
 
+    @JvmName("junctionGetDiscussionDecisionTopic")
     fun junctionGetDiscussionDecisionTopic(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
         val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
         return copyStringOut(ws.discussionDecision.topic, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionDecisionTopic")
     fun junctionSetDiscussionDecisionTopic(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2949,12 +2978,14 @@ object NativeBridge {
         ws.discussionDecision.topic = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionGetDiscussionDecisionDecision")
     fun junctionGetDiscussionDecisionDecision(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
         val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
         return copyStringOut(ws.discussionDecision.decision, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionDecisionDecision")
     fun junctionSetDiscussionDecisionDecision(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2962,12 +2993,14 @@ object NativeBridge {
         ws.discussionDecision.decision = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionGetDiscussionDecisionConsensusReached")
     fun junctionGetDiscussionDecisionConsensusReached(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
         val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
         return if (ws.discussionDecision.consensusReached) 1 else 0
     }
+    @JvmName("junctionSetDiscussionDecisionConsensusReached")
     fun junctionSetDiscussionDecisionConsensusReached(handle: TpipeHandle, value: Boolean): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2975,12 +3008,14 @@ object NativeBridge {
         ws.discussionDecision.consensusReached = value
         return 0
     }
+    @JvmName("junctionGetDiscussionDecisionRoundsExecuted")
     fun junctionGetDiscussionDecisionRoundsExecuted(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
         val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
         return ws.discussionDecision.roundsExecuted
     }
+    @JvmName("junctionSetDiscussionDecisionRoundsExecuted")
     fun junctionSetDiscussionDecisionRoundsExecuted(handle: TpipeHandle, value: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -2988,12 +3023,14 @@ object NativeBridge {
         ws.discussionDecision.roundsExecuted = value
         return 0
     }
+    @JvmName("junctionGetDiscussionDecisionStrategy")
     fun junctionGetDiscussionDecisionStrategy(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
         val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
         return copyStringOut(ws.discussionDecision.strategy.name, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionDecisionStrategy")
     fun junctionSetDiscussionDecisionStrategy(handle: TpipeHandle, ordinal: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -3004,12 +3041,14 @@ object NativeBridge {
         ws.discussionDecision.strategy = enumConstants[ordinal]
         return 0
     }
+    @JvmName("junctionGetDiscussionDecisionModeratorNotes")
     fun junctionGetDiscussionDecisionModeratorNotes(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
         val ws = junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
         return copyStringOut(ws.discussionDecision.moderatorNotes, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionDecisionModeratorNotes")
     fun junctionSetDiscussionDecisionModeratorNotes(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -3017,6 +3056,7 @@ object NativeBridge {
         ws.discussionDecision.moderatorNotes = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionGetDiscussionDecisionParticipantOpinionsJson")
     fun junctionGetDiscussionDecisionParticipantOpinionsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -3024,6 +3064,7 @@ object NativeBridge {
         val json = com.TTT.Util.serialize(ws.discussionDecision.participantOpinions)
         return copyStringOut(json, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionDecisionParticipantOpinionsJson")
     fun junctionSetDiscussionDecisionParticipantOpinionsJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -3034,6 +3075,7 @@ object NativeBridge {
         ws.discussionDecision.participantOpinions = map
         return 0
     }
+    @JvmName("junctionGetDiscussionDecisionVoteResultsJson")
     fun junctionGetDiscussionDecisionVoteResultsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -3041,6 +3083,7 @@ object NativeBridge {
         val json = com.TTT.Util.serialize(ws.discussionDecision.voteResults)
         return copyStringOut(json, buffer, bufferSize)
     }
+    @JvmName("junctionSetDiscussionDecisionVoteResultsJson")
     fun junctionSetDiscussionDecisionVoteResultsJson(handle: TpipeHandle, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2
@@ -3080,42 +3123,49 @@ object NativeBridge {
         return ws.discussionDecision.participantOpinions[participantName]
     }
 
+    @JvmName("junctionSetParticipantOpinionParticipantName")
     fun junctionSetParticipantOpinionParticipantName(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
         op.participantName = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetParticipantOpinionRoundNumber")
     fun junctionSetParticipantOpinionRoundNumber(handle: TpipeHandle, participantName: ByteArray, value: Int): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
         op.roundNumber = value
         return 0
     }
+    @JvmName("junctionSetParticipantOpinionOpinion")
     fun junctionSetParticipantOpinionOpinion(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
         op.opinion = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetParticipantOpinionVote")
     fun junctionSetParticipantOpinionVote(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
         op.vote = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetParticipantOpinionConfidence")
     fun junctionSetParticipantOpinionConfidence(handle: TpipeHandle, participantName: ByteArray, value: Double): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
         op.confidence = value
         return 0
     }
+    @JvmName("junctionSetParticipantOpinionReasoning")
     fun junctionSetParticipantOpinionReasoning(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
         op.reasoning = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetParticipantOpinionRawOutput")
     fun junctionSetParticipantOpinionRawOutput(handle: TpipeHandle, participantName: ByteArray, value: ByteArray): Int {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val op = junctionFindParticipantOpinion(handle, participantName.toString(Charsets.UTF_8)) ?: return -5
@@ -3145,24 +3195,28 @@ object NativeBridge {
         return junctionGetWorkflowState(entry.target as com.TTT.Pipeline.Junction)
     }
 
+    @JvmName("junctionSetVotingResultOption")
     fun junctionSetVotingResultOption(handle: TpipeHandle, index: Int, value: ByteArray): Int {
         val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
         if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
         ws.discussionDecision.voteResults[index].option = value.toString(Charsets.UTF_8)
         return 0
     }
+    @JvmName("junctionSetVotingResultWeight")
     fun junctionSetVotingResultWeight(handle: TpipeHandle, index: Int, value: Double): Int {
         val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
         if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
         ws.discussionDecision.voteResults[index].weight = value
         return 0
     }
+    @JvmName("junctionSetVotingResultPercentage")
     fun junctionSetVotingResultPercentage(handle: TpipeHandle, index: Int, value: Double): Int {
         val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
         if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
         ws.discussionDecision.voteResults[index].percentage = value
         return 0
     }
+    @JvmName("junctionSetVotingResultSupportersJson")
     fun junctionSetVotingResultSupportersJson(handle: TpipeHandle, index: Int, value: ByteArray): Int {
         val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
         if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
@@ -3172,6 +3226,7 @@ object NativeBridge {
         ws.discussionDecision.voteResults[index].supporters = list
         return 0
     }
+    @JvmName("junctionSetVotingResultThresholdMet")
     fun junctionSetVotingResultThresholdMet(handle: TpipeHandle, index: Int, value: Boolean): Int {
         val ws = junctionGetVotingResults(handle) ?: return if (TpipeAbiFeature.PIPELINE.not()) -7 else -2
         if (index < 0 || index >= ws.discussionDecision.voteResults.size) return -5
@@ -18294,6 +18349,7 @@ object NativeBridge {
      * authBody string and returns a Boolean (1 = accept, 0 = reject).
      * Uses existing BOOL_STRING_CALLBACK (kind 8).
      */
+    @JvmName("policySettingsSetAuthMechanismCallback")
     fun policySettingsSetAuthMechanismCallback(handle: TpipeHandle, token: Long): Int {
         if (TpipeAbiFeature.P2P.not()) return -7
         if (TpipeAbiFeature.CALLBACKS.not()) return -7
@@ -18323,6 +18379,7 @@ object NativeBridge {
      * authBody string and returns a String (the resolved principal
      * reference). Uses existing STRING_STRING_CALLBACK (kind 11).
      */
+    @JvmName("policySettingsSetPrincipalResolverCallback")
     fun policySettingsSetPrincipalResolverCallback(handle: TpipeHandle, token: Long): Int {
         if (TpipeAbiFeature.P2P.not()) return -7
         if (TpipeAbiFeature.CALLBACKS.not()) return -7
@@ -34325,6 +34382,8 @@ private object PipeCallbackTokens {
         genericToken.remove(pipe)
     }
 
+}
+
     //=========================================TPipe-Bedrock BedrockPipe deferred (Cycle 254) ===========
     //
     // 8 new TPipe_BedrockPipe_* entry points for the deferred
@@ -34816,7 +34875,6 @@ private object PipeCallbackTokens {
         val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_INTERFACE) ?: return -2
         HandleRegistry.release(entry.handle); return 0
     }
-}
 
 /**
  * Minimal no-op implementation of [com.TTT.P2P.P2PInterface] used
