@@ -787,8 +787,27 @@
         {
           "name": "executionFunction",
           "allowUnsafeAccess": true
+        },
+        {
+          "name": "interventionAgentBuilderFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "healthAgentBuilderFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "lorebookAgentBuilderFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "summaryAgentBuilderFunction",
+          "allowUnsafeAccess": true
         }
-      ]
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
     },
     {
       "type": "com.TTT.Pipeline.Splitter",
@@ -2689,6 +2708,24 @@
           "allowUnsafeAccess": true
         }
       ]
+    },
+    {
+      "type": "genericOpenAIPipe.api.ApiMode$OpenAI",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ApiMode$Anthropic",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "genericOpenAIPipe.api.ApiMode$OpenAIResponses",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
     }
   ],
   "resources": [
