@@ -170,6 +170,15 @@ object P2PRegistry
     var globalAuthMechanism: (suspend (authBody: String) -> Boolean)? = null
 
     /**
+     * Default factory that produces a fresh P2PInterface for each inbound request.
+     * Set by the C ABI's TPipe_P2PRegistry_setFactoryCallback. When non-null,
+     * every request calls the factory, executes against the fresh instance, and
+     * disposes it — this is "ISOLATED" concurrency mode for P2P agents.
+     * Cycle 292: added to support TPipe_P2PRegistry_setFactoryCallback.
+     */
+    var factory: (suspend () -> P2PInterface)? = null
+
+    /**
      * Trusted hosted-registry sources used to import public AGENT listings into the client-side remote catalog.
      */
     private val trustedRegistrySourcesById = linkedMapOf<String, P2PTrustedRegistrySource>()

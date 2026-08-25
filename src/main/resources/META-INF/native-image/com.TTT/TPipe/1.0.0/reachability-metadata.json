@@ -765,6 +765,14 @@
         },
         {
           "name": "safePruneStrategyPolicies"
+        },
+        {
+          "name": "agentBuilderFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "executionFunction",
+          "allowUnsafeAccess": true
         }
       ]
     },
@@ -1443,6 +1451,10 @@
       "fields": [
         {
           "name": "globalAuthMechanism",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "factory",
           "allowUnsafeAccess": true
         }
       ]
@@ -2366,7 +2378,21 @@
       "type": "genericOpenAIPipe.api.ApiMode",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "fields": [
+        {
+          "name": "OpenAI",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "Anthropic",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "OpenAIResponses",
+          "allowUnsafeAccess": true
+        }
+      ]
     },
     {
       "type": "kotlin.collections.List",
@@ -2391,6 +2417,41 @@
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.DistributionGrid",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "fields": [
+        {
+          "name": "beforeRouteHook",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "beforeLocalWorkerHook",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "afterLocalWorkerHook",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "beforePeerDispatchHook",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "afterPeerResponseHook",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "outboundMemoryHook",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "failureHook",
+          "allowUnsafeAccess": true
+        }
+      ]
     }
   ],
   "resources": [
