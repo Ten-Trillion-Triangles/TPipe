@@ -122,80 +122,302 @@
         {
           "name": "userPrompt"
         },
-        {"name": "model", "allowUnsafeAccess": true},
-        {"name": "user", "allowUnsafeAccess": true},
-        {"name": "rawSystemPrompt", "allowUnsafeAccess": true},
-        {"name": "contextInstructions", "allowUnsafeAccess": true},
-        {"name": "middlePromptInstructions", "allowUnsafeAccess": true},
-        {"name": "jsonInputInstructions", "allowUnsafeAccess": true},
-        {"name": "jsonOutputInstructions", "allowUnsafeAccess": true},
-        {"name": "mergedPcpJsonInstructions", "allowUnsafeAccess": true},
-        {"name": "metaPageKeys", "allowUnsafeAccess": true},
-        {"name": "p2pAgentRequestsDescription", "allowUnsafeAccess": true},
-        {"name": "pcpDescription", "allowUnsafeAccess": true},
-        {"name": "temperature", "allowUnsafeAccess": true},
-        {"name": "topP", "allowUnsafeAccess": true},
-        {"name": "topK", "allowUnsafeAccess": true},
-        {"name": "repetitionPenalty", "allowUnsafeAccess": true},
-        {"name": "tokenCountingBias", "allowUnsafeAccess": true},
-        {"name": "supportsNativeJson", "allowUnsafeAccess": true},
-        {"name": "stripNonJson", "allowUnsafeAccess": true},
-        {"name": "semanticDecompressionEnabled", "allowUnsafeAccess": true},
-        {"name": "autoInjectContext", "allowUnsafeAccess": true},
-        {"name": "autoTruncateContext", "allowUnsafeAccess": true},
-        {"name": "appendLoreBook", "allowUnsafeAccess": true},
-        {"name": "allowEmptyContentObject", "allowUnsafeAccess": true},
-        {"name": "allowEmptyUserPrompt", "allowUnsafeAccess": true},
-        {"name": "allowMaxTokenOverflow", "allowUnsafeAccess": true},
-        {"name": "copySystemToUserPrompt", "allowUnsafeAccess": true},
-        {"name": "emplaceLorebook", "allowUnsafeAccess": true},
-        {"name": "emplaceConverseHistory", "allowUnsafeAccess": true},
-        {"name": "emplaceConverseHistoryOnlyIfNull", "allowUnsafeAccess": true},
-        {"name": "pullFromBankedContext", "allowUnsafeAccess": true},
-        {"name": "readFromGlobalContext", "allowUnsafeAccess": true},
-        {"name": "readFromParentPipeContext", "allowUnsafeAccess": true},
-        {"name": "readFromPipelineContext", "allowUnsafeAccess": true},
-        {"name": "readFromPumpStationContext", "allowUnsafeAccess": true},
-        {"name": "useEntireContextForLoreSelection", "allowUnsafeAccess": true},
-        {"name": "useModelReasoning", "allowUnsafeAccess": true},
-        {"name": "wrapContentWithConverseHistory", "allowUnsafeAccess": true},
-        {"name": "updatePipelineContextOnExit", "allowUnsafeAccess": true},
-        {"name": "truncateContextAsString", "allowUnsafeAccess": true},
-        {"name": "streamModelReasoning", "allowUnsafeAccess": true},
-        {"name": "autoInjectPathDataFromPumpStation", "allowUnsafeAccess": true},
-        {"name": "loreBookFillMode", "allowUnsafeAccess": true},
-        {"name": "loreBookFillAndSplitMode", "allowUnsafeAccess": true},
-        {"name": "comprehensiveTokenTracking", "allowUnsafeAccess": true},
-        {"name": "modelReasoningSettingsV2", "allowUnsafeAccess": true},
-        {"name": "modelReasoningSettingsV3", "allowUnsafeAccess": true},
-        {"name": "n", "allowUnsafeAccess": true},
-        {"name": "pipeId", "allowUnsafeAccess": true},
-        {"name": "p2pAgentDescriptors", "allowUnsafeAccess": true},
-        {"name": "logitBias", "allowUnsafeAccess": true},
-        {"name": "stopSequences", "allowUnsafeAccess": true},
-        {"name": "pageKeyList", "allowUnsafeAccess": true},
-        {"name": "validatorPipe", "allowUnsafeAccess": true},
-        {"name": "transformationPipe", "allowUnsafeAccess": true},
-        {"name": "branchPipe", "allowUnsafeAccess": true},
-        {"name": "reasoningPipe", "allowUnsafeAccess": true},
-        {"name": "containerPtr", "allowUnsafeAccess": true},
-        {"name": "pipelineRef", "allowUnsafeAccess": true},
-        {"name": "parentPipeRef", "allowUnsafeAccess": true},
-        {"name": "streamingCallbackManager", "allowUnsafeAccess": true},
-        {"name": "pcpContext", "allowUnsafeAccess": true},
-        {"name": "killSwitch", "allowUnsafeAccess": true},
-        {"name": "preInitFunction", "allowUnsafeAccess": true},
-        {"name": "postGenerateFunction", "allowUnsafeAccess": true},
-        {"name": "finalCaptureFunction", "allowUnsafeAccess": true},
-        {"name": "preInvokeFunction", "allowUnsafeAccess": true},
-        {"name": "validatorFunction", "allowUnsafeAccess": true},
-        {"name": "transformationFunction", "allowUnsafeAccess": true},
-        {"name": "onFailure", "allowUnsafeAccess": true},
-        {"name": "reasoningCaptureFunction", "allowUnsafeAccess": true},
-        {"name": "onContextTruncated", "allowUnsafeAccess": true},
-        {"name": "preValidationFunction", "allowUnsafeAccess": true},
-        {"name": "preValidationMiniBankFunction", "allowUnsafeAccess": true},
-        {"name": "pipeRetryFunction", "allowUnsafeAccess": true}
+        {
+          "name": "model",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "user",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "rawSystemPrompt",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "contextInstructions",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "middlePromptInstructions",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "jsonInputInstructions",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "jsonOutputInstructions",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "mergedPcpJsonInstructions",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "metaPageKeys",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2pAgentRequestsDescription",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pcpDescription",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "temperature",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "topP",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "topK",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "repetitionPenalty",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "tokenCountingBias",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "supportsNativeJson",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "stripNonJson",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "semanticDecompressionEnabled",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "autoInjectContext",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "autoTruncateContext",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "appendLoreBook",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "allowEmptyContentObject",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "allowEmptyUserPrompt",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "allowMaxTokenOverflow",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "copySystemToUserPrompt",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "emplaceLorebook",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "emplaceConverseHistory",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "emplaceConverseHistoryOnlyIfNull",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pullFromBankedContext",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "readFromGlobalContext",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "readFromParentPipeContext",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "readFromPipelineContext",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "readFromPumpStationContext",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "useEntireContextForLoreSelection",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "useModelReasoning",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "wrapContentWithConverseHistory",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "updatePipelineContextOnExit",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "truncateContextAsString",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "streamModelReasoning",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "autoInjectPathDataFromPumpStation",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "loreBookFillMode",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "loreBookFillAndSplitMode",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "comprehensiveTokenTracking",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "modelReasoningSettingsV2",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "modelReasoningSettingsV3",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "n",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pipeId",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2pAgentDescriptors",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "logitBias",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "stopSequences",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pageKeyList",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "validatorPipe",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "transformationPipe",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "branchPipe",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "reasoningPipe",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "containerPtr",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pipelineRef",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "parentPipeRef",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "streamingCallbackManager",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pcpContext",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "killSwitch",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "preInitFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "postGenerateFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "finalCaptureFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "preInvokeFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "validatorFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "transformationFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "onFailure",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "reasoningCaptureFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "onContextTruncated",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "preValidationFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "preValidationMiniBankFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pipeRetryFunction",
+          "allowUnsafeAccess": true
+        }
       ]
     },
     {
@@ -207,19 +429,58 @@
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "fields": [
-        {"name": "pipelineName", "allowUnsafeAccess": true},
-        {"name": "content", "allowUnsafeAccess": true},
-        {"name": "context", "allowUnsafeAccess": true},
-        {"name": "miniBank", "allowUnsafeAccess": true},
-        {"name": "pipeMetaData", "allowUnsafeAccess": true},
-        {"name": "killSwitch", "allowUnsafeAccess": true},
-        {"name": "lastFailedPipe", "allowUnsafeAccess": true},
-        {"name": "conditionalPauseFunction", "allowUnsafeAccess": true},
-        {"name": "pauseCallback", "allowUnsafeAccess": true},
-        {"name": "resumeCallback", "allowUnsafeAccess": true},
-        {"name": "pipeCompletionCallback", "allowUnsafeAccess": true},
-        {"name": "pipelineCompletionCallBack", "allowUnsafeAccess": true},
-        {"name": "preValidationFunction", "allowUnsafeAccess": true}
+        {
+          "name": "pipelineName",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "content",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "context",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "miniBank",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pipeMetaData",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "killSwitch",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "lastFailedPipe",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "conditionalPauseFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pauseCallback",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "resumeCallback",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pipeCompletionCallback",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "pipelineCompletionCallBack",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "preValidationFunction",
+          "allowUnsafeAccess": true
+        }
       ]
     },
     {
@@ -314,10 +575,22 @@
         {
           "name": "discussionState"
         },
-        {"name": "defaultMaxNestedDepth", "allowUnsafeAccess": true},
-        {"name": "killSwitchInputAccumulator", "allowUnsafeAccess": true},
-        {"name": "killSwitchOutputAccumulator", "allowUnsafeAccess": true},
-        {"name": "killSwitchExecutionStartTime", "allowUnsafeAccess": true},
+        {
+          "name": "defaultMaxNestedDepth",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "killSwitchInputAccumulator",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "killSwitchOutputAccumulator",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "killSwitchExecutionStartTime",
+          "allowUnsafeAccess": true
+        },
         {
           "name": "workflowState"
         }
@@ -331,34 +604,118 @@
         {
           "name": "currentTaskProgress"
         },
-        {"name": "managerPipeline", "allowUnsafeAccess": true},
-        {"name": "summaryPipeline", "allowUnsafeAccess": true},
-        {"name": "p2pDescriptor", "allowUnsafeAccess": true},
-        {"name": "p2pTransport", "allowUnsafeAccess": true},
-        {"name": "p2PRequirements", "allowUnsafeAccess": true},
-        {"name": "managerTokenBudget", "allowUnsafeAccess": true},
-        {"name": "workingContentObject", "allowUnsafeAccess": true},
-        {"name": "containerObject", "allowUnsafeAccess": true},
-        {"name": "summaryMode", "allowUnsafeAccess": true},
-        {"name": "runningSummary", "allowUnsafeAccess": true},
-        {"name": "summaryMiniBankKey", "allowUnsafeAccess": true},
-        {"name": "managerContextWindowOverride", "allowUnsafeAccess": true},
-        {"name": "autoTruncateContext", "allowUnsafeAccess": true},
-        {"name": "injectSummaryIntoMiniBank", "allowUnsafeAccess": true},
-        {"name": "isPaused", "allowUnsafeAccess": true},
-        {"name": "tracingEnabled", "allowUnsafeAccess": true},
-        {"name": "maxLoopIterations", "allowUnsafeAccess": true},
-        {"name": "loopIterationCount", "allowUnsafeAccess": true},
-        {"name": "killSwitchInputAccumulator", "allowUnsafeAccess": true},
-        {"name": "killSwitchOutputAccumulator", "allowUnsafeAccess": true},
-        {"name": "killSwitchExecutionStartTime", "allowUnsafeAccess": true},
-        {"name": "workerComponents", "allowUnsafeAccess": true},
-        {"name": "agentPaths", "allowUnsafeAccess": true},
-        {"name": "manifoldInitFunctionRef", "allowUnsafeAccess": true},
-        {"name": "contextTruncationFunction", "allowUnsafeAccess": true},
-        {"name": "workerValidatorFunction", "allowUnsafeAccess": true},
-        {"name": "failureFunction", "allowUnsafeAccess": true},
-        {"name": "transformationFunction", "allowUnsafeAccess": true}
+        {
+          "name": "managerPipeline",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "summaryPipeline",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2pDescriptor",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2pTransport",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2PRequirements",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "managerTokenBudget",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "workingContentObject",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "containerObject",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "summaryMode",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "runningSummary",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "summaryMiniBankKey",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "managerContextWindowOverride",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "autoTruncateContext",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "injectSummaryIntoMiniBank",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "isPaused",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "tracingEnabled",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "maxLoopIterations",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "loopIterationCount",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "killSwitchInputAccumulator",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "killSwitchOutputAccumulator",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "killSwitchExecutionStartTime",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "workerComponents",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "agentPaths",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "manifoldInitFunctionRef",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "contextTruncationFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "workerValidatorFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "failureFunction",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "transformationFunction",
+          "allowUnsafeAccess": true
+        }
       ]
     },
     {
@@ -1084,7 +1441,10 @@
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "fields": [
-        {"name": "globalAuthMechanism", "allowUnsafeAccess": true}
+        {
+          "name": "globalAuthMechanism",
+          "allowUnsafeAccess": true
+        }
       ]
     },
     {
@@ -1527,7 +1887,10 @@
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "fields": [
-        {"name": "summarizer", "allowUnsafeAccess": true}
+        {
+          "name": "summarizer",
+          "allowUnsafeAccess": true
+        }
       ]
     },
     {
@@ -1584,6 +1947,36 @@
       "type": "com.TTT.P2P.P2PHostedRegistryRpcMessage",
       "allDeclaredFields": true,
       "allDeclaredMethods": true
+    },
+    {
+      "type": "Defaults.BedrockConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.OllamaConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.OpenRouterConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "Defaults.GenericOpenAIConfiguration",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.TraceServer.TracePayload",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true
     }
   ],
   "resources": [
