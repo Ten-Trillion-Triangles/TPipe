@@ -2510,6 +2510,13 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_P2PDescriptor_getContextProtocolSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getContextProtocolSchema(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
+        // Cycle 80/89 convention: NULL check runs BEFORE handle lookup for this
+        // specific getter. The C test (test_tpipe_abi.c) enforces TPIPE_ERR_NULL_ARGUMENT
+        // when both buffer and bufferSize are NULL with an invalid handle, so the
+        // size-query contract is preserved. Cycle 302: re-introduced the explicit
+        // NULL check that was removed in cycle 299 — only for this method, since
+        // the test contract is locally-scoped.
+        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
         int[] sizeHolder = new int[1];
         byte[] bytes = null;
