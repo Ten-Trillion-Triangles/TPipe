@@ -28358,10 +28358,13 @@ object NativeBridge {
         val p = entry.target
         return try {
             val apiModeClass = Class.forName("genericOpenAIPipe.api.ApiMode")
+            // The nested data objects (OpenAI, Anthropic, OpenAIResponses) are
+            // not fields but nested classes — use getClasses() to enumerate
+            // them, then match by simple name. Cycle 293 fix.
             val mode = when (ordinal) {
-                0 -> apiModeClass.getDeclaredField("OpenAI").get(null)
-                1 -> apiModeClass.getDeclaredField("Anthropic").get(null)
-                2 -> apiModeClass.getDeclaredField("OpenAIResponses").get(null)
+                0 -> apiModeClass.getClasses().first { it.simpleName == "OpenAI" }.getDeclaredField("INSTANCE").get(null)
+                1 -> apiModeClass.getClasses().first { it.simpleName == "Anthropic" }.getDeclaredField("INSTANCE").get(null)
+                2 -> apiModeClass.getClasses().first { it.simpleName == "OpenAIResponses" }.getDeclaredField("INSTANCE").get(null)
                 else -> return -5
             }
             val f = p.javaClass.getDeclaredField("apiMode")
