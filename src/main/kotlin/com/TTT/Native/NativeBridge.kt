@@ -1264,7 +1264,7 @@ object NativeBridge {
     fun pipelineGetKillSwitchHandle(handle: TpipeHandle): Long =
         pipelineGetChildHandle(
             (TpipeNative.resolveHandle(handle, HandleKind.PIPELINE) ?: return -2).target as com.TTT.Pipeline.Pipeline,
-            "killSwitch", HandleKind.KILL_SWITCH
+            "_killSwitch", HandleKind.KILL_SWITCH
         )
     // (pipelineGetLastFailedPipeHandle already exists in cycle 32 - removed duplicate)
 
@@ -2223,7 +2223,7 @@ object NativeBridge {
     fun junctionGetP2pRequirementsHandle(handle: TpipeHandle): Long =
         junctionGetChildHandle(
             (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
-            "p2PRequirements", HandleKind.P2P_REQUIREMENTS
+            "p2pRequirements", HandleKind.P2P_REQUIREMENTS
         )
 
     /** === Cycle 191: 7 cross-handle getters for Junction bindings === */
@@ -3571,7 +3571,7 @@ object NativeBridge {
     fun junctionGetKillSwitchHandle(handle: TpipeHandle): Long =
         junctionGetChildHandle(
             (TpipeNative.resolveHandle(handle, HandleKind.JUNCTION) ?: return -2).target as com.TTT.Pipeline.Junction,
-            "killSwitch", HandleKind.KILL_SWITCH
+            "_killSwitch", HandleKind.KILL_SWITCH
         )
 
     @JvmName("junctionGetJunctionIdJson")
@@ -3750,7 +3750,7 @@ object NativeBridge {
     fun connectorGetKillSwitchHandle(handle: TpipeHandle): Long =
         connectorGetChildHandle(
             (TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR) ?: return -2).target as com.TTT.Pipeline.Connector,
-            "killSwitch", HandleKind.KILL_SWITCH
+            "_killSwitch", HandleKind.KILL_SWITCH
         )
 
     /** Helper: extract a child handle from a Connector private `var` of a known HandleKind. */
@@ -4063,16 +4063,20 @@ object NativeBridge {
     fun p2pRequirementsSetAuthMechanismCallback(handle: TpipeHandle, token: Long): Int {
         if (TpipeAbiFeature.P2P.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.P2P_REQUIREMENTS) ?: return -2
-        if (token == 0L) return -3
         return try {
             val field = findP2PField(entry.target, "authMechanism")
                 ?: return -5
-            val wrapper: suspend (String) -> Boolean = { authBody ->
-                val bytes = authBody.toByteArray(Charsets.UTF_8)
-                NativeCallbackDispatcher.fireBoolString(token, authBody) ?: false
-            }
             field.isAccessible = true
-            field.set(entry.target, wrapper)
+            if (token == 0L) {
+                // Clear the callback (set field back to its default null).
+                field.set(entry.target, null)
+            } else {
+                val wrapper: suspend (String) -> Boolean = { authBody ->
+                    val bytes = authBody.toByteArray(Charsets.UTF_8)
+                    NativeCallbackDispatcher.fireBoolString(token, authBody) ?: false
+                }
+                field.set(entry.target, wrapper)
+            }
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t)
@@ -12923,7 +12927,7 @@ object NativeBridge {
     fun pipeGetKillSwitchHandle(handle: TpipeHandle): Long =
         pipeGetChildHandle(
             (TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2).target as com.TTT.Pipe.Pipe,
-            "killSwitch", HandleKind.KILL_SWITCH
+            "_killSwitch", HandleKind.KILL_SWITCH
         )
 
     @JvmName("pipeGetTokenBudgetSettingsHandle")
@@ -24706,7 +24710,7 @@ object NativeBridge {
     fun distributionGridGetKillSwitchHandle(handle: TpipeHandle): Long =
         distributionGridGetChildHandle(
             (TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID) ?: return -2).target as com.TTT.Pipeline.DistributionGrid,
-            "killSwitch", HandleKind.KILL_SWITCH
+            "_killSwitch", HandleKind.KILL_SWITCH
         )
 
     @JvmName("distributionGridGetRoutingPolicyHandle")
@@ -35098,7 +35102,14 @@ private fun pumpStationGetChildHandleImpl(p: com.TTT.Pipeline.PumpStation, field
 fun pumpStationSetTruncationSettingsHandle(handle: TpipeHandle, childHandle: Long): Int {
     if (TpipeAbiFeature.PIPELINE.not()) return -7
     val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-    val childEntry = if (childHandle == 0L) null else TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.TRUNCATION_SETTINGS)
+    // Cycle 308: if childHandle is non-zero, the child handle MUST resolve;
+    // an invalid child handle returns -2 instead of silently clearing the slot.
+    val childEntry: HandleRegistry.Entry? = if (childHandle == 0L) {
+        null
+    } else {
+        TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.TRUNCATION_SETTINGS)
+            ?: return -2
+    }
     val p = entry.target as com.TTT.Pipeline.PumpStation
     return try {
         val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("truncationSettings")
@@ -35111,15 +35122,15 @@ fun pumpStationSetTruncationSettingsHandle(handle: TpipeHandle, childHandle: Lon
 }
 
 @JvmName("pumpStationGetRunsInBackground")
-fun pumpStationGetRunsInBackground(handle: TpipeHandle): Boolean {
-    if (TpipeAbiFeature.PIPELINE.not()) return false
-    val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return false
+fun pumpStationGetRunsInBackground(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
     val p = entry.target as com.TTT.Pipeline.PumpStation
     return try {
         val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("_runsInBackground")
         f.isAccessible = true
-        f.getBoolean(p)
-    } catch (t: Throwable) { TpipeNative.setLastError(t); false }
+        if (f.getBoolean(p)) 1 else 0
+    } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
 }
 
 @JvmName("pumpStationGetSuppressHistoryEmit")

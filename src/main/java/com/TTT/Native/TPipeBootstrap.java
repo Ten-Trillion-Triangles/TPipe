@@ -26831,7 +26831,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_PumpStation_getRunsInBackground", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_getRunsInBackground(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        try { return (com.TTT.Native.NativeBridgeKt.pumpStationGetRunsInBackground(com.TTT.Native.TpipeHandleJvm.fromRaw(handle))) ? 1 : 0; }
+        try { return com.TTT.Native.NativeBridgeKt.pumpStationGetRunsInBackground(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PumpStation_getSuppressHistoryEmit", publishAs = CEntryPoint.Publish.SymbolOnly)
