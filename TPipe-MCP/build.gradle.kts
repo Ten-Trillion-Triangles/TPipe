@@ -99,3 +99,18 @@ tasks.named<Jar>("jar") {
     exclude("jdk/graal/compiler/**")
     exclude("jdk/internal/vm/compiler/**")
 }
+
+// Declare explicit dependencies on the other module jars so the fat jar
+// task's configuration doesn't trigger Gradle's "implicit dependency"
+// validation error.
+tasks.named<Jar>("jar") {
+    mustRunAfter(
+        ":TPipe-Bedrock:jar",
+        ":TPipe-Ollama:jar",
+        ":TPipe-OpenRouter:jar",
+        ":TPipe-GenericOpenAI:jar",
+        ":TPipe-Defaults:jar",
+        ":TPipe-TraceServer:jar",
+        ":TPipe-Tuner:jar"
+    )
+}
