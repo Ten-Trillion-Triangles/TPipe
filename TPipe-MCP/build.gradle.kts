@@ -78,4 +78,24 @@ tasks.named<Jar>("jar") {
             .filter { !it.name.startsWith("netty-") && !it.name.contains("netty-") }
             .map { if (it.isDirectory) it else zipTree(it) }
     })
+    // Exclude META-INF/native-image/* for transitive deps — these reference
+    // modules (org.graalvm.collections etc.) that the fat jar doesn't have
+    // a module-info.class for, which breaks native-image when it tries to
+    // process the jar. The TPipe project's own native-image metadata lives
+    // in the TPipe jar (separate from this fat jar), so we don't need
+    // these transitives.
+    exclude("META-INF/native-image/**")
+    // Exclude the GraalVM native-image / SDK classes — they are build-time
+    // dependencies that get accidentally bundled into the fat jar. Including
+    // them breaks native-image because it thinks we're trying to override
+    // the image builder's own classes.
+    exclude("org/graalvm/nativeimage/**")
+    exclude("org/graalvm/sdk/**")
+    exclude("org/graalvm/polyglot/**")
+    exclude("org/graalvm/collections/**")
+    exclude("org/graalvm/word/**")
+    exclude("com/oracle/svm/**")
+    exclude("com/oracle/graal/**")
+    exclude("jdk/graal/compiler/**")
+    exclude("jdk/internal/vm/compiler/**")
 }

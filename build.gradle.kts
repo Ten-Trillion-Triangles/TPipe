@@ -367,7 +367,7 @@ val tpipeAbiReachabilityMetadata by tasks.registering {
 val tpipeAbiSharedLibrary by tasks.registering {
     group = "tpipeAbi"
     description = "Builds libtpipe-abi.so by invoking native-image directly. The C-side host links against this."
-    dependsOn("compileKotlin", "compileJava", "jar", "processResources")
+    dependsOn("compileKotlin", "compileJava", "jar", "processResources", "TPipe-Bedrock:jar", "TPipe-Ollama:jar", "TPipe-OpenRouter:jar", "TPipe-GenericOpenAI:jar", "TPipe-MCP:jar", "TPipe-Defaults:jar", "TPipe-TraceServer:jar", "TPipe-Tuner:jar")
 
     val classpathProvider = configurations.runtimeClasspath
     val mainClasses = layout.buildDirectory.dir("classes/kotlin/main")
