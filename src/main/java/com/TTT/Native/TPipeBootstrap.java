@@ -19221,7 +19221,12 @@ public final class TPipeBootstrap {
      * to the required size.
      */
     private static void writeOutResult(byte[] outBuf, int[] sizeHolder, CCharPointer buffer, CIntPointer bufferSize) {
-        bufferSize.write(sizeHolder[0]);
+        // Only write the size back when the caller actually provided a non-NULL
+        // bufferSize pointer. Native-image segfaults if we call .write() on a
+        // CIntPointer that wraps a NULL C pointer.
+        if (bufferSize.isNonNull()) {
+            bufferSize.write(sizeHolder[0]);
+        }
         // Defensive: only copy if the caller's buffer can actually hold the data.
         // copyStringOut() sets sizeHolder[0] to the required size BEFORE checking
         // buffer capacity, so when it returns -4 (buffer too small) sizeHolder[0]
@@ -25208,7 +25213,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockGridConfig_getAccessKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockGridConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25227,7 +25232,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockGridConfig_getSecretKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockGridConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25246,7 +25251,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockGridConfig_getSessionToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockGridConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25265,7 +25270,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockGridConfig_getProfileName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockGridConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25424,7 +25429,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PublicListingDefaults_getTitle(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.publicListingDefaultsGetTitle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25442,7 +25447,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PublicListingDefaults_getSummary(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.publicListingDefaultsGetSummary(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25460,7 +25465,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PublicListingDefaults_getCategoriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.publicListingDefaultsGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25478,7 +25483,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PublicListingDefaults_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.publicListingDefaultsGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25612,7 +25617,7 @@ public final class TPipeBootstrap {
     public static int TPipe_AuthConfigEnvelope_getMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.authConfigEnvelopeGetMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25652,7 +25657,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HashedPassword_getAlgorithm(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hashedPasswordGetAlgorithm(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25670,7 +25675,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HashedPassword_getSalt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hashedPasswordGetSalt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25700,7 +25705,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HashedPassword_getHash(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hashedPasswordGetHash(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25739,7 +25744,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HealthStoreInfo_getType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.healthStoreInfoGetType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25757,7 +25762,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HealthStoreInfo_getDirectory(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.healthStoreInfoGetDirectory(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25841,7 +25846,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TraceListEnvelope_getItemsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.traceListEnvelopeGetItemsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25909,7 +25914,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HealthEnvelope_getStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.healthEnvelopeGetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25951,7 +25956,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HealthEnvelope_getVersion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.healthEnvelopeGetVersion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26011,7 +26016,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26041,7 +26046,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26059,7 +26064,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26089,7 +26094,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getCategoriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26107,7 +26112,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26125,7 +26130,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getTrustDomainIdsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTrustDomainIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26161,7 +26166,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HostedRegistryConfig_getRegistryName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hostedRegistryConfigGetRegistryName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26191,7 +26196,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HostedRegistryConfig_getStoreMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hostedRegistryConfigGetStoreMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26209,7 +26214,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HostedRegistryConfig_getDurableFilePath(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hostedRegistryConfigGetDurableFilePath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26257,7 +26262,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26287,7 +26292,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26305,7 +26310,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26347,7 +26352,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getTextQuery(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetTextQuery(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26365,7 +26370,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getCategoriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26383,7 +26388,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26579,7 +26584,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridDefaults_getDiscoveryMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size, CIntPointer out_has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int[] hasArr = new int[]{0};
             int rc = NativeBridge.INSTANCE.distributionGridDefaultsGetDiscoveryMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr, hasArr);
@@ -26703,7 +26708,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridDefaultsGetBootstrapRegistriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -30771,7 +30776,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockConfig_getAccessKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -30790,7 +30795,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockConfig_getSecretKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -30809,7 +30814,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockConfig_getSessionToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -30828,7 +30833,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockConfig_getProfileName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            int[] sizeArr = new int[]{buffer_size.read()};
+            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);

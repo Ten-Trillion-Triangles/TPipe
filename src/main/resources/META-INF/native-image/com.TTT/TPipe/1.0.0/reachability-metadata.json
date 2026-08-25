@@ -2059,7 +2059,9 @@
             "java.lang.String",
             "java.lang.String",
             "java.lang.String",
-            "Defaults.ManifoldMemoryConfiguration"
+            "Defaults.ManifoldMemoryConfiguration",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
           ]
         }
       ]

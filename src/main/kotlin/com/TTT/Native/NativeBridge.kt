@@ -21916,39 +21916,106 @@ object NativeBridge {
         return try {
             val cls = Class.forName(className)
             // The synthetic constructor: parameterCount = primary + 2 (bitmask + marker),
-            // last param is DefaultConstructorMarker. The param just before the
-            // bitmask is the bitmask itself.
+            // last param is DefaultConstructorMarker.
+            // Kotlin's synthetic-constructor bitmask convention is INVERTED
+            // (verified from bytecode): bit = 1 means "overwrite the arg with
+            // the data class default"; bit = 0 means "use the supplied arg".
+            // We want "use data class default" for every position the caller
+            // did not supply, and "use supplied" for every position they did.
             val syntheticCtor = cls.declaredConstructors.firstOrNull { ctor ->
                 ctor.parameterCount >= 2 &&
                     ctor.parameterTypes.last().name == "kotlin.jvm.internal.DefaultConstructorMarker"
             } ?: run {
-                // Fall back to the no-arg constructor for classes that have one
                 val noArgCtor = cls.declaredConstructors.firstOrNull { it.parameterCount == 0 }
                     ?: throw NoSuchElementException("No synthetic or no-arg constructor for $className")
                 return noArgCtor.newInstance()
             }
             val primaryCount = syntheticCtor.parameterCount - 2
-            // Build bitmask: 1 for each arg the caller supplied (non-null), 0 for
-            // each arg the caller left null (use the data class default).
-            val bitmask = (0 until primaryCount).fold(0) { acc, i ->
-                acc or (if (i < argValues.size && argValues[i] != null) (1 shl i) else 0)
-            }
+            // Some Defaults.* constructors take non-nullable complex types like
+            // ManifoldMemoryConfiguration, P2PDescriptor, P2PTransport, etc. These
+            // need a concrete instance (not null) for the synthetic constructor to
+            // accept. Build empty defaults for the common complex param types.
             val finalArgs = arrayOfNulls<Any?>(syntheticCtor.parameterCount)
+            // Track which args were actually supplied (came from the caller's
+            // argValues), so the bitmask correctly marks only those positions
+            // as "use supplied" (bit=0) — all other positions get bit=1
+            // (use data class default).
+            val supplied = BooleanArray(primaryCount)
             for (i in 0 until minOf(primaryCount, argValues.size)) {
                 val v = argValues[i]
-                if (v != null) finalArgs[i] = v
-                // null means "use the data class default" — the synthetic constructor
-                // will use the field default because the corresponding bitmask bit is 0.
+                if (v != null) {
+                    finalArgs[i] = v
+                    supplied[i] = true
+                }
             }
-            // Fill any remaining primary slots beyond argValues.size with null (defaults).
+            // Fill remaining primary slots with a sensible default for the type.
+            // These never set the "supplied" bit — the data class uses its own
+            // field default. We only need a non-null value here so the JVM
+            // reflection unboxing doesn't fail.
             for (i in argValues.size until primaryCount) {
-                finalArgs[i] = null
+                val ptype = syntheticCtor.parameterTypes[i]
+                finalArgs[i] = defaultForType(ptype, cls.classLoader)
             }
-            finalArgs[primaryCount] = bitmask
-            finalArgs[primaryCount + 1] = null // DefaultConstructorMarker sentinel
+            // Inverted bitmask: bit set (1) = "use default", bit unset (0) = "use supplied".
+            val bitmask = (0 until primaryCount).fold(0) { acc, i ->
+                acc or (if (!supplied[i]) (1 shl i) else 0)
+            }
+            finalArgs[primaryCount] = java.lang.Integer.valueOf(bitmask) as Any
+            finalArgs[primaryCount + 1] = null
             syntheticCtor.newInstance(*finalArgs)
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); null
+        }
+    }
+
+    /**
+     * Build a sensible default value for a non-null complex type used in a
+     * Defaults.* data class constructor. Returns null for primitive types
+     * (the bitmask bit will be 0 and the data class default is used).
+     */
+    private fun defaultForType(type: Class<*>, cl: ClassLoader?): Any? {
+        val name = type.name
+        return when {
+            // Primitives — return boxed defaults so JVM reflection can unbox
+            // without throwing IllegalArgumentException on null. The bitmask
+            // bit will be 0 and the data class uses the field default.
+            name == "int" -> 0
+            name == "boolean" -> false
+            name == "long" -> 0L
+            name == "double" -> 0.0
+            name == "float" -> 0f
+            name == "short" -> 0.toShort()
+            name == "byte" -> 0.toByte()
+            name == "char" -> 0.toChar()
+            // Boxed reference types
+            name == "java.lang.String" -> ""
+            name == "java.lang.Boolean" -> java.lang.Boolean.FALSE
+            name == "java.lang.Integer" -> 0
+            name == "java.lang.Long" -> 0L
+            name == "java.lang.Double" -> 0.0
+            name == "java.lang.Float" -> 0f
+            // ManifoldMemoryConfiguration
+            name == "Defaults.ManifoldMemoryConfiguration" -> {
+                val mmCls = Class.forName("Defaults.ManifoldMemoryConfiguration", true, cl)
+                mmCls.declaredConstructors.first { it.parameterCount == 4 }.newInstance(
+                    false, com.TTT.Pipe.TokenBudgetSettings(), null,
+                    com.TTT.Enums.ContextWindowSettings.TruncateMiddle
+                )
+            }
+            // P2P types — leave null (the bitmask bit will be 0 and the data
+            // class uses the field default null). Most Defaults.* don't require
+            // a pre-populated P2PDescriptor/Transport.
+            name.startsWith("com.TTT.P2P.") -> null
+            // List<T> - leave null (data class default is emptyList())
+            name.startsWith("java.util.List<") -> null
+            // Unknown - try no-arg constructor
+            else -> {
+                try {
+                    type.getDeclaredConstructor().newInstance()
+                } catch (t: Throwable) {
+                    null
+                }
+            }
         }
     }
 
