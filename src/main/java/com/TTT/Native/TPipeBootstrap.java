@@ -783,7 +783,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipelineGetPipelineContainer(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -810,7 +810,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipelineGetPipeMetadataJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -887,7 +887,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contentGetContextJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -908,7 +908,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contentGetMiniBankContextJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -929,7 +929,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contentGetToolsJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -1662,7 +1662,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.connectorGetId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -1680,7 +1680,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.connectorGetBranchKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -1692,7 +1692,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.connectorGetLastConnection(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -1710,7 +1710,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.splitterGetId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -1734,7 +1734,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.splitterGetChildPipelinesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -1746,7 +1746,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.splitterGetChildTraceIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -1788,7 +1788,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.multiConnectorGetId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -1806,7 +1806,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.multiConnectorGetConnectorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -2206,7 +2206,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetBindingRoleName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), slot, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -2227,7 +2227,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStatePhaseOrderJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -2239,7 +2239,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStatePhaseResultsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -2251,7 +2251,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStateDiscussionDecisionJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -2842,7 +2842,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pReqGetAcceptedContentJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -2965,7 +2965,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetCurrentUserId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -2985,7 +2985,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetPythonOptionsJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3005,7 +3005,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetKotlinOptionsJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3025,7 +3025,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetJavascriptOptionsJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3052,7 +3052,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PcpContext_getStdioOptionJson(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetStdioOptionJson(handle, index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3064,7 +3064,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetStdioOptionsAllJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3105,7 +3105,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PcpContext_getTPipeOptionJson(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetTPipeOptionJson(handle, index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3117,7 +3117,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetTPipeOptionsAllJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3158,7 +3158,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PcpContext_getHttpOptionJson(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetHttpOptionJson(handle, index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3170,7 +3170,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetHttpOptionsAllJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3211,7 +3211,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PcpContext_getAllowedDirectoryPathString(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetAllowedDirectoryPathString(handle, index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3223,7 +3223,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetAllowedDirectoryPathsJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3264,7 +3264,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PcpContext_getForbiddenDirectoryPathString(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetForbiddenDirectoryPathString(handle, index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3276,7 +3276,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetForbiddenDirectoryPathsJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3317,7 +3317,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PcpContext_getAllowedFileString(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetAllowedFileString(handle, index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3329,7 +3329,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetAllowedFilesJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3370,7 +3370,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PcpContext_getForbiddenFileString(IsolateThread thread, long handle, int index, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetForbiddenFileString(handle, index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3382,7 +3382,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpCtxGetForbiddenFilesJson(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3436,7 +3436,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetCommand(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3454,7 +3454,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetArgs(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3472,7 +3472,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetPermissions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3490,7 +3490,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetDescription(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3508,7 +3508,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetExecutionMode(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3526,7 +3526,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetSessionId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3544,7 +3544,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetBufferId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3562,7 +3562,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetWorkingDirectory(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3580,7 +3580,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetEnvironmentVariables(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3598,7 +3598,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetTimeoutMs(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3616,7 +3616,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetKeepSessionAlive(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3634,7 +3634,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetBufferPersistence(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3652,7 +3652,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.stdioOptsGetMaxBufferSize(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3683,7 +3683,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeOptsGetFunctionName(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3701,7 +3701,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeOptsGetDescription(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3719,7 +3719,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeOptsGetParams(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3750,7 +3750,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetBaseUrl(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3768,7 +3768,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetEndpoint(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3786,7 +3786,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetMethod(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3804,7 +3804,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetRequestBody(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3822,7 +3822,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetAllowedMethods(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3840,7 +3840,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetHeaders(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3858,7 +3858,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetAuthType(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3876,7 +3876,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetAuthCredentials(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3894,7 +3894,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetAllowedHosts(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3912,7 +3912,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetFollowRedirects(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3930,7 +3930,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetTimeoutMs(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3948,7 +3948,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetPermissions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -3966,7 +3966,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.httpOptsGetDescription(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4003,7 +4003,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpReqGetStdioContextOptions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4021,7 +4021,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpReqGetTPipeContextOptions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4039,7 +4039,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpReqGetHttpContextOptions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4057,7 +4057,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpReqGetPythonContextOptions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4075,7 +4075,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpReqGetKotlinContextOptions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4093,7 +4093,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpReqGetJavascriptContextOptions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4111,7 +4111,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpReqGetArgumentsOrFunctionParams(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4129,7 +4129,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpReqGetCallParams(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4160,7 +4160,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpReqListGetRequests(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4191,7 +4191,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tokenUsageGetInputTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4209,7 +4209,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tokenUsageGetOutputTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4227,7 +4227,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tokenUsageGetChildPipeTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4245,7 +4245,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tokenUsageGetTotalInputTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4263,7 +4263,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tokenUsageGetTotalOutputTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4296,7 +4296,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.truncPreviewGetWouldTruncate(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4307,7 +4307,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.truncPreviewGetTotalTokensBefore(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4318,7 +4318,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.truncPreviewGetTotalTokensAfter(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4329,7 +4329,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.truncPreviewGetTokensSaved(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4340,7 +4340,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.truncPreviewGetWorkingContextWindowSpace(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4351,7 +4351,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.truncPreviewGetAllocations(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4362,7 +4362,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.truncPreviewGetPerPagePreviews(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4388,7 +4388,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.budgetAllocGetContextWindowSize(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4399,7 +4399,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.budgetAllocGetSystemPromptTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4410,7 +4410,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.budgetAllocGetMaxOutputTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4421,7 +4421,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.budgetAllocGetReasoningBudgetTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4432,7 +4432,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.budgetAllocGetUserPromptTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4443,7 +4443,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.budgetAllocGetBinaryTokens(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4454,7 +4454,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.budgetAllocGetAvailableForContext(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4484,7 +4484,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.agentRequestGetAgentName(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4502,7 +4502,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.agentRequestGetPromptSchema(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4520,7 +4520,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.agentRequestGetPrompt(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4538,7 +4538,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.agentRequestGetContent(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4556,7 +4556,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.agentRequestGetPcpRequest(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4586,7 +4586,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.customJsonSchemaGetSchemaContainer(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4616,7 +4616,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pRejectionGetErrorType(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4634,7 +4634,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pRejectionGetReason(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4664,7 +4664,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.trustAdmPolicyGetRequireVerificationEvidence(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4682,7 +4682,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.trustAdmPolicyGetMinimumRemainingLeaseMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4700,7 +4700,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.trustAdmPolicyGetRequireActiveModerationState(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4718,7 +4718,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.trustAdmPolicyGetSourceLabel(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4748,7 +4748,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.trustImportCollGetSourceId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4766,7 +4766,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.trustImportCollGetListingId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4784,7 +4784,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.trustImportCollGetAgentName(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4802,7 +4802,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.trustImportCollGetReason(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4820,7 +4820,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.trustImportCollGetRecordedAtEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4857,7 +4857,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatsGetTotalCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4875,7 +4875,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatsGetActiveCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4893,7 +4893,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatsGetPendingCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4911,7 +4911,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatsGetHiddenCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4929,7 +4929,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatsGetAgentCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4947,7 +4947,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatsGetGridNodeCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4965,7 +4965,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatsGetGridRegistryCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -4995,7 +4995,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedLeaseGetListingId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5013,7 +5013,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedLeaseGetLeaseId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5031,7 +5031,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedLeaseGetOwnerRef(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5049,7 +5049,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedLeaseGetExpiresAtEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5067,7 +5067,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedLeaseGetRenewalRequired(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5097,7 +5097,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMetaGetTitle(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5115,7 +5115,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMetaGetSummary(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5133,7 +5133,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMetaGetCategories(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5151,7 +5151,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMetaGetTags(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5169,7 +5169,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMetaGetVisibility(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5187,7 +5187,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMetaGetSearchableText(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5205,7 +5205,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMetaGetCreatedAtEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5223,7 +5223,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMetaGetUpdatedAtEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5259,7 +5259,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatusGetRegistryName(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5277,7 +5277,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatusGetDurableStoreKind(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5295,7 +5295,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatusGetAuditEnabled(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5313,7 +5313,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatusGetOperatorManaged(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5331,7 +5331,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedStatusGetLastExpirySweepEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5361,7 +5361,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetRegistryName(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5379,7 +5379,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetSupportedListingKinds(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5397,7 +5397,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetRequireAuthForRead(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5415,7 +5415,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetRequireAuthForWrite(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5433,7 +5433,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetAllowAnonymousPublish(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5451,7 +5451,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetListingCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5469,7 +5469,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetActiveListingCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5487,7 +5487,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetDurableStoreKind(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5505,7 +5505,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetAuditEnabled(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5523,7 +5523,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedInfoGetOperatorManaged(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5681,7 +5681,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMutResultGetAccepted(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5699,7 +5699,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.hostedMutResultGetRejectionReason(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5736,7 +5736,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.protoVersionGetMajor(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5754,7 +5754,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.protoVersionGetMinor(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5772,7 +5772,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.protoVersionGetPatch(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5840,7 +5840,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pTransportGetTransportMethod(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5858,7 +5858,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pTransportGetTransportAddress(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5876,7 +5876,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pTransportGetTransportAuthBody(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5945,7 +5945,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.publishReqGetRequestedLeaseSeconds(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5963,7 +5963,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.publishReqGetReplaceExisting(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -5993,7 +5993,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.updateReqGetListingId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6011,7 +6011,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.updateReqGetLeaseId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6029,7 +6029,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.updateReqGetRequestedLeaseSeconds(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6059,7 +6059,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.renewReqGetListingId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6077,7 +6077,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.renewReqGetLeaseId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6095,7 +6095,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.renewReqGetRequestedLeaseSeconds(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6125,7 +6125,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.removeReqGetListingId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6143,7 +6143,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.removeReqGetLeaseId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6173,7 +6173,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.getReqGetListingId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6203,7 +6203,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.moderateReqGetListingId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6221,7 +6221,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.moderateReqGetModerationState(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6239,7 +6239,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.moderateReqGetReason(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6273,7 +6273,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.listingGetListingId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6291,7 +6291,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.listingGetKind(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6309,7 +6309,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.listingGetModerationState(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6327,7 +6327,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.listingGetAttestationRef(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6429,7 +6429,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeAdGetRegistryId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6447,7 +6447,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeAdGetAttestationRef(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6465,7 +6465,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeAdGetDiscoveredAtEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6483,7 +6483,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeAdGetExpiresAtEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6513,7 +6513,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.registryAdGetAttestationRef(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6531,7 +6531,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.registryAdGetDiscoveredAtEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6549,7 +6549,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.registryAdGetExpiresAtEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6607,7 +6607,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regLeaseGetLeaseId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6625,7 +6625,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regLeaseGetNodeId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6643,7 +6643,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regLeaseGetRegistryId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6661,7 +6661,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regLeaseGetGrantedLeaseSeconds(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6679,7 +6679,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regLeaseGetExpiresAtEpochMillis(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6697,7 +6697,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regLeaseGetRenewalRequired(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6727,7 +6727,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regMetaGetRegistryId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6745,7 +6745,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regMetaGetTrustDomainId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6763,7 +6763,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regMetaGetBootstrapTrusted(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6781,7 +6781,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regMetaGetLeaseRequired(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6799,7 +6799,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regMetaGetDefaultLeaseSeconds(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6817,7 +6817,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regMetaGetMode(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6847,7 +6847,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeMetaGetNodeId(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6865,7 +6865,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeMetaGetRequiresHandshake(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6883,7 +6883,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeMetaGetActsAsRegistry(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6970,7 +6970,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tracePolicyGetAllowTracing(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -6988,7 +6988,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tracePolicyGetAllowTracePersistence(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7006,7 +7006,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tracePolicyGetRequireRedaction(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7024,7 +7024,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tracePolicyGetRejectNonCompliantNodes(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7054,7 +7054,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.routingPolicyGetCompletionReturnMode(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7072,7 +7072,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.routingPolicyGetFailureReturnMode(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7090,7 +7090,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.routingPolicyGetReturnAfterFirstLocalWork(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7108,7 +7108,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.routingPolicyGetAllowRetrySamePeer(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7126,7 +7126,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.routingPolicyGetMaxRetryCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7144,7 +7144,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.routingPolicyGetAllowAlternatePeers(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7162,7 +7162,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.routingPolicyGetMaxHopCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7180,7 +7180,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.routingPolicyGetAllowRemotePcpForwarding(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7237,7 +7237,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeMetaGetSupportedProtocolVersions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7255,7 +7255,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeMetaGetRoleCapabilities(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7273,7 +7273,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeMetaGetRegistryMemberships(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7291,7 +7291,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.nodeMetaGetSupportedTransports(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7311,7 +7311,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.regMetaGetSupportedProtocolVersions(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7331,7 +7331,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tracePolicyGetAllowedStorageClasses(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7349,7 +7349,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tracePolicyGetDisallowedStorageClasses(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7398,7 +7398,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetBucketGetValue(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7416,7 +7416,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetBucketGetCount(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7446,7 +7446,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetResultGetAccepted(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7464,7 +7464,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetResultGetRejectionReason(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7482,7 +7482,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetResultGetListingKinds(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7500,7 +7500,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetResultGetCategories(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7518,7 +7518,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetResultGetTags(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7536,7 +7536,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetResultGetTransportMethods(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7554,7 +7554,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetResultGetAuthRequirements(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7572,7 +7572,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetResultGetTrustDomains(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7590,7 +7590,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.facetResultGetModerationStates(handle, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -7625,7 +7625,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_getRecordId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditRecord_getRecordId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetRecordId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetRecordId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_setRecordId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7636,7 +7636,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_getListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditRecord_getListingId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetListingId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetListingId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_setListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7647,7 +7647,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_getListingKind", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditRecord_getListingKind(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetListingKind(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetListingKind(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_setListingKind", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7658,7 +7658,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_getAction", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditRecord_getAction(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetAction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetAction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_setAction", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7669,7 +7669,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_getPrincipalRef", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditRecord_getPrincipalRef(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetPrincipalRef(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetPrincipalRef(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_setPrincipalRef", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7680,7 +7680,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_getReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditRecord_getReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_setReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7691,7 +7691,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_getModerationState", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditRecord_getModerationState(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetModerationState(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetModerationState(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_setModerationState", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7702,7 +7702,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_getOccurredAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditRecord_getOccurredAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetOccurredAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditRecordGetOccurredAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditRecord_setOccurredAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7725,7 +7725,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_getListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQuery_getListingId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetListingId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetListingId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_setListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7736,7 +7736,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_getActions", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQuery_getActions(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetActions(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetActions(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_setActions", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7747,7 +7747,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_getPrincipalRef", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQuery_getPrincipalRef(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetPrincipalRef(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetPrincipalRef(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_setPrincipalRef", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7758,7 +7758,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_getListingKinds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQuery_getListingKinds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetListingKinds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetListingKinds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_setListingKinds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7769,7 +7769,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_getOccurredAfterEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQuery_getOccurredAfterEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetOccurredAfterEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetOccurredAfterEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_setOccurredAfterEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7780,7 +7780,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_getOccurredBeforeEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQuery_getOccurredBeforeEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetOccurredBeforeEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetOccurredBeforeEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_setOccurredBeforeEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7791,7 +7791,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_getOffset", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQuery_getOffset(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetOffset(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetOffset(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_setOffset", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7802,7 +7802,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_getLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQuery_getLimit(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetLimit(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryGetLimit(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQuery_setLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7825,7 +7825,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQueryResult_getAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQueryResult_getAccepted(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryResultGetAccepted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryResultGetAccepted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQueryResult_setAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7836,7 +7836,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQueryResult_getRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQueryResult_getRejectionReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryResultGetRejectionReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryResultGetRejectionReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQueryResult_setRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7847,7 +7847,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQueryResult_getTotalCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQueryResult_getTotalCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryResultGetTotalCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryResultGetTotalCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQueryResult_setTotalCount", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7858,7 +7858,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQueryResult_getResults", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryAuditQueryResult_getResults(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryResultGetResults(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.auditQueryResultGetResults(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryAuditQueryResult_setResults", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7884,7 +7884,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getTextQuery", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getTextQuery(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTextQuery(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTextQuery(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setTextQuery", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7895,7 +7895,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getExactTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getExactTitle(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetExactTitle(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetExactTitle(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setExactTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7906,7 +7906,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getTitlePrefix", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getTitlePrefix(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTitlePrefix(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTitlePrefix(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setTitlePrefix", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7917,7 +7917,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getListingKinds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getListingKinds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetListingKinds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetListingKinds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setListingKinds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7928,7 +7928,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getCategories", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getCategories(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetCategories(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetCategories(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setCategories", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7939,7 +7939,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getTags", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getTags(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTags(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTags(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setTags", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7950,7 +7950,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getTransportMethods", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getTransportMethods(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTransportMethods(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTransportMethods(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setTransportMethods", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7961,7 +7961,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getRequiresAuth", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getRequiresAuth(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetRequiresAuth(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetRequiresAuth(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setRequiresAuth", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7972,7 +7972,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getContextProtocols", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getContextProtocols(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetContextProtocols(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetContextProtocols(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setContextProtocols", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7983,7 +7983,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getSupportedContentTypes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getSupportedContentTypes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetSupportedContentTypes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetSupportedContentTypes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setSupportedContentTypes", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -7994,7 +7994,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getSkillOrCapabilityFilters", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getSkillOrCapabilityFilters(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetSkillOrCapabilityFilters(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetSkillOrCapabilityFilters(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setSkillOrCapabilityFilters", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8005,7 +8005,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getTrustDomainIds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getTrustDomainIds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTrustDomainIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetTrustDomainIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setTrustDomainIds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8016,7 +8016,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getRegistryIds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getRegistryIds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetRegistryIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetRegistryIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setRegistryIds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8027,7 +8027,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getActsAsRegistry", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getActsAsRegistry(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetActsAsRegistry(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetActsAsRegistry(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setActsAsRegistry", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8038,7 +8038,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getModerationStates", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getModerationStates(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetModerationStates(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetModerationStates(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setModerationStates", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8049,7 +8049,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getVerifiedOnly", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getVerifiedOnly(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetVerifiedOnly(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetVerifiedOnly(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setVerifiedOnly", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8060,7 +8060,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getHealthyOnly", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getHealthyOnly(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetHealthyOnly(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetHealthyOnly(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setHealthyOnly", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8071,7 +8071,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getCreatedAfterEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getCreatedAfterEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetCreatedAfterEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetCreatedAfterEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setCreatedAfterEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8082,7 +8082,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getCreatedBeforeEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getCreatedBeforeEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetCreatedBeforeEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetCreatedBeforeEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setCreatedBeforeEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8093,7 +8093,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getUpdatedAfterEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getUpdatedAfterEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetUpdatedAfterEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetUpdatedAfterEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setUpdatedAfterEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8104,7 +8104,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getUpdatedBeforeEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getUpdatedBeforeEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetUpdatedBeforeEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetUpdatedBeforeEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setUpdatedBeforeEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8115,7 +8115,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getOffset", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getOffset(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetOffset(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetOffset(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setOffset", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8126,7 +8126,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getLimit(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetLimit(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetLimit(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setLimit", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8137,7 +8137,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_getSortMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQuery_getSortMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetSortMode(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryGetSortMode(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQuery_setSortMode", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8160,7 +8160,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_getAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQueryResult_getAccepted(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetAccepted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetAccepted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_setAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8171,7 +8171,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_getRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQueryResult_getRejectionReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetRejectionReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetRejectionReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_setRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8182,7 +8182,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_getTotalCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQueryResult_getTotalCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetTotalCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetTotalCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_setTotalCount", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8193,7 +8193,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_getHasMore", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQueryResult_getHasMore(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetHasMore(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetHasMore(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_setHasMore", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8204,7 +8204,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_getResults", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryQueryResult_getResults(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetResults(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.queryResultGetResults(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryQueryResult_setResults", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8240,7 +8240,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_getMessageType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryRpcMessage_getMessageType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hostedRpcMessageGetMessageType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hostedRpcMessageGetMessageType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_setMessageType", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8251,7 +8251,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_getPayloadType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryRpcMessage_getPayloadType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hostedRpcMessageGetPayloadType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hostedRpcMessageGetPayloadType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_setPayloadType", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8262,7 +8262,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_getPayloadJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryRpcMessage_getPayloadJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hostedRpcMessageGetPayloadJson(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hostedRpcMessageGetPayloadJson(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryRpcMessage_setPayloadJson", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8296,7 +8296,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PAgentListing_getConcurrencyMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PAgentListing_getConcurrencyMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.agentListingGetConcurrencyMode(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.agentListingGetConcurrencyMode(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PAgentListing_setConcurrencyMode", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8338,7 +8338,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySource_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8349,7 +8349,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getAutoPullOnRegister", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySource_getAutoPullOnRegister(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetAutoPullOnRegister(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetAutoPullOnRegister(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setAutoPullOnRegister", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8360,7 +8360,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getIncludeInAutoRefresh", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySource_getIncludeInAutoRefresh(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetIncludeInAutoRefresh(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetIncludeInAutoRefresh(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setIncludeInAutoRefresh", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8371,7 +8371,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySource_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8382,7 +8382,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_getTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySource_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetTransportAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.trustedSourceGetTransportAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySource_setTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8434,7 +8434,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedImportedAgentInfo_getListingId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetListingId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetListingId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8445,7 +8445,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getAgentName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedImportedAgentInfo_getAgentName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetAgentName(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetAgentName(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setAgentName", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8456,7 +8456,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedImportedAgentInfo_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8467,7 +8467,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getImportedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedImportedAgentInfo_getImportedAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetImportedAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetImportedAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setImportedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8478,7 +8478,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getAttestationRef", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedImportedAgentInfo_getAttestationRef(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetAttestationRef(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetAttestationRef(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setAttestationRef", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8489,7 +8489,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_getSourceLabel", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedImportedAgentInfo_getSourceLabel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetSourceLabel(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.importedAgentInfoGetSourceLabel(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedImportedAgentInfo_setSourceLabel", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8511,7 +8511,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySourceStatus_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8522,7 +8522,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getLastPullAttemptEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySourceStatus_getLastPullAttemptEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetLastPullAttemptEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetLastPullAttemptEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setLastPullAttemptEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8533,7 +8533,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getLastSuccessfulPullEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySourceStatus_getLastSuccessfulPullEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetLastSuccessfulPullEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetLastSuccessfulPullEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setLastSuccessfulPullEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8544,7 +8544,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getLastFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySourceStatus_getLastFailureReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetLastFailureReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetLastFailureReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setLastFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8555,7 +8555,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getImportedAgentCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySourceStatus_getImportedAgentCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetImportedAgentCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetImportedAgentCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setImportedAgentCount", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8566,7 +8566,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_getCollisionCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PTrustedRegistrySourceStatus_getCollisionCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetCollisionCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sourceStatusGetCollisionCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PTrustedRegistrySourceStatus_setCollisionCount", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8590,7 +8590,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistrationRequest_getLeaseId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistrationRequest_getLeaseId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.regRequestGetLeaseId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.regRequestGetLeaseId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistrationRequest_setLeaseId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8601,7 +8601,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistrationRequest_getRequestedLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistrationRequest_getRequestedLeaseSeconds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.regRequestGetRequestedLeaseSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.regRequestGetRequestedLeaseSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistrationRequest_setRequestedLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8612,7 +8612,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistrationRequest_getHealthSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistrationRequest_getHealthSummary(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.regRequestGetHealthSummary(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.regRequestGetHealthSummary(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistrationRequest_setHealthSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8623,7 +8623,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistrationRequest_getRestateCapabilities", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistrationRequest_getRestateCapabilities(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.regRequestGetRestateCapabilities(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.regRequestGetRestateCapabilities(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistrationRequest_setRestateCapabilities", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8665,7 +8665,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewalId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewalId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetRenewalId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetRenewalId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_setRenewalId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8676,7 +8676,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_getListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingAutoRenewStatus_getListingId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetListingId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetListingId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_setListingId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8687,7 +8687,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_getListingKind", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingAutoRenewStatus_getListingKind(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetListingKind(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetListingKind(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_setListingKind", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8698,7 +8698,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewEveryMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingAutoRenewStatus_getRenewEveryMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetRenewEveryMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetRenewEveryMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_setRenewEveryMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8709,7 +8709,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_getRequestedLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingAutoRenewStatus_getRequestedLeaseSeconds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetRequestedLeaseSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetRequestedLeaseSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_setRequestedLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8720,7 +8720,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_getActive", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingAutoRenewStatus_getActive(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetActive(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetActive(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_setActive", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8731,7 +8731,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_getLastRenewAttemptEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingAutoRenewStatus_getLastRenewAttemptEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetLastRenewAttemptEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetLastRenewAttemptEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_setLastRenewAttemptEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8742,7 +8742,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_getLastRenewSuccessEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingAutoRenewStatus_getLastRenewSuccessEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetLastRenewSuccessEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetLastRenewSuccessEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_setLastRenewSuccessEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8753,7 +8753,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_getLastFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingAutoRenewStatus_getLastFailureReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetLastFailureReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.autoRenewStatusGetLastFailureReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingAutoRenewStatus_setLastFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8775,7 +8775,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSourceStatus_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8786,7 +8786,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastPullAttemptEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastPullAttemptEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetLastPullAttemptEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetLastPullAttemptEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_setLastPullAttemptEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8797,7 +8797,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastSuccessfulPullEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastSuccessfulPullEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetLastSuccessfulPullEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetLastSuccessfulPullEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_setLastSuccessfulPullEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8808,7 +8808,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSourceStatus_getLastFailureReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetLastFailureReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetLastFailureReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_setLastFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8819,7 +8819,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_getAcceptedRegistryCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSourceStatus_getAcceptedRegistryCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetAcceptedRegistryCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetAcceptedRegistryCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_setAcceptedRegistryCount", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8830,7 +8830,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSourceStatus_getTrustRejectedCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetTrustRejectedCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapStatusGetTrustRejectedCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8855,7 +8855,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_KeyBundle_getKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_KeyBundle_getKeys(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_P2PRegistry_setGlobalAuthMechanismCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8888,7 +8888,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_KeyBundle_getPages", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_KeyBundle_getPages(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetPages(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetPages(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_KeyBundle_setPages", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8899,7 +8899,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_KeyBundle_getIsGlobal", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_KeyBundle_getIsGlobal(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetIsGlobal(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetIsGlobal(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_KeyBundle_setIsGlobal", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8910,7 +8910,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_KeyBundle_getIsLocked", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_KeyBundle_getIsLocked(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetIsLocked(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetIsLocked(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_KeyBundle_setIsLocked", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8921,7 +8921,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_KeyBundle_getIsPageKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_KeyBundle_getIsPageKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetIsPageKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.keyBundleGetIsPageKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_KeyBundle_setIsPageKey", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8942,37 +8942,37 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_StorageMetadata_getKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StorageMetadata_getKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StorageMetadata_getStorageMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StorageMetadata_getStorageMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetStorageMode(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetStorageMode(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StorageMetadata_getLastAccessed", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StorageMetadata_getLastAccessed(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetLastAccessed(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetLastAccessed(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StorageMetadata_getAccessCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StorageMetadata_getAccessCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetAccessCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetAccessCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StorageMetadata_getSizeBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StorageMetadata_getSizeBytes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetSizeBytes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetSizeBytes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StorageMetadata_getVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StorageMetadata_getVersion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetVersion(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.storageMetadataGetVersion(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StorageMetadata_setVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -8993,7 +8993,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TodoListTask_getTaskNumber", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TodoListTask_getTaskNumber(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListTaskGetTaskNumber(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListTaskGetTaskNumber(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TodoListTask_setTaskNumber", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9004,7 +9004,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TodoListTask_getTask", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TodoListTask_getTask(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListTaskGetTask(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListTaskGetTask(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TodoListTask_setTask", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9015,7 +9015,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TodoListTask_getCompletionRequirements", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TodoListTask_getCompletionRequirements(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListTaskGetCompletionRequirements(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListTaskGetCompletionRequirements(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TodoListTask_setCompletionRequirements", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9026,7 +9026,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TodoListTask_getIsComplete", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TodoListTask_getIsComplete(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListTaskGetIsComplete(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListTaskGetIsComplete(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TodoListTask_setIsComplete", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9047,7 +9047,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TodoTaskArray_getTasks", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TodoTaskArray_getTasks(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoTaskArrayGetTasks(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoTaskArrayGetTasks(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TodoTaskArray_setTasks", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9082,7 +9082,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_LoreBook_getKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LoreBook_getKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LoreBook_setKey", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9093,7 +9093,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_LoreBook_getValue", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LoreBook_getValue(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetValue(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetValue(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LoreBook_setValue", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9104,7 +9104,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_LoreBook_getWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LoreBook_getWeight(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetWeight(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetWeight(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LoreBook_setWeight", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9115,7 +9115,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_LoreBook_getLinkedKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LoreBook_getLinkedKeys(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetLinkedKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetLinkedKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LoreBook_setLinkedKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9126,7 +9126,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_LoreBook_getAliasKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LoreBook_getAliasKeys(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetAliasKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetAliasKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LoreBook_setAliasKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9137,7 +9137,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_LoreBook_getRequiredKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LoreBook_getRequiredKeys(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetRequiredKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookGetRequiredKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LoreBook_setRequiredKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9158,7 +9158,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_ConverseData_getRole", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ConverseData_getRole(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.converseDataGetRole(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.converseDataGetRole(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_ConverseData_setRole", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9189,7 +9189,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MemoryErrorResponse_getErrorType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MemoryErrorResponse_getErrorType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryErrorResponseGetErrorType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryErrorResponseGetErrorType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MemoryErrorResponse_setErrorType", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9200,7 +9200,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MemoryErrorResponse_getMessage", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MemoryErrorResponse_getMessage(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryErrorResponseGetMessage(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryErrorResponseGetMessage(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MemoryErrorResponse_setMessage", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9231,7 +9231,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TodoList_getVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TodoList_getVersion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListGetVersion(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.todoListGetVersion(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TodoList_setVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9266,19 +9266,19 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_CacheConfig_getMaxMemoryBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_CacheConfig_getMaxMemoryBytes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheConfigGetMaxMemoryBytes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheConfigGetMaxMemoryBytes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_CacheConfig_getMaxEntries", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_CacheConfig_getMaxEntries(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheConfigGetMaxEntries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheConfigGetMaxEntries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_CacheConfig_getEvictionPolicy", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_CacheConfig_getEvictionPolicy(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheConfigGetEvictionPolicy(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheConfigGetEvictionPolicy(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_CacheStatistics_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9294,25 +9294,25 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_CacheStatistics_getMemoryEntries", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_CacheStatistics_getMemoryEntries(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetMemoryEntries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetMemoryEntries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_CacheStatistics_getDiskOnlyEntries", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_CacheStatistics_getDiskOnlyEntries(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetDiskOnlyEntries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetDiskOnlyEntries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_CacheStatistics_getTotalMemoryBytes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_CacheStatistics_getTotalMemoryBytes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetTotalMemoryBytes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetTotalMemoryBytes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_CacheStatistics_getCacheHitRate", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_CacheStatistics_getCacheHitRate(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetCacheHitRate(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.cacheStatisticsGetCacheHitRate(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_ContextElementSearchResult_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9328,13 +9328,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_ContextElementSearchResult_getElement", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ContextElementSearchResult_getElement(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.contextElementSearchResultGetElement(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.contextElementSearchResultGetElement(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_ContextElementSearchResult_getExtraction", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ContextElementSearchResult_getExtraction(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.contextElementSearchResultGetExtraction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.contextElementSearchResultGetExtraction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LockRequest_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9350,25 +9350,25 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_LockRequest_getKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LockRequest_getKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LockRequest_getPageKeys", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LockRequest_getPageKeys(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetPageKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetPageKeys(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LockRequest_getIsPageKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LockRequest_getIsPageKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetIsPageKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetIsPageKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LockRequest_getLockState", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LockRequest_getLockState(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetLockState(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.lockRequestGetLockState(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_LoreBookQueryResult_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9384,7 +9384,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_LoreBookQueryResult_getExtraction", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_LoreBookQueryResult_getExtraction(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookQueryResultGetExtraction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.loreBookQueryResultGetExtraction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MemorySearchResult_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9400,13 +9400,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MemorySearchResult_getLorebookMatches", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MemorySearchResult_getLorebookMatches(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySearchResultGetLorebookMatches(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySearchResultGetLorebookMatches(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MemorySearchResult_getElementMatches", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MemorySearchResult_getElementMatches(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySearchResultGetElementMatches(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySearchResultGetElementMatches(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     //============================================= Pipe quintet (cycle 141) ==============================
@@ -9427,31 +9427,31 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_PagePreview_getPageKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PagePreview_getPageKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetPageKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetPageKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PagePreview_getOriginalTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PagePreview_getOriginalTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetOriginalTokens(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetOriginalTokens(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PagePreview_getAllocatedBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PagePreview_getAllocatedBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetAllocatedBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetAllocatedBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PagePreview_getWouldBeTruncated", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PagePreview_getWouldBeTruncated(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetWouldBeTruncated(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetWouldBeTruncated(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PagePreview_getActualTokensAfter", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PagePreview_getActualTokensAfter(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetActualTokensAfter(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pagePreviewGetActualTokensAfter(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PipeError_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9467,31 +9467,31 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_PipeError_getEventType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PipeError_getEventType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetEventType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetEventType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PipeError_getPhase", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PipeError_getPhase(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetPhase(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetPhase(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PipeError_getPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PipeError_getPipeName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetPipeName(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetPipeName(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PipeError_getPipeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PipeError_getPipeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetPipeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetPipeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PipeError_getTimestamp", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PipeError_getTimestamp(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetTimestamp(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.pipeErrorGetTimestamp(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StallEvent_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9507,55 +9507,55 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_StallEvent_getPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StallEvent_getPipeName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetPipeName(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetPipeName(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StallEvent_getElapsedMs", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StallEvent_getElapsedMs(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetElapsedMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetElapsedMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StallEvent_getTokensSeen", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StallEvent_getTokensSeen(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetTokensSeen(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetTokensSeen(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StallEvent_getLastTokenTimestamp", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StallEvent_getLastTokenTimestamp(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetLastTokenTimestamp(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetLastTokenTimestamp(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StallEvent_getSilenceMs", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StallEvent_getSilenceMs(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetSilenceMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetSilenceMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StallEvent_getExpectedIntervalMs", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StallEvent_getExpectedIntervalMs(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetExpectedIntervalMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetExpectedIntervalMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StallEvent_getActualIntervalMs", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StallEvent_getActualIntervalMs(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetActualIntervalMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetActualIntervalMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StallEvent_getStddevMultiplier", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StallEvent_getStddevMultiplier(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetStddevMultiplier(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetStddevMultiplier(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StallEvent_getRetryAttempt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StallEvent_getRetryAttempt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetRetryAttempt(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.stallEventGetRetryAttempt(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StreamingStallConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9571,31 +9571,31 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_StreamingStallConfig_getWindowSize", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StreamingStallConfig_getWindowSize(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetWindowSize(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetWindowSize(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StreamingStallConfig_getStddevMultiplier", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StreamingStallConfig_getStddevMultiplier(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetStddevMultiplier(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetStddevMultiplier(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StreamingStallConfig_getStallMinSilenceMs", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StreamingStallConfig_getStallMinSilenceMs(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetStallMinSilenceMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetStallMinSilenceMs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StreamingStallConfig_getMaxStallRetries", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StreamingStallConfig_getMaxStallRetries(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetMaxStallRetries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetMaxStallRetries(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_StreamingStallConfig_getWarmupTokenCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_StreamingStallConfig_getWarmupTokenCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetWarmupTokenCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.streamingStallConfigGetWarmupTokenCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TimeoutBundle_create", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9621,7 +9621,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TimeoutBundle_getIsPipeRunning", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TimeoutBundle_getIsPipeRunning(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.timeoutBundleGetIsPipeRunning(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.timeoutBundleGetIsPipeRunning(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TimeoutBundle_setIsPipeRunning", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9674,7 +9674,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_getTaskId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDurableState_getTaskId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetTaskId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetTaskId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_setTaskId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9685,7 +9685,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_getStateVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDurableState_getStateVersion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetStateVersion(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetStateVersion(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_setStateVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9696,7 +9696,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_getCheckpointReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDurableState_getCheckpointReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetCheckpointReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetCheckpointReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_setCheckpointReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9707,7 +9707,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_getCompleted", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDurableState_getCompleted(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetCompleted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetCompleted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_setCompleted", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9718,7 +9718,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_getUpdatedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDurableState_getUpdatedAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetUpdatedAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetUpdatedAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_setUpdatedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9729,7 +9729,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_getArchived", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDurableState_getArchived(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetArchived(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.durableStateGetArchived(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDurableState_setArchived", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9773,7 +9773,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getTaskId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getTaskId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetTaskId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetTaskId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setTaskId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9784,7 +9784,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getOriginNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getOriginNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetOriginNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetOriginNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setOriginNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9795,7 +9795,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getSenderNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getSenderNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetSenderNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetSenderNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setSenderNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9806,7 +9806,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getCurrentNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getCurrentNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetCurrentNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetCurrentNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setCurrentNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9817,7 +9817,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getTaskIntent", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getTaskIntent(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetTaskIntent(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetTaskIntent(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setTaskIntent", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9828,7 +9828,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getCurrentObjective", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getCurrentObjective(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetCurrentObjective(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetCurrentObjective(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setCurrentObjective", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9839,7 +9839,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getDurableStateKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getDurableStateKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetDurableStateKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetDurableStateKey(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setDurableStateKey", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9850,7 +9850,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getCompleted", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getCompleted(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetCompleted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetCompleted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setCompleted", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9961,7 +9961,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getExecutionNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getExecutionNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetExecutionNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetExecutionNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setExecutionNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9972,7 +9972,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getHopHistory", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getHopHistory(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetHopHistory(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetHopHistory(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setHopHistory", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -9983,7 +9983,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_getAttributes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridEnvelope_getAttributes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetAttributes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.envelopeGetAttributes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridEnvelope_setAttributes", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10008,7 +10008,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getTargetNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getTargetNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetTargetNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetTargetNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setTargetNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10019,7 +10019,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getResolvedBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getResolvedBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetResolvedBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetResolvedBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setResolvedBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10030,7 +10030,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getAvailableBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getAvailableBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetAvailableBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetAvailableBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setAvailableBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10041,7 +10041,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getSafetyReserveTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getSafetyReserveTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetSafetyReserveTokens(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetSafetyReserveTokens(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setSafetyReserveTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10052,7 +10052,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getCriticalBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getCriticalBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetCriticalBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetCriticalBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setCriticalBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10063,7 +10063,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getRecentBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getRecentBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetRecentBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetRecentBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setRecentBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10074,7 +10074,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getSummaryBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getSummaryBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetSummaryBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetSummaryBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setSummaryBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10085,7 +10085,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getSummarizationUsed", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getSummarizationUsed(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetSummarizationUsed(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetSummarizationUsed(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setSummarizationUsed", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10096,7 +10096,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getCompacted", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getCompacted(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetCompacted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetCompacted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setCompacted", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10107,7 +10107,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getFailureReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetFailureReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetFailureReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10118,7 +10118,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_getSections", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryEnvelope_getSections(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetSections(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryEnvelopeGetSections(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryEnvelope_setSections", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10159,31 +10159,31 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_getTaskId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSummarizerContext_getTaskId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetTaskId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetTaskId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_getCurrentNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSummarizerContext_getCurrentNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetCurrentNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetCurrentNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_getTargetNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSummarizerContext_getTargetNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetTargetNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetTargetNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_getSummaryBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSummarizerContext_getSummaryBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetSummaryBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetSummaryBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSummarizerContext_getSummarySeed", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSummarizerContext_getSummarySeed(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetSummarySeed(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.summarizerContextGetSummarySeed(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     //============================================= DistributionGrid MemorySection + HopRecord (cycle 136) =================
@@ -10202,7 +10202,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemorySection_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetName(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetName(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_setName", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10213,7 +10213,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_getTokenBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemorySection_getTokenBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetTokenBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetTokenBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_setTokenBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10224,7 +10224,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_getText", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemorySection_getText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetText(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetText(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_setText", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10235,7 +10235,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_getTruncated", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemorySection_getTruncated(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetTruncated(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetTruncated(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_setTruncated", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10246,7 +10246,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_getTokenCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemorySection_getTokenCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetTokenCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memorySectionGetTokenCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemorySection_setTokenCount", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10267,7 +10267,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_getSourceNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHopRecord_getSourceNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetSourceNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetSourceNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_setSourceNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10278,7 +10278,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_getDestinationNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHopRecord_getDestinationNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetDestinationNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetDestinationNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_setDestinationNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10289,7 +10289,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_getTransportMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHopRecord_getTransportMethod(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetTransportMethod(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetTransportMethod(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_setTransportMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10300,7 +10300,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_getTransportAddress", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHopRecord_getTransportAddress(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetTransportAddress(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetTransportAddress(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_setTransportAddress", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10311,7 +10311,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_getRouterAction", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHopRecord_getRouterAction(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetRouterAction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetRouterAction(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_setRouterAction", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10322,7 +10322,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_getPrivacyDecision", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHopRecord_getPrivacyDecision(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetPrivacyDecision(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetPrivacyDecision(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_setPrivacyDecision", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10333,7 +10333,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_getResultSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHopRecord_getResultSummary(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetResultSummary(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetResultSummary(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_setResultSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10344,7 +10344,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_getStartedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHopRecord_getStartedAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetStartedAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetStartedAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_setStartedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10355,7 +10355,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_getCompletedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHopRecord_getCompletedAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetCompletedAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.hopRecordGetCompletedAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHopRecord_setCompletedAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10379,7 +10379,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridFailure_getKind", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridFailure_getKind(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetKind(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetKind(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridFailure_setKind", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10390,7 +10390,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridFailure_getSourceNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridFailure_getSourceNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetSourceNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetSourceNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridFailure_setSourceNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10401,7 +10401,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridFailure_getTargetNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridFailure_getTargetNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetTargetNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetTargetNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridFailure_setTargetNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10412,7 +10412,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridFailure_getTransportMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridFailure_getTransportMethod(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetTransportMethod(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetTransportMethod(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridFailure_setTransportMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10423,7 +10423,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridFailure_getTransportAddress", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridFailure_getTransportAddress(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetTransportAddress(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetTransportAddress(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridFailure_setTransportAddress", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10434,7 +10434,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridFailure_getReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridFailure_getReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridFailure_setReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10445,7 +10445,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridFailure_getPolicyCause", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridFailure_getPolicyCause(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetPolicyCause(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetPolicyCause(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridFailure_setPolicyCause", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10456,7 +10456,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridFailure_getRetryable", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridFailure_getRetryable(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetRetryable(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.failureGetRetryable(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridFailure_setRetryable", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10477,7 +10477,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_getStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridOutcome_getStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetStatus(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetStatus(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_setStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10488,7 +10488,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_getReturnMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridOutcome_getReturnMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetReturnMode(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetReturnMode(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_setReturnMode", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10499,7 +10499,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_getTaskId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridOutcome_getTaskId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetTaskId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetTaskId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_setTaskId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10510,7 +10510,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_getCompletionNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridOutcome_getCompletionNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetCompletionNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetCompletionNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_setCompletionNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10521,7 +10521,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_getHopCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridOutcome_getHopCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetHopCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetHopCount(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_setHopCount", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10532,7 +10532,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_getFinalNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridOutcome_getFinalNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetFinalNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.outcomeGetFinalNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridOutcome_setFinalNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10563,7 +10563,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDirective_getKind", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDirective_getKind(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetKind(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetKind(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDirective_setKind", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10574,7 +10574,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDirective_getTargetNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDirective_getTargetNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetTargetNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetTargetNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDirective_setTargetNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10585,7 +10585,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDirective_getTargetPeerId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDirective_getTargetPeerId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetTargetPeerId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetTargetPeerId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDirective_setTargetPeerId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10596,7 +10596,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDirective_getNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDirective_getNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDirective_setNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10607,7 +10607,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDirective_getAlternatePeerIds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDirective_getAlternatePeerIds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetAlternatePeerIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetAlternatePeerIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDirective_setAlternatePeerIds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10618,7 +10618,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDirective_getRejectReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDirective_getRejectReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetRejectReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.directiveGetRejectReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDirective_setRejectReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10652,7 +10652,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getRequesterNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHandshakeRequest_getRequesterNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetRequesterNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetRequesterNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setRequesterNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10663,7 +10663,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHandshakeRequest_getRegistryId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetRegistryId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetRegistryId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10674,7 +10674,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getSupportedProtocolVersions", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHandshakeRequest_getSupportedProtocolVersions(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetSupportedProtocolVersions(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetSupportedProtocolVersions(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setSupportedProtocolVersions", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10685,7 +10685,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getAcceptedTransports", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHandshakeRequest_getAcceptedTransports(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetAcceptedTransports(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetAcceptedTransports(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setAcceptedTransports", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10696,7 +10696,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_getRequestedSessionDurationSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHandshakeRequest_getRequestedSessionDurationSeconds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetRequestedSessionDurationSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeRequestGetRequestedSessionDurationSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeRequest_setRequestedSessionDurationSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10759,7 +10759,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_getAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHandshakeResponse_getAccepted(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeResponseGetAccepted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeResponseGetAccepted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_setAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10770,7 +10770,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_getRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridHandshakeResponse_getRejectionReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeResponseGetRejectionReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.handshakeResponseGetRejectionReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridHandshakeResponse_setRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10825,7 +10825,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQueryResult_getRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQueryResult_getRegistryId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryResultGetRegistryId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryResultGetRegistryId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQueryResult_setRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10836,7 +10836,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQueryResult_getAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQueryResult_getAccepted(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryResultGetAccepted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryResultGetAccepted(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQueryResult_setAccepted", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10847,7 +10847,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQueryResult_getRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQueryResult_getRejectionReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryResultGetRejectionReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryResultGetRejectionReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQueryResult_setRejectionReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10858,7 +10858,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQueryResult_getCandidates", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQueryResult_getCandidates(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryResultGetCandidates(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryResultGetCandidates(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQueryResult_setCandidates", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10880,7 +10880,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_getMessageType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRpcMessage_getMessageType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetMessageType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetMessageType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_setMessageType", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10891,7 +10891,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_getSenderNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRpcMessage_getSenderNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetSenderNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetSenderNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_setSenderNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10902,7 +10902,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_getTargetId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRpcMessage_getTargetId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetTargetId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetTargetId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_setTargetId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10913,7 +10913,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_getPayloadType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRpcMessage_getPayloadType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetPayloadType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetPayloadType(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_setPayloadType", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10924,7 +10924,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_getPayloadJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRpcMessage_getPayloadJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetPayloadJson(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.rpcMessageGetPayloadJson(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRpcMessage_setPayloadJson", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10969,7 +10969,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_getRequiredCapabilities", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQuery_getRequiredCapabilities(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetRequiredCapabilities(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetRequiredCapabilities(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_setRequiredCapabilities", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10980,7 +10980,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_getAcceptedTransports", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQuery_getAcceptedTransports(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetAcceptedTransports(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetAcceptedTransports(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_setAcceptedTransports", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -10991,7 +10991,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_getRegistryIds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQuery_getRegistryIds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetRegistryIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetRegistryIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_setRegistryIds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11002,7 +11002,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_getTrustDomainIds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQuery_getTrustDomainIds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetTrustDomainIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetTrustDomainIds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_setTrustDomainIds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11013,7 +11013,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_getRequireHealthy", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQuery_getRequireHealthy(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetRequireHealthy(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetRequireHealthy(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_setRequireHealthy", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11024,7 +11024,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_getFreshnessWindowSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQuery_getFreshnessWindowSeconds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetFreshnessWindowSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetFreshnessWindowSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_setFreshnessWindowSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11035,7 +11035,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_getPolicyCompatibilityNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridRegistryQuery_getPolicyCompatibilityNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetPolicyCompatibilityNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.registryQueryGetPolicyCompatibilityNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridRegistryQuery_setPolicyCompatibilityNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11057,7 +11057,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_getSessionId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRecord_getSessionId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetSessionId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetSessionId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_setSessionId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11068,7 +11068,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_getRequesterNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRecord_getRequesterNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetRequesterNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetRequesterNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_setRequesterNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11079,7 +11079,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_getResponderNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRecord_getResponderNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetResponderNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetResponderNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_setResponderNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11090,7 +11090,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_getRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRecord_getRegistryId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetRegistryId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetRegistryId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_setRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11101,7 +11101,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_getExpiresAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRecord_getExpiresAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetExpiresAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetExpiresAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_setExpiresAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11112,7 +11112,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_getInvalidated", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRecord_getInvalidated(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetInvalidated(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetInvalidated(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_setInvalidated", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11123,7 +11123,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_getInvalidationReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRecord_getInvalidationReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetInvalidationReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRecordGetInvalidationReason(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRecord_setInvalidationReason", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11168,7 +11168,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getOutboundTokenBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getOutboundTokenBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetOutboundTokenBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetOutboundTokenBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setOutboundTokenBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11179,7 +11179,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getSafetyReserveTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getSafetyReserveTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetSafetyReserveTokens(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetSafetyReserveTokens(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setSafetyReserveTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11190,7 +11190,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMinimumCriticalBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getMinimumCriticalBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMinimumCriticalBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMinimumCriticalBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMinimumCriticalBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11201,7 +11201,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMinimumRecentBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getMinimumRecentBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMinimumRecentBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMinimumRecentBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMinimumRecentBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11212,7 +11212,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMaxExecutionNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getMaxExecutionNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMaxExecutionNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMaxExecutionNotes(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMaxExecutionNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11223,7 +11223,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMaxHopRecords", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getMaxHopRecords(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMaxHopRecords(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMaxHopRecords(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMaxHopRecords", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11234,7 +11234,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getEnableSummarization", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getEnableSummarization(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetEnableSummarization(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetEnableSummarization(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setEnableSummarization", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11245,7 +11245,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getSummaryBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getSummaryBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetSummaryBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetSummaryBudget(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setSummaryBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11256,7 +11256,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getMaxSummaryCharacters", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getMaxSummaryCharacters(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMaxSummaryCharacters(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetMaxSummaryCharacters(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setMaxSummaryCharacters", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11267,7 +11267,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getRedactContentSections", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getRedactContentSections(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetRedactContentSections(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetRedactContentSections(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setRedactContentSections", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11278,7 +11278,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_getRedactTraceMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridMemoryPolicy_getRedactTraceMetadata(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetRedactTraceMetadata(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.memoryPolicyGetRedactTraceMetadata(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridMemoryPolicy_setRedactTraceMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11314,7 +11314,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_getForwardSecrets", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridCredentialPolicy_getForwardSecrets(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetForwardSecrets(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetForwardSecrets(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_setForwardSecrets", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11325,7 +11325,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_getCredentialRefs", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridCredentialPolicy_getCredentialRefs(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetCredentialRefs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetCredentialRefs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_setCredentialRefs", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11336,7 +11336,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_getPerHopCredentialRefs", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridCredentialPolicy_getPerHopCredentialRefs(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetPerHopCredentialRefs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetPerHopCredentialRefs(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_setPerHopCredentialRefs", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11347,7 +11347,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_getAllowCredentialTransforms", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridCredentialPolicy_getAllowCredentialTransforms(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetAllowCredentialTransforms(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetAllowCredentialTransforms(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_setAllowCredentialTransforms", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11358,7 +11358,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_getDenySecretPropagation", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridCredentialPolicy_getDenySecretPropagation(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetDenySecretPropagation(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.credPolicyGetDenySecretPropagation(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridCredentialPolicy_setDenySecretPropagation", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11381,7 +11381,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridNegotiatedPolicy_getStorageClasses", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridNegotiatedPolicy_getStorageClasses(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.negPolicyGetStorageClasses(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.negPolicyGetStorageClasses(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridNegotiatedPolicy_setStorageClasses", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11404,7 +11404,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_getSessionId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRef_getSessionId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetSessionId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetSessionId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_setSessionId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11415,7 +11415,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_getRequesterNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRef_getRequesterNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetRequesterNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetRequesterNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_setRequesterNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11426,7 +11426,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_getResponderNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRef_getResponderNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetResponderNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetResponderNodeId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_setResponderNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11437,7 +11437,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_getRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRef_getRegistryId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetRegistryId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetRegistryId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_setRegistryId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11448,7 +11448,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_getExpiresAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridSessionRef_getExpiresAtEpochMillis(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetExpiresAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.sessionRefGetExpiresAtEpochMillis(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridSessionRef_setExpiresAtEpochMillis", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11471,7 +11471,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_getTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingOptions_getTitle(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetTitle(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetTitle(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_setTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11482,7 +11482,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_getSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingOptions_getSummary(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetSummary(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetSummary(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_setSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11493,7 +11493,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_getCategories", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingOptions_getCategories(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetCategories(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetCategories(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_setCategories", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11504,7 +11504,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_getTags", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingOptions_getTags(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetTags(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetTags(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_setTags", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11515,7 +11515,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_getRequestedLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridPublicListingOptions_getRequestedLeaseSeconds(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetRequestedLeaseSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.publicListingOptsGetRequestedLeaseSeconds(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridPublicListingOptions_setRequestedLeaseSeconds", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11538,7 +11538,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSource_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSource_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapCatalogSourceGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapCatalogSourceGetSourceId(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSource_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11549,7 +11549,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSource_getAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSource_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapCatalogSourceGetAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapCatalogSourceGetAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSource_setAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11560,7 +11560,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSource_getTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSource_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapCatalogSourceGetTransportAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapCatalogSourceGetTransportAuthBody(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSource_setTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11571,7 +11571,7 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSource_getAutoPullOnInit", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalogSource_getAutoPullOnInit(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
-        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapCatalogSourceGetAutoPullOnInit(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
+        try { byte[] outBuf = readOutBuf(buffer, bufferSize); int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() }; int rc = NativeBridge.INSTANCE.bootstrapCatalogSourceGetAutoPullOnInit(handle, outBuf, sizeArr); writeOutResult(outBuf, sizeArr, buffer, bufferSize); return rc; }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalogSource_setAutoPullOnInit", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -11948,7 +11948,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetTopic(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -11997,7 +11997,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetFinalDecision(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12018,7 +12018,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetModeratorNotes(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12101,7 +12101,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12119,7 +12119,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetContainerObjectJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12161,7 +12161,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetActiveBindingRolesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12173,7 +12173,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetParticipantNamesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12187,7 +12187,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12205,7 +12205,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetContainerObjectJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12235,7 +12235,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetRoutingPolicyJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12247,7 +12247,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetMemoryPolicyJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12259,7 +12259,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetRegistryMetadataJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12285,7 +12285,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetRegistryMetadataRegistryId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -12307,7 +12307,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetRegistryMetadataTrustDomainId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -12401,7 +12401,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetTrustVerifierClassName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12575,7 +12575,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetRunningSummary(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -12749,7 +12749,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetAgentPathsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14461,7 +14461,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetWorkersWithoutOverflowProtection(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14473,7 +14473,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetWorkerNames(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14485,7 +14485,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetPipelinesFromInterfaceJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14499,7 +14499,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetWorkerPipelineHandlesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14511,7 +14511,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetWorkerComponentHandlesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14545,7 +14545,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipelineGetPipelineName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14589,7 +14589,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipelineGetPipeMetaDataJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14639,7 +14639,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetTaskDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14660,7 +14660,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetNextTaskInstructions(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14681,7 +14681,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetTaskProgressStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14716,7 +14716,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -14965,7 +14965,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetTraceId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
                 outBuf, sizeArr);
@@ -15054,7 +15054,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetPersonality(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
                 outBuf, sizeArr);
@@ -15086,7 +15086,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetSystemTask(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
                 outBuf, sizeArr);
@@ -15118,7 +15118,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetUserGuidelines(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
                 outBuf, sizeArr);
@@ -15150,7 +15150,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetEntryUserPrompt(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
                 outBuf, sizeArr);
@@ -15182,7 +15182,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetTurnSummary(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle),
                 outBuf, sizeArr);
@@ -15888,7 +15888,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetSafePruneEnabledStrategies(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -15909,7 +15909,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetSafePruneStrategyPoliciesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -15940,7 +15940,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetSafePruneStrategyDryRunJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -15987,7 +15987,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getConfigDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetConfigDir(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16013,7 +16013,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getInstanceID(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetInstanceID(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16027,7 +16027,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getTPipeConfigDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetTPipeConfigDir(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16041,7 +16041,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getMemoryDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetMemoryDir(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16055,7 +16055,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getLorebookDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetLorebookDir(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16069,7 +16069,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getTodoListDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetTodoListDir(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16083,7 +16083,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getDebugDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetDebugDir(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16097,7 +16097,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getTraceDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetTraceDir(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16111,7 +16111,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getTodoDir(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetTodoDir(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16145,7 +16145,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getRemoteMemoryUrl(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetRemoteMemoryUrl(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16171,7 +16171,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TPipeConfig_getRemoteMemoryAuthToken(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.tpipeConfigGetRemoteMemoryAuthToken(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16321,7 +16321,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.CORE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.authRegistryGetAllAddressesJson(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16333,7 +16333,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.CORE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.authRegistryGetAllTokensJson(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16392,7 +16392,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStatePlanText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16404,7 +16404,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStateVoteText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16416,7 +16416,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStateActText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16428,7 +16428,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStateVerifyText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16440,7 +16440,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStateAdjustText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16452,7 +16452,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStateOutputText(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16464,7 +16464,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetWorkflowStateRoundLogJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16599,7 +16599,7 @@ public final class TPipeBootstrap {
     public static int TPipe_P2PRegistry_getClientAgentNameAt(IsolateThread thread, int index, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pRegistryGetClientAgentNameAt(index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16615,7 +16615,7 @@ public final class TPipeBootstrap {
             String name = agentName.isNull() ? "" : CTypeConversion.toJavaString(agentName);
             byte[] nameBytes = name.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pRegistryGetClientAgentJson(nameBytes, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16710,7 +16710,7 @@ public final class TPipeBootstrap {
             String s = requestJson.isNull() ? "" : CTypeConversion.toJavaString(requestJson);
             byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pRegistryExecuteP2pRequestJson(bytes, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -16805,7 +16805,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pHostedRegistryListListingsJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -16822,7 +16822,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PcpRegistry_getGlobalContextJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpRegistryGetGlobalContextJson(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -17021,7 +17021,7 @@ public final class TPipeBootstrap {
             String s = requestJson.isNull() ? "" : CTypeConversion.toJavaString(requestJson);
             byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpRegistryExecuteRequestJson(bytes, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -17037,7 +17037,7 @@ public final class TPipeBootstrap {
             String s = requestsJson.isNull() ? "" : CTypeConversion.toJavaString(requestsJson);
             byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pcpRegistryExecuteRequestsJson(bytes, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -17218,7 +17218,7 @@ public final class TPipeBootstrap {
             String s = pipelineId.isNull() ? "" : CTypeConversion.toJavaString(pipelineId);
             byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeTracerGetTraceEventJson(bytes, index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -17232,7 +17232,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PipeTracer_getAllTracesJson(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeTracerGetAllTracesJson(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -17248,7 +17248,7 @@ public final class TPipeBootstrap {
     public static int TPipe_RemoteTraceConfig_getRemoteServerUrl(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.remoteTraceConfigGetRemoteServerUrl(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -17274,7 +17274,7 @@ public final class TPipeBootstrap {
     public static int TPipe_RemoteTraceConfig_getAuthHeader(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.remoteTraceConfigGetAuthHeader(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -17345,7 +17345,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetStallDetectorConfigJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17492,7 +17492,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetModelName(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17543,7 +17543,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetMiddlePrompt(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17572,7 +17572,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetFooterPrompt(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17614,7 +17614,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetP2pDescriptionJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17643,7 +17643,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetP2pTransportJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17672,7 +17672,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetP2pRequirementsJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17701,7 +17701,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetLastErrorMessage(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17719,7 +17719,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetP2pDescriptionJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17748,7 +17748,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetP2pTransportJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17777,7 +17777,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetP2pRequirementsJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17806,7 +17806,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetP2pDescriptionJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17835,7 +17835,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetP2pTransportJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17864,7 +17864,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetP2pRequirementsJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17893,7 +17893,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetP2pDescriptionJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17922,7 +17922,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetP2pTransportJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -17951,7 +17951,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetP2pRequirementsJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -18094,7 +18094,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetKillSwitchJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -18160,7 +18160,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetChildPipeTokensJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18172,7 +18172,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetContentCopyJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18184,7 +18184,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetCachedInput(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18196,7 +18196,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetUsageBreakdown(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18511,7 +18511,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetPageWeightsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18612,7 +18612,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetCurrentPipelineId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18633,7 +18633,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetTodoPageKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18655,7 +18655,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetTodoListInstructions(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18677,7 +18677,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetJsonInput(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18699,7 +18699,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetJsonOutput(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18760,7 +18760,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetLastErrorJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18772,7 +18772,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetPipeMetadataJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18845,7 +18845,7 @@ public final class TPipeBootstrap {
     public static int TPipe_ContextLock_getLockKeyAt(IsolateThread thread, int index, CCharPointer buffer, CIntPointer bufferSize) {
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contextLockGetLockKeyAt(index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18957,7 +18957,7 @@ public final class TPipeBootstrap {
             String k = key.isNull() ? "" : CTypeConversion.toJavaString(key);
             byte[] kBytes = k.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contextBankGetContextJson(kBytes, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -18985,7 +18985,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contextBankGetPageKeysJson(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -19000,7 +19000,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contextBankGetTodoListKeysJson(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -19061,7 +19061,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contextBankGetBankedContextJson(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -19251,7 +19251,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipelineGetTraceReport(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), formatOrdinal, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19263,7 +19263,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipelineGetFailureAnalysis(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19275,7 +19275,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipelineGetTraceId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19288,7 +19288,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetTraceReport(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), formatOrdinal, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19300,7 +19300,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetFailureAnalysis(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19312,7 +19312,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetTraceId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19325,7 +19325,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetTraceReport(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), formatOrdinal, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19337,7 +19337,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetFailureAnalysis(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19349,7 +19349,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetTraceId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19362,7 +19362,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.connectorGetTraceReport(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), formatOrdinal, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19374,7 +19374,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.connectorGetTraceId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19387,7 +19387,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.multiConnectorGetTraceReport(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), formatOrdinal, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19399,7 +19399,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.multiConnectorGetTraceId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19412,7 +19412,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.splitterGetTraceReport(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), formatOrdinal, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19424,7 +19424,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.splitterGetFailureAnalysis(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19436,7 +19436,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.splitterGetTraceId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19449,7 +19449,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetTraceReport(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), formatOrdinal, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19461,7 +19461,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetFailureAnalysis(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19473,7 +19473,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetTraceId(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -19531,7 +19531,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetSummaryMiniBankKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -19782,7 +19782,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetLastSelectedPathName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -19884,7 +19884,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetPausePhasesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -19896,7 +19896,7 @@ public final class TPipeBootstrap {
         if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetAdditionalHarnessAgentSlotsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -19977,7 +19977,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetFailurePolicyJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -19996,7 +19996,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetMetaPageKeys(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20018,7 +20018,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetJudgeSystemPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20037,7 +20037,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetDispatchSystemPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20056,7 +20056,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetPathSafetySystemPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20075,7 +20075,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetHealthSystemPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20094,7 +20094,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetLorebookSystemPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20113,7 +20113,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetGoalSystemPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20231,7 +20231,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.converseHistoryGetAtJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), index, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20249,7 +20249,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.converseHistoryGetHistoryJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20276,7 +20276,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipelineGetKillSwitchJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20304,7 +20304,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.manifoldGetKillSwitchJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20332,7 +20332,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.junctionGetKillSwitchJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20360,7 +20360,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.connectorGetKillSwitchJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20388,7 +20388,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.multiConnectorGetKillSwitchJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20416,7 +20416,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.splitterGetKillSwitchJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20470,7 +20470,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pumpStationGetKillSwitchJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20498,7 +20498,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetKillSwitchJson(
                 com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
@@ -20528,7 +20528,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetRouterBindingKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20540,7 +20540,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetWorkerBindingKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20552,7 +20552,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetLocalPeerKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20564,7 +20564,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetExternalPeerKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20576,7 +20576,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetBootstrapRegistryIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20588,7 +20588,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetBootstrapCatalogSourceIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20600,7 +20600,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetDiscoveredRegistryIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20612,7 +20612,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetDiscoveredNodeIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20624,7 +20624,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetActiveRegistryLeaseIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20638,7 +20638,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetBootstrapCatalogSourceStatusesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20650,7 +20650,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetPublicListingAutoRenewIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20662,7 +20662,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.distributionGridGetPublicListingAutoRenewStatusesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20687,7 +20687,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contextBankGetCacheStatisticsJson(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20738,7 +20738,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.MEMORY) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contextBankGetBankedContextWindowJson(outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -20752,7 +20752,7 @@ public final class TPipeBootstrap {
             String s = key.isNull() ? "" : CTypeConversion.toJavaString(key);
             byte[] sBytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.contextBankGetContextFromBankJson(sBytes, copy, skipRemote, outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21205,7 +21205,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pDescriptorGetTransportAddress(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21226,7 +21226,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.p2pDescriptorGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21779,7 +21779,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetModel(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21798,7 +21798,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetUser(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21817,7 +21817,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetRawSystemPrompt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21836,7 +21836,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetContextInstructions(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21855,7 +21855,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetMiddlePromptInstructions(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21874,7 +21874,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetJsonInputInstructions(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21893,7 +21893,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetJsonOutputInstructions(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21912,7 +21912,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetMergedPcpJsonInstructions(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21923,7 +21923,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetMetaPageKeys(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21934,7 +21934,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetP2pAgentRequestsDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -21945,7 +21945,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetPcpDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -22400,7 +22400,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetP2pAgentDescriptorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -22411,7 +22411,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetLogitBiasJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -22422,7 +22422,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetStopSequencesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -22433,7 +22433,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetPageKeyListJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -22507,7 +22507,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetModelReasoningSettingsV3(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
@@ -22538,7 +22538,7 @@ public final class TPipeBootstrap {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
             byte[] outBuf = readOutBuf(buffer, bufferSize);
-            int[] sizeArr = bufferSize.isNull() ? new int[1] : bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
+            int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[] { bufferSize.read() };
             int rc = NativeBridge.INSTANCE.pipeGetPipeId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
