@@ -37,6 +37,28 @@ import kotlinx.coroutines.runBlocking
  *   pipelines land in cycle 2 once the @CEntryPoint surface is broadened to handle
  *   the multimodal content path.
  */
+/**
+ * Copy a Kotlin string into a host buffer using the size-query protocol.
+ * If `buffer` is null, sets `bufferSize[0]` to the required size and returns 0.
+ * If `buffer` is non-null and too small, sets `bufferSize[0]` to the required size
+ * and returns -4 (TPIPE_ERR_BUFFER_TOO_SMALL).
+ * If `buffer` is non-null and large enough, copies the UTF-8 bytes and returns 0.
+ *
+ * This is a top-level (file-private) function so it can be called from both
+ * inside `object NativeBridge` and from package-level helper code in this file.
+ */
+internal fun copyStringOut(value: String, buffer: ByteArray?, bufferSize: IntArray): Int {
+    val bytes = value.toByteArray(Charsets.UTF_8)
+    val required = bytes.size + 1 // include null terminator
+    bufferSize[0] = required
+    if (buffer == null) return 0
+    if (buffer.size < required) return -4
+    System.arraycopy(bytes, 0, buffer, 0, bytes.size)
+    buffer[bytes.size] = 0
+    return 0
+}
+
+
 object NativeBridge {
     //============================================= Feature gate =========================================
 
@@ -3829,7 +3851,7 @@ object NativeBridge {
                     }
                     // Look up the handle in the registry by raw value
                     val registryEntry = HandleRegistry.findByTarget(newHandle)
-                        ?: HandleRegistry.entries.values.firstOrNull { it.handle.raw == newHandle }
+                        ?: HandleRegistry.findByRaw(newHandle)
                         ?: throw IllegalStateException("factory callback returned unknown handle: $newHandle")
                     registryEntry.target as com.TTT.P2P.P2PInterface
                 }
@@ -3992,7 +4014,7 @@ object NativeBridge {
                 ?: return -5
             val wrapper: suspend (String) -> Boolean = { authBody ->
                 val bytes = authBody.toByteArray(Charsets.UTF_8)
-                NativeCallbackDispatcher.fireBoolString(token, bytes) ?: false
+                NativeCallbackDispatcher.fireBoolString(token, authBody) ?: false
             }
             field.isAccessible = true
             field.set(entry.target, wrapper)
@@ -12173,12 +12195,12 @@ object NativeBridge {
             if (token == 0L) {
                 f.set(p, null)
             } else {
-                val wrapper: suspend (com.TTT.Pipeline.PumpStation.CompactionBackup, String, com.TTT.Pipeline.PumpStation) -> com.TTT.Pipeline.PumpStation.CompactionBackup? = { _, _, _ ->
+                val wrapper: suspend (com.TTT.Pipeline.CompactionBackup, String, com.TTT.Pipeline.PumpStation) -> com.TTT.Pipeline.CompactionBackup? = { _, _, _ ->
                     // Echo back the input as JSON-serialized "no result"
                     val argJson = "{}"
                     val resultJson = NativeCallbackDispatcher.fireStringString(token, argJson)
                     if (resultJson.isNullOrBlank()) null
-                    else com.TTT.Util.deserialize<com.TTT.Pipeline.PumpStation.CompactionBackup?>(resultJson)
+                    else com.TTT.Util.deserialize<com.TTT.Pipeline.CompactionBackup>(resultJson)
                 }
                 f.set(p, wrapper)
             }
@@ -14910,24 +14932,6 @@ object NativeBridge {
     }
 
     //============================================= Internal helpers =====================================================================
-
-    /**
-     * Copy a Kotlin string into a host buffer using the size-query protocol.
-     * If `buffer` is null, sets `bufferSize[0]` to the required size and returns 0.
-     * If `buffer` is non-null and too small, sets `bufferSize[0]` to the required size
-     * and returns -4 (TPIPE_ERR_BUFFER_TOO_SMALL).
-     * If `buffer` is non-null and large enough, copies the UTF-8 bytes and returns 0.
-     */
-    private fun copyStringOut(value: String, buffer: ByteArray?, bufferSize: IntArray): Int {
-        val bytes = value.toByteArray(Charsets.UTF_8)
-        val required = bytes.size + 1 // include null terminator
-        bufferSize[0] = required
-        if (buffer == null) return 0
-        if (buffer.size < required) return -4
-        System.arraycopy(bytes, 0, buffer, 0, bytes.size)
-        buffer[bytes.size] = 0
-        return 0
-    }
 
     //============================================= TraceReport/FailureAnalysis/TraceId (Cycle 47) =========
     //
@@ -18302,7 +18306,7 @@ object NativeBridge {
             } else {
                 val wrapper: suspend (String) -> Boolean = { authBody ->
                     val bytes = authBody.toByteArray(Charsets.UTF_8)
-                    NativeCallbackDispatcher.fireBoolString(token, bytes) ?: false
+                    NativeCallbackDispatcher.fireBoolString(token, authBody) ?: false
                 }
                 f.set(entry.target, wrapper)
             }
@@ -24554,7 +24558,7 @@ object NativeBridge {
             f.isAccessible = true
             val jsonStr = String(value, Charsets.UTF_8)
             @Suppress("UNCHECKED_CAST")
-            val list = com.TTT.Util.deserialize<MutableList<Any>>(jsonStr) ?: return -5
+            val list = com.TTT.Util.deserialize<MutableList<Any?>>(jsonStr) ?: return -5
             f.set(entry.target, list)
             0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
@@ -25261,17 +25265,11 @@ object NativeBridge {
                     if (handleRaw == 0L) {
                         object : com.TTT.P2P.P2PInterface {
                             override var killSwitch: com.TTT.P2P.KillSwitch? = null
-                            override val killSwitchInputAccumulator: Int = 0
-                            override val killSwitchOutputAccumulator: Int = 0
-                            override val killSwitchExecutionStartTime: Long = 0L
                         }
                     } else {
                         HandleRegistry.lookup(TpipeHandle.fromRaw(handleRaw))?.target as? com.TTT.P2P.P2PInterface
                             ?: object : com.TTT.P2P.P2PInterface {
                                 override var killSwitch: com.TTT.P2P.KillSwitch? = null
-                                override val killSwitchInputAccumulator: Int = 0
-                                override val killSwitchOutputAccumulator: Int = 0
-                                override val killSwitchExecutionStartTime: Long = 0L
                             }
                     }
                 }
@@ -26606,46 +26604,66 @@ object NativeBridge {
     fun bedrockCallMetadataGetLatencyMs(handle: TpipeHandle): Long {
         if (TpipeAbiFeature.PIPE.not()) return -7L
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2L
-        val m = entry.target as bedrockPipe.BedrockCallMetadata
-        return m.latencyMs ?: -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("latencyMs")
+            f.isAccessible = true
+            (f.get(entry.target) as? Long) ?: -2L
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
     }
 
     @JvmName("bedrockCallMetadataGetCacheReadInputTokens")
     fun bedrockCallMetadataGetCacheReadInputTokens(handle: TpipeHandle): Long {
         if (TpipeAbiFeature.PIPE.not()) return -7L
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2L
-        val m = entry.target as bedrockPipe.BedrockCallMetadata
-        return m.cacheReadInputTokens ?: -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("cacheReadInputTokens")
+            f.isAccessible = true
+            (f.get(entry.target) as? Long) ?: -2L
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
     }
 
     @JvmName("bedrockCallMetadataGetCacheWriteInputTokens")
     fun bedrockCallMetadataGetCacheWriteInputTokens(handle: TpipeHandle): Long {
         if (TpipeAbiFeature.PIPE.not()) return -7L
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2L
-        val m = entry.target as bedrockPipe.BedrockCallMetadata
-        return m.cacheWriteInputTokens ?: -2L
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("cacheWriteInputTokens")
+            f.isAccessible = true
+            (f.get(entry.target) as? Long) ?: -2L
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1L
+        }
     }
 
     @JvmName("bedrockCallMetadataGetStopReasonJson")
     fun bedrockCallMetadataGetStopReasonJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
-        val m = entry.target as bedrockPipe.BedrockCallMetadata
-        return copyStringOut(m.stopReason ?: "null", buffer, bufferSize)
+        return try {
+            val f = entry.target.javaClass.getDeclaredField("stopReason")
+            f.isAccessible = true
+            val v = (f.get(entry.target) as? String) ?: "null"
+            copyStringOut(v, buffer, bufferSize)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); -1
+        }
     }
 
     @JvmName("bedrockCallMetadataGetServiceTierOrdinal")
     fun bedrockCallMetadataGetServiceTierOrdinal(handle: TpipeHandle): Int {
         if (TpipeAbiFeature.PIPE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_CALL_METADATA) ?: return -2
-        val m = entry.target as bedrockPipe.BedrockCallMetadata
-        val tier = m.serviceTier ?: return -2
         return try {
-            // ServiceTierType is from AWS SDK — get the value field
+            val tierField = entry.target.javaClass.getDeclaredField("serviceTier")
+            tierField.isAccessible = true
+            val tier = tierField.get(entry.target) ?: return -2
             val valueField = tier.javaClass.getDeclaredField("value")
             valueField.isAccessible = true
             val valueStr = (valueField.get(tier) as? String) ?: return -2
-            // Map common values to ordinals
             when (valueStr) {
                 "standard" -> 0
                 "priority" -> 1
@@ -27943,7 +27961,7 @@ object NativeBridge {
             args[0] = String(model, Charsets.UTF_8)
             args[1] = String(apiKey, Charsets.UTF_8)
             // Args 2..N: fill in defaults matching the data class defaults
-            val defaults = arrayOf(
+            val defaults = arrayOf<Any?>(
                 2,  // pipeCount
                 "https://openrouter.ai/api/v1",  // baseUrl
                 "",  // httpReferer
@@ -28762,7 +28780,7 @@ object NativeBridge {
             val args = arrayOfNulls<Any>(ctor.parameterCount)
             args[0] = String(model, Charsets.UTF_8)
             // Fill in defaults
-            val defaults = arrayOf(
+            val defaults = arrayOf<Any?>(
                 "",  // apiKey
                 1,  // pipeCount
                 "https://api.openai.com/v1",  // baseUrl
@@ -33986,6 +34004,7 @@ object NativeBridge {
         val ps = psEntry.target as com.TTT.Pipeline.PumpStation
         return try {
             ps.removePath(name)
+            0
         } catch (t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 

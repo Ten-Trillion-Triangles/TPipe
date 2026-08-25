@@ -150,4 +150,13 @@ object HandleRegistry {
 
     /** Current generation. Exposed for tests and diagnostics. */
     fun currentGeneration(): Int = generation.get()
+
+    /**
+     * Find the live entry whose handle has the given raw (packed) value,
+     * or null if no such entry exists. Used by the C-callback factory path
+     * to resolve a `tpipe_handle_t` returned from native code into the
+     * registry entry it wraps. Note: this walks the entries table once
+     * per call; it is intended for low-frequency callback invocations.
+     */
+    fun findByRaw(rawHandle: Long): Entry? = entries.values.firstOrNull { it.handle.raw == rawHandle }
 }
