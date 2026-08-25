@@ -419,7 +419,7 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
      * @param paramBundle Definable value that can be used for anything required. Can also be left null
      * if desired.
      */
-     private var agentBuilderFunction : (suspend (paramBundle: MutableList<Any>?) -> P2PInterface)? = null
+    private var agentBuilderFunction : (suspend (paramBundle: MutableList<Any>?) -> P2PInterface)? = null
 
     /**
      * Bindable function to be invoked when the [PumpStation] dispatcher agent calls this path object.
@@ -798,6 +798,27 @@ class PumpStation(
             pathList.values.forEach { it.killSwitch = value }
             reservePaths.values.forEach { it.killSwitch = value }
         }
+
+    /**
+     * Default agent builder function applied to new [PathObject]s created by this
+     * PumpStation. The C ABI's `pumpStationSetAgentBuilderFunctionCallback` writes
+     * here via reflection; new paths added after the assignment inherit the value.
+     * Cycle 297 addition: the bridge code in NativeBridge.kt expects these fields on
+     * the PumpStation itself, not just on individual PathObjects.
+     */
+    @kotlinx.serialization.Transient
+    var agentBuilderFunction: (suspend (com.TTT.Pipeline.PumpStation) -> com.TTT.P2P.P2PInterface)? = null
+
+    /**
+     * Default execution function applied to new [PathObject]s. See [agentBuilderFunction].
+     */
+    @kotlinx.serialization.Transient
+    var executionFunction: (
+        suspend (content: com.TTT.Pipe.MultimodalContent,
+                 stationRef: PumpStation,
+                 turnHistory: com.TTT.Context.ConverseHistory?,
+                 turnSummary: String) -> com.TTT.Pipe.MultimodalContent
+    )? = null
 
     /**
      * The steering service instance used by the harness loop to inject [MultimodalContent]

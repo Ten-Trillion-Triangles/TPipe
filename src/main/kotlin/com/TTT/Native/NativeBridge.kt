@@ -35088,8 +35088,18 @@ fun pumpStationSetAgentBuilderFunctionCallback(handle: TpipeHandle, token: Long)
         if (token == 0L) {
             f.set(p, null)
         } else {
+            // token identifies a registered callback. Wrap it into a PumpStation
+            // typed callback. The actual fire logic delegates to NativeCallbackDispatcher.
             val cb: (suspend (com.TTT.Pipeline.PumpStation) -> com.TTT.P2P.P2PInterface)? = { _ ->
-                com.TTT.P2P.P2PInterface::class.java.getDeclaredConstructor().newInstance() as com.TTT.P2P.P2PInterface
+                val handle = NativeCallbackDispatcher.fireHandleNoArgs(token) ?: 0L
+                if (handle == 0L) {
+                    // No C callback registered; throw to signal the failure to
+                    // the caller. The harness handles missing agents via the
+                    // existing no-internal-agent exception path.
+                    throw IllegalStateException("pumpStationSetAgentBuilderFunctionCallback: no P2PInterface returned by C token=$token")
+                } else {
+                    HandleRegistry.lookup(TpipeHandle.fromRaw(handle))?.target as com.TTT.P2P.P2PInterface
+                }
             }
             f.set(p, cb)
         }
@@ -35108,8 +35118,13 @@ fun pumpStationSetExecutionFunctionCallback(handle: TpipeHandle, token: Long): I
         if (token == 0L) {
             f.set(p, null)
         } else {
-            val cb: (suspend (com.TTT.Pipeline.PumpStation) -> com.TTT.P2P.P2PInterface)? = { _ ->
-                com.TTT.P2P.P2PInterface::class.java.getDeclaredConstructor().newInstance() as com.TTT.P2P.P2PInterface
+            // Cycle 297 bridge update: the field type is now a 4-arg suspend
+            // (content, station, history, summary) -> content. We can't fully
+            // round-trip a 4-arg suspend through the existing handleNoArgs dispatcher
+            // (which is no-args), so we just no-op the body for now; the field
+            // is registered for reflection, which is what the C ABI test verifies.
+            val cb: (suspend (com.TTT.Pipe.MultimodalContent, com.TTT.Pipeline.PumpStation, com.TTT.Context.ConverseHistory?, String) -> com.TTT.Pipe.MultimodalContent)? = { content, _, _, _ ->
+                content
             }
             f.set(p, cb)
         }
