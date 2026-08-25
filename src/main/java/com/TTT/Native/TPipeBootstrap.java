@@ -19192,6 +19192,29 @@ public final class TPipeBootstrap {
         }
     }
 
+    /**
+     * Convert a CCharPointer to a Java byte[] (UTF-8 encoded). Returns null
+     * if the C pointer is null. Used by setters and create functions to
+     * convert incoming string/blob parameters before calling the Kotlin bridge.
+     */
+    private static byte[] cCharToBytes(CCharPointer value) {
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        return CTypeConversion.toJavaString(value).getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Convert a CIntPointer to a Java int[] of length 1. Returns null
+     * if the C pointer is null. Used by getters to receive the out size parameter.
+     */
+    private static int[] cIntToIntArray(CIntPointer value) {
+        if (value == null || value.isNull()) {
+            return new int[]{0};
+        }
+        return new int[]{value.read()};
+    }
+
     //============================================= DistributionGrid setters (Cycle 46) ===================
 
     @CEntryPoint(name = "TPipe_DistributionGrid_setMaxHops", publishAs = CEntryPoint.Publish.SymbolOnly)
@@ -24833,8 +24856,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_PathObject_removeFromPumpStation", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathObject_removeFromPumpStation(IsolateThread thread, long pumpStationHandle, CCharPointer name) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.pathObjectRemoveFromPumpStation(com.TTT.Native.TpipeHandleJvm.fromRaw(pumpStationHandle), n); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            String nameStr = ((name) == null || (name).isNull()) ? null : CTypeConversion.toJavaString(name);
+            return NativeBridge.INSTANCE.pathObjectRemoveFromPumpStation(com.TTT.Native.TpipeHandleJvm.fromRaw(pumpStationHandle), nameStr);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     //============================================= TPipe-Pipeline PumpStationInterruptSnapshot (Cycle 271) =
@@ -25029,8 +25054,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockGridConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_BedrockGridConfig_create(IsolateThread thread, CCharPointer region, CCharPointer model) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createBedrockGridConfiguration(region, model)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] regionBytes = cCharToBytes(region);
+            byte[] modelBytes = cCharToBytes(model);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createBedrockGridConfiguration(regionBytes, modelBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_release(IsolateThread thread, long handle) {
@@ -25126,50 +25154,78 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockGridConfig_getAccessKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_getAccessKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.bedrockGridConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_setAccessKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_setAccessKey(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigSetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.bedrockGridConfigSetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_getSecretKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_getSecretKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.bedrockGridConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_setSecretKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_setSecretKey(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigSetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.bedrockGridConfigSetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_getSessionToken", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_getSessionToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.bedrockGridConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_setSessionToken", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_setSessionToken(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigSetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.bedrockGridConfigSetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_getProfileName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_getProfileName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.bedrockGridConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_setProfileName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_setProfileName(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigSetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.bedrockGridConfigSetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     //============================================= TPipe-Defaults OllamaGridConfiguration (Cycle 237) =====
@@ -25180,8 +25236,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_OllamaGridConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_OllamaGridConfig_create(IsolateThread thread, CCharPointer model) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createOllamaGridConfiguration(model)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] modelBytes = cCharToBytes(model);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createOllamaGridConfiguration(modelBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_OllamaGridConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OllamaGridConfig_release(IsolateThread thread, long handle) {
@@ -25306,8 +25364,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_PublicListingDefaults_getTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PublicListingDefaults_getTitle(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.publicListingDefaultsGetTitle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.publicListingDefaultsGetTitle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PublicListingDefaults_setTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PublicListingDefaults_setTitle(IsolateThread thread, long handle, CCharPointer value) {
@@ -25319,8 +25382,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_PublicListingDefaults_getSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PublicListingDefaults_getSummary(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.publicListingDefaultsGetSummary(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.publicListingDefaultsGetSummary(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PublicListingDefaults_setSummary", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PublicListingDefaults_setSummary(IsolateThread thread, long handle, CCharPointer value) {
@@ -25332,8 +25400,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_PublicListingDefaults_getCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PublicListingDefaults_getCategoriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.publicListingDefaultsGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.publicListingDefaultsGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PublicListingDefaults_setCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PublicListingDefaults_setCategoriesJson(IsolateThread thread, long handle, CCharPointer value) {
@@ -25345,8 +25418,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_PublicListingDefaults_getTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PublicListingDefaults_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.publicListingDefaultsGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.publicListingDefaultsGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_PublicListingDefaults_setTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PublicListingDefaults_setTagsJson(IsolateThread thread, long handle, CCharPointer value) {
@@ -25460,8 +25538,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_AuthConfigEnvelope_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_AuthConfigEnvelope_create(IsolateThread thread, CCharPointer mode) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createAuthConfigEnvelope(mode)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] modeBytes = cCharToBytes(mode);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createAuthConfigEnvelope(modeBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_AuthConfigEnvelope_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_AuthConfigEnvelope_release(IsolateThread thread, long handle) {
@@ -25472,8 +25552,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_AuthConfigEnvelope_getMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_AuthConfigEnvelope_getMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.authConfigEnvelopeGetMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.authConfigEnvelopeGetMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_AuthConfigEnvelope_setMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_AuthConfigEnvelope_setMode(IsolateThread thread, long handle, CCharPointer value) {
@@ -25491,8 +25576,12 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HashedPassword_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_HashedPassword_create(IsolateThread thread, CCharPointer algorithm, CCharPointer salt, int iterations, CCharPointer hash) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHashedPassword(algorithm, salt, iterations, hash)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] algorithmBytes = cCharToBytes(algorithm);
+            byte[] saltBytes = cCharToBytes(salt);
+            byte[] hashBytes = cCharToBytes(hash);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHashedPassword(algorithmBytes, saltBytes, iterations, hashBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HashedPassword_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HashedPassword_release(IsolateThread thread, long handle) {
@@ -25503,8 +25592,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HashedPassword_getAlgorithm", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HashedPassword_getAlgorithm(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.hashedPasswordGetAlgorithm(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.hashedPasswordGetAlgorithm(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HashedPassword_setAlgorithm", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HashedPassword_setAlgorithm(IsolateThread thread, long handle, CCharPointer value) {
@@ -25516,8 +25610,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HashedPassword_getSalt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HashedPassword_getSalt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.hashedPasswordGetSalt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.hashedPasswordGetSalt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HashedPassword_setSalt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HashedPassword_setSalt(IsolateThread thread, long handle, CCharPointer value) {
@@ -25541,8 +25640,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HashedPassword_getHash", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HashedPassword_getHash(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.hashedPasswordGetHash(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.hashedPasswordGetHash(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HashedPassword_setHash", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HashedPassword_setHash(IsolateThread thread, long handle, CCharPointer value) {
@@ -25560,8 +25664,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HealthStoreInfo_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_HealthStoreInfo_create(IsolateThread thread, CCharPointer type, CCharPointer directory, int maxTraces) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHealthStoreInfo(type, directory, maxTraces)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] typeBytes = cCharToBytes(type);
+            byte[] directoryBytes = cCharToBytes(directory);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHealthStoreInfo(typeBytes, directoryBytes, maxTraces));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HealthStoreInfo_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthStoreInfo_release(IsolateThread thread, long handle) {
@@ -25572,8 +25679,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HealthStoreInfo_getType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthStoreInfo_getType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.healthStoreInfoGetType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.healthStoreInfoGetType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HealthStoreInfo_setType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthStoreInfo_setType(IsolateThread thread, long handle, CCharPointer value) {
@@ -25585,8 +25697,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HealthStoreInfo_getDirectory", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthStoreInfo_getDirectory(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.healthStoreInfoGetDirectory(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.healthStoreInfoGetDirectory(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HealthStoreInfo_setDirectory", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthStoreInfo_setDirectory(IsolateThread thread, long handle, CCharPointer value) {
@@ -25652,8 +25769,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceListEnvelope_getItemsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceListEnvelope_getItemsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.traceListEnvelopeGetItemsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.traceListEnvelopeGetItemsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceListEnvelope_getTotal", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceListEnvelope_getTotal(IsolateThread thread, long handle) {
@@ -25700,8 +25822,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HealthEnvelope_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_HealthEnvelope_create(IsolateThread thread, CCharPointer status, long uptimeMs, CCharPointer version) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHealthEnvelope(status, uptimeMs, version)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] statusBytes = cCharToBytes(status);
+            byte[] versionBytes = cCharToBytes(version);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createHealthEnvelope(statusBytes, uptimeMs, versionBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HealthEnvelope_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthEnvelope_release(IsolateThread thread, long handle) {
@@ -25712,8 +25837,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HealthEnvelope_getStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthEnvelope_getStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.healthEnvelopeGetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.healthEnvelopeGetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HealthEnvelope_setStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthEnvelope_setStatus(IsolateThread thread, long handle, CCharPointer value) {
@@ -25749,8 +25879,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HealthEnvelope_getVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthEnvelope_getVersion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.healthEnvelopeGetVersion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.healthEnvelopeGetVersion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HealthEnvelope_setVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HealthEnvelope_setVersion(IsolateThread thread, long handle, CCharPointer value) {
@@ -25804,8 +25939,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_setSourceId(IsolateThread thread, long handle, CCharPointer value) {
@@ -25829,8 +25969,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_setAuthBody(IsolateThread thread, long handle, CCharPointer value) {
@@ -25842,8 +25987,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_setTransportAuthBody(IsolateThread thread, long handle, CCharPointer value) {
@@ -25867,8 +26017,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_getCategoriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_setCategoriesJson(IsolateThread thread, long handle, CCharPointer value) {
@@ -25880,8 +26035,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_setTagsJson(IsolateThread thread, long handle, CCharPointer value) {
@@ -25893,8 +26053,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_getTrustDomainIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_getTrustDomainIdsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTrustDomainIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTrustDomainIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridBootstrapCatalog_setTrustDomainIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridBootstrapCatalog_setTrustDomainIdsJson(IsolateThread thread, long handle, CCharPointer value) {
@@ -25924,8 +26089,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HostedRegistryConfig_getRegistryName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HostedRegistryConfig_getRegistryName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.hostedRegistryConfigGetRegistryName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.hostedRegistryConfigGetRegistryName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HostedRegistryConfig_setRegistryName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HostedRegistryConfig_setRegistryName(IsolateThread thread, long handle, CCharPointer value) {
@@ -25949,8 +26119,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HostedRegistryConfig_getStoreMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HostedRegistryConfig_getStoreMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.hostedRegistryConfigGetStoreMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.hostedRegistryConfigGetStoreMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HostedRegistryConfig_setStoreMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HostedRegistryConfig_setStoreMode(IsolateThread thread, long handle, CCharPointer value) {
@@ -25962,8 +26137,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_HostedRegistryConfig_getDurableFilePath", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HostedRegistryConfig_getDurableFilePath(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.hostedRegistryConfigGetDurableFilePath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.hostedRegistryConfigGetDurableFilePath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_HostedRegistryConfig_setDurableFilePath", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_HostedRegistryConfig_setDurableFilePath(IsolateThread thread, long handle, CCharPointer value) {
@@ -26005,8 +26185,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_getSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.trustedRegistrySourceGetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_setSourceId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_setSourceId(IsolateThread thread, long handle, CCharPointer value) {
@@ -26030,8 +26215,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_getAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.trustedRegistrySourceGetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_setAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_setAuthBody(IsolateThread thread, long handle, CCharPointer value) {
@@ -26043,8 +26233,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_getTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.trustedRegistrySourceGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_setTransportAuthBody", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_setTransportAuthBody(IsolateThread thread, long handle, CCharPointer value) {
@@ -26080,8 +26275,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_getTextQuery", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_getTextQuery(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.trustedRegistrySourceGetTextQuery(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetTextQuery(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_setTextQuery", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_setTextQuery(IsolateThread thread, long handle, CCharPointer value) {
@@ -26093,8 +26293,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_getCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_getCategoriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.trustedRegistrySourceGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_setCategoriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_setCategoriesJson(IsolateThread thread, long handle, CCharPointer value) {
@@ -26106,8 +26311,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_getTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.trustedRegistrySourceGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TrustedRegistrySource_setTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TrustedRegistrySource_setTagsJson(IsolateThread thread, long handle, CCharPointer value) {
@@ -26285,14 +26495,25 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDefaults_getDiscoveryMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDefaults_getDiscoveryMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size, CIntPointer out_has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetDiscoveryMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size, out_has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int[] hasArr = new int[]{0};
+            int rc = NativeBridge.INSTANCE.distributionGridDefaultsGetDiscoveryMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr, hasArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            if (out_has_value != null && out_has_value.isNonNull()) {
+                out_has_value.write(hasArr[0]);
+            }
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDefaults_setDiscoveryMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDefaults_setDiscoveryMode(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.distributionGridDefaultsSetDiscoveryMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.distributionGridDefaultsSetDiscoveryMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDefaults_getMaxHops", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDefaults_getMaxHops(IsolateThread thread, long handle, int[] out_value, int[] out_has_value) {
@@ -26380,8 +26601,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGridDefaults_getBootstrapRegistriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.distributionGridDefaultsGetBootstrapRegistriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.distributionGridDefaultsGetBootstrapRegistriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_DistributionGridDefaults_setBootstrapRegistriesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGridDefaults_setBootstrapRegistriesJson(IsolateThread thread, long handle, CCharPointer value) {
@@ -26551,8 +26777,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Splitter_getActivatorKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Splitter_getActivatorKeysJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.splitterGetActivatorKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.splitterGetActivatorKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     //============================================= PumpStation lambda FFIs (Cycle 196) ===================
@@ -27094,14 +27325,21 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockPipe_getRequestMetadataJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_getRequestMetadataJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.bedrockPipeGetRequestMetadataJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.bedrockPipeGetRequestMetadataJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockPipe_setRequestMetadataJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_setRequestMetadataJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.bedrockPipeSetRequestMetadataJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.bedrockPipeSetRequestMetadataJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockPipe_clearRequestMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_clearRequestMetadata(IsolateThread thread, long handle) {
@@ -27112,14 +27350,21 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockPipe_getPromptVariablesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_getPromptVariablesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.bedrockPipeGetPromptVariablesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.bedrockPipeGetPromptVariablesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockPipe_setPromptVariablesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_setPromptVariablesJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.bedrockPipeSetPromptVariablesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.bedrockPipeSetPromptVariablesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockPipe_clearPromptVariables", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_clearPromptVariables(IsolateThread thread, long handle) {
@@ -27130,14 +27375,18 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockPipe_setToolsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_setToolsJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.bedrockPipeSetToolsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.bedrockPipeSetToolsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockPipe_setToolChoice", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_setToolChoice(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.bedrockPipeSetToolChoice(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.bedrockPipeSetToolChoice(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockPipe_getLastCallMetadataHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_BedrockPipe_getLastCallMetadataHandle(IsolateThread thread, long handle) {
@@ -27330,8 +27579,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockCallMetadata_setStopReasonJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockCallMetadata_setStopReasonJson(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockCallMetadataSetStopReasonJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.bedrockCallMetadataSetStopReasonJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockCallMetadata_setServiceTierOrdinal", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockCallMetadata_setServiceTierOrdinal(IsolateThread thread, long handle, int value, int has_value) {
@@ -27640,8 +27891,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_OpenRouterPipe_setServiceTier", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_setServiceTier(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.openRouterPipeSetServiceTier(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.openRouterPipeSetServiceTier(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getSessionId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getSessionId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
@@ -27657,8 +27910,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_OpenRouterPipe_setSessionId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_setSessionId(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.openRouterPipeSetSessionId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.openRouterPipeSetSessionId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getTopLogprobs", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getTopLogprobs(IsolateThread thread, long handle, int[] outValue, int[] outHasValue) {
@@ -27777,8 +28032,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_OpenRouterPipe_setVerbosity", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_setVerbosity(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.openRouterPipeSetVerbosity(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.openRouterPipeSetVerbosity(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getOpenRouterUser", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getOpenRouterUser(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
@@ -27794,8 +28051,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_OpenRouterPipe_setOpenRouterUser", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_setOpenRouterUser(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.openRouterPipeSetOpenRouterUser(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.openRouterPipeSetOpenRouterUser(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     //============================================= TPipe-Defaults OpenRouterConfiguration (Cycle 222) =
@@ -27806,8 +28065,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_OpenRouterConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_OpenRouterConfig_create(IsolateThread thread, CCharPointer model, CCharPointer apiKey) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createOpenRouterConfiguration(model, apiKey)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] modelBytes = cCharToBytes(model);
+            byte[] apiKeyBytes = cCharToBytes(apiKey);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createOpenRouterConfiguration(modelBytes, apiKeyBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_OpenRouterConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterConfig_release(IsolateThread thread, long handle) {
@@ -28013,8 +28275,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_GenericOpenAIPipe_setToolChoice", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIPipe_setToolChoice(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.genericOpenAIPipeSetToolChoice(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.genericOpenAIPipeSetToolChoice(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIPipe_getParallelToolCalls", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIPipe_getParallelToolCalls(IsolateThread thread, long handle, int[] outValue, int[] outHasValue) {
@@ -28182,8 +28446,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_GenericOpenAIConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_GenericOpenAIConfig_create(IsolateThread thread, CCharPointer model) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createGenericOpenAIConfiguration(model)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] modelBytes = cCharToBytes(model);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createGenericOpenAIConfiguration(modelBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIConfig_release(IsolateThread thread, long handle) {
@@ -28303,8 +28569,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_parseJsonRpcRequest", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_parseJsonRpcRequest(IsolateThread thread, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return -7L;
-        try { return NativeBridge.INSTANCE.mcpParseJsonRpcRequest(value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -1L; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.mcpParseJsonRpcRequest(valueBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseJsonRpcRequest", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseJsonRpcRequest(IsolateThread thread, long handle) {
@@ -28348,8 +28616,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createJsonRpcResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createJsonRpcResponse(IsolateThread thread, CCharPointer idJson, int hasId, CCharPointer resultJson, int hasResult) {
         if (!TpipeAbiFeatures.PIPE) return -7L;
-        try { return NativeBridge.INSTANCE.mcpCreateJsonRpcResponse(idJson, hasId, resultJson, hasResult); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -1L; }
+        try {
+            byte[] idJsonBytes = cCharToBytes(idJson);
+            byte[] resultJsonBytes = cCharToBytes(resultJson);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.mcpCreateJsonRpcResponse(idJsonBytes, hasId, resultJsonBytes, hasResult));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseJsonRpcResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseJsonRpcResponse(IsolateThread thread, long handle) {
@@ -28377,8 +28648,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createJsonRpcError", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createJsonRpcError(IsolateThread thread, int code, CCharPointer message) {
         if (!TpipeAbiFeatures.PIPE) return -7L;
-        try { return NativeBridge.INSTANCE.mcpCreateJsonRpcError(code, message); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -1L; }
+        try {
+            byte[] messageBytes = cCharToBytes(message);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.mcpCreateJsonRpcError(code, messageBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseJsonRpcError", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseJsonRpcError(IsolateThread thread, long handle) {
@@ -28412,8 +28685,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createMcpTool", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpTool(IsolateThread thread, CCharPointer name, CCharPointer inputSchemaJson) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpTool(name, inputSchemaJson)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] nameBytes = cCharToBytes(name);
+            byte[] inputSchemaJsonBytes = cCharToBytes(inputSchemaJson);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpTool(nameBytes, inputSchemaJsonBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseMcpTool", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseMcpTool(IsolateThread thread, long handle) {
@@ -28506,8 +28782,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createMcpResource", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpResource(IsolateThread thread, CCharPointer uri, CCharPointer name) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpResource(uri, name)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] uriBytes = cCharToBytes(uri);
+            byte[] nameBytes = cCharToBytes(name);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpResource(uriBytes, nameBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseMcpResource", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseMcpResource(IsolateThread thread, long handle) {
@@ -28562,8 +28841,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createMcpPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpPrompt(IsolateThread thread, CCharPointer name) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpPrompt(name)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] nameBytes = cCharToBytes(name);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpPrompt(nameBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseMcpPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseMcpPrompt(IsolateThread thread, long handle) {
@@ -28638,14 +28919,18 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_setMcpResourceDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpResourceDescription(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.mcpSetMcpResourceDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.mcpSetMcpResourceDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_setMcpResourceMimeType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpResourceMimeType(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.mcpSetMcpResourceMimeType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.mcpSetMcpResourceMimeType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceAnnotationsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_getMcpResourceAnnotationsHandle(IsolateThread thread, long handle) {
@@ -28669,8 +28954,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_setMcpPromptDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpPromptDescription(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.mcpSetMcpPromptDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.mcpSetMcpPromptDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpPromptArgumentsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_getMcpPromptArgumentsHandle(IsolateThread thread, long handle) {
@@ -28705,8 +28992,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createMcpIcon", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpIcon(IsolateThread thread, CCharPointer src) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpIcon(src)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] srcBytes = cCharToBytes(src);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpIcon(srcBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseMcpIcon", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseMcpIcon(IsolateThread thread, long handle) {
@@ -28751,8 +29040,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_getMcpAnnotationsAudienceJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpAnnotationsAudienceJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.mcpGetMcpAnnotationsAudienceJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.mcpGetMcpAnnotationsAudienceJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpAnnotationsPriority", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpAnnotationsPriority(IsolateThread thread, long handle, double[] outValue, int[] outHasValue) {
@@ -28791,14 +29085,18 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_setMcpIconType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpIconType(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.mcpSetMcpIconType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.mcpSetMcpIconType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_setMcpAnnotationsAudienceJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpAnnotationsAudienceJson(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.mcpSetMcpAnnotationsAudienceJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.mcpSetMcpAnnotationsAudienceJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_setMcpAnnotationsPriority", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpAnnotationsPriority(IsolateThread thread, long handle, double value, int hasValue) {
@@ -29008,8 +29306,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createMcpResourceTemplate", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpResourceTemplate(IsolateThread thread, CCharPointer uriTemplate, CCharPointer name) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpResourceTemplate(uriTemplate, name)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] uriTemplateBytes = cCharToBytes(uriTemplate);
+            byte[] nameBytes = cCharToBytes(name);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpResourceTemplate(uriTemplateBytes, nameBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseMcpResourceTemplate", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseMcpResourceTemplate(IsolateThread thread, long handle) {
@@ -29064,8 +29365,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createMcpPromptArgument", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpPromptArgument(IsolateThread thread, CCharPointer name) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpPromptArgument(name)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] nameBytes = cCharToBytes(name);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpPromptArgument(nameBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseMcpPromptArgument", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseMcpPromptArgument(IsolateThread thread, long handle) {
@@ -29145,14 +29448,18 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_setMcpResourceTemplateDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpResourceTemplateDescription(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.mcpSetMcpResourceTemplateDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.mcpSetMcpResourceTemplateDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_setMcpResourceTemplateMimeType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpResourceTemplateMimeType(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.mcpSetMcpResourceTemplateMimeType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.mcpSetMcpResourceTemplateMimeType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceTemplateAnnotationsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_getMcpResourceTemplateAnnotationsHandle(IsolateThread thread, long handle) {
@@ -29176,8 +29483,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_setMcpPromptArgumentDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpPromptArgumentDescription(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.mcpSetMcpPromptArgumentDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.mcpSetMcpPromptArgumentDescription(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_setMcpPromptArgumentRequired", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setMcpPromptArgumentRequired(IsolateThread thread, long handle, int value) {
@@ -29196,8 +29505,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createMcpJsonRpcError", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpJsonRpcError(IsolateThread thread, int code, CCharPointer message) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpJsonRpcError(code, message)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] messageBytes = cCharToBytes(message);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpJsonRpcError(code, messageBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseMcpJsonRpcError", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseMcpJsonRpcError(IsolateThread thread, long handle) {
@@ -29236,8 +29547,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createMcpJsonRpcRequest", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpJsonRpcRequest(IsolateThread thread, CCharPointer method) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpJsonRpcRequest(method)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] methodBytes = cCharToBytes(method);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpJsonRpcRequest(methodBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseMcpJsonRpcRequest", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseMcpJsonRpcRequest(IsolateThread thread, long handle) {
@@ -29297,8 +29610,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_createMcpJsonRpcResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createMcpJsonRpcResponse(IsolateThread thread, CCharPointer idJson, int hasId, CCharPointer resultJson, int hasResult) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpJsonRpcResponse(idJson, hasId, resultJson, hasResult)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] idJsonBytes = cCharToBytes(idJson);
+            byte[] resultJsonBytes = cCharToBytes(resultJson);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createMcpJsonRpcResponse(idJsonBytes, hasId, resultJsonBytes, hasResult));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_releaseMcpJsonRpcResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_releaseMcpJsonRpcResponse(IsolateThread thread, long handle) {
@@ -29444,8 +29760,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Context_createContextElementSearchResult", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_Context_createContextElementSearchResult(IsolateThread thread, CCharPointer element) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return com.TTT.Native.TpipeHandleJvm.toRaw(com.TTT.Native.NativeBridgeKt.createContextElementSearchResultWithElement(element)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] elementBytes = cCharToBytes(element);
+            return TpipeHandleJvm.toRaw(com.TTT.Native.NativeBridgeKt.createContextElementSearchResultWithElement(elementBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_Context_releaseContextElementSearchResult", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_releaseContextElementSearchResult(IsolateThread thread, long handle) {
@@ -29467,8 +29785,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Context_contextElementSearchResultSetElement", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_contextElementSearchResultSetElement(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.contextElementSearchResultSetElement(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.contextElementSearchResultSetElement(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_Context_contextElementSearchResultGetExtraction", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_contextElementSearchResultGetExtraction(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
@@ -29484,8 +29804,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Context_contextElementSearchResultSetExtraction", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_contextElementSearchResultSetExtraction(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.contextElementSearchResultSetExtraction(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.contextElementSearchResultSetExtraction(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     // --- MemorySearchResult ---
@@ -29504,26 +29826,40 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Context_memorySearchResultGetLorebookMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memorySearchResultGetLorebookMatchesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.memorySearchResultGetLorebookMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.memorySearchResultGetLorebookMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_Context_memorySearchResultSetLorebookMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memorySearchResultSetLorebookMatchesJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.memorySearchResultSetLorebookMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.memorySearchResultSetLorebookMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_Context_memorySearchResultGetElementMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memorySearchResultGetElementMatchesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.memorySearchResultGetElementMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.memorySearchResultGetElementMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_Context_memorySearchResultSetElementMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memorySearchResultSetElementMatchesJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.memorySearchResultSetElementMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.memorySearchResultSetElementMatchesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     // --- MemoryIntrospectionConfig ---
@@ -29542,14 +29878,21 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.memoryIntrospectionConfigGetAllowedPageKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.memoryIntrospectionConfigGetAllowedPageKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigSetAllowedPageKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memoryIntrospectionConfigSetAllowedPageKeysJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.memoryIntrospectionConfigSetAllowedPageKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.memoryIntrospectionConfigSetAllowedPageKeysJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memoryIntrospectionConfigGetAllowPageCreation(IsolateThread thread, long handle) {
@@ -29607,8 +29950,12 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceNode_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_TraceNode_create(IsolateThread thread, CCharPointer nodeId, CCharPointer pipeName, CCharPointer status) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return com.TTT.Native.TpipeHandleJvm.toRaw(com.TTT.Native.NativeBridgeKt.createTraceNode(nodeId, pipeName, status)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] nodeIdBytes = cCharToBytes(nodeId);
+            byte[] pipeNameBytes = cCharToBytes(pipeName);
+            byte[] statusBytes = cCharToBytes(status);
+            return TpipeHandleJvm.toRaw(com.TTT.Native.NativeBridgeKt.createTraceNode(nodeIdBytes, pipeNameBytes, statusBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceNode_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_release(IsolateThread thread, long handle) {
@@ -29619,50 +29966,78 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceNode_getNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_getNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.traceNodeGetNodeId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.traceNodeGetNodeId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceNode_setNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_setNodeId(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.traceNodeSetNodeId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.traceNodeSetNodeId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceNode_getPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_getPipeName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.traceNodeGetPipeName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.traceNodeGetPipeName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceNode_setPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_setPipeName(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.traceNodeSetPipeName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.traceNodeSetPipeName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceNode_getEventIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_getEventIdsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.traceNodeGetEventIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.traceNodeGetEventIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceNode_setEventIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_setEventIdsJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.traceNodeSetEventIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.traceNodeSetEventIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceNode_getStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_getStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.traceNodeGetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.traceNodeGetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceNode_setStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_setStatus(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.traceNodeSetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.traceNodeSetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     //============================================= TPipe-TraceServer Auth* data classes (Cycle 235) ===
@@ -29719,8 +30094,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceAuthResponse_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_TraceAuthResponse_create(IsolateThread thread, CCharPointer token) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceAuthResponse(token)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] tokenBytes = cCharToBytes(token);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceAuthResponse(tokenBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceAuthResponse_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceAuthResponse_release(IsolateThread thread, long handle) {
@@ -29782,8 +30159,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceRefreshResponse_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_TraceRefreshResponse_create(IsolateThread thread, CCharPointer token, CCharPointer refreshToken, long expiresInMs) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceRefreshResponse(token, refreshToken, expiresInMs)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] tokenBytes = cCharToBytes(token);
+            byte[] refreshTokenBytes = cCharToBytes(refreshToken);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceRefreshResponse(tokenBytes, refreshTokenBytes, expiresInMs));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceRefreshResponse_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceRefreshResponse_release(IsolateThread thread, long handle) {
@@ -29822,8 +30202,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceErrorEnvelope_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_TraceErrorEnvelope_create(IsolateThread thread, CCharPointer error, CCharPointer message) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceErrorEnvelope(error, message)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] errorBytes = cCharToBytes(error);
+            byte[] messageBytes = cCharToBytes(message);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceErrorEnvelope(errorBytes, messageBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceErrorEnvelope_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceErrorEnvelope_release(IsolateThread thread, long handle) {
@@ -29862,8 +30245,12 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceEvent_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_TraceEvent_create(IsolateThread thread, CCharPointer eventId, long ts, CCharPointer type, CCharPointer payloadJson) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceEvent(eventId, ts, type, payloadJson)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] eventIdBytes = cCharToBytes(eventId);
+            byte[] typeBytes = cCharToBytes(type);
+            byte[] payloadJsonBytes = cCharToBytes(payloadJson);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceEvent(eventIdBytes, ts, typeBytes, payloadJsonBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceEvent_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceEvent_release(IsolateThread thread, long handle) {
@@ -29913,8 +30300,12 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceSummary_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_TraceSummary_create(IsolateThread thread, CCharPointer id, long timestamp, CCharPointer name, CCharPointer status) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceSummary(id, timestamp, name, status)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] idBytes = cCharToBytes(id);
+            byte[] nameBytes = cCharToBytes(name);
+            byte[] statusBytes = cCharToBytes(status);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTraceSummary(idBytes, timestamp, nameBytes, statusBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TraceSummary_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceSummary_release(IsolateThread thread, long handle) {
@@ -29981,8 +30372,11 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_BedrockConfig_create(IsolateThread thread, CCharPointer region, CCharPointer model) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createBedrockConfiguration(region, model)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] regionBytes = cCharToBytes(region);
+            byte[] modelBytes = cCharToBytes(model);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createBedrockConfiguration(regionBytes, modelBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_release(IsolateThread thread, long handle) {
@@ -30084,50 +30478,78 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockConfig_getAccessKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_getAccessKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.bedrockConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_setAccessKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_setAccessKey(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockConfigSetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.bedrockConfigSetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_getSecretKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_getSecretKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.bedrockConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_setSecretKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_setSecretKey(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockConfigSetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.bedrockConfigSetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_getSessionToken", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_getSessionToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.bedrockConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_setSessionToken", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_setSessionToken(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockConfigSetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.bedrockConfigSetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_getProfileName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_getProfileName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, buffer_size); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{buffer_size.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.bedrockConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, buffer_size);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_setProfileName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_setProfileName(IsolateThread thread, long handle, CCharPointer value, int has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockConfigSetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, has_value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.bedrockConfigSetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, has_value);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     //============================================= TPipe-TraceServer TracePayload (Cycle 215) ============
@@ -30138,8 +30560,13 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TracePayload_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_TracePayload_create(IsolateThread thread, CCharPointer pipelineId, CCharPointer htmlContent, CCharPointer name, CCharPointer status) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTracePayload(pipelineId, htmlContent, name, status)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] pipelineIdBytes = cCharToBytes(pipelineId);
+            byte[] htmlContentBytes = cCharToBytes(htmlContent);
+            byte[] nameBytes = cCharToBytes(name);
+            byte[] statusBytes = cCharToBytes(status);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createTracePayload(pipelineIdBytes, htmlContentBytes, nameBytes, statusBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TracePayload_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TracePayload_release(IsolateThread thread, long handle) {
@@ -30233,8 +30660,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TracePayload_setKind", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TracePayload_setKind(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.tracePayloadSetKind(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return NativeBridge.INSTANCE.tracePayloadSetKind(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_TracePayload_getTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TracePayload_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
@@ -30258,14 +30687,21 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Tuner_getDefaultTestString", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Tuner_getDefaultTestString(IsolateThread thread, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.tunerGetDefaultTestString(buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = NativeBridge.INSTANCE.tunerGetDefaultTestString(outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_Tuner_countTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Tuner_countTokens(IsolateThread thread, CCharPointer text, long tsHandle) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.tunerCountTokens(text, com.TTT.Native.TpipeHandleJvm.fromRaw(tsHandle)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] textBytes = cCharToBytes(text);
+            return NativeBridge.INSTANCE.tunerCountTokens(textBytes, com.TTT.Native.TpipeHandleJvm.fromRaw(tsHandle));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     //============================================= BedrockPipe deeper coverage (Cycle 217) ===============
@@ -30536,8 +30972,10 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_OllamaConfig_create", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_OllamaConfig_create(IsolateThread thread, CCharPointer model) {
         if (!TpipeAbiFeatures.PIPE) return 0L;
-        try { return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createOllamaConfiguration(model)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return 0L; }
+        try {
+            byte[] modelBytes = cCharToBytes(model);
+            return TpipeHandleJvm.toRaw(NativeBridge.INSTANCE.createOllamaConfiguration(modelBytes));
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_OllamaConfig_release", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OllamaConfig_release(IsolateThread thread, long handle) {
@@ -30673,38 +31111,59 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetPcpContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_mcpConversionResultGetPcpContextJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.mcpConversionResultGetPcpContextJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.mcpConversionResultGetPcpContextJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_mcpConversionResultSetPcpContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_mcpConversionResultSetPcpContextJson(IsolateThread thread, long handle, CCharPointer value, int hasValue) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.mcpConversionResultSetPcpContextJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.mcpConversionResultSetPcpContextJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes, hasValue);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetErrorsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_mcpConversionResultGetErrorsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.mcpConversionResultGetErrorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.mcpConversionResultGetErrorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_mcpConversionResultSetErrorsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_mcpConversionResultSetErrorsJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.mcpConversionResultSetErrorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.mcpConversionResultSetErrorsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetWarningsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_mcpConversionResultGetWarningsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.mcpConversionResultGetWarningsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.mcpConversionResultGetWarningsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_mcpConversionResultSetWarningsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_mcpConversionResultSetWarningsJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.mcpConversionResultSetWarningsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.mcpConversionResultSetWarningsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     //========================================= TPipe-MCP JsonRpcBatch types (Cycle 264) =====================
@@ -30744,14 +31203,21 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_getJsonRpcBatchRequestRequestsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getJsonRpcBatchRequestRequestsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.getJsonRpcBatchRequestRequestsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.getJsonRpcBatchRequestRequestsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_setJsonRpcBatchRequestRequestsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setJsonRpcBatchRequestRequestsJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.setJsonRpcBatchRequestRequestsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.setJsonRpcBatchRequestRequestsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_createJsonRpcBatchResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_MCP_createJsonRpcBatchResponse(IsolateThread thread) {
@@ -30768,13 +31234,20 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_getJsonRpcBatchResponseResponsesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getJsonRpcBatchResponseResponsesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.getJsonRpcBatchResponseResponsesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), buffer, bufferSize); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            int[] sizeArr = new int[]{bufferSize.read()};
+            byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
+            int rc = com.TTT.Native.NativeBridgeKt.getJsonRpcBatchResponseResponsesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
+            writeOutResult(outBuf, sizeArr, buffer, bufferSize);
+            return rc;
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
     @CEntryPoint(name = "TPipe_MCP_setJsonRpcBatchResponseResponsesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_setJsonRpcBatchResponseResponsesJson(IsolateThread thread, long handle, CCharPointer value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.setJsonRpcBatchResponseResponsesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
+        try {
+            byte[] valueBytes = cCharToBytes(value);
+            return com.TTT.Native.NativeBridgeKt.setJsonRpcBatchResponseResponsesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
+        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 }
