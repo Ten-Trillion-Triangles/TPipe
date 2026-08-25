@@ -608,7 +608,9 @@
           "name": "p2pRequirements",
           "allowUnsafeAccess": true
         }
-      ]
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     },
     {
       "type": "com.TTT.Pipeline.Manifold",
@@ -781,7 +783,9 @@
           "name": "_killSwitch",
           "allowUnsafeAccess": true
         }
-      ]
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     },
     {
       "type": "com.TTT.Pipeline.PathObject",
@@ -866,7 +870,9 @@
           "name": "_killSwitch",
           "allowUnsafeAccess": true
         }
-      ]
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     },
     {
       "type": "groovy.lang.Closure"
@@ -2743,7 +2749,9 @@
           "name": "_killSwitch",
           "allowUnsafeAccess": true
         }
-      ]
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     },
     {
       "type": "com.TTT.Pipeline",
@@ -2803,7 +2811,9 @@
           "name": "_killSwitch",
           "allowUnsafeAccess": true
         }
-      ]
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     },
     {
       "type": "com.TTT.P2P.P2PInterface",
@@ -2835,7 +2845,9 @@
           "name": "_killSwitch",
           "allowUnsafeAccess": true
         }
-      ]
+      ],
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
     }
   ],
   "resources": [
