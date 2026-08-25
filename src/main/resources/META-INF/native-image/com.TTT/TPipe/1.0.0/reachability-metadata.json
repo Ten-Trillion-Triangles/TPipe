@@ -2045,7 +2045,24 @@
       "type": "Defaults.BedrockConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.ManifoldMemoryConfiguration"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.OllamaConfiguration",
@@ -2103,6 +2120,35 @@
             "int",
             "kotlin.jvm.internal.DefaultConstructorMarker"
           ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.ManifoldMemoryConfiguration",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Boolean",
+            "java.lang.Integer",
+            "java.lang.Double",
+            "java.lang.Double",
+            "java.lang.Integer",
+            "java.lang.Double",
+            "java.lang.Boolean",
+            "java.lang.Boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "env.ProviderPreferences",
+            "java.util.List",
+            "env.ResponseFormat"
+          ]
         }
       ]
     },
@@ -2130,6 +2176,24 @@
             "Defaults.ManifoldMemoryConfiguration",
             "int",
             "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Boolean",
+            "java.lang.Boolean",
+            "Defaults.ManifoldMemoryConfiguration"
           ]
         }
       ]
@@ -2161,6 +2225,20 @@
             "int",
             "kotlin.jvm.internal.DefaultConstructorMarker"
           ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.DistributionGridDefaultsConfiguration"
+          ]
         }
       ]
     },
@@ -2168,31 +2246,101 @@
       "type": "Defaults.DistributionGridBootstrapCatalogConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PTransport",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "java.util.List",
+            "java.util.List",
+            "java.util.List"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.DistributionGridDefaultsConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.TTT.P2P.P2PDescriptor",
+            "com.TTT.P2P.P2PRequirements",
+            "Defaults.DistributionGridRoleSeed",
+            "Defaults.DistributionGridRoleSeed",
+            "com.TTT.Pipeline.DistributionGridRoutingPolicy",
+            "com.TTT.Pipeline.DistributionGridMemoryPolicy",
+            "com.TTT.Debug.TraceConfig",
+            "com.TTT.Pipeline.DistributionGridPeerDiscoveryMode",
+            "com.TTT.Pipeline.DistributionGridRegistryMetadata",
+            "com.TTT.Pipeline.DistributionGridTrustVerifier",
+            "java.util.List",
+            "com.TTT.Pipeline.DistributionGridDurableStore",
+            "java.lang.Integer",
+            "java.lang.Long",
+            "java.lang.Integer"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.DistributionGridPublicListingDefaultsConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.util.List",
+            "java.util.List",
+            "int"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.DistributionGridRoleSeed",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.TTT.P2P.P2PDescriptor",
+            "com.TTT.P2P.P2PRequirements"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.HostedRegistryConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PTransport",
+            "Defaults.HostedRegistryStoreMode",
+            "java.lang.String",
+            "com.TTT.P2P.P2PHostedRegistryPolicySettings"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.HostedRegistryStoreMode",
@@ -2204,7 +2352,18 @@
       "type": "Defaults.ManifoldMemoryConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "boolean",
+            "com.TTT.Pipe.TokenBudgetSettings",
+            "java.lang.Integer",
+            "com.TTT.Enums.ContextWindowSettings"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.OllamaGridConfiguration",
@@ -2224,6 +2383,17 @@
             "int",
             "kotlin.jvm.internal.DefaultConstructorMarker"
           ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "long",
+            "boolean",
+            "Defaults.DistributionGridDefaultsConfiguration"
+          ]
         }
       ]
     },
@@ -2231,7 +2401,26 @@
       "type": "Defaults.TrustedRegistrySourceConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PTransport",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "boolean",
+            "java.lang.String",
+            "java.util.List",
+            "java.util.List",
+            "com.TTT.P2P.P2PTrustedRegistryAdmissionPolicy",
+            "java.lang.Boolean",
+            "java.lang.Long"
+          ]
+        }
+      ]
     },
     {
       "type": "bedrockPipe.BedrockCallMetadata",

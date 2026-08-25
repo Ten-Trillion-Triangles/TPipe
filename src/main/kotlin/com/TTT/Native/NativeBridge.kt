@@ -21900,23 +21900,67 @@ object NativeBridge {
     // sessionToken, profileName) are deferred — they would
     // need full String nullable setters (similar to cycle 221).
 
+    
+    /**
+     * Cycle 320: helper that creates a Defaults.* configuration via reflection,
+     * using the synthetic Kotlin data-class constructor (which takes the full
+     * primary param list + int bitmask + DefaultConstructorMarker).
+     *
+     * Strategy: find the synthetic constructor (paramCount = n + 2 where n is
+     * the primary count, last param is DefaultConstructorMarker). Pass all
+     * the caller's args in the first n positions, then the bitmask telling
+     * Kotlin which of those are "use the supplied value" (1) and which are
+     * "use the data class default" (0).
+     */
+    private fun buildConfigWithDefaults(className: String, argValues: Array<Any?>): Any? {
+        return try {
+            val cls = Class.forName(className)
+            // The synthetic constructor: parameterCount = primary + 2 (bitmask + marker),
+            // last param is DefaultConstructorMarker. The param just before the
+            // bitmask is the bitmask itself.
+            val syntheticCtor = cls.declaredConstructors.firstOrNull { ctor ->
+                ctor.parameterCount >= 2 &&
+                    ctor.parameterTypes.last().name == "kotlin.jvm.internal.DefaultConstructorMarker"
+            } ?: run {
+                // Fall back to the no-arg constructor for classes that have one
+                val noArgCtor = cls.declaredConstructors.firstOrNull { it.parameterCount == 0 }
+                    ?: throw NoSuchElementException("No synthetic or no-arg constructor for $className")
+                return noArgCtor.newInstance()
+            }
+            val primaryCount = syntheticCtor.parameterCount - 2
+            // Build bitmask: 1 for each arg the caller supplied (non-null), 0 for
+            // each arg the caller left null (use the data class default).
+            val bitmask = (0 until primaryCount).fold(0) { acc, i ->
+                acc or (if (i < argValues.size && argValues[i] != null) (1 shl i) else 0)
+            }
+            val finalArgs = arrayOfNulls<Any?>(syntheticCtor.parameterCount)
+            for (i in 0 until minOf(primaryCount, argValues.size)) {
+                val v = argValues[i]
+                if (v != null) finalArgs[i] = v
+                // null means "use the data class default" — the synthetic constructor
+                // will use the field default because the corresponding bitmask bit is 0.
+            }
+            // Fill any remaining primary slots beyond argValues.size with null (defaults).
+            for (i in argValues.size until primaryCount) {
+                finalArgs[i] = null
+            }
+            finalArgs[primaryCount] = bitmask
+            finalArgs[primaryCount + 1] = null // DefaultConstructorMarker sentinel
+            syntheticCtor.newInstance(*finalArgs)
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t); null
+        }
+    }
+
     @JvmName("createBedrockGridConfiguration")
     fun createBedrockGridConfiguration(region: ByteArray, model: ByteArray): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.BedrockGridConfiguration")
-            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
-            val args = arrayOfNulls<Any>(ctor.parameterCount)
-            // Constructor signature: (region, model, ...defaults).
-            // Required fields: region, model. Default fields follow.
-            args[0] = String(region, Charsets.UTF_8)
-            args[1] = String(model, Charsets.UTF_8)
-            for (i in 2 until ctor.parameterCount) args[i] = null
-            val cfg = ctor.newInstance(*args)
-            HandleRegistry.allocate(HandleKind.BEDROCK_GRID_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.BedrockGridConfiguration", arrayOf(
+            String(region, Charsets.UTF_8),
+            String(model, Charsets.UTF_8)
+        ))
+        if (cfg == null) return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.BEDROCK_GRID_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseBedrockGridConfiguration")
@@ -22156,20 +22200,14 @@ object NativeBridge {
     //   - 2 pipeCount: ollamaGridConfigGetPipeCount, setPipeCount
     //   - 2 useBearer: ollamaGridConfigGetUseBearerAuth (nullable), setUseBearerAuth
 
-    @JvmName("createOllamaGridConfiguration")
+        @JvmName("createOllamaGridConfiguration")
     fun createOllamaGridConfiguration(model: ByteArray): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.OllamaGridConfiguration")
-            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
-            val args = arrayOfNulls<Any>(ctor.parameterCount)
-            args[0] = String(model, Charsets.UTF_8)
-            for (i in 1 until ctor.parameterCount) args[i] = null
-            val cfg = ctor.newInstance(*args)
-            HandleRegistry.allocate(HandleKind.OLLAMA_GRID_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.OllamaGridConfiguration", arrayOf(
+            String(model, Charsets.UTF_8)
+        ))
+        if (cfg == null) return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.OLLAMA_GRID_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseOllamaGridConfiguration")
@@ -22361,14 +22399,9 @@ object NativeBridge {
     @JvmName("createPublicListingDefaultsConfiguration")
     fun createPublicListingDefaultsConfiguration(): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.DistributionGridPublicListingDefaultsConfiguration")
-            val ctor = cls.getDeclaredConstructor()
-            val cfg = ctor.newInstance()
-            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.DistributionGridPublicListingDefaultsConfiguration", arrayOf<Any?>())
+            ?: return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_PUBLIC_LISTING_DEFAULTS_CONFIGURATION, cfg)
     }
 
     @JvmName("releasePublicListingDefaultsConfiguration")
@@ -22528,17 +22561,14 @@ object NativeBridge {
         return entry.target
     }
 
-    @JvmName("createDistributionGridRoleSeed")
+        @JvmName("createDistributionGridRoleSeed")
     fun createDistributionGridRoleSeed(): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.DistributionGridRoleSeed")
-            val ctor = cls.getDeclaredConstructor()
-            val seed = ctor.newInstance()
-            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_ROLE_SEED, seed)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.DistributionGridRoleSeed", arrayOf(
+
+        ))
+        if (cfg == null) return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_ROLE_SEED, cfg)
     }
 
     @JvmName("releaseDistributionGridRoleSeed")
@@ -23371,17 +23401,12 @@ object NativeBridge {
     // JunctionBinding transport and DistributionGridRoleSeed
     // descriptor/requirements patterns from cycles 191/236/240).
 
-    @JvmName("createDistributionGridBootstrapCatalogConfiguration")
+        @JvmName("createDistributionGridBootstrapCatalogConfiguration")
     fun createDistributionGridBootstrapCatalogConfiguration(): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.DistributionGridBootstrapCatalogConfiguration")
-            val ctor = cls.getDeclaredConstructor()
-            val cfg = ctor.newInstance()
-            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.DistributionGridBootstrapCatalogConfiguration", arrayOf<Any?>())
+            ?: return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_BOOTSTRAP_CATALOG_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseDistributionGridBootstrapCatalogConfiguration")
@@ -23621,17 +23646,12 @@ object NativeBridge {
     // Setting accepts either "MEMORY" or "FILE_JSON" (case-sensitive).
     // The setter uses Enum.valueOf to parse the string.
 
-    @JvmName("createHostedRegistryConfiguration")
+        @JvmName("createHostedRegistryConfiguration")
     fun createHostedRegistryConfiguration(): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.HostedRegistryConfiguration")
-            val ctor = cls.getDeclaredConstructor()
-            val cfg = ctor.newInstance()
-            HandleRegistry.allocate(HandleKind.HOSTED_REGISTRY_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.HostedRegistryConfiguration", arrayOf<Any?>())
+            ?: return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.HOSTED_REGISTRY_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseHostedRegistryConfiguration")
@@ -23801,17 +23821,12 @@ object NativeBridge {
     //   - 2 minLease:   _getMinimumRemainingLeaseMillis (nullable Long),
     //                   _setMinimumRemainingLeaseMillis
 
-    @JvmName("createTrustedRegistrySourceConfiguration")
+        @JvmName("createTrustedRegistrySourceConfiguration")
     fun createTrustedRegistrySourceConfiguration(): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.TrustedRegistrySourceConfiguration")
-            val ctor = cls.getDeclaredConstructor()
-            val cfg = ctor.newInstance()
-            HandleRegistry.allocate(HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.TrustedRegistrySourceConfiguration", arrayOf<Any?>())
+            ?: return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.TRUSTED_REGISTRY_SOURCE_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseTrustedRegistrySourceConfiguration")
@@ -24164,17 +24179,14 @@ object NativeBridge {
     // Cycle 248 will add the remaining fields: registryMetadata,
     // trustVerifier, bootstrapRegistries, durableStore.
 
-    @JvmName("createDistributionGridDefaultsConfiguration")
+        @JvmName("createDistributionGridDefaultsConfiguration")
     fun createDistributionGridDefaultsConfiguration(): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.DistributionGridDefaultsConfiguration")
-            val ctor = cls.getDeclaredConstructor()
-            val cfg = ctor.newInstance()
-            HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.DistributionGridDefaultsConfiguration", arrayOf(
+
+        ))
+        if (cfg == null) return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.DISTRIBUTION_GRID_DEFAULTS_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseDistributionGridDefaultsConfiguration")
@@ -28109,52 +28121,15 @@ object NativeBridge {
     // verbosity, user, providerPreferences, plugins) are
     // deferred to future cycles.
 
-    @JvmName("createOpenRouterConfiguration")
+        @JvmName("createOpenRouterConfiguration")
     fun createOpenRouterConfiguration(model: ByteArray, apiKey: ByteArray): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.OpenRouterConfiguration")
-            // 18-arg primary ctor; pass defaults for the rest
-            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
-            val args = arrayOfNulls<Any>(ctor.parameterCount)
-            args[0] = String(model, Charsets.UTF_8)
-            args[1] = String(apiKey, Charsets.UTF_8)
-            // Args 2..N: fill in defaults matching the data class defaults
-            val defaults = arrayOf<Any?>(
-                2,  // pipeCount
-                "https://openrouter.ai/api/v1",  // baseUrl
-                "",  // httpReferer
-                "",  // openRouterTitle
-                null,  // manifoldMemory (ManifoldMemoryConfiguration)
-                null,  // reasoningEffort
-                null,  // cacheControl
-                null,  // serviceTier
-                null,  // sessionId
-                null,  // logprobs
-                null,  // topLogprobs
-                null,  // minP
-                null,  // topA
-                null,  // topK
-                null,  // repetitionPenalty
-                null,  // parallelToolCalls
-                null,  // structuredOutputs
-                null,  // verbosity
-                null,  // user
-                null,  // providerPreferences
-                null,  // plugins
-                null,  // responseFormat
-                null,  // tools
-                null,  // toolChoice
-                null   // modalities
-            )
-            for (i in 2 until ctor.parameterCount) {
-                args[i] = defaults.getOrNull(i - 2) ?: null
-            }
-            val cfg = ctor.newInstance(*args)
-            HandleRegistry.allocate(HandleKind.OPEN_ROUTER_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.OpenRouterConfiguration", arrayOf(
+            String(model, Charsets.UTF_8),
+            String(apiKey, Charsets.UTF_8)
+        ))
+        if (cfg == null) return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.OPEN_ROUTER_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseOpenRouterConfiguration")
@@ -28953,37 +28928,14 @@ object NativeBridge {
     // verbosity, reasoningEffort, parallelToolCalls,
     // structuredOutputs) + manifoldMemory are deferred.
 
-    @JvmName("createGenericOpenAIConfiguration")
+        @JvmName("createGenericOpenAIConfiguration")
     fun createGenericOpenAIConfiguration(model: ByteArray): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.GenericOpenAIConfiguration")
-            val ctor = cls.getDeclaredConstructors().maxByOrNull { it.parameterCount }!!
-            val args = arrayOfNulls<Any>(ctor.parameterCount)
-            args[0] = String(model, Charsets.UTF_8)
-            // Fill in defaults
-            val defaults = arrayOf<Any?>(
-                "",  // apiKey
-                1,  // pipeCount
-                "https://api.openai.com/v1",  // baseUrl
-                "OpenAI",  // apiMode
-                "",  // httpReferer
-                "",  // appTitle
-                null,  // sessionId
-                null,  // verbosity
-                null,  // reasoningEffort
-                null,  // parallelToolCalls
-                null,  // structuredOutputs
-                null   // manifoldMemory
-            )
-            for (i in 1 until ctor.parameterCount) {
-                args[i] = defaults.getOrNull(i - 1) ?: null
-            }
-            val cfg = ctor.newInstance(*args)
-            HandleRegistry.allocate(HandleKind.GENERIC_OPENAI_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.GenericOpenAIConfiguration", arrayOf(
+            String(model, Charsets.UTF_8)
+        ))
+        if (cfg == null) return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.GENERIC_OPENAI_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseGenericOpenAIConfiguration")
@@ -31265,17 +31217,15 @@ object NativeBridge {
     // BedrockConfiguration(region, model) which sets pipeCount=2,
     // useConverseApi=true, and all other fields to defaults.
 
-    @JvmName("createBedrockConfiguration")
+        @JvmName("createBedrockConfiguration")
     fun createBedrockConfiguration(region: ByteArray, model: ByteArray): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.BedrockConfiguration")
-            val ctor = cls.getDeclaredConstructor(String::class.java, String::class.java)
-            val cfg = ctor.newInstance(String(region, Charsets.UTF_8), String(model, Charsets.UTF_8))
-            HandleRegistry.allocate(HandleKind.BEDROCK_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.BedrockConfiguration", arrayOf(
+            String(region, Charsets.UTF_8),
+            String(model, Charsets.UTF_8)
+        ))
+        if (cfg == null) return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.BEDROCK_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseBedrockConfiguration")
@@ -32421,24 +32371,14 @@ object NativeBridge {
     // is deferred (would need a MANIFOLD_MEMORY_CONFIGURATION
     // HandleKind).
 
-    @JvmName("createOllamaConfiguration")
+        @JvmName("createOllamaConfiguration")
     fun createOllamaConfiguration(model: ByteArray): TpipeHandle {
         if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
-        return try {
-            val cls = Class.forName("Defaults.OllamaConfiguration")
-            val ctor = cls.getDeclaredConstructors().first { it.parameterCount == 7 || it.parameterCount == 6 }
-            val cfg = if (ctor.parameterCount == 7) {
-                val mmCls = Class.forName("Defaults.ManifoldMemoryConfiguration")
-                val mmCtor = mmCls.getDeclaredConstructor()
-                val mm = mmCtor.newInstance()
-                ctor.newInstance(String(model, Charsets.UTF_8), 2, "localhost", 11434, 30000L, false, mm)
-            } else {
-                ctor.newInstance(String(model, Charsets.UTF_8), 2, "localhost", 11434, 30000L, false)
-            }
-            HandleRegistry.allocate(HandleKind.OLLAMA_CONFIGURATION, cfg)
-        } catch (t: Throwable) {
-            TpipeNative.setLastError(t); TpipeHandle.NULL
-        }
+        val cfg = buildConfigWithDefaults("Defaults.OllamaConfiguration", arrayOf(
+            String(model, Charsets.UTF_8)
+        ))
+        if (cfg == null) return TpipeHandle.NULL
+        return HandleRegistry.allocate(HandleKind.OLLAMA_CONFIGURATION, cfg)
     }
 
     @JvmName("releaseOllamaConfiguration")
