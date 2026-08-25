@@ -569,8 +569,6 @@
     },
     {
       "type": "com.TTT.Pipeline.Junction",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
       "fields": [
         {
           "name": "discussionState"
@@ -593,6 +591,22 @@
         },
         {
           "name": "workflowState"
+        },
+        {
+          "name": "_killSwitch",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2pDescriptor",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2pTransport",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2pRequirements",
+          "allowUnsafeAccess": true
         }
       ]
     },
@@ -742,6 +756,30 @@
       "fields": [
         {
           "name": "executionMode"
+        },
+        {
+          "name": "p2pDescriptor",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2pTransport",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2PRequirements",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "containerObject",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "parentInterface",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "_killSwitch",
+          "allowUnsafeAccess": true
         }
       ]
     },
@@ -823,6 +861,10 @@
         },
         {
           "name": "totalPipelines"
+        },
+        {
+          "name": "_killSwitch",
+          "allowUnsafeAccess": true
         }
       ]
     },
@@ -2664,8 +2706,6 @@
     },
     {
       "type": "com.TTT.Pipeline.DistributionGrid",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
       "fields": [
         {
           "name": "beforeRouteHook",
@@ -2693,6 +2733,14 @@
         },
         {
           "name": "failureHook",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2PRequirements",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "_killSwitch",
           "allowUnsafeAccess": true
         }
       ]
@@ -2729,9 +2777,33 @@
     },
     {
       "type": "com.TTT.Pipeline.Connector",
-      "allDeclaredFields": true,
-      "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "fields": [
+        {
+          "name": "p2pDescriptor",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2pTransport",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "p2PRequirements",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "containerObject",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "parentInterface",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "_killSwitch",
+          "allowUnsafeAccess": true
+        }
+      ]
     },
     {
       "type": "com.TTT.P2P.P2PInterface",
@@ -2750,6 +2822,20 @@
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allowUnsafeAccess": true
+    },
+    {
+      "type": "com.TTT.Pipeline.Pipe",
+      "allowUnsafeAccess": true,
+      "fields": [
+        {
+          "name": "p2PRequirements",
+          "allowUnsafeAccess": true
+        },
+        {
+          "name": "_killSwitch",
+          "allowUnsafeAccess": true
+        }
+      ]
     }
   ],
   "resources": [
