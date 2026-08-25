@@ -721,7 +721,21 @@
     {
       "type": "com.TTT.Pipeline.JunctionBinding",
       "allDeclaredFields": true,
-      "allDeclaredMethods": true
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "com.TTT.P2P.P2PInterface",
+            "com.TTT.Pipeline.JunctionBindingKind",
+            "double",
+            "com.TTT.P2P.P2PDescriptor",
+            "com.TTT.P2P.P2PTransport",
+            "com.TTT.P2P.P2PRequirements"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.Pipeline.MultiConnector",
@@ -1970,19 +1984,88 @@
       "type": "Defaults.OllamaConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "int",
+            "long",
+            "boolean",
+            "Defaults.ManifoldMemoryConfiguration"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.OpenRouterConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.ManifoldMemoryConfiguration",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Boolean",
+            "java.lang.Integer",
+            "java.lang.Double",
+            "java.lang.Double",
+            "java.lang.Integer",
+            "java.lang.Double",
+            "java.lang.Boolean",
+            "java.lang.Boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "env.ProviderPreferences",
+            "java.util.List",
+            "env.ResponseFormat",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.GenericOpenAIConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Boolean",
+            "java.lang.Boolean",
+            "Defaults.ManifoldMemoryConfiguration",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.TraceServer.TracePayload",
@@ -1994,7 +2077,25 @@
       "type": "Defaults.BedrockGridConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "Defaults.DistributionGridDefaultsConfiguration",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.DistributionGridBootstrapCatalogConfiguration",
@@ -2042,7 +2143,22 @@
       "type": "Defaults.OllamaGridConfiguration",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "int",
+            "long",
+            "boolean",
+            "Defaults.DistributionGridDefaultsConfiguration",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
     },
     {
       "type": "Defaults.TrustedRegistrySourceConfiguration",
@@ -2138,7 +2254,16 @@
       "type": "com.TTT.MCP.Models.McpIcon",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.MCP.Models.McpJsonRpcError",
@@ -2150,25 +2275,76 @@
       "type": "com.TTT.MCP.Models.McpJsonRpcRequest",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "int",
+            "java.lang.String",
+            "kotlinx.serialization.json.JsonElement",
+            "java.lang.String",
+            "kotlinx.serialization.json.JsonObject",
+            "kotlinx.serialization.internal.SerializationConstructorMarker"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.MCP.Models.McpJsonRpcResponse",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "int",
+            "java.lang.String",
+            "kotlinx.serialization.json.JsonElement",
+            "kotlinx.serialization.json.JsonObject",
+            "com.TTT.MCP.Models.McpJsonRpcError",
+            "kotlinx.serialization.internal.SerializationConstructorMarker"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.MCP.Models.McpPrompt",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "int",
+            "java.lang.String",
+            "java.lang.String",
+            "java.util.List",
+            "com.TTT.MCP.Models.McpAnnotations",
+            "kotlinx.serialization.internal.SerializationConstructorMarker"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.MCP.Models.McpPromptArgument",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.MCP.Models.McpRequest",
@@ -2180,19 +2356,56 @@
       "type": "com.TTT.MCP.Models.McpResource",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "com.TTT.MCP.Models.McpAnnotations"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.MCP.Models.McpResourceTemplate",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "com.TTT.MCP.Models.McpAnnotations"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.MCP.Models.McpTool",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "kotlinx.serialization.json.JsonObject",
+            "kotlinx.serialization.json.JsonObject",
+            "java.util.List",
+            "com.TTT.MCP.Models.McpAnnotations"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.Pipeline.ContextElementSearchResult",
@@ -2300,7 +2513,19 @@
       "type": "com.TTT.TraceServer.AuthResponse",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
-      "allowUnsafeAccess": true
+      "allowUnsafeAccess": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.Long",
+            "int",
+            "kotlin.jvm.internal.DefaultConstructorMarker"
+          ]
+        }
+      ]
     },
     {
       "type": "com.TTT.TraceServer.ErrorEnvelope",
@@ -2449,6 +2674,18 @@
         },
         {
           "name": "failureHook",
+          "allowUnsafeAccess": true
+        }
+      ]
+    },
+    {
+      "type": "com.TTT.Pipeline",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allowUnsafeAccess": true,
+      "fields": [
+        {
+          "name": "summaryAgentBuilderFunction",
           "allowUnsafeAccess": true
         }
       ]
