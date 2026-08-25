@@ -432,7 +432,7 @@ val tpipeAbiSharedLibrary by tasks.registering {
                     // system). 4GB heap + 2 threads keeps the build
                     // process under 5GB total, leaving headroom for the
                     // system to function.
-                    "-J-Xmx4g",
+                    "-J-Xmx8g",
                     "-J-XX:ActiveProcessorCount=2",
                     "--enable-native-access=ALL-UNNAMED",
                     "--add-exports=jdk.internal.vm.compiler/com.oracle.svm.util=ALL-UNNAMED",
