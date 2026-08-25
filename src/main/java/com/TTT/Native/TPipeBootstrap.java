@@ -5576,7 +5576,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_P2PHostedRegistryPolicySettings_getRequireAuthForRead", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryPolicySettings_getRequireAuthForRead(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -5594,7 +5593,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryPolicySettings_getRequireAuthForWrite", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryPolicySettings_getRequireAuthForWrite(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -5612,7 +5610,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryPolicySettings_getAllowAnonymousPublish", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryPolicySettings_getAllowAnonymousPublish(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -5631,7 +5628,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_P2PHostedRegistryPolicySettings_getOperatorRefsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryPolicySettings_getOperatorRefsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -5649,7 +5645,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_P2PHostedRegistryPolicySettings_getAllowedKindsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PHostedRegistryPolicySettings_getAllowedKindsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -12640,7 +12635,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Manifold_getWorkerComponentsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getWorkerComponentsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -12652,7 +12646,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Manifold_getContainerObjectJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getContainerObjectJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -12675,7 +12668,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_DistributionGrid_getGridId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGrid_getGridId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -12996,7 +12988,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_TaskProgress_getTaskDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TaskProgress_getTaskDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13014,7 +13005,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TaskProgress_getNextTaskInstructions", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TaskProgress_getNextTaskInstructions(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13032,7 +13022,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TaskProgress_getTaskProgressStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TaskProgress_getTaskProgressStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13050,7 +13039,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TaskProgress_getIsTaskComplete", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TaskProgress_getIsTaskComplete(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13079,7 +13067,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_TraceConfig_getEnabled", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceConfig_getEnabled(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13097,7 +13084,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceConfig_getAutoExport", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceConfig_getAutoExport(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13115,7 +13101,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceConfig_getIncludeContext", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceConfig_getIncludeContext(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13133,7 +13118,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceConfig_getIncludeMetadata", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceConfig_getIncludeMetadata(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13151,7 +13135,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceConfig_getMergeSplitterTraces", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceConfig_getMergeSplitterTraces(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13170,7 +13153,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_TraceConfig_getMaxHistory", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceConfig_getMaxHistory(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13189,7 +13171,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_TraceConfig_getOutputFormat", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceConfig_getOutputFormat(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13207,7 +13188,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceConfig_getDetailLevel", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceConfig_getDetailLevel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13226,7 +13206,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_TraceConfig_getExportPath", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceConfig_getExportPath(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13258,7 +13237,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getOutboundTokenBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getOutboundTokenBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13276,7 +13254,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getSafetyReserveTokens", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getSafetyReserveTokens(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13294,7 +13271,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getMinimumCriticalBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getMinimumCriticalBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13312,7 +13288,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getMinimumRecentBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getMinimumRecentBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13330,7 +13305,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getRecentDiscussionEntries", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getRecentDiscussionEntries(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13348,7 +13322,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getRecentOpinionCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getRecentOpinionCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13366,7 +13339,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getRecentPhaseResultCount", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getRecentPhaseResultCount(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13384,7 +13356,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getSummaryBudget", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getSummaryBudget(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13402,7 +13373,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getMaxSummaryCharacters", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getMaxSummaryCharacters(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13420,7 +13390,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionMemoryPolicy_getEnableSummarization", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionMemoryPolicy_getEnableSummarization(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13476,7 +13445,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionStateMaxNestedDepth", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionStateMaxNestedDepth(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13494,7 +13462,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionStateSelectedParticipantsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionStateSelectedParticipantsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13514,7 +13481,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionStateParticipantOpinionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionStateParticipantOpinionsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13534,7 +13500,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionStateVoteResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionStateVoteResultsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13554,7 +13519,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionStateRoundLogJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionStateRoundLogJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13740,7 +13704,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionDecisionTopic", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionDecisionTopic(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13760,7 +13723,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionDecisionDecision", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionDecisionDecision(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13804,7 +13766,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionDecisionStrategy", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionDecisionStrategy(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13822,7 +13783,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionDecisionModeratorNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionDecisionModeratorNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13842,7 +13802,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionDecisionParticipantOpinionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionDecisionParticipantOpinionsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -13862,7 +13821,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Junction_getDiscussionDecisionVoteResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getDiscussionDecisionVoteResultsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -14108,7 +14066,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Manifold_getAgentPipeNamesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getAgentPipeNamesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -14335,7 +14292,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Junction_getModeratorBindingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getModeratorBindingJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -14346,7 +14302,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Junction_getPlannerBindingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getPlannerBindingJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -14357,7 +14312,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Junction_getActorBindingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getActorBindingJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -14368,7 +14322,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Junction_getVerifierBindingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getVerifierBindingJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -14379,7 +14332,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Junction_getAdjusterBindingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getAdjusterBindingJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -14390,7 +14342,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Junction_getOutputBindingJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getOutputBindingJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -20547,7 +20498,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Splitter_getSplitterId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Splitter_getSplitterId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -20886,7 +20836,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PRequest_getTransportJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRequest_getTransportJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -20907,7 +20856,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PRequest_getReturnAddressJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRequest_getReturnAddressJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -20928,7 +20876,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PRequest_getContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRequest_getContextJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -20949,7 +20896,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PRequest_getCustomContextDescriptionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRequest_getCustomContextDescriptionsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -20970,7 +20916,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PRequest_getPcpRequestJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRequest_getPcpRequestJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -20991,7 +20936,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PRequest_getInputSchemaJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRequest_getInputSchemaJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21012,7 +20956,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PRequest_getOutputSchemaJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PRequest_getOutputSchemaJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21033,7 +20976,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PResponse_getRejectionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PResponse_getRejectionJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21061,7 +21003,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PDescriptor_getSupportedContentTypesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getSupportedContentTypesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21082,7 +21023,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PDescriptor_getAgentSkillsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getAgentSkillsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21103,7 +21043,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PDescriptor_getPcpDescriptorJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getPcpDescriptorJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21124,7 +21063,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PDescriptor_getAllowedModelsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getAllowedModelsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21145,7 +21083,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PDescriptor_getRequestTemplateJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getRequestTemplateJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21166,7 +21103,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PDescriptor_getDistributionGridMetadataJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getDistributionGridMetadataJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21367,7 +21303,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_P2PDescriptor_getJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_P2PDescriptor_getJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21476,7 +21411,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TokenBudgetSettings_getPageWeightsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TokenBudgetSettings_getPageWeightsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21569,7 +21503,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Content_getModelReasoning", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Content_getModelReasoning(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21801,7 +21734,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TruncationSettings_getDictionaryLocale", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TruncationSettings_getDictionaryLocale(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21822,7 +21754,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TruncationSettings_getDictionaryPath", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TruncationSettings_getDictionaryPath(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21843,7 +21774,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TruncationSettings_getPageWeightsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TruncationSettings_getPageWeightsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -21864,7 +21794,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TruncationSettings_getBinaryMimeOverrideJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TruncationSettings_getBinaryMimeOverrideJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -22958,7 +22887,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipeline_getP2pDescriptionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getP2pDescriptionJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -22979,7 +22907,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipeline_getP2pTransportJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getP2pTransportJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23000,7 +22927,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Pipeline_getP2pRequirementsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getP2pRequirementsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23065,7 +22991,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Junction_getJunctionIdJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getJunctionIdJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23311,7 +23236,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_DistributionGrid_getPausedTaskIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DistributionGrid_getPausedTaskIdsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23375,7 +23299,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionBinding_getRoleNameJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionBinding_getRoleNameJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23563,7 +23486,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_ParticipantOpinion_getParticipantName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ParticipantOpinion_getParticipantName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23581,7 +23503,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_ParticipantOpinion_getOpinion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ParticipantOpinion_getOpinion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23599,7 +23520,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_ParticipantOpinion_getVote", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ParticipantOpinion_getVote(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23617,7 +23537,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_ParticipantOpinion_getReasoning", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ParticipantOpinion_getReasoning(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23635,7 +23554,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_ParticipantOpinion_getRawOutput", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ParticipantOpinion_getRawOutput(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23692,7 +23610,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_VotingResult_getOption", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_VotingResult_getOption(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23746,7 +23663,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_VotingResult_getSupportersJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_VotingResult_getSupportersJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23779,7 +23695,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_ModeratorDirective_getFinalDecision", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ModeratorDirective_getFinalDecision(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23797,7 +23712,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_ModeratorDirective_getNextRoundPrompt", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ModeratorDirective_getNextRoundPrompt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23815,7 +23729,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_ModeratorDirective_getNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ModeratorDirective_getNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23845,7 +23758,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_ModeratorDirective_getSelectedParticipantsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_ModeratorDirective_getSelectedParticipantsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23878,7 +23790,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_DiscussionDecision_getTopic", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DiscussionDecision_getTopic(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23896,7 +23807,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_DiscussionDecision_getDecision", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DiscussionDecision_getDecision(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23914,7 +23824,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_DiscussionDecision_getModeratorNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DiscussionDecision_getModeratorNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23968,7 +23877,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_DiscussionDecision_getParticipantOpinionsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DiscussionDecision_getParticipantOpinionsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -23986,7 +23894,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_DiscussionDecision_getVoteResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_DiscussionDecision_getVoteResultsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24030,7 +23937,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowPhaseResult_getParticipantName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowPhaseResult_getParticipantName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24048,7 +23954,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowPhaseResult_getText", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowPhaseResult_getText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24066,7 +23971,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowPhaseResult_getInstructions", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowPhaseResult_getInstructions(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24084,7 +23988,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowPhaseResult_getNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowPhaseResult_getNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24102,7 +24005,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowPhaseResult_getRawOutput", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowPhaseResult_getRawOutput(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24195,7 +24097,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowOutcome_getTopic", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowOutcome_getTopic(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24213,7 +24114,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowOutcome_getFinalText", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowOutcome_getFinalText(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24231,7 +24131,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowOutcome_getNotes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowOutcome_getNotes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24297,7 +24196,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowOutcome_getDiscussionDecisionJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowOutcome_getDiscussionDecisionJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24315,7 +24213,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_JunctionWorkflowOutcome_getPhaseResultsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_JunctionWorkflowOutcome_getPhaseResultsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24348,7 +24245,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathDescriptionData_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathDescriptionData_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24366,7 +24262,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathDescriptionData_getDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathDescriptionData_getDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24384,7 +24279,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathDescriptionData_getInputSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathDescriptionData_getInputSchema(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24402,7 +24296,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathDescriptionData_getAgentTypeName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathDescriptionData_getAgentTypeName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24471,7 +24364,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathDescriptionList_getPathsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathDescriptionList_getPathsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24504,7 +24396,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathRequest_getPathName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathRequest_getPathName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24522,7 +24413,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathRequest_getPathSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathRequest_getPathSchema(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24540,7 +24430,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathRequest_getPathSelectionRationale", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathRequest_getPathSelectionRationale(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24633,7 +24522,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MemoryActionResult_getBudgetSettingsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MemoryActionResult_getBudgetSettingsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24659,7 +24547,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_FailureAnalysis_getLastSuccessfulPipe", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_FailureAnalysis_getLastSuccessfulPipe(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24677,7 +24564,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_FailureAnalysis_getFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_FailureAnalysis_getFailureReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24695,7 +24581,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_FailureAnalysis_getSuggestedFixesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_FailureAnalysis_getSuggestedFixesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24713,7 +24598,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_FailureAnalysis_getExecutionPathJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_FailureAnalysis_getExecutionPathJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24731,7 +24615,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_FailureAnalysis_getFailurePointJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_FailureAnalysis_getFailurePointJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24742,7 +24625,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_FailureAnalysis_getContextAtFailureJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_FailureAnalysis_getContextAtFailureJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24775,7 +24657,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathObject_getPathName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathObject_getPathName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24793,7 +24674,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathObject_getPathDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathObject_getPathDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24811,7 +24691,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathObject_getPathSchema", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathObject_getPathSchema(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24829,7 +24708,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PathObject_getDispatchHint", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PathObject_getDispatchHint(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24953,7 +24831,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PumpStationInterruptSnapshot_getSelectedPathName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStationInterruptSnapshot_getSelectedPathName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24971,7 +24848,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PumpStationInterruptSnapshot_getLatestContentJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStationInterruptSnapshot_getLatestContentJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24982,7 +24858,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PumpStationInterruptSnapshot_getLastPathResultJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStationInterruptSnapshot_getLastPathResultJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -24993,7 +24868,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PumpStationInterruptSnapshot_getOriginalInputJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStationInterruptSnapshot_getOriginalInputJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -25004,7 +24878,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -25126,7 +24999,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_getModel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -25144,7 +25016,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_getRegion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_getRegion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -25174,7 +25045,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_getInferenceProfile", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_getInferenceProfile(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -25213,7 +25083,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockGridConfig_getAccessKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockGridConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25232,7 +25102,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockGridConfig_getSecretKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockGridConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25251,7 +25121,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockGridConfig_getSessionToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockGridConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25270,7 +25140,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockGridConfig_getProfileName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockGridConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25307,7 +25177,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OllamaGridConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OllamaGridConfig_getModel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -25325,7 +25194,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OllamaGridConfig_getHost", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OllamaGridConfig_getHost(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -25429,7 +25297,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PublicListingDefaults_getTitle(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.publicListingDefaultsGetTitle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25447,7 +25315,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PublicListingDefaults_getSummary(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.publicListingDefaultsGetSummary(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25465,7 +25333,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PublicListingDefaults_getCategoriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.publicListingDefaultsGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25483,7 +25351,7 @@ public final class TPipeBootstrap {
     public static int TPipe_PublicListingDefaults_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.publicListingDefaultsGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25617,7 +25485,7 @@ public final class TPipeBootstrap {
     public static int TPipe_AuthConfigEnvelope_getMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.authConfigEnvelopeGetMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25657,7 +25525,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HashedPassword_getAlgorithm(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hashedPasswordGetAlgorithm(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25675,7 +25543,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HashedPassword_getSalt(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hashedPasswordGetSalt(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25705,7 +25573,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HashedPassword_getHash(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hashedPasswordGetHash(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25744,7 +25612,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HealthStoreInfo_getType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.healthStoreInfoGetType(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25762,7 +25630,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HealthStoreInfo_getDirectory(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.healthStoreInfoGetDirectory(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25846,7 +25714,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TraceListEnvelope_getItemsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.traceListEnvelopeGetItemsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25914,7 +25782,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HealthEnvelope_getStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.healthEnvelopeGetStatus(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -25956,7 +25824,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HealthEnvelope_getVersion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.healthEnvelopeGetVersion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26016,7 +25884,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26046,7 +25914,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26064,7 +25932,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26094,7 +25962,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getCategoriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26112,7 +25980,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26130,7 +25998,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridBootstrapCatalog_getTrustDomainIdsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridBootstrapCatalogGetTrustDomainIdsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26166,7 +26034,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HostedRegistryConfig_getRegistryName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hostedRegistryConfigGetRegistryName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26196,7 +26064,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HostedRegistryConfig_getStoreMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hostedRegistryConfigGetStoreMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26214,7 +26082,7 @@ public final class TPipeBootstrap {
     public static int TPipe_HostedRegistryConfig_getDurableFilePath(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.hostedRegistryConfigGetDurableFilePath(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26262,7 +26130,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getSourceId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetSourceId(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26292,7 +26160,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26310,7 +26178,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getTransportAuthBody(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetTransportAuthBody(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26352,7 +26220,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getTextQuery(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetTextQuery(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26370,7 +26238,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getCategoriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetCategoriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26388,7 +26256,7 @@ public final class TPipeBootstrap {
     public static int TPipe_TrustedRegistrySource_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.trustedRegistrySourceGetTagsJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26584,7 +26452,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridDefaults_getDiscoveryMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size, CIntPointer out_has_value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int[] hasArr = new int[]{0};
             int rc = NativeBridge.INSTANCE.distributionGridDefaultsGetDiscoveryMode(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr, hasArr);
@@ -26708,7 +26576,7 @@ public final class TPipeBootstrap {
     public static int TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.distributionGridDefaultsGetBootstrapRegistriesJson(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -26883,7 +26751,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Splitter_getActivatorKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Splitter_getActivatorKeysJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -26949,7 +26816,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Junction_getParticipantBindingsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getParticipantBindingsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -26960,7 +26826,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Junction_getParticipantBindingsByNameJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Junction_getParticipantBindingsByNameJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27011,7 +26876,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisLastSuccessfulPipe", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getFailureAnalysisLastSuccessfulPipe(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27022,7 +26886,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisFailurePoint", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getFailureAnalysisFailurePoint(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27033,7 +26896,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getFailureAnalysisFailureReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27044,7 +26906,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisContextAtFailure", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getFailureAnalysisContextAtFailure(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27055,7 +26916,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisSuggestedFixes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getFailureAnalysisSuggestedFixes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27066,7 +26926,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Pipeline_getFailureAnalysisExecutionPath", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipeline_getFailureAnalysisExecutionPath(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27077,7 +26936,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisLastSuccessfulPipe", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getFailureAnalysisLastSuccessfulPipe(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27088,7 +26946,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisFailurePoint", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getFailureAnalysisFailurePoint(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27099,7 +26956,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisFailureReason", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getFailureAnalysisFailureReason(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27110,7 +26966,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisContextAtFailure", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getFailureAnalysisContextAtFailure(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27121,7 +26976,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisSuggestedFixes", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getFailureAnalysisSuggestedFixes(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27132,7 +26986,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Manifold_getFailureAnalysisExecutionPath", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getFailureAnalysisExecutionPath(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27158,7 +27011,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PumpStation_getPipeSettingsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_getPipeSettingsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27198,7 +27050,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Pipe_getLastErrorPipeNameJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_getLastErrorPipeNameJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27209,7 +27060,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Pipe_getLastErrorPipeIdJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Pipe_getLastErrorPipeIdJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27259,7 +27109,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_Manifold_getWorkerComponentsByAgentNameJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getWorkerComponentsByAgentNameJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27270,7 +27119,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Manifold_getWorkingContentObjectJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Manifold_getWorkingContentObjectJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27329,7 +27177,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_PumpStation_getStashJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_getStashJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27340,7 +27187,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_PumpStation_getPathDescriptorsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_getPathDescriptorsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27392,7 +27238,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockPipe_getRegion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_getRegion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27440,7 +27285,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockPipe_getRequestMetadataJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_getRequestMetadataJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27466,7 +27310,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_BedrockPipe_getPromptVariablesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_getPromptVariablesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27543,7 +27386,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockCallMetadata_getStopReasonJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockCallMetadata_getStopReasonJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27600,7 +27442,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_BedrockCallMetadata_getToolUseJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockCallMetadata_getToolUseJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27618,7 +27459,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockCallMetadata_getCitationsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockCallMetadata_getCitationsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27636,7 +27476,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockCallMetadata_getGuardAssessmentsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockCallMetadata_getGuardAssessmentsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27770,7 +27609,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OllamaPipe_getIP", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OllamaPipe_getIP(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27812,7 +27650,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OllamaPipe_getKeepAlive", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OllamaPipe_getKeepAlive(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27981,7 +27818,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getAPIKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getAPIKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -27999,7 +27835,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getBaseUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getBaseUrl(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28017,7 +27852,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getHttpReferer", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getHttpReferer(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28035,7 +27869,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getOpenRouterTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getOpenRouterTitle(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28053,7 +27886,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getServiceTier", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getServiceTier(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28072,7 +27904,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getSessionId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getSessionId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28242,7 +28073,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getVerbosity", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getVerbosity(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28261,7 +28091,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterPipe_getOpenRouterUser", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterPipe_getOpenRouterUser(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28301,7 +28130,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterConfig_getModel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28319,7 +28147,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterConfig_getApiKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterConfig_getApiKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28349,7 +28176,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterConfig_getBaseUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterConfig_getBaseUrl(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28367,7 +28193,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterConfig_getHttpReferer", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterConfig_getHttpReferer(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28385,7 +28210,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OpenRouterConfig_getOpenRouterTitle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OpenRouterConfig_getOpenRouterTitle(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28432,7 +28256,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIPipe_getAPIKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIPipe_getAPIKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28450,7 +28273,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIPipe_getBaseUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIPipe_getBaseUrl(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28492,7 +28314,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIPipe_getToolChoice", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIPipe_getToolChoice(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28662,7 +28483,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIPipe_getStreamingReasoning", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIPipe_getStreamingReasoning(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28736,7 +28556,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIConfig_getModel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28754,7 +28573,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getApiKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIConfig_getApiKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28784,7 +28602,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getBaseUrl", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIConfig_getBaseUrl(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28802,7 +28619,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getApiMode", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIConfig_getApiMode(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28820,7 +28636,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_GenericOpenAIConfig_getHttpReferer", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_GenericOpenAIConfig_getHttpReferer(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28859,7 +28674,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getJsonRpcRequestMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getJsonRpcRequestMethod(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28870,7 +28684,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getJsonRpcRequestIdJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getJsonRpcRequestIdJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28881,7 +28694,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getJsonRpcRequestParamsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getJsonRpcRequestParamsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28907,7 +28719,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_serializeJsonRpcResponse", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_serializeJsonRpcResponse(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28944,7 +28755,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getJsonRpcErrorMessage", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getJsonRpcErrorMessage(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28976,7 +28786,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpToolName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpToolName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28987,7 +28796,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpToolDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpToolDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -28998,7 +28806,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpToolInputSchemaJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpToolInputSchemaJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29009,7 +28816,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpToolOutputSchemaJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpToolOutputSchemaJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29073,7 +28879,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceUri", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpResourceUri(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29084,7 +28889,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpResourceName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29095,7 +28899,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpResourceDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29106,7 +28909,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceMimeType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpResourceMimeType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29131,7 +28933,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpPromptName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpPromptName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29142,7 +28943,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpPromptDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpPromptDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29282,7 +29082,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpIconSrc", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpIconSrc(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29293,7 +29092,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpIconType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpIconType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29317,7 +29115,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_getMcpAnnotationsAudienceJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpAnnotationsAudienceJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29511,7 +29308,6 @@ public final class TPipeBootstrap {
 
     @CEntryPoint(name = "TPipe_MCP_getMcpRequestToolsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpRequestToolsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29529,7 +29325,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpRequestResourcesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpRequestResourcesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29547,7 +29342,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpRequestResourceTemplatesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpRequestResourceTemplatesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29565,7 +29359,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpRequestPromptsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpRequestPromptsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29604,7 +29397,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceTemplateUriTemplate", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpResourceTemplateUriTemplate(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29615,7 +29407,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceTemplateName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpResourceTemplateName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29626,7 +29417,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceTemplateDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpResourceTemplateDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29637,7 +29427,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpResourceTemplateMimeType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpResourceTemplateMimeType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29662,7 +29451,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpPromptArgumentName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpPromptArgumentName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29673,7 +29461,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpPromptArgumentDescription", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpPromptArgumentDescription(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29808,7 +29595,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcErrorMessage", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpJsonRpcErrorMessage(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29819,7 +29605,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcErrorDataJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpJsonRpcErrorDataJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29844,7 +29629,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcRequestJsonrpc", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpJsonRpcRequestJsonrpc(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29855,7 +29639,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcRequestIdJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpJsonRpcRequestIdJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29866,7 +29649,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcRequestMethod", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpJsonRpcRequestMethod(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29877,7 +29659,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcRequestParamsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpJsonRpcRequestParamsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29908,7 +29689,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcResponseJsonrpc", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpJsonRpcResponseJsonrpc(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29919,7 +29699,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcResponseIdJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpJsonRpcResponseIdJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -29930,7 +29709,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_MCP_getMcpJsonRpcResponseResultJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getMcpJsonRpcResponseResultJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30005,7 +29783,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Context_memoryErrorResponseGetErrorType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memoryErrorResponseGetErrorType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30023,7 +29800,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Context_memoryErrorResponseGetMessage", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memoryErrorResponseGetMessage(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30057,7 +29833,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Context_contextElementSearchResultGetElement", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_contextElementSearchResultGetElement(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30076,7 +29851,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_Context_contextElementSearchResultGetExtraction", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_contextElementSearchResultGetExtraction(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30110,7 +29884,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Context_memorySearchResultGetLorebookMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memorySearchResultGetLorebookMatchesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30130,7 +29903,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Context_memorySearchResultGetElementMatchesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memorySearchResultGetElementMatchesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30164,7 +29936,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_Context_memoryIntrospectionConfigGetAllowedPageKeysJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30253,7 +30024,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceNode_getNodeId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_getNodeId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30273,7 +30043,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceNode_getPipeName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_getPipeName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30293,7 +30062,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceNode_getEventIdsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_getEventIdsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30313,7 +30081,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_TraceNode_getStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceNode_getStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30351,7 +30118,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceAuthRequest_getKey", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceAuthRequest_getKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30362,7 +30128,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceAuthRequest_getUsername", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceAuthRequest_getUsername(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30373,7 +30138,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceAuthRequest_getPassword", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceAuthRequest_getPassword(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30398,7 +30162,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceAuthResponse_getToken", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceAuthResponse_getToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30409,7 +30172,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceAuthResponse_getRefreshToken", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceAuthResponse_getRefreshToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30444,7 +30206,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceRefreshRequest_getRefreshToken", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceRefreshRequest_getRefreshToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30470,7 +30231,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceRefreshResponse_getToken", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceRefreshResponse_getToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30481,7 +30241,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceRefreshResponse_getRefreshToken", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceRefreshResponse_getRefreshToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30513,7 +30272,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceErrorEnvelope_getError", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceErrorEnvelope_getError(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30524,7 +30282,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceErrorEnvelope_getMessage", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceErrorEnvelope_getMessage(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30557,7 +30314,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceEvent_getEventId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceEvent_getEventId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30574,7 +30330,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceEvent_getType", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceEvent_getType(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30585,7 +30340,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceEvent_getPayloadJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceEvent_getPayloadJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30612,7 +30366,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceSummary_getId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceSummary_getId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30629,7 +30382,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceSummary_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceSummary_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30640,7 +30392,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceSummary_getStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceSummary_getStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30651,7 +30402,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TraceSummary_getKind", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TraceSummary_getKind(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30683,7 +30433,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_getRegion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_getRegion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30701,7 +30450,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_getModel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30731,7 +30479,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockConfig_getInferenceProfile", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockConfig_getInferenceProfile(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30776,7 +30523,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockConfig_getAccessKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockConfigGetAccessKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -30795,7 +30542,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockConfig_getSecretKey(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockConfigGetSecretKey(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -30814,7 +30561,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockConfig_getSessionToken(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockConfigGetSessionToken(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -30833,7 +30580,7 @@ public final class TPipeBootstrap {
     public static int TPipe_BedrockConfig_getProfileName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer buffer_size) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try {
-            if (buffer_size.isNull()) return ErrorCode.NULL_ARGUMENT; int[] sizeArr = new int[]{buffer_size.read()};
+            int[] sizeArr = buffer_size.isNull() ? new int[1] : new int[]{buffer_size.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
             int rc = NativeBridge.INSTANCE.bedrockConfigGetProfileName(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outBuf, sizeArr);
             writeOutResult(outBuf, sizeArr, buffer, buffer_size);
@@ -30873,7 +30620,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TracePayload_getPipelineId", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TracePayload_getPipelineId(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30891,7 +30637,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TracePayload_getHtmlContent", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TracePayload_getHtmlContent(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30909,7 +30654,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TracePayload_getName", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TracePayload_getName(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30927,7 +30671,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TracePayload_getStatus", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TracePayload_getStatus(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30945,7 +30688,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TracePayload_getKind", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TracePayload_getKind(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -30964,7 +30706,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_TracePayload_getTagsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_TracePayload_getTagsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -31022,7 +30763,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockPipe_getGuardrailIdentifier", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_getGuardrailIdentifier(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -31040,7 +30780,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_BedrockPipe_getGuardrailVersion", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockPipe_getGuardrailVersion(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -31360,7 +31099,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OllamaConfig_getModel", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OllamaConfig_getModel(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -31390,7 +31128,6 @@ public final class TPipeBootstrap {
     }
     @CEntryPoint(name = "TPipe_OllamaConfig_getHost", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_OllamaConfig_getHost(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -31486,7 +31223,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetPcpContextJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_mcpConversionResultGetPcpContextJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -31506,7 +31242,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetErrorsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_mcpConversionResultGetErrorsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -31526,7 +31261,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_mcpConversionResultGetWarningsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_mcpConversionResultGetWarningsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -31581,7 +31315,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_getJsonRpcBatchRequestRequestsJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getJsonRpcBatchRequestRequestsJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);
@@ -31613,7 +31346,6 @@ public final class TPipeBootstrap {
     @CEntryPoint(name = "TPipe_MCP_getJsonRpcBatchResponseResponsesJson", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_MCP_getJsonRpcBatchResponseResponsesJson(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        if (bufferSize.isNull()) return ErrorCode.NULL_ARGUMENT;
         try {
             int[] sizeArr = bufferSize.isNull() ? new int[1] : new int[]{bufferSize.read()};
             byte[] outBuf = readOutBuf(buffer, sizeArr[0]);

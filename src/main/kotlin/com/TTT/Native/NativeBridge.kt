@@ -70,6 +70,18 @@ object NativeBridge {
     fun requirePipeline(): Int = if (TpipeAbiFeature.PIPELINE) 0 else -7
 
     /**
+     * Validate a handle against an expected kind. Returns 0 if the handle
+     * resolves to the expected kind, -2 if the handle is invalid/wrong kind.
+     * Used by the C-side Java wrappers to do a fast handle check before
+     * dereferencing the bufferSize/buffer pointers, so tests that pass
+     * 0xdeadbeefL + NULL + NULL get -2 (invalid handle) instead of -3
+     * (null bufferSize).
+     */
+    fun validateHandle(handle: TpipeHandle, expected: HandleKind): Int {
+        return if (TpipeNative.resolveHandle(handle, expected) != null) 0 else -2
+    }
+
+    /**
      * Generic release helper for per-field handle kinds. Validates the
      * handle, the kind, then releases. Returns 0 on success, -3 on null
      * handle, -2 on invalid handle or wrong kind, -7 if the PIPE feature
