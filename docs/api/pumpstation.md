@@ -77,6 +77,45 @@ fun PathObject.getStashContent(stashId: String, station: PumpStation?): Converse
 `getStashContent` retrieves a stashed `ConverseData` by ID from the parent station's stash. Returns `null` if the station is null or no entry exists.
 
 
+## SuperPath Class
+
+`SuperPath` lives in `Pipeline/PumpStationSuperPath.kt` and extends `PathObject`. It bundles contained `PathObject`s behind one dispatchable path entry. Retrieve a registered bundle from a station with `station.getSuperPath(name): SuperPath?`.
+
+### SuperPath Public Properties
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `containedPaths` | `List<PathObject>` | empty | Immutable view of the contained paths. |
+| `defaultListingMessage` | `String?` | `null` | Optional override for `list` / zero-match replies when all contained paths are visible. |
+| `customRouter` | `((MultimodalContent, PumpStation, ConverseHistory?, String) -> PathObject?)?` | `null` | Optional strict router overriding envelope ops and schema sniffing (subject to visibility checks). |
+| `accessPolicy` | `((PathObject, PumpStation, MutableMap<String, Any>) -> SuperPathVisibilityDecision)?` | `null` | Bundle-level visibility policy evaluated across all contained paths. |
+| `stealthHiddenPaths` | `Boolean` | `false` | When true, hidden paths return `unknownTargetReply` phrasing while traces still record `op = "denied"`. |
+| `notifyOnVisibilityChange` | `Boolean` | `false` | When true, `PumpStation` emits `SuperPathVisibilityChanged` and appends a tail `ConverseRole.harness` notice to `turnHistory` on visibility diffs. |
+| `omitPathNamesFromSchema` | `Boolean` | `false` | When true, omits `One of: ...` from `resolveProtocolSchema()`. |
+| `hasDynamicVisibility` | `Boolean` (getter) | `false` | True when any dynamic visibility rule or `omitPathNamesFromSchema` is active. |
+
+### SuperPath Public Functions
+
+| Function | Description |
+|----------|-------------|
+| `addPath(path: PathObject): SuperPath` | Adds one contained path. |
+| `addPaths(paths: List<PathObject>): SuperPath` | Adds multiple contained paths. |
+| `setContainedPaths(paths: List<PathObject>): SuperPath` | Replaces the contained path list. |
+| `hidePath(name: String, reason: String? = null): Boolean` | Hides a contained path by name (case-insensitive) with an optional denial reason. |
+| `showPath(name: String): Boolean` | Restores an imperatively hidden contained path. |
+| `hidePaths(names: Collection<String>, reason: String? = null): SuperPath` | Hides multiple contained paths. |
+| `showPaths(names: Collection<String>): SuperPath` | Restores multiple contained paths. |
+| `setVisiblePaths(names: Collection<String>, hiddenReason: String? = null): SuperPath` | Shows only the named contained paths and hides all others. |
+| `setPathAvailability(name: String, reasonWhenHidden: String? = null, predicate: SuperPathAvailabilityPredicate?): SuperPath` | Sets or clears a per-path dynamic availability predicate. |
+| `setPathHiddenReason(name: String, reason: String?): SuperPath` | Sets or clears the default hidden reason for a contained path. |
+| `setAccessPolicy(policy: ...): SuperPath` | Sets or clears `accessPolicy`. |
+| `setVisibilityFilter(reasonWhenHidden: String? = null, filter: ((PathObject, PumpStationTaskState, MutableMap<String, Any>) -> Boolean)?): SuperPath` | Convenience wrapper over `setAccessPolicy`. |
+| `isPathVisible(name: String, station: PumpStation? = null): Boolean` | Evaluates current visibility for a contained path. |
+| `getVisiblePaths(station: PumpStation? = null): List<PathObject>` | Returns currently visible contained paths. |
+| `getHiddenPaths(station: PumpStation? = null): List<PathObject>` | Returns currently hidden contained paths. |
+| `resolveProtocolSchema(): String` | Builds the static JSON Schema hint for the dispatch menu. |
+
+
 ## TurnResult Sealed Class
 
 `TurnResult` lives in `Pipeline/PumpStationModels.kt:844`:

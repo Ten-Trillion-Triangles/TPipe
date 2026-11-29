@@ -628,12 +628,12 @@ data class PathFailed(
  * @property superPathName The outer [com.TTT.Pipeline.SuperPath]'s own pathName (what the dispatch
  *         agent selected).
  * @property op The resolution op that produced this event: `"list"`, `"describe"`, `"invoke"`,
- *         `"sniff"`, `"customRouter"`, `"disambiguate"`, or `"unknown"`.
+ *         `"sniff"`, `"customRouter"`, `"disambiguate"`, `"unknown"`, or `"denied"`.
  * @property targetPathName The contained path's name when the op resolved to a specific path;
  *         null for list/disambiguate/unknown ops.
  * @property success True when the op produced a useful reply (resolved listing, description,
  *         inner result, or routed customRouter hit); false for disambiguation, unknown
- *         targets, and unmatched inputs.
+ *         targets, denied hidden targets, and unmatched inputs.
  */
 @kotlinx.serialization.Serializable
 data class SuperPathRouted(
@@ -645,6 +645,23 @@ data class SuperPathRouted(
     val op: String,
     val targetPathName: String?,
     val success: Boolean
+) : PumpStationEvent
+
+/**
+ * Emitted before dispatch when a [com.TTT.Pipeline.SuperPath] with `notifyOnVisibilityChange = true`
+ * detects that its visible contained path set changed since the previous turn.
+ */
+@kotlinx.serialization.Serializable
+data class SuperPathVisibilityChanged(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Dispatch,
+    val superPathName: String,
+    val visiblePathNames: List<String>,
+    val hiddenPathNames: List<String>,
+    val newlyShown: List<String>,
+    val newlyHidden: List<String>
 ) : PumpStationEvent
 
 /**

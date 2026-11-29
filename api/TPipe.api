@@ -1911,6 +1911,7 @@ public final class com/TTT/Debug/TraceEventType : java/lang/Enum {
 	public static final field PUMP_STATION_STASH_CREATED Lcom/TTT/Debug/TraceEventType;
 	public static final field PUMP_STATION_STEERING_INJECTED Lcom/TTT/Debug/TraceEventType;
 	public static final field PUMP_STATION_SUPERPATH_ROUTED Lcom/TTT/Debug/TraceEventType;
+	public static final field PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED Lcom/TTT/Debug/TraceEventType;
 	public static final field PUMP_STATION_SUSPENDED Lcom/TTT/Debug/TraceEventType;
 	public static final field PUMP_STATION_WAIT_COMPLETED Lcom/TTT/Debug/TraceEventType;
 	public static final field PUMP_STATION_WAIT_STARTED Lcom/TTT/Debug/TraceEventType;
@@ -8348,15 +8349,21 @@ public final class com/TTT/Pipeline/Connector$Companion {
 
 public final class com/TTT/Pipeline/ContainedPathBlock {
 	public fun <init> (Ljava/lang/String;)V
+	public final fun availableWhen (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun availableWhen$default (Lcom/TTT/Pipeline/ContainedPathBlock;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 	public final fun bindFunction (Ljava/lang/String;Lkotlin/reflect/KFunction;)V
 	public final fun bindFunction (Lkotlin/reflect/KFunction;)V
 	public final fun getDescription ()Ljava/lang/String;
+	public final fun getHiddenReason ()Ljava/lang/String;
+	public final fun getInitiallyHidden ()Z
 	public final fun getPathObject ()Lcom/TTT/Pipeline/PathObject;
 	public final fun getPcpSchema ()Lcom/TTT/PipeContextProtocol/PcpContext;
 	public final fun getRisk ()Lcom/TTT/Pipeline/PathRiskLevel;
 	public final fun getSchema ()Ljava/lang/String;
 	public final fun setDescription (Ljava/lang/String;)V
 	public final fun setExecutionFunction (Lkotlin/jvm/functions/Function5;)V
+	public final fun setHiddenReason (Ljava/lang/String;)V
+	public final fun setInitiallyHidden (Z)V
 	public final fun setInternalAgent (Lcom/TTT/P2P/P2PInterface;)V
 	public final fun setOutputCaptureFunction (Lkotlin/jvm/functions/Function2;)V
 	public final fun setPcpSchema (Lcom/TTT/PipeContextProtocol/PcpContext;)V
@@ -10958,13 +10965,18 @@ public final class com/TTT/Pipeline/GatewayStageBlock {
 	public final fun getGateBlocking ()Z
 	public final fun getGateway ()Ljava/lang/String;
 	public final fun hidePath (Ljava/lang/String;)V
+	public final fun hideSuperPathMember (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun hideSuperPathMember$default (Lcom/TTT/Pipeline/GatewayStageBlock;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun onEnter (Lkotlin/jvm/functions/Function2;)V
 	public final fun revealPath (Ljava/lang/String;)V
 	public final fun setGateBlocking (Z)V
 	public final fun setGateway (Ljava/lang/String;)V
 	public final fun setHarnessAgents ([Lcom/TTT/Pipeline/HarnessAgentSlot;)V
 	public final fun setSetting (Lcom/TTT/Enums/PumpStationGatewaySetting;Lcom/TTT/Pipeline/PumpStationGatewaySettingValue;)V
+	public final fun setSuperPathVisibleMembers (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun setSuperPathVisibleMembers$default (Lcom/TTT/Pipeline/GatewayStageBlock;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun setVisiblePaths ([Ljava/lang/String;)V
+	public final fun showSuperPathMember (Ljava/lang/String;Ljava/lang/String;)V
 }
 
 public final class com/TTT/Pipeline/GoalValidationCompleted : com/TTT/Pipeline/PumpStationEvent {
@@ -14657,6 +14669,7 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun getSteeringService ()Lcom/TTT/Pipeline/PumpStationSteeringService;
 	public final fun getSteeringTargetMode ()Lcom/TTT/Pipeline/PumpStationControlTargetMode;
 	public final fun getSummaryMutex ()Lkotlinx/coroutines/sync/Mutex;
+	public final fun getSuperPath (Ljava/lang/String;)Lcom/TTT/Pipeline/SuperPath;
 	public final fun getTaskState ()Lcom/TTT/Pipeline/PumpStationTaskState;
 	public fun getTokenBudgetSettings ()Lcom/TTT/Pipe/TokenBudgetSettings;
 	public fun getTopLevelParentInterface ()Lcom/TTT/P2P/P2PInterface;
@@ -15679,6 +15692,22 @@ public final class com/TTT/Pipeline/PumpStationStageAction$HidePath : com/TTT/Pi
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/TTT/Pipeline/PumpStationStageAction$HideSuperPathMember : com/TTT/Pipeline/PumpStationStageAction {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStationStageAction$HideSuperPathMember;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/PumpStationStageAction$HideSuperPathMember;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/TTT/Pipeline/PumpStationStageAction$HideSuperPathMember;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMemberPathName ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getSuperPathName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/TTT/Pipeline/PumpStationStageAction$RevealPath : com/TTT/Pipeline/PumpStationStageAction {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -15727,6 +15756,22 @@ public final class com/TTT/Pipeline/PumpStationStageAction$SetSetting : com/TTT/
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/TTT/Pipeline/PumpStationStageAction$SetSuperPathVisibleMembers : com/TTT/Pipeline/PumpStationStageAction {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStationStageAction$SetSuperPathVisibleMembers;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/PumpStationStageAction$SetSuperPathVisibleMembers;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lcom/TTT/Pipeline/PumpStationStageAction$SetSuperPathVisibleMembers;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHiddenReason ()Ljava/lang/String;
+	public final fun getMemberPathNames ()Ljava/util/List;
+	public final fun getSuperPathName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/TTT/Pipeline/PumpStationStageAction$SetVisiblePaths : com/TTT/Pipeline/PumpStationStageAction {
 	public fun <init> (Ljava/util/List;)V
 	public final fun component1 ()Ljava/util/List;
@@ -15734,6 +15779,19 @@ public final class com/TTT/Pipeline/PumpStationStageAction$SetVisiblePaths : com
 	public static synthetic fun copy$default (Lcom/TTT/Pipeline/PumpStationStageAction$SetVisiblePaths;Ljava/util/List;ILjava/lang/Object;)Lcom/TTT/Pipeline/PumpStationStageAction$SetVisiblePaths;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getPathNames ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/TTT/Pipeline/PumpStationStageAction$ShowSuperPathMember : com/TTT/Pipeline/PumpStationStageAction {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStationStageAction$ShowSuperPathMember;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/PumpStationStageAction$ShowSuperPathMember;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/TTT/Pipeline/PumpStationStageAction$ShowSuperPathMember;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMemberPathName ()Ljava/lang/String;
+	public final fun getSuperPathName ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -16497,6 +16555,7 @@ public class com/TTT/Pipeline/SuperPath : com/TTT/Pipeline/PathObject {
 	public static final field OP_INVOKE Ljava/lang/String;
 	public static final field OP_LIST Ljava/lang/String;
 	public static final field RES_CUSTOM_ROUTER Ljava/lang/String;
+	public static final field RES_DENIED Ljava/lang/String;
 	public static final field RES_DISAMBIGUATE Ljava/lang/String;
 	public static final field RES_SNIFF Ljava/lang/String;
 	public static final field RES_UNKNOWN Ljava/lang/String;
@@ -16508,16 +16567,45 @@ public class com/TTT/Pipeline/SuperPath : com/TTT/Pipeline/PathObject {
 	public synthetic fun <init> (Lcom/TTT/P2P/KillSwitch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun addPath (Lcom/TTT/Pipeline/PathObject;)Lcom/TTT/Pipeline/SuperPath;
 	public final fun addPaths (Ljava/util/List;)Lcom/TTT/Pipeline/SuperPath;
+	public final fun getAccessPolicy ()Lkotlin/jvm/functions/Function3;
 	public final fun getContainedPaths ()Ljava/util/List;
 	public final fun getCustomRouter ()Lkotlin/jvm/functions/Function4;
 	public final fun getDefaultListingMessage ()Ljava/lang/String;
+	public final fun getHasDynamicVisibility ()Z
+	public final fun getHiddenPaths (Lcom/TTT/Pipeline/PumpStation;)Ljava/util/List;
+	public static synthetic fun getHiddenPaths$default (Lcom/TTT/Pipeline/SuperPath;Lcom/TTT/Pipeline/PumpStation;ILjava/lang/Object;)Ljava/util/List;
 	public fun getKillSwitch ()Lcom/TTT/P2P/KillSwitch;
+	public final fun getNotifyOnVisibilityChange ()Z
+	public final fun getOmitPathNamesFromSchema ()Z
+	public final fun getStealthHiddenPaths ()Z
+	public final fun getVisiblePaths (Lcom/TTT/Pipeline/PumpStation;)Ljava/util/List;
+	public static synthetic fun getVisiblePaths$default (Lcom/TTT/Pipeline/SuperPath;Lcom/TTT/Pipeline/PumpStation;ILjava/lang/Object;)Ljava/util/List;
+	public final fun hidePath (Ljava/lang/String;Ljava/lang/String;)Z
+	public static synthetic fun hidePath$default (Lcom/TTT/Pipeline/SuperPath;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Z
+	public final fun hidePaths (Ljava/util/Collection;Ljava/lang/String;)Lcom/TTT/Pipeline/SuperPath;
+	public static synthetic fun hidePaths$default (Lcom/TTT/Pipeline/SuperPath;Ljava/util/Collection;Ljava/lang/String;ILjava/lang/Object;)Lcom/TTT/Pipeline/SuperPath;
 	public fun init (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun isPathVisible (Ljava/lang/String;Lcom/TTT/Pipeline/PumpStation;)Z
+	public static synthetic fun isPathVisible$default (Lcom/TTT/Pipeline/SuperPath;Ljava/lang/String;Lcom/TTT/Pipeline/PumpStation;ILjava/lang/Object;)Z
 	public final fun resolveProtocolSchema ()Ljava/lang/String;
+	public final fun setAccessPolicy (Lkotlin/jvm/functions/Function3;)Lcom/TTT/Pipeline/SuperPath;
+	public final fun setAccessPolicy (Lkotlin/jvm/functions/Function3;)V
 	public final fun setContainedPaths (Ljava/util/List;)Lcom/TTT/Pipeline/SuperPath;
 	public final fun setCustomRouter (Lkotlin/jvm/functions/Function4;)V
 	public final fun setDefaultListingMessage (Ljava/lang/String;)V
 	public fun setKillSwitch (Lcom/TTT/P2P/KillSwitch;)V
+	public final fun setNotifyOnVisibilityChange (Z)V
+	public final fun setOmitPathNamesFromSchema (Z)V
+	public final fun setPathAvailability (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)Lcom/TTT/Pipeline/SuperPath;
+	public static synthetic fun setPathAvailability$default (Lcom/TTT/Pipeline/SuperPath;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/TTT/Pipeline/SuperPath;
+	public final fun setPathHiddenReason (Ljava/lang/String;Ljava/lang/String;)Lcom/TTT/Pipeline/SuperPath;
+	public final fun setStealthHiddenPaths (Z)V
+	public final fun setVisibilityFilter (Ljava/lang/String;Lkotlin/jvm/functions/Function3;)Lcom/TTT/Pipeline/SuperPath;
+	public static synthetic fun setVisibilityFilter$default (Lcom/TTT/Pipeline/SuperPath;Ljava/lang/String;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Lcom/TTT/Pipeline/SuperPath;
+	public final fun setVisiblePaths (Ljava/util/Collection;Ljava/lang/String;)Lcom/TTT/Pipeline/SuperPath;
+	public static synthetic fun setVisiblePaths$default (Lcom/TTT/Pipeline/SuperPath;Ljava/util/Collection;Ljava/lang/String;ILjava/lang/Object;)Lcom/TTT/Pipeline/SuperPath;
+	public final fun showPath (Ljava/lang/String;)Z
+	public final fun showPaths (Ljava/util/Collection;)Lcom/TTT/Pipeline/SuperPath;
 }
 
 public final class com/TTT/Pipeline/SuperPath$Companion {
@@ -16529,14 +16617,23 @@ public final class com/TTT/Pipeline/SuperPathBlock {
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getDispatchHint ()Ljava/lang/String;
 	public final fun getListingMessage ()Ljava/lang/String;
+	public final fun getNotifyOnVisibilityChange ()Z
+	public final fun getOmitPathNamesFromSchema ()Z
 	public final fun getRisk ()Lcom/TTT/Pipeline/PathRiskLevel;
+	public final fun getStealthHiddenPaths ()Z
 	public final fun getSuperPath ()Lcom/TTT/Pipeline/SuperPath;
 	public final fun path (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun setAccessPolicy (Lkotlin/jvm/functions/Function3;)V
 	public final fun setCustomRouter (Lkotlin/jvm/functions/Function4;)V
 	public final fun setDescription (Ljava/lang/String;)V
 	public final fun setDispatchHint (Ljava/lang/String;)V
 	public final fun setListingMessage (Ljava/lang/String;)V
+	public final fun setNotifyOnVisibilityChange (Z)V
+	public final fun setOmitPathNamesFromSchema (Z)V
 	public final fun setRisk (Lcom/TTT/Pipeline/PathRiskLevel;)V
+	public final fun setStealthHiddenPaths (Z)V
+	public final fun setVisibilityFilter (Ljava/lang/String;Lkotlin/jvm/functions/Function3;)V
+	public static synthetic fun setVisibilityFilter$default (Lcom/TTT/Pipeline/SuperPathBlock;Ljava/lang/String;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
 }
 
 public final class com/TTT/Pipeline/SuperPathRouted : com/TTT/Pipeline/PumpStationEvent {
@@ -16579,6 +16676,71 @@ public final synthetic class com/TTT/Pipeline/SuperPathRouted$$serializer : kotl
 
 public final class com/TTT/Pipeline/SuperPathRouted$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/TTT/Pipeline/SuperPathVisibilityChanged : com/TTT/Pipeline/PumpStationEvent {
+	public static final field Companion Lcom/TTT/Pipeline/SuperPathVisibilityChanged$Companion;
+	public fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()J
+	public final fun component4 ()Lcom/TTT/Pipeline/PumpStationPhase;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lcom/TTT/Pipeline/SuperPathVisibilityChanged;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/SuperPathVisibilityChanged;Ljava/lang/String;IJLcom/TTT/Pipeline/PumpStationPhase;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/TTT/Pipeline/SuperPathVisibilityChanged;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHiddenPathNames ()Ljava/util/List;
+	public final fun getNewlyHidden ()Ljava/util/List;
+	public final fun getNewlyShown ()Ljava/util/List;
+	public fun getPhase ()Lcom/TTT/Pipeline/PumpStationPhase;
+	public fun getRunId ()Ljava/lang/String;
+	public final fun getSuperPathName ()Ljava/lang/String;
+	public fun getTimestamp ()J
+	public fun getTurnIndex ()I
+	public final fun getVisiblePathNames ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/TTT/Pipeline/SuperPathVisibilityChanged$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/TTT/Pipeline/SuperPathVisibilityChanged$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/TTT/Pipeline/SuperPathVisibilityChanged;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/TTT/Pipeline/SuperPathVisibilityChanged;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/TTT/Pipeline/SuperPathVisibilityChanged$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/TTT/Pipeline/SuperPathVisibilityDecision {
+	public static final field Companion Lcom/TTT/Pipeline/SuperPathVisibilityDecision$Companion;
+	public fun <init> (ZLjava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;)Lcom/TTT/Pipeline/SuperPathVisibilityDecision;
+	public static synthetic fun copy$default (Lcom/TTT/Pipeline/SuperPathVisibilityDecision;ZLjava/lang/String;ILjava/lang/Object;)Lcom/TTT/Pipeline/SuperPathVisibilityDecision;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getVisible ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/TTT/Pipeline/SuperPathVisibilityDecision$Companion {
+	public final fun deny (Ljava/lang/String;)Lcom/TTT/Pipeline/SuperPathVisibilityDecision;
+	public static synthetic fun deny$default (Lcom/TTT/Pipeline/SuperPathVisibilityDecision$Companion;Ljava/lang/String;ILjava/lang/Object;)Lcom/TTT/Pipeline/SuperPathVisibilityDecision;
+	public final fun getALLOW ()Lcom/TTT/Pipeline/SuperPathVisibilityDecision;
 }
 
 public final class com/TTT/Pipeline/TaskProgress {

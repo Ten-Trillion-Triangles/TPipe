@@ -96,6 +96,26 @@ sealed interface PumpStationStageAction
     /** Replace the entire visible path set with exactly these names. */
     data class SetVisiblePaths(val pathNames: List<String>) : PumpStationStageAction
 
+    /** Hide a contained path inside a [SuperPath] without changing the dispatch menu. */
+    data class HideSuperPathMember(
+        val superPathName: String,
+        val memberPathName: String,
+        val reason: String? = null
+    ) : PumpStationStageAction
+
+    /** Show a previously hidden contained path inside a [SuperPath] without changing the dispatch menu. */
+    data class ShowSuperPathMember(
+        val superPathName: String,
+        val memberPathName: String
+    ) : PumpStationStageAction
+
+    /** Replace the visible contained path set inside a [SuperPath] without changing the dispatch menu. */
+    data class SetSuperPathVisibleMembers(
+        val superPathName: String,
+        val memberPathNames: List<String>,
+        val hiddenReason: String? = null
+    ) : PumpStationStageAction
+
     /** Enable or disable a named harness agent slot. */
     data class SetHarnessAgentEnabled(val slotName: String, val enabled: Boolean) : PumpStationStageAction
 

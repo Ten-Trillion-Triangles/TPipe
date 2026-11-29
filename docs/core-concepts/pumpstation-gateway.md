@@ -213,6 +213,9 @@ When the stage advances, the new stage's `onEnter` actions run in list order on 
 | `RevealPath(name)` | Moves a reserve path into the visible path list, bypassing its `revealWhen` predicate. |
 | `HidePath(name)` | Hides a path: a visible path moves back into the reserve list; a reserve path revealed by its `revealWhen` predicate has the predicate neutralised and the sticky reveal flag cleared, so it leaves the visible set. |
 | `SetVisiblePaths(names...)` | Replaces the entire visible path set with exactly these names. |
+| `HideSuperPathMember(superPath, member, reason?)` | Hides a contained path inside a `SuperPath` without changing the dispatch menu. |
+| `ShowSuperPathMember(superPath, member)` | Restores a hidden contained path inside a `SuperPath`. |
+| `SetSuperPathVisibleMembers(superPath, members..., hiddenReason?)` | Replaces the visible contained path set inside a `SuperPath`. |
 | `SetHarnessAgentEnabled(name, enabled)` | Enables or disables one named harness agent slot. |
 | `SetHarnessAgents(slots...)` | Replaces the entire harness agent roster. |
 | `SetSetting(setting, value)` | Changes one station setting. |

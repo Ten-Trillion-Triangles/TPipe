@@ -481,6 +481,48 @@ private suspend fun PumpStation.applyStageActionBody(action: PumpStationStageAct
             else "set visible paths: no path named ${missing.joinToString(", ")}"
         }
 
+        is PumpStationStageAction.HideSuperPathMember ->
+        {
+            val path = getPath(action.superPathName)
+            when
+            {
+                path == null -> "hide superPath member ${action.superPathName}/${action.memberPathName}: no path named ${action.superPathName}"
+                path !is SuperPath -> "hide superPath member ${action.superPathName}/${action.memberPathName}: '${action.superPathName}' is not a SuperPath"
+                path.hidePath(action.memberPathName, action.reason) -> null
+                else -> "hide superPath member ${action.superPathName}/${action.memberPathName}: no such contained path"
+            }
+        }
+
+        is PumpStationStageAction.ShowSuperPathMember ->
+        {
+            val path = getPath(action.superPathName)
+            when
+            {
+                path == null -> "show superPath member ${action.superPathName}/${action.memberPathName}: no path named ${action.superPathName}"
+                path !is SuperPath -> "show superPath member ${action.superPathName}/${action.memberPathName}: '${action.superPathName}' is not a SuperPath"
+                path.showPath(action.memberPathName) -> null
+                else -> "show superPath member ${action.superPathName}/${action.memberPathName}: no such contained path"
+            }
+        }
+
+        is PumpStationStageAction.SetSuperPathVisibleMembers ->
+        {
+            val path = getPath(action.superPathName)
+            when
+            {
+                path == null -> "set superPath visible members ${action.superPathName}: no path named ${action.superPathName}"
+                path !is SuperPath -> "set superPath visible members ${action.superPathName}: '${action.superPathName}' is not a SuperPath"
+                else ->
+                {
+                    val known = path.containedPaths.map { it.pathName.trim().lowercase() }.toSet()
+                    val missing = action.memberPathNames.filter { it.trim().lowercase() !in known }
+                    path.setVisiblePaths(action.memberPathNames, action.hiddenReason)
+                    if (missing.isEmpty()) null
+                    else "set superPath visible members ${action.superPathName}: no contained path named ${missing.joinToString(", ")}"
+                }
+            }
+        }
+
         is PumpStationStageAction.SetHarnessAgentEnabled ->
         {
             val slots = additionalHarnessAgentSlotsInternal
@@ -588,6 +630,10 @@ internal fun describeStageAction(action: PumpStationStageAction): String =
         is PumpStationStageAction.RevealPath -> "reveal path ${action.pathName}"
         is PumpStationStageAction.HidePath -> "hide path ${action.pathName}"
         is PumpStationStageAction.SetVisiblePaths -> "set visible paths ${action.pathNames.joinToString(", ")}"
+        is PumpStationStageAction.HideSuperPathMember -> "hide superPath member ${action.superPathName}/${action.memberPathName}"
+        is PumpStationStageAction.ShowSuperPathMember -> "show superPath member ${action.superPathName}/${action.memberPathName}"
+        is PumpStationStageAction.SetSuperPathVisibleMembers ->
+            "set superPath ${action.superPathName} visible members ${action.memberPathNames.joinToString(", ")}"
         is PumpStationStageAction.SetHarnessAgentEnabled ->
             "${if(action.enabled) "enable" else "disable"} harness agent ${action.slotName}"
         is PumpStationStageAction.SetHarnessAgents -> "set harness agents (${action.slots.size} slots)"

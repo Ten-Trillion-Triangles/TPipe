@@ -966,7 +966,7 @@ The `gatewayStage { }` block declares one stage in the ordered sequence:
 | `gateway` | `String` | `""` | The gateway that gates this stage. |
 | `gateBlocking` | `Boolean` | `true` | When false, a "not complete" verdict still advances the stage. |
 
-The stage block also exposes the action helpers `revealPath`, `hidePath`, `setVisiblePaths`, `enableHarnessAgent`, `disableHarnessAgent`, `setHarnessAgents`, `setSetting` and `onEnter`. See [Gateway System](#gateway-system) for the full model.
+The stage block also exposes the action helpers `revealPath`, `hidePath`, `setVisiblePaths`, `hideSuperPathMember`, `showSuperPathMember`, `setSuperPathVisibleMembers`, `enableHarnessAgent`, `disableHarnessAgent`, `setHarnessAgents`, `setSetting` and `onEnter`. See [Gateway System](#gateway-system) for the full model.
 
 ### `memory { }` Block
 
@@ -1733,6 +1733,38 @@ pumpStation("research") {
 
 Because contained paths are not members of the station's `pathList`, **per-inner-path kill switches are not individually enforced** by the harness — the `SuperPath`'s own `killSwitch` and the station-level checks cover cost. A `SuperPath` may nest other `SuperPath`s up to a depth of 4 (init-time error beyond).
 
+### Dynamic visibility
+
+Contained paths inside a `SuperPath` can be hidden or shown at runtime without mutating the dispatch menu line, keeping the dispatch prompt cache intact. Visibility is non-sticky and enforced on `list`, `describe`, `invoke`, schema sniffing, and `customRouter`.
+
+| Mechanism | API / DSL | Behavior |
+|---|---|---|
+| Imperative | `hidePath`, `showPath`, `hidePaths`, `showPaths`, `setVisiblePaths` | Toggles contained paths by name (retrievable via `station.getSuperPath(name)`). |
+| Per-path predicate | `availableWhen(reasonWhenHidden) { taskState, ctx -> ... }` / `setPathAvailability` | Evaluates on every visibility check; optional `initiallyHidden` / `hiddenReason`. |
+| Bundle policy | `setAccessPolicy` / `setVisibilityFilter` | Evaluates a single filter across all contained paths. |
+| Gateway stage | `hideSuperPathMember`, `showSuperPathMember`, `setSuperPathVisibleMembers` | Toggles inner paths on stage transitions without altering `pathList`. |
+| Behavior flags | `stealthHiddenPaths`, `notifyOnVisibilityChange`, `omitPathNamesFromSchema` | Masks hidden paths as unknown; appends tail `ConverseRole.harness` notices on change; omits `One of: ...` from `resolveProtocolSchema()` (automatic when dynamic rules are set). |
+
+All three control layers compose with AND: a contained path is usable only when not imperatively hidden and all configured predicates allow it. Denied calls emit `SuperPathRouted(op = "denied", success = false)`, and `notifyOnVisibilityChange = true` emits `SuperPathVisibilityChanged`.
+
+```kotlin
+superPath("fileTools") {
+    description = "File reading and editing tools."
+    notifyOnVisibilityChange = true
+    path("readFile") {
+        description = "Reads a file."
+        setExecutionFunction { ... }
+    }
+    path("writeFile") {
+        description = "Writes a file."
+        availableWhen(reasonWhenHidden = "Plan mode active.") { _, ctx ->
+            ctx["planMode"] != true
+        }
+        setExecutionFunction { ... }
+    }
+}
+```
+
 
 ## Async Substrate
 
@@ -2459,6 +2491,9 @@ When the stage advances, the new stage's `onEnter` actions run in list order on 
 | `RevealPath(name)` | Moves a reserve path into the visible path list, bypassing its `revealWhen` predicate. |
 | `HidePath(name)` | Hides a path: a visible path moves back into the reserve list; a reserve path revealed by its `revealWhen` predicate has the predicate neutralised and the sticky reveal flag cleared, so it leaves the visible set. |
 | `SetVisiblePaths(names...)` | Replaces the entire visible path set with exactly these names. |
+| `HideSuperPathMember(superPath, member, reason?)` | Hides a contained path inside a `SuperPath` without changing the dispatch menu. |
+| `ShowSuperPathMember(superPath, member)` | Restores a hidden contained path inside a `SuperPath`. |
+| `SetSuperPathVisibleMembers(superPath, members..., hiddenReason?)` | Replaces the visible contained path set inside a `SuperPath`. |
 | `SetHarnessAgentEnabled(name, enabled)` | Enables or disables one named harness agent slot. |
 | `SetHarnessAgents(slots...)` | Replaces the entire harness agent roster. |
 | `SetSetting(setting, value)` | Changes one station setting. |

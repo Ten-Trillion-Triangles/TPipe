@@ -2897,6 +2897,7 @@ private fun pathKey(name: String): String = name.lowercase()
             val desc = path.init()
             pathDescriptors.paths.add(desc)
         }
+        seedSuperPathVisibilityBaselines()
 
         // Bind parent interface to all agents
         judgeAgent?.setParentInterface(this)
@@ -4055,7 +4056,11 @@ private fun pathKey(name: String): String = name.lowercase()
      * Returns a path by name, searching both normal and reserve paths.
      * Lookup is case-insensitive per the contract documented on [pathList].
      */
+    /** Returns the registered path (normal or reserve) by name, or null if not found. */
     fun getPath(name: String): PathObject? = pathList[pathKey(name)] ?: reservePaths[pathKey(name)]
+
+    /** Returns the registered [SuperPath] by name, or null if not found or not a [SuperPath]. */
+    fun getSuperPath(name: String): SuperPath? = getPath(name) as? SuperPath
 
     /**
      * Adds a path to the normal path list (not reserve). The path's parent is set to this station,
@@ -4106,7 +4111,66 @@ private fun pathKey(name: String): String = name.lowercase()
     /**
      * Returns names of all reserve paths (whether revealed or not).
      */
+    /** Returns names of all reserve paths (whether revealed or not). */
     fun getReservePathNames(): List<String> = reservePaths.values.map { it.pathName }
+
+    /**
+     * Seeds initial visibility baselines for all registered [SuperPath]s (and nested [SuperPath]s)
+     * that have `notifyOnVisibilityChange` enabled, preventing a spurious diff notice on turn 0.
+     */
+    private fun seedSuperPathVisibilityBaselines()
+    {
+        val visited = mutableSetOf<SuperPath>()
+        fun seedRecursive(sp: SuperPath)
+        {
+            if (!visited.add(sp)) return
+            if (sp.notifyOnVisibilityChange)
+            {
+                sp.seedVisibilityBaseline(this)
+            }
+            for (child in sp.containedPaths)
+            {
+                if (child is SuperPath) seedRecursive(child)
+            }
+        }
+        for (p in pathList.values)
+        {
+            if (p is SuperPath) seedRecursive(p)
+        }
+        for (p in reservePaths.values)
+        {
+            if (p is SuperPath) seedRecursive(p)
+        }
+    }
+
+    /**
+     * Returns all currently visible [SuperPath]s (normal + revealed reserve + visible nested
+     * [SuperPath]s) for pre-dispatch visibility notice synchronization.
+     */
+    internal fun visibleSuperPaths(): List<SuperPath>
+    {
+        val result = mutableListOf<SuperPath>()
+        val visited = mutableSetOf<SuperPath>()
+        fun collect(sp: SuperPath)
+        {
+            if (!visited.add(sp)) return
+            result.add(sp)
+            for (child in sp.getVisiblePaths(this))
+            {
+                if (child is SuperPath) collect(child)
+            }
+        }
+        for (p in pathList.values)
+        {
+            if (p is SuperPath) collect(p)
+        }
+        for (key in revealedReservePaths)
+        {
+            val p = reservePaths[key]
+            if (p is SuperPath) collect(p)
+        }
+        return result
+    }
 
     /**
      * Saves a snapshot of the current harness state at a high-risk boundary

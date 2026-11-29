@@ -65,6 +65,49 @@ internal fun PumpStation.getVisibleDescriptors(): List<PathDescriptionData> =
     getVisiblePathDescriptorsForDispatch().paths
 
 /**
+ * Diffs visible inner paths on every visible [SuperPath] with `notifyOnVisibilityChange = true`,
+ * emitting [SuperPathVisibilityChanged] and appending a prefix-cache-friendly `ConverseRole.harness`
+ * notice to the tail of [PumpStation.turnHistory] whenever the visible set changed.
+ */
+internal fun PumpStation.syncSuperPathVisibilityNotices()
+{
+    for (sp in visibleSuperPaths())
+    {
+        if (!sp.notifyOnVisibilityChange) continue
+        val diff = sp.pollVisibilityDiff(this) ?: continue
+
+        emitEventInternal(SuperPathVisibilityChanged(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            superPathName = sp.pathName,
+            visiblePathNames = diff.visiblePathNames,
+            hiddenPathNames = diff.hiddenPathNames,
+            newlyShown = diff.newlyShown,
+            newlyHidden = diff.newlyHidden
+        ))
+
+        val availableText = if (diff.visiblePathNames.isEmpty()) "(none)" else diff.visiblePathNames.joinToString(", ")
+        val parts = mutableListOf<String>()
+        if (diff.newlyShown.isNotEmpty())
+        {
+            parts.add("newly available: ${diff.newlyShown.joinToString(", ")}")
+        }
+        if (!sp.stealthHiddenPaths && diff.newlyHidden.isNotEmpty())
+        {
+            parts.add("now unavailable: ${diff.newlyHidden.joinToString(", ")}")
+        }
+        val deltaSuffix = if (parts.isNotEmpty()) " (${parts.joinToString("; ")})" else ""
+        val notice = "[Harness Notice] SuperPath '${sp.pathName}' available paths updated$deltaSuffix — currently available: $availableText."
+        turnHistory.add(
+            ConverseData(
+                role = ConverseRole.harness,
+                content = MultimodalContent(text = notice)
+            )
+        )
+    }
+}
+
+/**
  * R.1: Refresh agent instances per turn. Invokes builder functions to get
  * fresh, thread-safe agent instances for this turn. If no builder is set,
  * the existing instance is kept.
@@ -3589,6 +3632,7 @@ internal suspend fun PumpStation.runTurn(): TurnResult
     // Phase boundary: BeforeDispatch.
     injectInterruptForPhase(PumpStationPausePhase.BeforeDispatch, turnSnapshot)
     injectSteeringForPhase(PumpStationPausePhase.BeforeDispatch)
+    syncSuperPathVisibilityNotices()
     val pathRequest = when (pathExecutionShapeInternal)
     {
         PathExecutionShape.SinglePath -> runDispatchPhase()

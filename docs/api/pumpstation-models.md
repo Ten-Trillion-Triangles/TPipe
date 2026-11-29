@@ -772,6 +772,8 @@ The full event taxonomy is documented below. Each event has a corresponding `Tra
 | Event | Data | Phase | Description |
 |-------|------|-------|-------------|
 | `ReservePathRevealed` | `pathName: String`, `reservePathNames: List<String>` | `Dispatch` | Emitted on the first turn a reserve path becomes visible. |
+| `SuperPathRouted` | `superPathName: String`, `op: String`, `targetPathName: String?`, `success: Boolean` | `PathExecution` | Emitted on every `SuperPath` resolution branch (`list`, `describe`, `invoke`, `sniff`, `customRouter`, `disambiguate`, `unknown`, `denied`). |
+| `SuperPathVisibilityChanged` | `superPathName: String`, `visiblePathNames: List<String>`, `hiddenPathNames: List<String>`, `newlyShown: List<String>`, `newlyHidden: List<String>` | `Dispatch` | Emitted before dispatch when a `SuperPath` with `notifyOnVisibilityChange = true` changes its visible set. |
 | `LoopGuardTripped` | `guard: String`, `pathName: String`, `detail: String`, `metric: String`, `observed: Int`, `limit: Int` | `PathExecution` | Emitted when a loop guard fires. The `guard` field discriminates which guard tripped: `maxConsecutiveSamePath` (same path dispatched N consecutive turns), `maxTotalPathCallsPerPath` (path call-count cap exceeded), or `maxConsecutiveUnknownPaths` (N consecutive dispatches of unregistered path names). |
 | `ContextBlowoutDetected` | `fillRatio: Double`, `threshold: Double`, `afterPhase: PumpStationPhase` | `MemoryUpdate` | Emitted when context-window fill ratio exceeds `blowoutThreshold` at a phase boundary. |
 
@@ -1087,6 +1089,9 @@ sealed interface PumpStationStageAction
     data class RevealPath(val pathName: String) : PumpStationStageAction
     data class HidePath(val pathName: String) : PumpStationStageAction
     data class SetVisiblePaths(val pathNames: List<String>) : PumpStationStageAction
+    data class HideSuperPathMember(val superPathName: String, val memberPathName: String, val reason: String? = null) : PumpStationStageAction
+    data class ShowSuperPathMember(val superPathName: String, val memberPathName: String) : PumpStationStageAction
+    data class SetSuperPathVisibleMembers(val superPathName: String, val memberPathNames: List<String>, val hiddenReason: String? = null) : PumpStationStageAction
     data class SetHarnessAgentEnabled(val slotName: String, val enabled: Boolean) : PumpStationStageAction
     data class SetHarnessAgents(val slots: List<HarnessAgentSlot>) : PumpStationStageAction
     data class SetSetting(
@@ -1104,6 +1109,9 @@ Actions are applied in list order on the foreground harness loop, immediately af
 | `RevealPath` | Moves a reserve path into the visible path list, bypassing its `revealWhen` predicate. |
 | `HidePath` | Hides a path: a visible path moves back into the reserve list; a reserve path revealed by its `revealWhen` predicate has the predicate neutralised and the sticky reveal flag cleared, so it leaves the visible set. |
 | `SetVisiblePaths` | Replaces the entire visible path set with exactly these names. |
+| `HideSuperPathMember` | Hides a contained path inside a `SuperPath` without changing the dispatch menu. |
+| `ShowSuperPathMember` | Restores a hidden contained path inside a `SuperPath`. |
+| `SetSuperPathVisibleMembers` | Replaces the visible contained path set inside a `SuperPath`. |
 | `SetHarnessAgentEnabled` | Enables or disables one named harness agent slot. |
 | `SetHarnessAgents` | Replaces the entire harness agent roster. |
 | `SetSetting` | Changes one station setting. |
@@ -1280,6 +1288,7 @@ The `revealWhen` predicate on a `PathObject` is typed as this alias. The receive
 | `MemoryWriteProposal` (sealed interface) and its `Lorebook` / `Summary` subtypes | `Pipeline/PumpStationMemoryModels.kt` |
 | `MemoryWriteKind` | `Enums/MemoryWriteKind.kt` |
 | `HealthContext`, `HealthReport` | `Pipeline/PumpStationModels.kt` |
+| `SuperPathVisibilityDecision`, `SuperPathAvailabilityPredicate` | `Pipeline/PumpStationSuperPath.kt` |
 | `PumpStationGatewayVerdict`, `PumpStationGatewayConfig`, `PumpStationGatewayStage`, `PumpStationStageAction`, `PumpStationGatewaySettingValue` | `Pipeline/PumpStationGatewayModels.kt` |
 | `PumpStationGatewayService` | `Pipeline/PumpStationGatewayService.kt` |
 | `PumpStationGatewayHistorySource`, `PumpStationGatewayPromptPlacement`, `PumpStationGatewaySetting` | `Enums/PumpStationGatewayHistorySource.kt`, `Enums/PumpStationGatewayPromptPlacement.kt`, `Enums/PumpStationGatewaySetting.kt` |

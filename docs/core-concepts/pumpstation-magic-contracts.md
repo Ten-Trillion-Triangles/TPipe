@@ -706,11 +706,11 @@ Not an LLM contract — a **routing contract**. It lets a `SuperPath` (a bundle 
 
 | op | Resolves to | Reply |
 |----|-------------|-------|
-| `list` | — | names + descriptions of all contained paths (or the developer `listingMessage`) |
+| `list` | — | names + descriptions of currently visible contained paths (or `listingMessage` when all are visible) |
 | `describe` | a contained path by name | that path's `PathDescriptionData` (the record the agent would see in its own system prompt) |
 | `invoke` | a contained path by name | the contained path's **normal execution result**, with loop-control flags carried through |
 
-An unknown `pathName` produces a correction reply listing the valid names (teaches the LLM via history, harness-notice style). When the input has **no valid `op`**, the `SuperPath` **sniffs** the JSON against each contained path's required top-level keys: a unique match is invoked, multiple matches yield a disambiguation reply, zero matches fall back to the listing. A developer `customRouter` overrides both.
+An unknown `pathName` produces a correction reply listing the valid visible names (teaches the LLM via history, harness-notice style). Hidden contained paths are excluded from `list` and sniffing, and return a denial reply on `describe`/`invoke`/`customRouter` (or the unknown-target reply when `stealthHiddenPaths = true`). When dynamic visibility is configured, `resolveProtocolSchema()` omits the static path-name list and directs the dispatch agent to `op=list`. When the input has **no valid `op`**, the `SuperPath` **sniffs** the JSON against each visible contained path's required top-level keys: a unique match is invoked, multiple matches yield a disambiguation reply, zero matches check for a unique hidden match (denying unless `stealthHiddenPaths = true`) before falling back to the listing. A developer `customRouter` overrides both (still subject to visibility checks).
 
 ### Why (the cache economics)
 
@@ -718,7 +718,7 @@ The whole point is prompt-cache stability. A `SuperPath` keeps exactly **one sta
 
 ### Events
 
-`SuperPathRouted(superPathName, op, targetPathName, success)` is emitted on every resolution branch (`list`, `describe`, `invoke`, `sniff`, `customRouter`, `disambiguate`, `unknown`). Trace type `PUMP_STATION_SUPERPATH_ROUTED` (icon `🔀`). Because contained paths are never in the station's `pathList`, this event (and the `routedVia` metadata on routed results) is the only way to follow sub-agent traffic that is invisible to the dispatch menu.
+`SuperPathRouted(superPathName, op, targetPathName, success)` is emitted on every resolution branch (`list`, `describe`, `invoke`, `sniff`, `customRouter`, `disambiguate`, `unknown`, `denied`). Trace type `PUMP_STATION_SUPERPATH_ROUTED` (icon `🔀`). When `notifyOnVisibilityChange = true`, `SuperPathVisibilityChanged` (`PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED`, icon `👁`) is emitted before dispatch whenever the visible inner path set changes. Because contained paths are never in the station's `pathList`, these events (and the `routedVia` metadata on routed results) are the only way to follow sub-agent traffic that is invisible to the dispatch menu.
 
 
 ## Strict vs Lenient Parsing

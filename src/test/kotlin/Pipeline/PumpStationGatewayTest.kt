@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -225,6 +226,9 @@ class PumpStationGatewayTest
             PumpStationStageAction.RevealPath("p1"),
             PumpStationStageAction.HidePath("p2"),
             PumpStationStageAction.SetVisiblePaths(listOf("p1", "p2")),
+            PumpStationStageAction.HideSuperPathMember("fileTools", "writeFile", "Plan mode"),
+            PumpStationStageAction.ShowSuperPathMember("fileTools", "writeFile"),
+            PumpStationStageAction.SetSuperPathVisibleMembers("fileTools", listOf("readFile"), "Read-only"),
             PumpStationStageAction.SetHarnessAgentEnabled("reviewer", true),
             PumpStationStageAction.SetHarnessAgents(emptyList()),
             PumpStationStageAction.SetSetting(
@@ -234,7 +238,7 @@ class PumpStationGatewayTest
             PumpStationStageAction.Custom { }
         )
 
-        assertEquals(7, actions.size, "every reconfiguration kind must be expressible")
+        assertEquals(10, actions.size, "every reconfiguration kind must be expressible")
     }
 
     @Test
@@ -1492,5 +1496,80 @@ class PumpStationGatewayTest
         val failures = advance!!.failed.joinToString(" ")
         assertTrue("nope1" in failures, "the first missing path must be reported")
         assertTrue("nope2" in failures, "the second missing path must be reported")
+    }
+
+    @Test
+    fun `SuperPath member stage actions hide, show, setVisibleMembers, and report errors cleanly`() = runBlocking {
+        val writeCount = IntArray(1)
+        val station = pumpStation("gateway-superpath-members") {
+            judgeAgent = notDoneJudge()
+            dispatchAgent = dispatchAlwaysPicks("fileTools")
+            superPath("fileTools") {
+                description = "File tools"
+                path("readFile") {
+                    description = "Reads a file."
+                    setExecutionFunction { _, _, _, _ -> MultimodalContent(text = "read ok") }
+                }
+                path("writeFile") {
+                    description = "Writes a file."
+                    setExecutionFunction { _, _, _, _ ->
+                        writeCount[0]++
+                        MultimodalContent(text = "write ok")
+                    }
+                }
+            }
+            path("regularPath") {
+                description = "Not a SuperPath."
+                setExecutionFunction { _, _, _, _ -> MultimodalContent(text = "regular") }
+            }
+            gateway("todo-check") {
+                agent = Pipeline().apply { add(GatewayTestPipe(completeVerdict)) }
+            }
+            gatewayStage("plan") {
+                gateway = "todo-check"
+                hideSuperPathMember("fileTools", "writeFile", reason = "Plan mode active")
+            }
+            gatewayStage("execute") {
+                gateway = "todo-check"
+                showSuperPathMember("fileTools", "writeFile")
+            }
+            gatewayStage("readonly") {
+                gateway = "todo-check"
+                setSuperPathVisibleMembers("fileTools", "readFile", hiddenReason = "Read-only stage")
+            }
+        }
+
+        val sp = station.getSuperPath("fileTools")!!
+        val stages = station.getGatewayStages()
+        assertEquals(3, stages.size)
+        assertTrue(stages[0].onEnter.single() is PumpStationStageAction.HideSuperPathMember)
+        assertTrue(stages[1].onEnter.single() is PumpStationStageAction.ShowSuperPathMember)
+        assertTrue(stages[2].onEnter.single() is PumpStationStageAction.SetSuperPathVisibleMembers)
+
+        // HideSuperPathMember keeps fileTools in dispatch menu while hiding writeFile inside it
+        assertNull(station.applyStageAction(PumpStationStageAction.HideSuperPathMember("fileTools", "writeFile", "Plan mode")))
+        assertTrue("fileTools" in station.getVisiblePathNames())
+        assertFalse(sp.isPathVisible("writeFile", station))
+        val deniedRes = sp.execute(MultimodalContent(text = """{"op":"invoke","pathName":"writeFile","args":{}}"""), station, null, "")
+        assertEquals(0, writeCount[0])
+        assertTrue(deniedRes.text.contains("Plan mode"))
+
+        // ShowSuperPathMember restores writeFile
+        assertNull(station.applyStageAction(PumpStationStageAction.ShowSuperPathMember("fileTools", "writeFile")))
+        assertTrue(sp.isPathVisible("writeFile", station))
+        val allowedRes = sp.execute(MultimodalContent(text = """{"op":"invoke","pathName":"writeFile","args":{}}"""), station, null, "")
+        assertEquals(1, writeCount[0])
+        assertEquals("write ok", allowedRes.text)
+
+        // SetSuperPathVisibleMembers keeps only readFile visible
+        assertNull(station.applyStageAction(PumpStationStageAction.SetSuperPathVisibleMembers("fileTools", listOf("readFile"), "Read-only")))
+        assertTrue(sp.isPathVisible("readFile", station))
+        assertFalse(sp.isPathVisible("writeFile", station))
+
+        // Error cases return non-null failure message
+        assertNotNull(station.applyStageAction(PumpStationStageAction.HideSuperPathMember("missingSp", "writeFile")))
+        assertNotNull(station.applyStageAction(PumpStationStageAction.ShowSuperPathMember("regularPath", "writeFile")))
+        assertNotNull(station.applyStageAction(PumpStationStageAction.HideSuperPathMember("fileTools", "missingMember")))
+        assertNotNull(station.applyStageAction(PumpStationStageAction.SetSuperPathVisibleMembers("fileTools", listOf("readFile", "nope"))))
     }
 }

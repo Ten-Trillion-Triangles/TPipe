@@ -196,6 +196,16 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             baseMetadata["success"] = event.success
         }
 
+        is SuperPathVisibilityChanged ->
+        {
+            eventType = TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED
+            baseMetadata["superPathName"] = event.superPathName
+            baseMetadata["visiblePathNames"] = event.visiblePathNames
+            baseMetadata["hiddenPathNames"] = event.hiddenPathNames
+            baseMetadata["newlyShown"] = event.newlyShown
+            baseMetadata["newlyHidden"] = event.newlyHidden
+        }
+
         is InterruptOverflowDropped ->
         {
             eventType = TraceEventType.PUMP_STATION_INTERRUPT_OVERFLOW_DROPPED

@@ -122,7 +122,8 @@ object EventPriorityMapper
             TraceEventType.PUMP_STATION_PATH_STARTED,
             TraceEventType.PUMP_STATION_PATH_COMPLETED,
             TraceEventType.PUMP_STATION_PATH_HIDDEN,
-            TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED -> TraceEventPriority.STANDARD
+            TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED,
+            TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED -> TraceEventPriority.STANDARD
             
             // Existing DETAILED events
             //

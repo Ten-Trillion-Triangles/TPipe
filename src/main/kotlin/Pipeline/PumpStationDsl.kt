@@ -2283,6 +2283,50 @@ class SuperPathBlock(private val pathName: String, private val builder: PumpStat
         set(value) { superPath.dispatchHint = value }
 
     /**
+     * When true, hidden contained paths are treated identically to unknown paths in LLM-facing
+     * replies while traces still record `op = "denied"`.
+     */
+    var stealthHiddenPaths: Boolean
+        get() = superPath.stealthHiddenPaths
+        set(value) { superPath.stealthHiddenPaths = value }
+
+    /**
+     * When true, [PumpStation] appends a tail-only harness notice to `turnHistory` whenever the
+     * visible contained path set changes between turns.
+     */
+    var notifyOnVisibilityChange: Boolean
+        get() = superPath.notifyOnVisibilityChange
+        set(value) { superPath.notifyOnVisibilityChange = value }
+
+    /**
+     * When true, the static `One of: ...` path-name list is omitted from the auto-generated
+     * protocol schema. Automatically implied when any dynamic visibility rule is configured.
+     */
+    var omitPathNamesFromSchema: Boolean
+        get() = superPath.omitPathNamesFromSchema
+        set(value) { superPath.omitPathNamesFromSchema = value }
+
+    /**
+     * Set a bundle-level access policy evaluated for every contained path on each visibility check.
+     */
+    fun setAccessPolicy(policy: ((PathObject, PumpStation, MutableMap<String, Any>) -> SuperPathVisibilityDecision)?)
+    {
+        superPath.setAccessPolicy(policy)
+    }
+
+    /**
+     * Convenience wrapper over [setAccessPolicy] using a boolean predicate with an optional shared
+     * [reasonWhenHidden].
+     */
+    fun setVisibilityFilter(
+        reasonWhenHidden: String? = null,
+        filter: ((PathObject, PumpStationTaskState, MutableMap<String, Any>) -> Boolean)?
+    )
+    {
+        superPath.setVisibilityFilter(reasonWhenHidden, filter)
+    }
+
+    /**
      * Set a strict router that overrides the built-in envelope + sniff resolution. Return null
      * from the router to defer to the built-in resolution for that call.
      *
@@ -2306,6 +2350,18 @@ class SuperPathBlock(private val pathName: String, private val builder: PumpStat
         val cpb = ContainedPathBlock(containedName)
         cpb.block()
         superPath.addPath(cpb.pathObject)
+        if (!cpb.hiddenReason.isNullOrBlank())
+        {
+            superPath.setPathHiddenReason(containedName, cpb.hiddenReason)
+        }
+        if (cpb.availabilityPredicate != null)
+        {
+            superPath.setPathAvailability(containedName, cpb.hiddenReason, cpb.availabilityPredicate)
+        }
+        if (cpb.initiallyHidden)
+        {
+            superPath.hidePath(containedName, cpb.hiddenReason)
+        }
     }
 
     /**
@@ -2388,6 +2444,30 @@ class ContainedPathBlock(private val pathName: String)
     var pcpSchema: PcpContext?
         get() = pathObject.pcpSchema
         set(value) { pathObject.pcpSchema = value }
+
+    /**
+     * When true, this contained path starts hidden inside its parent [SuperPath].
+     */
+    var initiallyHidden: Boolean = false
+
+    /**
+     * Optional default reason surfaced when this contained path is hidden.
+     */
+    var hiddenReason: String? = null
+
+    internal var availabilityPredicate: SuperPathAvailabilityPredicate? = null
+
+    /**
+     * Registers a non-sticky dynamic availability predicate for this contained path.
+     */
+    fun availableWhen(reasonWhenHidden: String? = null, predicate: SuperPathAvailabilityPredicate)
+    {
+        availabilityPredicate = predicate
+        if (reasonWhenHidden != null)
+        {
+            hiddenReason = reasonWhenHidden
+        }
+    }
 
     /**
      * Bind a Kotlin function to this contained path under its own name.
@@ -2651,6 +2731,24 @@ class GatewayStageBlock
     fun setVisiblePaths(vararg pathNames: String)
     {
         actions.add(PumpStationStageAction.SetVisiblePaths(pathNames.toList()))
+    }
+
+    /** Hide a contained path inside a [SuperPath] when this stage becomes active. */
+    fun hideSuperPathMember(superPathName: String, memberPathName: String, reason: String? = null)
+    {
+        actions.add(PumpStationStageAction.HideSuperPathMember(superPathName, memberPathName, reason))
+    }
+
+    /** Show a contained path inside a [SuperPath] when this stage becomes active. */
+    fun showSuperPathMember(superPathName: String, memberPathName: String)
+    {
+        actions.add(PumpStationStageAction.ShowSuperPathMember(superPathName, memberPathName))
+    }
+
+    /** Replace the visible contained path set inside a [SuperPath] when this stage becomes active. */
+    fun setSuperPathVisibleMembers(superPathName: String, vararg memberPathNames: String, hiddenReason: String? = null)
+    {
+        actions.add(PumpStationStageAction.SetSuperPathVisibleMembers(superPathName, memberPathNames.toList(), hiddenReason))
     }
 
     /** Enable a named harness agent slot when this stage becomes active. */
