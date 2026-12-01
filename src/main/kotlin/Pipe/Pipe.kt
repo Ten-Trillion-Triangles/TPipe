@@ -13,12 +13,16 @@ import com.TTT.Context.MemoryIntrospectionConfig
 import com.TTT.Context.MemoryIntrospectionTools
 import com.TTT.Context.MetadataBank
 import com.TTT.Context.MiniBank
+import com.TTT.Context.SerializedFrameEstimator
+import com.TTT.Context.TodoList
+import com.TTT.Context.TodoListTask
 import com.TTT.Debug.*
 import com.TTT.Debug.EventPriorityMapper
 import com.TTT.Enums.ContextWindowSettings
 import com.TTT.Enums.PromptMode
 import com.TTT.Enums.ProviderName
 import com.TTT.Enums.SystemContextInjectionPoint
+import com.TTT.Enums.TodoInjectionPoint
 import com.TTT.P2P.AgentDescriptor
 import com.TTT.PipeContextProtocol.PcpExecutionDispatcher
 import com.TTT.PipeContextProtocol.PcpExecutionResult
@@ -47,6 +51,7 @@ import com.TTT.Structs.extractReasoningStream
 import com.TTT.Util.deepCopy
 import com.TTT.Util.deepCopyForNativeAbi
 import com.TTT.Util.deserialize
+import com.TTT.Util.ReasoningStream
 import com.TTT.Util.examplePromptFor
 import com.TTT.Util.extractAllJsonObjects
 import com.TTT.Util.extractNonJsonText
@@ -55,8 +60,10 @@ import com.TTT.Util.buildSemanticDecompressionInstructions
 import com.TTT.Util.semanticCompress
 import com.TTT.Util.SemanticCompressionResult
 import com.TTT.Util.SemanticCompressionSettings
+import com.TTT.Util.isDirtySince
 import com.TTT.Util.serializeConverseHistory
 import com.TTT.Util.serialize
+import com.TTT.Util.stateSnapshot
 import kotlinx.coroutines.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
@@ -792,6 +799,20 @@ object PipeTimeoutManager
     }
 
     /**
+     * Test seam: marks this pipe as timed out without waiting on a live timer.
+     *
+     * The production path adds the mark inside [startTracking] at timer expiry, immediately
+     * before [Pipe.abort]. Unit tests of the exception-routing consumers need the mark
+     * deterministically, without sleeping on a timer.
+     *
+     * @param pipe Pipe to mark timed out.
+     */
+    internal fun markTimedOutForTest(pipe: Pipe)
+    {
+        timedOutPipes.add(pipe)
+    }
+
+    /**
      * Gets the current retry count for a pipe.
      */
     fun getRetryCount(pipe: Pipe): Int = retryAttempts.getOrDefault(pipe, 0)
@@ -874,6 +895,33 @@ object PipeTimeoutManager
         exception: Throwable
     ): MultimodalContent
     {
+        /**
+         * A stall-detector abort surfaces here as an ordinary transport-shaped
+         * exception, because aborting the stream is how the detector forces a retry.
+         * The stall path has already recorded its own retry against the stall counter,
+         * so re-reporting this as a transport failure would (a) put a
+         * `reason=transportFailure` row in the trace for a failure the provider did not
+         * cause, and (b) consume the transport retry budget a second time for the same
+         * attempt. Decline the re-attribution and let the stall retry stand alone.
+         */
+        if(pipe.isStallAbortInFlight())
+        {
+            return content
+        }
+
+        // A wall-clock timeout abort surfaces here as an ordinary transport-shaped exception:
+        // startTracking marks the pipe timed out and calls pipe.abort(), which closes the
+        // in-flight connection; the streaming read loop then throws "Stream closed". That
+        // self-close is our own doing, not a provider defect. startTracking clears the mark at
+        // the start of every fresh attempt, so a mark present here belongs to THIS attempt's
+        // timer. The timeout policy owns this decision — strategy, retry budget, and trace
+        // reason — so hand it to handleTimeoutSignal instead of laundering our own abort into
+        // a `reason=transportFailure` provider fault that re-fires the same pipe.
+        if(isTimeout(pipe))
+        {
+            return handleTimeoutSignal(pipe, content)
+        }
+
         if(pipe.timeoutStrategy != PipeTimeoutStrategy.Retry ||
             pipe.maxRetryAttempts <= 0 ||
             !isRetryableTransportException(exception))
@@ -967,6 +1015,19 @@ object PipeTimeoutManager
     }
 
     /**
+     * Reports whether the pipe is currently unwinding from a stall-detector abort.
+     *
+     * Streaming provider pipes (for example the OpenAI Responses API path) consult this
+     * before reporting a completed-but-empty response as a provider failure: when the
+     * stall detector aborted the stream, an empty result is the expected consequence of
+     * that abort, not a provider defect.
+     *
+     * @param pipe Pipe to query.
+     * @return True while a stall abort is in flight for `pipe`.
+     */
+    public fun isStallAbortInFlight(pipe: Pipe): Boolean = pipe.isStallAbortInFlight()
+
+    /**
      * Determines the next action for a pipe that has experienced a detected stall.
      * Mirrors [handleTimeoutSignal] but keyed on stall detection (separate retry counter).
      *
@@ -992,6 +1053,8 @@ object PipeTimeoutManager
                 TraceEventType.PIPE_RETRY, TracePhase.EXECUTION,
                 metadata = mapOf(
                     "attempt" to getStallRetryCount(pipe),
+                    "reason" to "stallTimeout",
+                    "stallDetectorKilled" to true,
                     "stallElapsedMs" to stallEvent.elapsedMs,
                     "stallTokensSeen" to stallEvent.tokensSeen,
                     "stallSilenceMs" to stallEvent.silenceMs,
@@ -1010,6 +1073,10 @@ object PipeTimeoutManager
             {
                 pipe.timeoutTrace(
                     TraceEventType.PIPE_FAILURE, TracePhase.EXECUTION,
+                    metadata = mapOf(
+                        "reason" to "stallTimeout",
+                        "stallDetectorKilled" to true
+                    ),
                     error = Exception("Stall retry failed: No snapshot available to restore state.")
                 )
                 content.terminate()
@@ -1020,6 +1087,12 @@ object PipeTimeoutManager
         {
             pipe.timeoutTrace(
                 TraceEventType.PIPE_FAILURE, TracePhase.EXECUTION,
+                metadata = mapOf(
+                    "reason" to "stallTimeoutGaveUp",
+                    "stallDetectorKilled" to true,
+                    "stallTokensSeen" to stallEvent.tokensSeen,
+                    "stallSilenceMs" to stallEvent.silenceMs
+                ),
                 error = Exception("Pipe stalled ${attempts} times and gave up.")
             )
             content.terminate()
@@ -1280,6 +1353,36 @@ abstract class Pipe : P2PInterface, ProviderInterface
     @kotlinx.serialization.Transient
     private var activeStallDetector: StreamingStallDetector? = null
 
+    /**
+     * The chunk subscription registered by the current execution's stall detector.
+     *
+     * Held so the subscription can be removed when the execution ends. The streaming
+     * callback manager is per-Pipe (it outlives the execution) while the detector is
+     * per-execution, so without an explicit removal every execution leaves a live
+     * detector behind that keeps the previous execution's last-token timestamp.
+     */
+    @kotlinx.serialization.Transient
+    private var activeStallDetectorCallback: (suspend (String) -> Unit)? = null
+
+    /**
+     * Set while a stall detector's [abort] is the reason the in-flight provider call
+     * is failing.
+     *
+     * The stall detector retries by aborting the stream so the outer execution loop's
+     * `repeatPipe` check re-runs the pipe. That abort surfaces to the provider layer as
+     * an interrupted/empty response, which is indistinguishable from a genuine provider
+     * or transport failure unless the pipe records that the stall caused it. While this
+     * flag is set, [PipeTimeoutManager.handleExceptionSignal] declines to re-report the
+     * failure as a transport error, and streaming provider pipes skip their
+     * empty-response failure reporting.
+     *
+     * The flag is per-execution: it is cleared at the start of every execution and in
+     * the execution's cleanup, so a stall in one execution can never suppress a genuine
+     * failure in the next.
+     */
+    @kotlinx.serialization.Transient
+    private var stallAbortInFlight: Boolean = false
+
 //============================================= properties ===========================================================//
 
     /**
@@ -1424,6 +1527,18 @@ abstract class Pipe : P2PInterface, ProviderInterface
         this.streamingEnabled = enabled
         return this
     }
+
+    /**
+     * Per-stream segment state for reasoning streaming. When true, an open
+     * reasoning segment is still unclosed, so [emitReasoningStreamingStart] /
+     * [emitReasoningStreamingChunk] will not re-emit the open marker, and
+     * [emitReasoningStreamingEnd] (or the [emitStreamEnd] safety net) emits
+     * the close marker exactly once.
+     *
+     * Transient: never serialized; regenerated per streaming execution.
+     */
+    @kotlinx.serialization.Transient
+    protected var reasoningSegmentOpen: Boolean = false
 
     /**
      * Model to use for this pipe. Useful for logic that needs to behave differently depending on the model.
@@ -1973,6 +2088,30 @@ abstract class Pipe : P2PInterface, ProviderInterface
     protected var stopSequences = listOf<String>()
 
     /**
+     * DITL hook that allows the user to reconfigure and modify the structure of the pipe itself at
+     * execution time. This can be useful for swapping internal child pipes, radical changes like model
+     * swaps, or other destructive config changes that would require a rebuild of the pipe in order to
+     * not cause crashes, memory corruption, or other issues when  attempting to do a dynamic modification
+     * at execution time.
+     *
+     * @param pipe Reference to the pipe being modified. This allows it to be writable and interactable inside
+     * the scope of the function. This will always be the acutal pipe that has entered execution with
+     * [executeMultimodal] so beware of handling stateful events safely.
+     *
+     * @param content The [MultimodalContent] supplied to the pipe at execution time. This is provided just
+     * in case it might be useful.
+     *
+     *
+     *
+     * WARNING: Adjustments to pipe config ARE STATEFUL!!! This means that if you modify the config of a pipe using
+     * this hook. It will remeain in that exact state even after execution is finished and continue to be held
+     * in this state if you re-run it. Execute cuation using this feature, and build pipes using functions so that
+     * they can be discarded after runninng if you need the pipe to remain in it's default config each go around.
+     */
+    @kotlinx.serialization.Transient
+    var preExecuteFunction: (suspend (pipe: Pipe, content: MultimodalContent) -> Unit)? = null
+
+    /**
      * Function called just prior to starting the loading of context, merging input with the base user prompt
      * and pre-validation stages. This allows for a chance to perform actions against the input content object,
      * or to copy or store its contents elsewhere before it gets appended to, merged, or altered with extra
@@ -2068,6 +2207,14 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     @kotlinx.serialization.Transient
     var finalCaptureFunction: (suspend (content: MultimodalContent) -> Unit)? = null
+
+    /**
+     * Optional DITL message hook invoked via [P2PInterface.sendMessage]. Receives an arbitrary
+     * external message payload along with this live [Pipe] instance and returns an optional response.
+     */
+    @kotlinx.serialization.Transient
+    @Volatile
+    var messageFunction: (suspend (message: Any, pipe: Pipe) -> Any?)? = null
 
     /**
      * Optional function to handle validation failures. If the function returns a valid MultimodalContent,
@@ -2220,6 +2367,15 @@ abstract class Pipe : P2PInterface, ProviderInterface
      * Denotes weather to check for todo list injection.
      */
     var injectTodoList = false
+
+    /**
+     * Placement target for todo list injection when [setTodoListPageKey] is configured.
+     * [com.TTT.Enums.TodoInjectionPoint.SystemPrompt] preserves the legacy
+     * applySystemPrompt composition behavior. All other targets inject at request
+     * time via the internal [injectTPipeTodo] step so they can reach user prompt
+     * space, converse history blocks, and TPipe context space.
+     */
+    var todoInjectionPoint: TodoInjectionPoint = TodoInjectionPoint.SystemPrompt
 
     /**
      * If true, automatically cache the input of the pipe upon startup.
@@ -2650,7 +2806,125 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     protected open suspend fun emitStreamEnd()
     {
+        /**
+         * Safety net: close an open reasoning segment exactly once — a provider
+         * that emitted reasoning but never closed it (error mid-stream) would
+         * otherwise leave subscribers with an unclosed marker. Routed through
+         * [emitStreamingChunk] so provider overrides (e.g. Bedrock's legacy
+         * callback field) receive the close marker on the same path as every
+         * other byte of the stream.
+         */
+        if(reasoningSegmentOpen)
+        {
+            emitStreamingChunk(ReasoningStream.CLOSE_TAG)
+            reasoningSegmentOpen = false
+        }
+
         streamingCallbackManager?.emitCompleteToAll()
+    }
+
+    /**
+     * Sets whether internal model reasoning deltas are delivered to the
+     * streaming callback channel when this pipe streams. When true (the
+     * default, Bedrock parity), reasoning deltas ride the same chunk
+     * callbacks as text, wrapped in a [ReasoningStream.OPEN_TAG] /
+     * [ReasoningStream.CLOSE_TAG] segment; when false, zero reasoning bytes
+     * reach the callbacks (providers still accumulate reasoning into
+     * the result's [MultimodalContent.modelReasoning] — the flag gates
+     * delivery, not capture).
+     *
+     * @param enabled Whether to stream model reasoning to callbacks.
+     * @return This Pipe object for method chaining.
+     */
+    fun setStreamModelReasoning(enabled: Boolean): Pipe
+    {
+        this.streamModelReasoning = enabled
+        return this
+    }
+
+    /**
+     * Opens the reasoning segment on the streaming callback channel.
+     *
+     * Emits [ReasoningStream.OPEN_TAG] exactly once per open segment: the
+     * first call (or after a close) emits the marker; repeated calls while
+     * the segment is open are no-ops. Gated on [streamModelReasoning] —
+     * when the flag is off, this is a silent no-op.
+     *
+     * Providers call this when the first reasoning delta of a segment
+     * arrives. Openers are idempotent so providers need not track
+     * "did I already open" state themselves.
+     */
+    protected open suspend fun emitReasoningStreamingStart()
+    {
+        if(!streamModelReasoning)
+        {
+            return
+        }
+
+        if(!reasoningSegmentOpen)
+        {
+            /**
+             * Routed through [emitStreamingChunk] so provider overrides
+             * (e.g. Bedrock's legacy callback field) receive the open marker
+             * on the same path as every other byte of the stream.
+             */
+            emitStreamingChunk(ReasoningStream.OPEN_TAG)
+            reasoningSegmentOpen = true
+        }
+    }
+
+    /**
+     * Delivers a single internal model reasoning delta to the streaming
+     * callback channel, auto-opening the reasoning segment when needed.
+     *
+     * The delta is emitted raw (no marker); the segment framing is handled
+     * by [emitReasoningStreamingStart] / [emitReasoningStreamingEnd].
+     * Gated on [streamModelReasoning] — when the flag is off, this is a
+     * silent no-op.
+     *
+     * @param chunk The reasoning delta text.
+     */
+    protected open suspend fun emitReasoningStreamingChunk(chunk: String)
+    {
+        if(!streamModelReasoning)
+        {
+            return
+        }
+
+        if(!reasoningSegmentOpen)
+        {
+            emitStreamingChunk(ReasoningStream.OPEN_TAG)
+            reasoningSegmentOpen = true
+        }
+
+        /**
+         * Routed through [emitStreamingChunk]: reasoning deltas reach
+         * provider-level delivery hooks (legacy callback fields, traces,
+         * stall detectors) exactly like text deltas do.
+         */
+        emitStreamingChunk(chunk)
+    }
+
+    /**
+     * Closes the reasoning segment on the streaming callback channel.
+     *
+     * Emits [ReasoningStream.CLOSE_TAG] exactly once, only when the segment
+     * is open; no-op otherwise (including when [streamModelReasoning] is
+     * off). Providers call this at the reasoning→text transition point;
+     * [emitStreamEnd] provides the terminal safety net for streams that
+     * never make that transition.
+     */
+    protected open suspend fun emitReasoningStreamingEnd()
+    {
+        if(reasoningSegmentOpen)
+        {
+            /**
+             * Routed through [emitStreamingChunk] so provider overrides
+             * receive the close marker on the same path as other bytes.
+             */
+            emitStreamingChunk(ReasoningStream.CLOSE_TAG)
+            reasoningSegmentOpen = false
+        }
     }
 
     /**
@@ -3286,14 +3560,17 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 // (parseDispatchOutput vs parseDispatchOutputMulti).
                 val multiPath = parentStation.pathExecutionShapeInternal ==
                     com.TTT.Pipeline.PathExecutionShape.MultiPath
+
                 val schemaClass = if(multiPath)
                 {
                     com.TTT.Pipeline.PathRequestList::class
                 }
+
                 else
                 {
                     PathRequest::class
                 }
+
                 val pathRequestSchema = examplePromptFor(schemaClass)
 
                 val defaultPathInjection = buildDefaultPathInjection(
@@ -3319,32 +3596,32 @@ abstract class Pipe : P2PInterface, ProviderInterface
         }
 
         //Inject todo list and focus point if supplied.
-        if(injectTodoList)
+        if(injectTodoList && todoInjectionPoint == TodoInjectionPoint.SystemPrompt)
         {
-            val todoListObj = ContextBank.getPagedTodoList(todoPageKey)
-            if(!todoListObj.isEmpty())
+            val todoListObj = try
             {
-                val defaultTodoListInstructions = """You will be provided with a todo list that has a list of tasks
-                    |you have been asked to complete. Each element on the list will contain a description of the task,
-                    |the requirements to verify it has been completed, and weather it has been completed or not. The
-                    |todo list is as follows:
-                """.trimMargin()
+                ContextBank.getPagedTodoList(todoPageKey)
+            }
 
-                val actualTodoListInstructions = todoListInstructions.ifEmpty { defaultTodoListInstructions }
-
-                val todoListInjector = "${actualTodoListInstructions}\n\n${serialize(todoListObj)}"
-                systemPrompt+= "\n\n${todoListInjector}"
-
-                val taskNumber = content?.metadata["todoTaskNumber"] ?: -1
-                if(taskNumber as Int > 0)
+            catch(exception: com.TTT.Context.ContextAccessDeniedException)
+            {
+                if(exception.reason == com.TTT.Context.ContextAccessDenialReason.METADATA_UNAVAILABLE)
                 {
-                    val task = todoListObj.find(taskNumber)
-                    if(task != null)
-                    {
-                        val focusInstructions = """The current task you must focus on from this todo list is:"""
-                        systemPrompt+= "\n\n${focusInstructions}\n\n${serialize(task)}"
-                    }
+                    com.TTT.Context.TodoList()
                 }
+
+                else
+                {
+                    throw exception
+                }
+            }
+
+            val taskNumber = content?.metadata["todoTaskNumber"] ?: -1
+            val focusTask = if(taskNumber as Int > 0) todoListObj.find(taskNumber) else null
+            val todoBlock = buildTodoInjectionBlock(todoListObj, focusTask)
+            if(todoBlock.isNotEmpty())
+            {
+                systemPrompt += "\n\n$todoBlock"
             }
         }
 
@@ -3379,6 +3656,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
         {
             serialize(contextWindow)
         }
+
         else
         {
             serialize(miniContextBank)
@@ -3393,6 +3671,38 @@ abstract class Pipe : P2PInterface, ProviderInterface
             |$serializedContext
             |</tpContext>
         """.trimMargin()
+    }
+
+    /**
+     * Build the complete todo injection payload: the active instructions, the serialized
+     * todo list, and the optional focus-task section when a task resolves. Every
+     * [TodoInjectionPoint] target renders this identical payload so the model sees the
+     * same structure regardless of placement.
+     *
+     * @param todoListObj The resolved todo list for the configured page key.
+     * @param focusTask The focused task when a task number resolves, otherwise null.
+     * @return The complete injection payload, or an empty string when the list is empty.
+     */
+    private fun buildTodoInjectionBlock(todoListObj: TodoList, focusTask: TodoListTask?): String
+    {
+        if(todoListObj.isEmpty()) return ""
+
+        val defaultTodoListInstructions = """You will be provided with a todo list that has a list of tasks
+            |you have been asked to complete. Each element on the list will contain a description of the task,
+            |the requirements to verify it has been completed, and whether it has been completed or not. The
+            |todo list is as follows:
+        """.trimMargin()
+
+        val actualTodoListInstructions = todoListInstructions.ifEmpty { defaultTodoListInstructions }
+        var block = "${actualTodoListInstructions}\n\n${serialize(todoListObj)}"
+
+        if(focusTask != null)
+        {
+            val focusInstructions = """The current task you must focus on from this todo list is:"""
+            block += "\n\n$focusInstructions\n\n${serialize(focusTask)}"
+        }
+
+        return block
     }
 
 
@@ -3640,6 +3950,26 @@ abstract class Pipe : P2PInterface, ProviderInterface
     fun setTodoListInstructions(instructions: String) : Pipe
     {
         todoListInstructions = instructions
+        return this
+    }
+
+    /**
+     * Set the placement target for todo list injection on this pipe.
+     * [com.TTT.Enums.TodoInjectionPoint.SystemPrompt] composes the list into the system
+     * prompt at applySystemPrompt time (legacy behavior). BeforeUserPrompt and
+     * AfterUserPrompt place the payload in user prompt space at request time. The
+     * WithConverse variants insert a discrete ConverseData entry at the top or bottom
+     * of a ConverseHistory block, falling back to plain-text placement when the content
+     * carries no converse history. AsContext merges the list into a context space page
+     * under key "todoList" and lets it ride the context channel. The focus-task
+     * highlight travels with the list in every target.
+     *
+     * @param point Placement target for todo list injection.
+     * @return This Pipe for method chaining.
+     */
+    fun setTodoInjectionPoint(point: TodoInjectionPoint) : Pipe
+    {
+        todoInjectionPoint = point
         return this
     }
 
@@ -4265,7 +4595,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 continue
             }
 
-            val requiredTokens = countContextWindowTokens(contextWindow, truncationSettings)
+            val requiredTokens = estimateContextWindowTokens(contextWindow, truncationSettings)
             if(requiredTokens <= 0)
             {
                 allocations[pageKey] = 0
@@ -4344,7 +4674,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
         {
             val contextWindow = miniContextBank.contextMap[pageKey]
             val size = if(contextWindow == null || contextWindow.isEmpty()) 0
-                      else countContextWindowTokens(contextWindow, truncationSettings)
+                      else estimateContextWindowTokens(contextWindow, truncationSettings)
             contextSizes[pageKey] = size
         }
 
@@ -4410,7 +4740,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 truncationSettings
             )
 
-            usage[pageKey] = countContextWindowTokens(tempWindow, truncationSettings)
+            usage[pageKey] = estimateContextWindowTokens(tempWindow, truncationSettings)
         }
 
         return usage
@@ -4433,9 +4763,18 @@ abstract class Pipe : P2PInterface, ProviderInterface
         }
 
         val totalUsed = simulatedUsage.values.sum()
-        var unusedBudget = totalBudget - totalUsed
 
-        if(unusedBudget <= 0) return optimizedAllocations
+        if(totalUsed > totalBudget)
+        {
+            // Measured usage can exceed the budget: countContextWindowTokens counts the serialized
+            // window (JSON framing included) while selectAndTruncateContext budgets on raw element
+            // tokens. Cap allocations proportionally so the sum never exceeds totalBudget.
+            return optimizedAllocations.mapValues { (_, allocated) ->
+                (allocated.toLong() * totalBudget / totalUsed).toInt()
+            }
+        }
+
+        var unusedBudget = totalBudget - totalUsed
 
         repeat(3)
         {
@@ -4472,7 +4811,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             val contextWindow = miniContextBank.contextMap[pageKey] ?: continue
             if(contextWindow.isEmpty()) continue
 
-            val fullContentTokens = countContextWindowTokens(contextWindow, truncationSettings)
+            val fullContentTokens = estimateContextWindowTokens(contextWindow, truncationSettings)
             val additionalNeed = maxOf(0, fullContentTokens - currentBudget)
 
             if(additionalNeed > 0)
@@ -5271,6 +5610,31 @@ abstract class Pipe : P2PInterface, ProviderInterface
     }
 
     /**
+     * Reports whether a stall detector's [abort] is currently the reason this pipe's
+     * in-flight provider call is failing.
+     *
+     * Streaming provider implementations consult this before reporting a
+     * completed-but-empty response as a provider defect: when the stall detector
+     * aborted the stream, an empty result is the expected consequence of that abort
+     * and must not be re-reported as `emptyProviderResponse` or `transportFailure`.
+     *
+     * @return True while a stall abort is in flight for this pipe.
+     */
+    public fun isStallAbortInFlight(): Boolean = stallAbortInFlight
+
+    /**
+     * Test seam: marks this pipe as unwinding from a stall-detector abort.
+     *
+     * Production code sets the marker inside the stall callback, which requires a live
+     * streaming execution to reach. This seam lets a unit test drive the downstream
+     * consumers of that marker deterministically.
+     */
+    internal fun markStallAbortInFlight()
+    {
+        this.stallAbortInFlight = true
+    }
+
+    /**
      * Sets the validator function for the pipe. This function will be used to validate the multimodal output
      * of the AI model. If the function returns true, the pipeline will continue to the next pipe.
      * If the function returns false, the pipeline will exit here.
@@ -5327,6 +5691,20 @@ abstract class Pipe : P2PInterface, ProviderInterface
     fun setTransformationFunction(func: suspend (content: MultimodalContent) -> MultimodalContent): Pipe
     {
         this.transformationFunction = func
+        return this
+    }
+
+    /**
+     * Sets the [preExecuteFunction] for this pipe which allows for radical config and pipe state modifications
+     * prior to execution. This is the first thing that runs when you execute a pipe, and should be used for
+     * changes to your pipe's config instead of changes to your pipe's prompt and data which is what the
+     * [preInitFunction] is intended for instead.
+     *
+     * @return Returns this pipe for method chaining.
+     */
+    fun setPreExecuteFunction(func: (suspend (pipe: Pipe, content: MultimodalContent) -> Unit)): Pipe
+    {
+        preExecuteFunction = func
         return this
     }
 
@@ -5423,6 +5801,19 @@ abstract class Pipe : P2PInterface, ProviderInterface
     fun setFinalCaptureFunction(func: suspend (content: MultimodalContent) -> Unit) : Pipe
     {
         finalCaptureFunction = func
+        return this
+    }
+
+    /**
+     * Sets the DITL message hook invoked when [sendMessage] is called on this pipe.
+     *
+     * @param func The message hook, or `null` to clear the binding.
+     * @return This [Pipe] instance for method chaining.
+     * @see [messageFunction]
+     */
+    fun setMessageFunction(func: (suspend (message: Any, pipe: Pipe) -> Any?)?): Pipe
+    {
+        messageFunction = func
         return this
     }
 
@@ -6259,11 +6650,42 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
     /**
      * Counts tokens inside a ContextWindow snapshot after truncation.
+     *
+     * The EXACT reference counter: it serializes the whole window, which is costly. Hot budgeting
+     * paths use [estimateContextWindowTokens] instead. This method is `open` so tests can override it
+     * and verify that a code path no longer performs full-window serialization.
      */
-    internal fun countContextWindowTokens(contextWindow: ContextWindow, truncationSettings: TruncationSettings): Int
+    internal open fun countContextWindowTokens(contextWindow: ContextWindow, truncationSettings: TruncationSettings): Int
     {
         val serializedWindow = serialize(contextWindow)
         return Dictionary.countTokens(serializedWindow, truncationSettings)
+    }
+
+    /**
+     * Estimates the tokens a ContextWindow will bill when sent: the serialized JSON framing cost
+     * plus the raw content tokens, measured with the same tokenizer the budgeting uses.
+     *
+     * Hot-path replacement for [countContextWindowTokens]: the framing constants are probed once
+     * per tokenizer configuration and cached, so this call performs no serialization at all.
+     * The estimate is a conservative over-bound of the exact serialized count, which is the safe
+     * direction when reserving budget.
+     *
+     * @see com.TTT.Context.SerializedFrameEstimator
+     */
+    internal fun estimateContextWindowTokens(contextWindow: ContextWindow, truncationSettings: TruncationSettings): Int
+    {
+        return SerializedFrameEstimator.estimateTokens(contextWindow, truncationSettings)
+    }
+
+    /**
+     * Estimates the tokens an entire MiniBank will bill when sent via `serialize(miniContextBank)`:
+     * the bank-level framing, each page window's framing, and all raw content. No serialization.
+     *
+     * @see com.TTT.Context.SerializedFrameEstimator
+     */
+    internal fun estimateMiniBankTokens(miniBank: MiniBank, truncationSettings: TruncationSettings): Int
+    {
+        return SerializedFrameEstimator.estimateMiniBankTokens(miniBank, truncationSettings)
     }
 
     /**
@@ -6338,7 +6760,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
         }
 
         // Step 2: Capture before state - total context tokens before simulation
-        val contextTokensBefore = countContextWindowTokens(contextWindow, truncationSettings)
+        val contextTokensBefore = estimateContextWindowTokens(contextWindow, truncationSettings)
 
         // Step 3: Simulate MiniBank page truncation if miniContextBank is not empty
         val perPagePreviews = mutableMapOf<String, PagePreview>()
@@ -6358,7 +6780,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
             for((pageKey, contextWindow) in miniContextBank.contextMap)
             {
-                val originalTokens = countContextWindowTokens(contextWindow, truncationSettings)
+                val originalTokens = estimateContextWindowTokens(contextWindow, truncationSettings)
                 val allocatedBudget = allocations[pageKey] ?: 0
 
                 // Simulate truncation on a copy
@@ -6378,7 +6800,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                     loreBookTokenAccounting = workingBudget.loreBookTokenAccounting
                 )
 
-                val actualTokensAfter = countContextWindowTokens(copy, truncationSettings)
+                val actualTokensAfter = estimateContextWindowTokens(copy, truncationSettings)
                 val wouldBeTruncated = actualTokensAfter < originalTokens
 
                 perPagePreviews[pageKey] = PagePreview(
@@ -6409,7 +6831,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             preserveTextMatches = workingBudget.preserveTextMatches,
             loreBookTokenAccounting = workingBudget.loreBookTokenAccounting
         )
-        val mainContextTokensAfter = countContextWindowTokens(mainContextCopy, truncationSettings)
+        val mainContextTokensAfter = estimateContextWindowTokens(mainContextCopy, truncationSettings)
 
         // Step 5: Calculate totals
         val totalTokensAfter = totalPageTokensAfter + mainContextTokensAfter
@@ -6478,7 +6900,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
         // Capture before state for onContextTruncated callback
         val truncationSettings = getTruncationSettings()
-        val contextTokensBefore = countContextWindowTokens(contextWindow, truncationSettings)
+        val contextTokensBefore = estimateContextWindowTokens(contextWindow, truncationSettings)
         var finalRemainingFreeSpace = 0
 
         try
@@ -6701,7 +7123,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
         finally
         {
-            val contextTokensAfter = countContextWindowTokens(contextWindow, truncationSettings)
+            val contextTokensAfter = estimateContextWindowTokens(contextWindow, truncationSettings)
             val wasTruncated = contextTokensAfter < contextTokensBefore
             onContextTruncated?.invoke(wasTruncated, finalRemainingFreeSpace)
             restoreTokenBudgetExecutionSnapshot(executionSnapshot)
@@ -6772,8 +7194,6 @@ abstract class Pipe : P2PInterface, ProviderInterface
             budget.reserveEmptyPageBudget
         )
 
-        var totalUsedBudget = 0
-
         for((pageKey, contextWindow) in miniContextBank.contextMap)
         {
             val allocatedBudget = pageBudgets[pageKey] ?: 0
@@ -6792,9 +7212,11 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 preserveTextMatches = budget.preserveTextMatches,
                 loreBookTokenAccounting = budget.loreBookTokenAccounting
             )
-
-            totalUsedBudget += countContextWindowTokens(contextWindow, truncationSettings)
         }
+
+        //The send path serializes the entire MiniBank, so verify the whole bank (frame + content
+        //of every page) against the budget. The estimate performs no serialization at runtime.
+        val totalUsedBudget = estimateMiniBankTokens(miniContextBank, truncationSettings)
 
         if(totalUsedBudget > totalBudget)
         {
@@ -6855,6 +7277,22 @@ abstract class Pipe : P2PInterface, ProviderInterface
      * @return The multimodal result of the AI api call.
      */
     open suspend fun execute(content: MultimodalContent): MultimodalContent = coroutineScope {
+        /**
+         * Fresh stall-retry budget per execution. The counter is keyed on the Pipe
+         * and is only ever incremented, so without this reset a pipe that spent its
+         * budget during an earlier execution stays permanently terminal and every
+         * later stall — including a fabricated one — fails instantly.
+         */
+        PipeTimeoutManager.clearStallRetryCount(this@Pipe)
+
+        /**
+         * Fresh stall-abort marker per execution. The flag exists so the provider layer
+         * can attribute an aborted (empty) stream to the stall detector instead of
+         * reporting a phantom provider/transport failure. It must never survive into a
+         * later execution, or it would suppress that execution's genuine failures.
+         */
+        stallAbortInFlight = false
+
         var result = executeMultimodal(content)
         while(result.repeatPipe)
         {
@@ -6888,8 +7326,45 @@ abstract class Pipe : P2PInterface, ProviderInterface
     private suspend fun executeMultimodal(
         inputContent: MultimodalContent,
         activeReasoningPath: Set<Pipe> = emptySet(),
-    ): MultimodalContent = coroutineScope{
+    ): MultimodalContent = coroutineScope {
+
+        /* Immedeatly intercept and run the preExecution function if valid. If the developer wants to make
+        radical changes to the pipe based on logic of their program. These changes should be done before
+        any context, or prompt assembly occurs because we'll need to safely re-link children and other bound
+        systems ASAP.
+         */
+        if (preExecuteFunction != null)
+        {
+           val hash = this@Pipe.stateSnapshot()
+           preExecuteFunction?.invoke(this@Pipe, inputContent)
+
+           //Auto-detect changes so the developer does not have to manually report they mutated the pipe.
+           if (this@Pipe.isDirtySince(hash))
+           {
+               init() //Safely rebuild this pipe and re-link all children prior to stages that lock in the prompt.
+           }
+        }
         val executionStartTime = System.currentTimeMillis()
+
+        /**
+         * Fresh streaming segment state per execution: a prior run's open
+         * reasoning segment (e.g. aborted mid-stream before emitStreamEnd's
+         * safety net) must not leak its close marker into the next stream.
+         */
+        reasoningSegmentOpen = false
+
+        /**
+         * Per-execution registration handle for this run's stall-detector
+         * streaming callback. The streaming callback manager is per-Pipe and
+         * persistent, so each execution must remove the *exact* callback it
+         * registered. Holding that identity locally (rather than reading back
+         * the shared [activeStallDetectorCallback] field in teardown) keeps a
+         * nested/overlapping execution from clobbering the shared field and
+         * orphaning this execution's armed detector — the cross-generation
+         * stall-anchor leak. The shared fields stay for abort-time semantics
+         * only; only this execution's own callback is removed in the finally.
+         */
+        var detectorCallbackToRemove: (suspend (String) -> Unit)? = null
 
         /**
          * Declare local function to address the multiple times we need to call this internal wrapping.
@@ -6941,6 +7416,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             val detector = StreamingStallDetector(
                 pipeName = this@Pipe.pipeName,
                 config = stallDetectorConfig,
+                executionStartMs = executionStartTime,
                 onStall = { stallEvent ->
                     // 1. Fire user callback.
                     stallCallback?.invoke(stallEvent)
@@ -6948,16 +7424,34 @@ abstract class Pipe : P2PInterface, ProviderInterface
                     // 2. Compute retry/terminate decision via PipeTimeoutManager.
                     PipeTimeoutManager.handleStallSignal(this@Pipe, inputContent, stallEvent)
 
-                    // 3. Abort the in-flight stream so the outer loop's repeatPipe check re-executes.
+                    // 3. Mark the abort as stall-caused BEFORE tearing the stream down,
+                    //    so the provider layer and PipeTimeoutManager can attribute the
+                    //    resulting empty/aborted stream to the stall detector instead of
+                    //    reporting a phantom provider or transport failure. Only latched
+                    //    when there is an in-flight job to abort: if abort() throws the
+                    //    flag would otherwise stay set and suppress a later genuine
+                    //    failure in this execution.
+                    if(activeJob?.isActive == true)
+                    {
+                        stallAbortInFlight = true
+                    }
+
+                    // 4. Abort the in-flight stream so the outer loop's repeatPipe check re-executes.
                     abort()
                 }
             )
             activeStallDetector = detector
 
             // Register a per-chunk timestamp callback with the streaming manager.
-            obtainStreamingCallbackManager().addCallback { chunk ->
+            // The lambda is bound to a local and held in a field because the manager
+            // dedups by reference identity, so an inline lambda could never be removed
+            // again — and this subscription must not outlive the execution.
+            val detectorCallback: suspend (String) -> Unit = { chunk ->
                 detector.onTokenReceived(chunk, System.currentTimeMillis())
             }
+            activeStallDetectorCallback = detectorCallback
+            detectorCallbackToRemove = detectorCallback
+            obtainStreamingCallbackManager().addCallback(detectorCallback)
         }
 
         try {
@@ -7452,6 +7946,9 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 trace(TraceEventType.PIPE_FAILURE, TracePhase.EXECUTION, processedContent, error = e)
             }
 
+            //Place todo content at its configured target. Runs regardless of reasoning pipe presence.
+            injectTPipeTodo(processedContent)
+
             if(comprehensiveTokenTracking)
             {
                 reasoningPipe?.let { pipe ->
@@ -7925,6 +8422,12 @@ abstract class Pipe : P2PInterface, ProviderInterface
                                 pipelineRef?.miniBank?.merge(miniContextBank, emplaceLorebook, appendLoreBook)
                             }
 
+                            // This position is reached after a validation failure was recorded.
+                            // When the branch produces usable output the failure has been
+                            // resolved, so the retained error must be cleared. Otherwise the
+                            // pipeline reports a failure for an execution that succeeded and
+                            // the caller replays it until its retry budget is exhausted.
+                            clearError()
                             trace(TraceEventType.PIPE_SUCCESS, TracePhase.CLEANUP, branchResult,
                                   metadata = mapOf("outputText" to branchResult.text))
                             
@@ -7996,6 +8499,11 @@ abstract class Pipe : P2PInterface, ProviderInterface
                         trace(TraceEventType.PIPE_SUCCESS, TracePhase.TRANSFORMATION,
                             metadata = mapOf("output" to "${failureResult.text}"))
 
+                        // The failure function produced content that does not terminate the
+                        // pipeline: the failure has been handled, so the retained error must
+                        // be cleared or the caller will treat this resolved attempt as
+                        // terminal and replay it until the retry budget is exhausted.
+                        clearError()
                         if(!failureResult.repeatPipe)
                         {
                             PipeTimeoutManager.clearRetryCount(this@Pipe)
@@ -8030,6 +8538,34 @@ abstract class Pipe : P2PInterface, ProviderInterface
         } finally {
             PipeTimeoutManager.stopTracking(this@Pipe)
             activeJob = null
+            /**
+             * Remove this execution's stall-detector subscription. The callback
+             * manager is per-Pipe and outlives the execution, so a subscription left
+             * in place keeps its detector alive holding the last chunk timestamp from
+             * THIS execution. On the next execution that stale anchor turns the
+             * legitimate retry gap (teardown + reconnect) into a fabricated stall
+             * measured as silence. Contract: a detector subscription lives exactly
+             * as long as the execution that created it.
+             *
+             * Remove by the execution-local handle [detectorCallbackToRemove] rather
+             * than the shared [activeStallDetectorCallback] field: on overlapping
+             * executions a nested run overwrites the shared field, so reading it
+             * back here would remove the *inner* run's callback and orphan this
+             * run's armed detector (the cross-generation leak).
+             */
+            detectorCallbackToRemove?.let { callback ->
+                streamingCallbackManager?.removeCallback(callback)
+            }
+            detectorCallbackToRemove = null
+            activeStallDetectorCallback = null
+            activeStallDetector = null
+
+            /**
+             * Clear the stall-abort marker with the rest of the per-execution stall
+             * state. Leaving it set would let one execution's stall abort suppress the
+             * next execution's genuine provider/transport failure reporting.
+             */
+            stallAbortInFlight = false
         }
     }
 
@@ -8465,8 +9001,29 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 ContextWindowSettings.TruncateBottom,
                 truncationSettings)
 
-            //Copy back now that we've reduced it to fit our budget.
-           contentCopy.modelReasoning = newContextWindow.contextElements.first()
+            //Copy back now that we've reduced it to fit our budget. Element-level truncation discards whole
+            //elements, so a reasoning payload that exceeds the budget empties the list entirely. Degrade to
+            //an empty reasoning stream and trace the discard instead of throwing NoSuchElementException.
+            val truncatedReasoning = newContextWindow.contextElements.firstOrNull()
+            if(truncatedReasoning == null)
+            {
+                trace(
+                    TraceEventType.CONTEXT_TRUNCATE,
+                    TracePhase.CONTEXT_PREPARATION,
+                    contentCopy,
+                    metadata = mapOf(
+                        "reasoningElementDiscarded" to true,
+                        "reasoningBudget" to reasoningBudget,
+                        "preTruncationCharCount" to contentCopy.modelReasoning.length
+                    ))
+
+                contentCopy.modelReasoning = ""
+            }
+
+            else
+            {
+                contentCopy.modelReasoning = truncatedReasoning
+            }
         }
 
         return contentCopy
@@ -8777,6 +9334,200 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 if(!miniContextBank.isEmpty()) miniContextBank.contextMap["reasoning"] = newContextWindow
             }
         }
+
+    }
+
+    /**
+     * Request-time todo list injection for every [TodoInjectionPoint] target other than
+     * SystemPrompt. Called in the execution flow immediately after the reasoning injection
+     * step so user-space targets see the final content shape.
+     *
+     * The SystemPrompt target is handled at applySystemPrompt composition time and is
+     * intentionally a no-op here. The converse targets insert a discrete ConverseData
+     * entry when the content carries a ConverseHistory block and fall back to plain-text
+     * placement otherwise. AsContext merges the list into the pipe's context space under
+     * key "todoList" so it rides whichever context channel is configured.
+     *
+     * Exposed as internal for in-module tests and pipeline internals - the consumer-facing
+     * surface is exclusively [setTodoInjectionPoint].
+     *
+     * @param content The working content object for this execution step.
+     */
+    internal suspend fun injectTPipeTodo(content: MultimodalContent)
+    {
+        if(!injectTodoList || todoInjectionPoint == TodoInjectionPoint.SystemPrompt) return
+
+        val todoListObj = try
+        {
+            ContextBank.getPagedTodoListSuspend(todoPageKey)
+        }
+
+        catch(exception: com.TTT.Context.ContextAccessDeniedException)
+        {
+            if(exception.reason == com.TTT.Context.ContextAccessDenialReason.METADATA_UNAVAILABLE)
+            {
+                return
+            }
+
+            throw exception
+        }
+
+        if(todoListObj.isEmpty()) return
+
+        val taskNumber = (content.metadata["todoTaskNumber"] ?: -1) as Int
+        val focusTask = if(taskNumber > 0) todoListObj.find(taskNumber) else null
+        val block = buildTodoInjectionBlock(todoListObj, focusTask)
+        if(block.isEmpty()) return
+
+        when(todoInjectionPoint)
+        {
+            TodoInjectionPoint.BeforeUserPrompt ->
+            {
+                content.text = "$block\n\n${content.text}"
+            }
+
+            TodoInjectionPoint.AfterUserPrompt ->
+            {
+                content.text = "${content.text}\n\n$block"
+            }
+
+            TodoInjectionPoint.BeforeUserPromptWithConverse ->
+            {
+                placeTodoIntoConverseHistory(content, block, prepend = true)
+            }
+
+            TodoInjectionPoint.AfterUserPromptWithConverse ->
+            {
+                placeTodoIntoConverseHistory(content, block, prepend = false)
+            }
+
+            TodoInjectionPoint.AsContext ->
+            {
+                mergeTodoIntoContextSpace(todoListObj, block)
+            }
+
+            else -> Unit
+        }
+    }
+
+    /**
+     * Place the todo payload as a discrete ConverseData entry inside a ConverseHistory
+     * block in user content. When no ConverseHistory block is found, falls back to
+     * plain-text prepend or append so the payload is never dropped.
+     *
+     * @param content Working content object carrying the user space payload.
+     * @param block The shared todo injection payload from [buildTodoInjectionBlock].
+     * @param prepend When true the entry goes to the top of the history; otherwise the bottom.
+     */
+    private fun placeTodoIntoConverseHistory(content: MultimodalContent, block: String, prepend: Boolean)
+    {
+        val entry = ConverseData(ConverseRole.system, MultimodalContent(text = block))
+        val startMarker = "[CONVERSATION HISTORY]"
+        val endMarker = "[/CONVERSATION HISTORY]"
+        val markerStart = content.text.indexOf(startMarker)
+        val markerEnd = if(markerStart >= 0) content.text.indexOf(endMarker, markerStart + startMarker.length) else -1
+        if(markerStart >= 0 && markerEnd > markerStart)
+        {
+            val innerStart = markerStart + startMarker.length
+            val inner = content.text.substring(innerStart, markerEnd).trim()
+            val embedded = deserialize<ConverseHistory>(inner)
+            if(embedded != null)
+            {
+                if(prepend)
+                {
+                    embedded.history.add(0, entry)
+                }
+                else
+                {
+                    embedded.history.add(entry)
+                }
+
+                content.text = content.text.substring(0, innerStart) +
+                    "\n" + serializeConverseHistory(embedded) + "\n" +
+                    content.text.substring(markerEnd)
+                return
+            }
+        }
+
+        val trimmed = content.text.trim()
+        if(trimmed.startsWith("{") && trimmed.endsWith("}"))
+        {
+            val standalone = deserialize<ConverseHistory>(trimmed)
+            if(standalone != null)
+            {
+                if(prepend)
+                {
+                    standalone.history.add(0, entry)
+                }
+                else
+                {
+                    standalone.history.add(entry)
+                }
+
+                content.text = serializeConverseHistory(standalone)
+                return
+            }
+        }
+
+        val jsonObjectsFound = extractAllJsonObjects(content.text)
+
+        for(jsonObject in jsonObjectsFound)
+        {
+            val rawJson = jsonObject.toString()
+            val history = deserialize<ConverseHistory>(rawJson) ?: continue
+            if(prepend)
+            {
+                history.history.add(0, entry)
+            }
+            else
+            {
+                history.history.add(entry)
+            }
+
+            val spanStart = content.text.indexOf(rawJson)
+            if(spanStart >= 0)
+            {
+                content.text = content.text.substring(0, spanStart) +
+                    serializeConverseHistory(history) +
+                    content.text.substring(spanStart + rawJson.length)
+                return
+            }
+
+            break
+        }
+
+        if(prepend)
+        {
+            content.text = "$block\n\n${content.text}"
+        }
+        else
+        {
+            content.text = "${content.text}\n\n$block"
+        }
+    }
+
+    /**
+     * Merge the todo payload into this pipe's context space so it rides the context
+     * channel (system <tpContext> block or auto-inject user tail). Mirrors the AsContext
+     * behavior of [injectTPipeReasoning] with the lorebook key "todoList".
+     *
+     * @param todoListObj The resolved todo list for the configured page key.
+     * @param block The shared todo injection payload.
+     */
+    private fun mergeTodoIntoContextSpace(todoListObj: TodoList, block: String)
+    {
+        val newContextWindow = ContextWindow()
+        newContextWindow.addLoreBookEntry("todoList", block)
+
+        if(!contextWindow.isEmpty())
+        {
+            contextWindow.merge(newContextWindow, emplaceLorebook, appendLoreBook)
+        }
+
+        if(!miniContextBank.isEmpty())
+        {
+            miniContextBank.contextMap["todoList"] = newContextWindow
+        }
     }
 
     /**
@@ -8881,6 +9632,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             updatePipelineContextOnExit = updatePipelineContextOnExit,
             autoInjectContext = autoInjectContext,
             systemContextInjectionPoint = systemContextInjectionPoint,
+            todoInjectionPoint = todoInjectionPoint,
             autoTruncateContext = autoTruncateContext,
             emplaceLorebook = emplaceLorebook,
             appendLoreBook = appendLoreBook,
@@ -8971,6 +9723,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
         snapshot.updatePipelineContextOnExit?.let { updatePipelineContextOnExit = it }
         snapshot.autoInjectContext?.let { autoInjectContext = it }
         snapshot.systemContextInjectionPoint?.let { setSystemContextInjectionPoint(it) }
+        snapshot.todoInjectionPoint?.let { setTodoInjectionPoint(it) }
         snapshot.autoTruncateContext?.let { autoTruncateContext = it }
         snapshot.emplaceLorebook?.let { emplaceLorebook = it }
         snapshot.appendLoreBook?.let { appendLoreBook = it }
@@ -9532,6 +10285,23 @@ abstract class Pipe : P2PInterface, ProviderInterface
         {
             containerPtr!!.abortRecursive()
         }
+    }
+
+    /**
+     * Invokes this pipe's [messageFunction] if bound; otherwise, if this pipe is a proxy
+     * wrapping a container via [containerPtr], delegates the message to [containerPtr].
+     *
+     * @param message Arbitrary message payload.
+     * @return Response returned by the hook or delegated container, or `null` if unhandled.
+     */
+    override suspend fun sendMessage(message: Any): Any?
+    {
+        val handler = messageFunction
+        if(handler != null)
+        {
+            return handler.invoke(message, this)
+        }
+        return containerPtr?.sendMessage(message)
     }
 
     /**

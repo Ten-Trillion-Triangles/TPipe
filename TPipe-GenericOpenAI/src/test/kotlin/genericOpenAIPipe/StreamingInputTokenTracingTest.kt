@@ -330,6 +330,7 @@ class StreamingInputTokenTracingTest
         pipe.setMaxTokens(64)
         pipe.setStreamingEnabled(true)
         pipe.injectHttpClientForTest(httpClient)
+        pipe.injectStreamingConnectionFactoryForTest(MockStreamingConnectionFactory(responseBodySupplier = { sseBody }))
         instrumentStreamingPipe(pipe, tracePipelineId)
         pipe.initForTest()
 

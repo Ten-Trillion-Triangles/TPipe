@@ -28,6 +28,10 @@ object EventPriorityMapper
         return when(eventType) {
             // Existing CRITICAL events
             TraceEventType.PIPE_FAILURE,
+            // A retry is a failing pipe's first symptom: a pipe that retries is a pipe that
+            // has failed at least once, and a run that exhausts its budget ends the turn.
+            // Keeping it below CRITICAL silently drops the retry steps from a MINIMAL capture.
+            TraceEventType.PIPE_RETRY,
             TraceEventType.API_CALL_FAILURE,
             TraceEventType.PIPELINE_TERMINATION,
             // New Manifold / Junction CRITICAL events
@@ -118,7 +122,8 @@ object EventPriorityMapper
             TraceEventType.PUMP_STATION_PATH_STARTED,
             TraceEventType.PUMP_STATION_PATH_COMPLETED,
             TraceEventType.PUMP_STATION_PATH_HIDDEN,
-            TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED -> TraceEventPriority.STANDARD
+            TraceEventType.PUMP_STATION_RESERVE_PATH_REVEALED,
+            TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED -> TraceEventPriority.STANDARD
             
             // Existing DETAILED events
             //
@@ -183,6 +188,7 @@ object EventPriorityMapper
             TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED,
             TraceEventType.PUMP_STATION_NESTED_P2P_COMPLETED,
             TraceEventType.PUMP_STATION_MEMORY_UPDATE_STARTED,
+            TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED,
             TraceEventType.PUMP_STATION_COMPACTION_STARTED,
             TraceEventType.PUMP_STATION_COMPACTION_COMPLETED,
             TraceEventType.PUMP_STATION_GOAL_VALIDATION_STARTED,

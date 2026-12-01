@@ -5,12 +5,14 @@ public final class genericOpenAIPipe/GenericOpenAIPipe : com/TTT/Pipe/Pipe {
 	public final fun abortForTest (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun cleanPromptText (Lcom/TTT/Pipe/MultimodalContent;)Lcom/TTT/Pipe/MultimodalContent;
 	public fun cleanResponseText (Ljava/lang/String;)Ljava/lang/String;
-	public final fun enableStreaming ()LgenericOpenAIPipe/GenericOpenAIPipe;
-	public final fun enableStreaming (Lkotlin/jvm/functions/Function2;)LgenericOpenAIPipe/GenericOpenAIPipe;
-	public static synthetic fun enableStreaming$default (LgenericOpenAIPipe/GenericOpenAIPipe;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)LgenericOpenAIPipe/GenericOpenAIPipe;
+	public synthetic fun disableReasoning ()Lcom/TTT/Pipe/Pipe;
+	public fun disableReasoning ()LgenericOpenAIPipe/GenericOpenAIPipe;
+	public final fun enableStreaming (Lkotlin/jvm/functions/Function2;ZZ)LgenericOpenAIPipe/GenericOpenAIPipe;
+	public static synthetic fun enableStreaming$default (LgenericOpenAIPipe/GenericOpenAIPipe;Lkotlin/jvm/functions/Function2;ZZILjava/lang/Object;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public fun generateContent (Lcom/TTT/Pipe/MultimodalContent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun generateText (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun generateTextForTest (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getLastResponseServiceTier ()Ljava/lang/String;
 	public fun getStreamingEnabled ()Z
 	public final fun getStreamingFinishReason ()Ljava/lang/String;
 	public final fun httpClientForTest ()Lio/ktor/client/HttpClient;
@@ -26,6 +28,7 @@ public final class genericOpenAIPipe/GenericOpenAIPipe : com/TTT/Pipe/Pipe {
 	public final fun setBaseUrl (Ljava/lang/String;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public final fun setBedrockMantle (Ljava/lang/String;Ljava/lang/String;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public final fun setBedrockMantleAuth (LgenericOpenAIPipe/mantle/BedrockMantleAuth;)LgenericOpenAIPipe/GenericOpenAIPipe;
+	public final fun setBedrockMantleServiceTier (LgenericOpenAIPipe/mantle/MantleServiceTier;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public final fun setBedrockMantleWithResponses (Ljava/lang/String;Ljava/lang/String;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public final fun setCacheControl (Ljava/lang/String;Ljava/lang/String;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public static synthetic fun setCacheControl$default (LgenericOpenAIPipe/GenericOpenAIPipe;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/GenericOpenAIPipe;
@@ -33,7 +36,12 @@ public final class genericOpenAIPipe/GenericOpenAIPipe : com/TTT/Pipe/Pipe {
 	public final fun setFrequencyPenalty (D)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public final fun setModalities (Ljava/util/List;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public final fun setParallelToolCalls (Z)LgenericOpenAIPipe/GenericOpenAIPipe;
-	public final fun setReasoningConfig (LgenericOpenAIPipe/env/ReasoningConfig;)LgenericOpenAIPipe/GenericOpenAIPipe;
+	public synthetic fun setReasoning ()Lcom/TTT/Pipe/Pipe;
+	public fun setReasoning ()LgenericOpenAIPipe/GenericOpenAIPipe;
+	public synthetic fun setReasoning (I)Lcom/TTT/Pipe/Pipe;
+	public fun setReasoning (I)LgenericOpenAIPipe/GenericOpenAIPipe;
+	public synthetic fun setReasoning (Ljava/lang/String;)Lcom/TTT/Pipe/Pipe;
+	public fun setReasoning (Ljava/lang/String;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public final fun setResponseFormat (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public static synthetic fun setResponseFormat$default (LgenericOpenAIPipe/GenericOpenAIPipe;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)LgenericOpenAIPipe/GenericOpenAIPipe;
 	public final fun setStreamingCallback (Lkotlin/jvm/functions/Function2;ZZ)LgenericOpenAIPipe/GenericOpenAIPipe;
@@ -127,11 +135,14 @@ public final class genericOpenAIPipe/api/AnthropicContentBlock$Companion {
 
 public final class genericOpenAIPipe/api/AnthropicContentBlock$ImageBlock : genericOpenAIPipe/api/AnthropicContentBlock {
 	public static final field Companion LgenericOpenAIPipe/api/AnthropicContentBlock$ImageBlock$Companion;
-	public fun <init> (LgenericOpenAIPipe/api/ImageSource;)V
+	public fun <init> (LgenericOpenAIPipe/api/ImageSource;LgenericOpenAIPipe/api/AnthropicCacheControl;)V
+	public synthetic fun <init> (LgenericOpenAIPipe/api/ImageSource;LgenericOpenAIPipe/api/AnthropicCacheControl;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()LgenericOpenAIPipe/api/ImageSource;
-	public final fun copy (LgenericOpenAIPipe/api/ImageSource;)LgenericOpenAIPipe/api/AnthropicContentBlock$ImageBlock;
-	public static synthetic fun copy$default (LgenericOpenAIPipe/api/AnthropicContentBlock$ImageBlock;LgenericOpenAIPipe/api/ImageSource;ILjava/lang/Object;)LgenericOpenAIPipe/api/AnthropicContentBlock$ImageBlock;
+	public final fun component2 ()LgenericOpenAIPipe/api/AnthropicCacheControl;
+	public final fun copy (LgenericOpenAIPipe/api/ImageSource;LgenericOpenAIPipe/api/AnthropicCacheControl;)LgenericOpenAIPipe/api/AnthropicContentBlock$ImageBlock;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/api/AnthropicContentBlock$ImageBlock;LgenericOpenAIPipe/api/ImageSource;LgenericOpenAIPipe/api/AnthropicCacheControl;ILjava/lang/Object;)LgenericOpenAIPipe/api/AnthropicContentBlock$ImageBlock;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCacheControl ()LgenericOpenAIPipe/api/AnthropicCacheControl;
 	public final fun getSource ()LgenericOpenAIPipe/api/ImageSource;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -154,11 +165,14 @@ public final class genericOpenAIPipe/api/AnthropicContentBlock$ImageBlock$Compan
 
 public final class genericOpenAIPipe/api/AnthropicContentBlock$TextBlock : genericOpenAIPipe/api/AnthropicContentBlock {
 	public static final field Companion LgenericOpenAIPipe/api/AnthropicContentBlock$TextBlock$Companion;
-	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;LgenericOpenAIPipe/api/AnthropicCacheControl;)V
+	public synthetic fun <init> (Ljava/lang/String;LgenericOpenAIPipe/api/AnthropicCacheControl;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)LgenericOpenAIPipe/api/AnthropicContentBlock$TextBlock;
-	public static synthetic fun copy$default (LgenericOpenAIPipe/api/AnthropicContentBlock$TextBlock;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/api/AnthropicContentBlock$TextBlock;
+	public final fun component2 ()LgenericOpenAIPipe/api/AnthropicCacheControl;
+	public final fun copy (Ljava/lang/String;LgenericOpenAIPipe/api/AnthropicCacheControl;)LgenericOpenAIPipe/api/AnthropicContentBlock$TextBlock;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/api/AnthropicContentBlock$TextBlock;Ljava/lang/String;LgenericOpenAIPipe/api/AnthropicCacheControl;ILjava/lang/Object;)LgenericOpenAIPipe/api/AnthropicContentBlock$TextBlock;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCacheControl ()LgenericOpenAIPipe/api/AnthropicCacheControl;
 	public final fun getText ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -210,46 +224,48 @@ public final class genericOpenAIPipe/api/AnthropicMessage$Companion {
 
 public final class genericOpenAIPipe/api/AnthropicMessagesRequest {
 	public static final field Companion LgenericOpenAIPipe/api/AnthropicMessagesRequest$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;IZLgenericOpenAIPipe/api/AnthropicCacheControl;Ljava/util/Map;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;IZLgenericOpenAIPipe/api/AnthropicCacheControl;Ljava/util/Map;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILgenericOpenAIPipe/api/AnthropicThinkingConfig;LgenericOpenAIPipe/api/AnthropicOutputConfig;ZLgenericOpenAIPipe/api/AnthropicCacheControl;Ljava/util/Map;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILgenericOpenAIPipe/api/AnthropicThinkingConfig;LgenericOpenAIPipe/api/AnthropicOutputConfig;ZLgenericOpenAIPipe/api/AnthropicCacheControl;Ljava/util/Map;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/Map;
+	public final fun component11 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()I
-	public final fun component6 ()Z
-	public final fun component7 ()LgenericOpenAIPipe/api/AnthropicCacheControl;
-	public final fun component8 ()Ljava/util/Map;
-	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;IZLgenericOpenAIPipe/api/AnthropicCacheControl;Ljava/util/Map;Ljava/lang/String;)LgenericOpenAIPipe/api/AnthropicMessagesRequest;
-	public static synthetic fun copy$default (LgenericOpenAIPipe/api/AnthropicMessagesRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;IZLgenericOpenAIPipe/api/AnthropicCacheControl;Ljava/util/Map;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/api/AnthropicMessagesRequest;
+	public final fun component6 ()LgenericOpenAIPipe/api/AnthropicThinkingConfig;
+	public final fun component7 ()LgenericOpenAIPipe/api/AnthropicOutputConfig;
+	public final fun component8 ()Z
+	public final fun component9 ()LgenericOpenAIPipe/api/AnthropicCacheControl;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILgenericOpenAIPipe/api/AnthropicThinkingConfig;LgenericOpenAIPipe/api/AnthropicOutputConfig;ZLgenericOpenAIPipe/api/AnthropicCacheControl;Ljava/util/Map;Ljava/lang/String;)LgenericOpenAIPipe/api/AnthropicMessagesRequest;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/api/AnthropicMessagesRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILgenericOpenAIPipe/api/AnthropicThinkingConfig;LgenericOpenAIPipe/api/AnthropicOutputConfig;ZLgenericOpenAIPipe/api/AnthropicCacheControl;Ljava/util/Map;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/api/AnthropicMessagesRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCacheControl ()LgenericOpenAIPipe/api/AnthropicCacheControl;
 	public final fun getMaxTokens ()I
 	public final fun getMessages ()Ljava/util/List;
 	public final fun getModel ()Ljava/lang/String;
+	public final fun getOutputConfig ()LgenericOpenAIPipe/api/AnthropicOutputConfig;
 	public final fun getSessionId ()Ljava/lang/String;
 	public final fun getStream ()Z
 	public final fun getSystem ()Ljava/lang/String;
 	public final fun getSystemBlocks ()Ljava/util/List;
 	public final fun getSystemPparam ()Ljava/util/Map;
+	public final fun getThinking ()LgenericOpenAIPipe/api/AnthropicThinkingConfig;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final synthetic class genericOpenAIPipe/api/AnthropicMessagesRequest$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE LgenericOpenAIPipe/api/AnthropicMessagesRequest$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)LgenericOpenAIPipe/api/AnthropicMessagesRequest;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;LgenericOpenAIPipe/api/AnthropicMessagesRequest;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
 public final class genericOpenAIPipe/api/AnthropicMessagesRequest$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class genericOpenAIPipe/api/AnthropicMessagesRequestSerializer : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE LgenericOpenAIPipe/api/AnthropicMessagesRequestSerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)LgenericOpenAIPipe/api/AnthropicMessagesRequest;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;LgenericOpenAIPipe/api/AnthropicMessagesRequest;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 }
 
 public final class genericOpenAIPipe/api/AnthropicMessagesResponse {
@@ -294,6 +310,35 @@ public final class genericOpenAIPipe/api/AnthropicMessagesResponse$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class genericOpenAIPipe/api/AnthropicOutputConfig {
+	public static final field Companion LgenericOpenAIPipe/api/AnthropicOutputConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)LgenericOpenAIPipe/api/AnthropicOutputConfig;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/api/AnthropicOutputConfig;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/api/AnthropicOutputConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEffort ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class genericOpenAIPipe/api/AnthropicOutputConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE LgenericOpenAIPipe/api/AnthropicOutputConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)LgenericOpenAIPipe/api/AnthropicOutputConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;LgenericOpenAIPipe/api/AnthropicOutputConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class genericOpenAIPipe/api/AnthropicOutputConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class genericOpenAIPipe/api/AnthropicRequestSerializer : genericOpenAIPipe/api/RequestSerializer {
 	public fun <init> ()V
 	public fun serialize (LgenericOpenAIPipe/env/GenericOpenAIChatRequest;LgenericOpenAIPipe/api/ApiMode;LgenericOpenAIPipe/api/RequestSerializationOptions;)Ljava/lang/String;
@@ -333,6 +378,36 @@ public final synthetic class genericOpenAIPipe/api/AnthropicSystemBlock$$seriali
 }
 
 public final class genericOpenAIPipe/api/AnthropicSystemBlock$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class genericOpenAIPipe/api/AnthropicThinkingConfig {
+	public static final field Companion LgenericOpenAIPipe/api/AnthropicThinkingConfig$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;)LgenericOpenAIPipe/api/AnthropicThinkingConfig;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/api/AnthropicThinkingConfig;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)LgenericOpenAIPipe/api/AnthropicThinkingConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBudgetTokens ()Ljava/lang/Integer;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class genericOpenAIPipe/api/AnthropicThinkingConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE LgenericOpenAIPipe/api/AnthropicThinkingConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)LgenericOpenAIPipe/api/AnthropicThinkingConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;LgenericOpenAIPipe/api/AnthropicThinkingConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class genericOpenAIPipe/api/AnthropicThinkingConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -611,12 +686,17 @@ public final class genericOpenAIPipe/api/ResponseParser$Factory {
 
 public final class genericOpenAIPipe/api/UsageInfo {
 	public static final field Companion LgenericOpenAIPipe/api/UsageInfo$Companion;
-	public fun <init> (II)V
+	public fun <init> (IILjava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (IILjava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
-	public final fun copy (II)LgenericOpenAIPipe/api/UsageInfo;
-	public static synthetic fun copy$default (LgenericOpenAIPipe/api/UsageInfo;IIILjava/lang/Object;)LgenericOpenAIPipe/api/UsageInfo;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun copy (IILjava/lang/Integer;Ljava/lang/Integer;)LgenericOpenAIPipe/api/UsageInfo;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/api/UsageInfo;IILjava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)LgenericOpenAIPipe/api/UsageInfo;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCacheCreationInputTokens ()Ljava/lang/Integer;
+	public final fun getCacheReadInputTokens ()Ljava/lang/Integer;
 	public final fun getInputTokens ()I
 	public final fun getOutputTokens ()I
 	public fun hashCode ()I
@@ -898,12 +978,17 @@ public final class genericOpenAIPipe/env/AnthropicStreamingChunk$Companion {
 
 public final class genericOpenAIPipe/env/AnthropicUsageInfo {
 	public static final field Companion LgenericOpenAIPipe/env/AnthropicUsageInfo$Companion;
-	public fun <init> (II)V
+	public fun <init> (IILjava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (IILjava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
-	public final fun copy (II)LgenericOpenAIPipe/env/AnthropicUsageInfo;
-	public static synthetic fun copy$default (LgenericOpenAIPipe/env/AnthropicUsageInfo;IIILjava/lang/Object;)LgenericOpenAIPipe/env/AnthropicUsageInfo;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun copy (IILjava/lang/Integer;Ljava/lang/Integer;)LgenericOpenAIPipe/env/AnthropicUsageInfo;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/env/AnthropicUsageInfo;IILjava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)LgenericOpenAIPipe/env/AnthropicUsageInfo;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCacheCreationInputTokens ()Ljava/lang/Integer;
+	public final fun getCacheReadInputTokens ()Ljava/lang/Integer;
 	public final fun getInputTokens ()I
 	public final fun getOutputTokens ()I
 	public fun hashCode ()I
@@ -1231,8 +1316,8 @@ public final class genericOpenAIPipe/env/FunctionSchema$Companion {
 
 public final class genericOpenAIPipe/env/GenericOpenAIChatRequest {
 	public static final field Companion LgenericOpenAIPipe/env/GenericOpenAIChatRequest$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/util/Map;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/ResponseFormat;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/ReasoningConfig;LgenericOpenAIPipe/env/CacheControl;Ljava/lang/String;Ljava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/util/Map;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/ResponseFormat;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/ReasoningConfig;LgenericOpenAIPipe/env/CacheControl;Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/util/Map;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/ResponseFormat;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/ReasoningConfig;Ljava/lang/String;LgenericOpenAIPipe/env/CacheControl;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/util/Map;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/ResponseFormat;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/ReasoningConfig;Ljava/lang/String;LgenericOpenAIPipe/env/CacheControl;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/Double;
 	public final fun component11 ()Ljava/lang/Double;
@@ -1251,18 +1336,20 @@ public final class genericOpenAIPipe/env/GenericOpenAIChatRequest {
 	public final fun component23 ()Ljava/lang/Boolean;
 	public final fun component24 ()Ljava/util/List;
 	public final fun component25 ()LgenericOpenAIPipe/env/ReasoningConfig;
-	public final fun component26 ()LgenericOpenAIPipe/env/CacheControl;
-	public final fun component27 ()Ljava/lang/String;
-	public final fun component28 ()Ljava/lang/Integer;
+	public final fun component26 ()Ljava/lang/String;
+	public final fun component27 ()LgenericOpenAIPipe/env/CacheControl;
+	public final fun component28 ()Ljava/lang/String;
+	public final fun component29 ()Ljava/lang/Integer;
 	public final fun component3 ()Ljava/lang/Double;
+	public final fun component30 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/Double;
 	public final fun component5 ()Ljava/lang/Integer;
 	public final fun component6 ()Ljava/lang/Integer;
 	public final fun component7 ()Ljava/lang/Integer;
 	public final fun component8 ()Z
 	public final fun component9 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/util/Map;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/ResponseFormat;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/ReasoningConfig;LgenericOpenAIPipe/env/CacheControl;Ljava/lang/String;Ljava/lang/Integer;)LgenericOpenAIPipe/env/GenericOpenAIChatRequest;
-	public static synthetic fun copy$default (LgenericOpenAIPipe/env/GenericOpenAIChatRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/util/Map;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/ResponseFormat;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/ReasoningConfig;LgenericOpenAIPipe/env/CacheControl;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)LgenericOpenAIPipe/env/GenericOpenAIChatRequest;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/util/Map;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/ResponseFormat;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/ReasoningConfig;Ljava/lang/String;LgenericOpenAIPipe/env/CacheControl;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)LgenericOpenAIPipe/env/GenericOpenAIChatRequest;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/env/GenericOpenAIChatRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/util/Map;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/ResponseFormat;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/ReasoningConfig;Ljava/lang/String;LgenericOpenAIPipe/env/CacheControl;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/env/GenericOpenAIChatRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCacheControl ()LgenericOpenAIPipe/env/CacheControl;
 	public final fun getFrequencyPenalty ()Ljava/lang/Double;
@@ -1278,9 +1365,11 @@ public final class genericOpenAIPipe/env/GenericOpenAIChatRequest {
 	public final fun getParallelToolCalls ()Ljava/lang/Boolean;
 	public final fun getPresencePenalty ()Ljava/lang/Double;
 	public final fun getReasoning ()LgenericOpenAIPipe/env/ReasoningConfig;
+	public final fun getReasoningEffort ()Ljava/lang/String;
 	public final fun getRepetitionPenalty ()Ljava/lang/Double;
 	public final fun getResponseFormat ()LgenericOpenAIPipe/env/ResponseFormat;
 	public final fun getSeed ()Ljava/lang/Integer;
+	public final fun getServiceTier ()Ljava/lang/String;
 	public final fun getStop ()Ljava/util/List;
 	public final fun getStream ()Z
 	public final fun getStructuredOutputs ()Ljava/lang/Boolean;
@@ -1313,8 +1402,8 @@ public final class genericOpenAIPipe/env/GenericOpenAIChatRequest$Companion {
 
 public final class genericOpenAIPipe/env/GenericOpenAIChatResponse {
 	public static final field Companion LgenericOpenAIPipe/env/GenericOpenAIChatResponse$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/UsageInfo;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/UsageInfo;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/UsageInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/UsageInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()J
@@ -1323,8 +1412,9 @@ public final class genericOpenAIPipe/env/GenericOpenAIChatResponse {
 	public final fun component6 ()LgenericOpenAIPipe/env/UsageInfo;
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/UsageInfo;Ljava/lang/String;Ljava/lang/String;)LgenericOpenAIPipe/env/GenericOpenAIChatResponse;
-	public static synthetic fun copy$default (LgenericOpenAIPipe/env/GenericOpenAIChatResponse;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/UsageInfo;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/env/GenericOpenAIChatResponse;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/UsageInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)LgenericOpenAIPipe/env/GenericOpenAIChatResponse;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/env/GenericOpenAIChatResponse;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/UsageInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/env/GenericOpenAIChatResponse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getChoices ()Ljava/util/List;
 	public final fun getCreated ()J
@@ -1332,6 +1422,7 @@ public final class genericOpenAIPipe/env/GenericOpenAIChatResponse {
 	public final fun getModel ()Ljava/lang/String;
 	public final fun getObjectType ()Ljava/lang/String;
 	public final fun getReasoningContent ()Ljava/lang/String;
+	public final fun getServiceTier ()Ljava/lang/String;
 	public final fun getSystemFingerprint ()Ljava/lang/String;
 	public final fun getUsage ()LgenericOpenAIPipe/env/UsageInfo;
 	public fun hashCode ()I
@@ -1699,6 +1790,33 @@ public final class genericOpenAIPipe/env/OpenAIResponsesContentPart$Refusal$Comp
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class genericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText : genericOpenAIPipe/env/OpenAIResponsesContentPart {
+	public static final field Companion LgenericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)LgenericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class genericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE LgenericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)LgenericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;LgenericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class genericOpenAIPipe/env/OpenAIResponsesContentPart$SummaryText$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class genericOpenAIPipe/env/OpenAIResponsesErrorDetail {
 	public static final field Companion LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail$Companion;
 	public fun <init> ()V
@@ -1950,8 +2068,8 @@ public final class genericOpenAIPipe/env/OpenAIResponsesRequest {
 	public static final field Companion LgenericOpenAIPipe/env/OpenAIResponsesRequest$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/PromptCacheOptions;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/PromptCacheOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/PromptCacheOptions;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/PromptCacheOptions;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/Boolean;
 	public final fun component11 ()LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;
@@ -1960,6 +2078,7 @@ public final class genericOpenAIPipe/env/OpenAIResponsesRequest {
 	public final fun component14 ()Ljava/lang/Boolean;
 	public final fun component15 ()Ljava/util/List;
 	public final fun component16 ()LgenericOpenAIPipe/env/PromptCacheOptions;
+	public final fun component17 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/Integer;
@@ -1969,9 +2088,9 @@ public final class genericOpenAIPipe/env/OpenAIResponsesRequest {
 	public final fun component8 ()Ljava/util/List;
 	public final fun component9 ()Ljava/lang/String;
 	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
-	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/PromptCacheOptions;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/PromptCacheOptions;Ljava/lang/String;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
 	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
-	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/PromptCacheOptions;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;Ljava/lang/Boolean;Ljava/util/List;LgenericOpenAIPipe/env/PromptCacheOptions;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getInclude ()Ljava/util/List;
 	public final fun getInput ()Ljava/util/List;
@@ -1981,6 +2100,7 @@ public final class genericOpenAIPipe/env/OpenAIResponsesRequest {
 	public final fun getParallelToolCalls ()Ljava/lang/Boolean;
 	public final fun getPromptCacheOptions ()LgenericOpenAIPipe/env/PromptCacheOptions;
 	public final fun getReasoning ()LgenericOpenAIPipe/env/OpenAIResponsesReasoning;
+	public final fun getServiceTier ()Ljava/lang/String;
 	public final fun getStore ()Ljava/lang/Boolean;
 	public final fun getStream ()Z
 	public final fun getTemperature ()Ljava/lang/Double;
@@ -2010,8 +2130,8 @@ public final class genericOpenAIPipe/env/OpenAIResponsesRequest$Companion {
 
 public final class genericOpenAIPipe/env/OpenAIResponsesResponse {
 	public static final field Companion LgenericOpenAIPipe/env/OpenAIResponsesResponse$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/OpenAIResponsesUsage;LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/OpenAIResponsesUsage;LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/OpenAIResponsesUsage;LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/OpenAIResponsesUsage;LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()J
@@ -2020,8 +2140,9 @@ public final class genericOpenAIPipe/env/OpenAIResponsesResponse {
 	public final fun component6 ()Ljava/util/List;
 	public final fun component7 ()LgenericOpenAIPipe/env/OpenAIResponsesUsage;
 	public final fun component8 ()LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/OpenAIResponsesUsage;LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;)LgenericOpenAIPipe/env/OpenAIResponsesResponse;
-	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesResponse;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/OpenAIResponsesUsage;LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesResponse;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/OpenAIResponsesUsage;LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;Ljava/lang/String;)LgenericOpenAIPipe/env/OpenAIResponsesResponse;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesResponse;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;LgenericOpenAIPipe/env/OpenAIResponsesUsage;LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesResponse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCreatedAt ()J
 	public final fun getError ()LgenericOpenAIPipe/env/OpenAIResponsesErrorDetail;
@@ -2029,6 +2150,7 @@ public final class genericOpenAIPipe/env/OpenAIResponsesResponse {
 	public final fun getModel ()Ljava/lang/String;
 	public final fun getObjectType ()Ljava/lang/String;
 	public final fun getOutput ()Ljava/util/List;
+	public final fun getServiceTier ()Ljava/lang/String;
 	public final fun getStatus ()Ljava/lang/String;
 	public final fun getUsage ()LgenericOpenAIPipe/env/OpenAIResponsesUsage;
 	public fun hashCode ()I
@@ -2931,6 +3053,16 @@ public final class genericOpenAIPipe/mantle/MantleMetadataKeys {
 public final class genericOpenAIPipe/mantle/MantleMetadataKt {
 	public static final fun requireMantleGpt56ExplicitCachingSupport (Ljava/lang/String;LgenericOpenAIPipe/api/ApiMode;)V
 	public static final fun supportsMantleGpt56ExplicitCaching (Ljava/lang/String;LgenericOpenAIPipe/api/ApiMode;)Z
+}
+
+public final class genericOpenAIPipe/mantle/MantleServiceTier : java/lang/Enum {
+	public static final field Flex LgenericOpenAIPipe/mantle/MantleServiceTier;
+	public static final field Priority LgenericOpenAIPipe/mantle/MantleServiceTier;
+	public static final field Standard LgenericOpenAIPipe/mantle/MantleServiceTier;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun toWireValue ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)LgenericOpenAIPipe/mantle/MantleServiceTier;
+	public static fun values ()[LgenericOpenAIPipe/mantle/MantleServiceTier;
 }
 
 public final class genericOpenAIPipe/mantle/SigV4Signer {

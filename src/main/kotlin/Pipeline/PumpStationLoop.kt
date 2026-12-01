@@ -1,8 +1,12 @@
 package com.TTT.Pipeline
 
+import com.TTT.Context.ContextAccess
+import com.TTT.Context.ContextAccessScope
 import com.TTT.Context.ConverseData
 import com.TTT.Context.ConverseRole
 import com.TTT.Context.LoreBook
+import com.TTT.Enums.MemoryWriteKind
+import com.TTT.Enums.PumpStationForceTarget
 import com.TTT.P2P.KillSwitch
 import com.TTT.P2P.KillSwitchContext
 import com.TTT.P2P.KillSwitchException
@@ -28,7 +32,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -46,10 +52,59 @@ import kotlinx.coroutines.withTimeoutOrNull
 private val resumeSignal = Channel<Unit>(Channel.RENDEZVOUS)
 
 /**
+ * Fallback budget for awaiting a forced async subsystem when the station's
+ * memory-update timeout is not a positive value.
+ */
+private const val DEFAULT_FORCED_AWAIT_TIMEOUT_MS = 30_000L
+
+/**
  * Returns the list of path descriptors currently visible to the dispatch agent.
  */
 internal fun PumpStation.getVisibleDescriptors(): List<PathDescriptionData> =
     getVisiblePathDescriptorsForDispatch().paths
+
+/**
+ * Diffs visible inner paths on every visible [SuperPath] with `notifyOnVisibilityChange = true`,
+ * emitting [SuperPathVisibilityChanged] and appending a prefix-cache-friendly `ConverseRole.harness`
+ * notice to the tail of [PumpStation.turnHistory] whenever the visible set changed.
+ */
+internal fun PumpStation.syncSuperPathVisibilityNotices()
+{
+    for (sp in visibleSuperPaths())
+    {
+        if (!sp.notifyOnVisibilityChange) continue
+        val diff = sp.pollVisibilityDiff(this) ?: continue
+
+        emitEventInternal(SuperPathVisibilityChanged(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            superPathName = sp.pathName,
+            visiblePathNames = diff.visiblePathNames,
+            hiddenPathNames = diff.hiddenPathNames,
+            newlyShown = diff.newlyShown,
+            newlyHidden = diff.newlyHidden
+        ))
+
+        val availableText = if (diff.visiblePathNames.isEmpty()) "(none)" else diff.visiblePathNames.joinToString(", ")
+        val parts = mutableListOf<String>()
+        if (diff.newlyShown.isNotEmpty())
+        {
+            parts.add("newly available: ${diff.newlyShown.joinToString(", ")}")
+        }
+        if (!sp.stealthHiddenPaths && diff.newlyHidden.isNotEmpty())
+        {
+            parts.add("now unavailable: ${diff.newlyHidden.joinToString(", ")}")
+        }
+        val deltaSuffix = if (parts.isNotEmpty()) " (${parts.joinToString("; ")})" else ""
+        val notice = "[Harness Notice] SuperPath '${sp.pathName}' available paths updated$deltaSuffix — currently available: $availableText."
+        turnHistory.add(
+            ConverseData(
+                role = ConverseRole.harness,
+                content = MultimodalContent(text = notice)
+            )
+        )
+    }
+}
 
 /**
  * R.1: Refresh agent instances per turn. Invokes builder functions to get
@@ -73,6 +128,7 @@ internal suspend fun PumpStation.refreshAgentInstances()
         goalAgent?.setParentInterface(this)
         goalAgent?.P2PInit()
     }
+    applyTodoConfigurationToAgents()
 }
 
 /**
@@ -337,6 +393,53 @@ internal suspend fun <T> withDitlWrap(
 }
 
 /**
+ * Emit a [ForceApplied] event for a force flag that was honoured.
+ *
+ * @param target The subsystem that was force-activated.
+ * @param source The harness phase that consumed the force.
+ */
+internal fun PumpStation.emitForceApplied(target: PumpStationForceTarget, phase: PumpStationPhase, source: String)
+{
+    emitEventInternal(ForceApplied(
+        runId = taskState.runId,
+        turnIndex = taskState.turnIndex,
+        phase = phase,
+        target = target,
+        source = source
+    ))
+}
+
+/**
+ * Emit a [ForceSkipped] event for a force flag that could not be honoured because
+ * the subsystem was never configured.
+ *
+ * @param target The subsystem that could not be force-activated.
+ * @param reason Why the force could not be honoured.
+ */
+internal fun PumpStation.emitForceSkipped(target: PumpStationForceTarget, phase: PumpStationPhase, reason: String)
+{
+    emitEventInternal(ForceSkipped(
+        runId = taskState.runId,
+        turnIndex = taskState.turnIndex,
+        phase = phase,
+        target = target,
+        reason = reason
+    ))
+}
+
+/**
+ * Consume an armed one-shot force for [target], if any.
+ *
+ * A force is claimed by the first subsystem gate that evaluates it, so exactly one
+ * firing results even when several consumers race for the same target.
+ *
+ * @param target The subsystem whose force is being claimed.
+ * @return True when a force was armed and has now been consumed.
+ */
+internal fun PumpStation.consumeForce(target: PumpStationForceTarget): Boolean =
+    forceService.consume(target)
+
+/**
  * Run the agent pipeline and return its result. Falls back to executeLocal
  * for non-Pipeline P2PInterface implementations. This is the standard way
  * the harness invokes judge/dispatch/goal agents.
@@ -375,9 +478,14 @@ internal suspend fun PumpStation.runJudgePhase(): JudgeVerdict
     // judge phase is skipped (no LLM call, no JudgeStarted/JudgeCompleted) and a JudgeSkipped event
     // is emitted in their place so the trace/visualizer can show what happened. The flag is
     // automatically cleared after the judge consumes it on the next run.
+    // A forced judge run overrides both the FlagTriggered skip and the
+    // first-turn skip. The force is consumed at the top of the phase so an
+    // armed Judge force never lingers into a later turn.
+    val judgeForced = consumeForce(PumpStationForceTarget.Judge)
+
     if (judgeRunModeInternal == PumpStationJudgeRunMode.FlagTriggered)
     {
-        if (!taskState.requestJudgeNextTurn)
+        if (!taskState.requestJudgeNextTurn && !judgeForced)
         {
             emitEventInternal(JudgeSkipped(
                 runId = taskState.runId,
@@ -390,7 +498,7 @@ internal suspend fun PumpStation.runJudgePhase(): JudgeVerdict
         // Flag is set: clear it (one-shot) and fall through to the normal judge flow.
         taskState.requestJudgeNextTurn = false
     }
-    else if (skipJudgeOnFirstTurnInternal && taskState.turnIndex == 0)
+    else if (skipJudgeOnFirstTurnInternal && taskState.turnIndex == 0 && !judgeForced)
     {
         // First-turn guard: skip the judge on turn 0 to prevent the live-judge failure mode
         // where a judge LLM sees the pre-dispatch state and hallucinates isComplete=true
@@ -409,6 +517,11 @@ internal suspend fun PumpStation.runJudgePhase(): JudgeVerdict
         return JudgeVerdict.empty()
     }
 
+    if (judgeForced && judgeAgent == null)
+    {
+        emitForceSkipped(PumpStationForceTarget.Judge, PumpStationPhase.Judge, "no judge agent configured")
+    }
+
     emitEventInternal(JudgeStarted(
         runId = taskState.runId,
         turnIndex = taskState.turnIndex
@@ -423,6 +536,14 @@ internal suspend fun PumpStation.runJudgePhase(): JudgeVerdict
         )
     }
 
+    // The force is reported as applied only once the judge was actually allowed to
+    // run: a pre-invoke veto means the judge never executed, so claiming the force
+    // was honoured would be a lie the trace would carry forever.
+    if (judgeForced && judgeAgent != null)
+    {
+        emitForceApplied(PumpStationForceTarget.Judge, PumpStationPhase.Judge, "judge")
+    }
+
     // Pre-validation
     val baseInput = buildTurnContent()
     val input = preValidationJudgeFunctionInternal?.invoke(baseInput, miniBank, this)
@@ -434,6 +555,7 @@ internal suspend fun PumpStation.runJudgePhase(): JudgeVerdict
 
     // Post-judge hook
     val postResult = postJudgeFunctionInternal?.invoke(result, this) ?: result
+    collectGatewayRequests(postResult)
 
     // Parse verdict + flag check.
     // When the judge contract is disabled (judgeExpectsJsonContract = false), the
@@ -570,6 +692,7 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
             // emitted null/blank rationale, append a Hint to turn history so the
             // next dispatch LLM sees the field it forgot.
             applyRationaleNudgeIfNeeded(pathRequest, pathRequest.pathSelectionRationale)
+            pathRequest.gatewayRequest?.takeIf { it.isNotBlank() }?.let { gatewayService.request(it) }
             return pathRequest
         }
 
@@ -659,6 +782,9 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
             return null
         }
         val pathRequestList = parseDispatchOutputMulti(result)
+        pathRequestList?.paths?.forEach { request ->
+            request.gatewayRequest?.takeIf { it.isNotBlank() }?.let { gatewayService.request(it) }
+        }
         if (pathRequestList != null && pathRequestList.paths.isNotEmpty())
 {
             emitEventInternal(PathBatchStarted(
@@ -689,7 +815,11 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
                 val pathInput = buildPathInput(resolvedPath, request)
                 try
 {
-                    launchAsyncPath(resolvedPath, pathInput)
+                    launchAsyncPath(
+                        resolvedPath,
+                        pathInput,
+                        deferParentPublication = true
+                    )
                     succeededCount++
                 }
                 catch (e: Exception)
@@ -724,6 +854,23 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
                 outputTokens = dispatchUsage?.second?.first,
                 totalTokens = dispatchUsage?.second?.second
             ))
+
+            // Wait / join (Group W): when the developer opted into the
+            // first-class join mode, block this (foreground) turn until every
+            // fanned-out path leg has settled. A slow leg degrades to
+            // warn + continue — waitUntil returns an unsatisfied result on
+            // timeout and the loop advances to the judge, which reads
+            // whatever has landed. Default (flag off) leaves the existing
+            // fire-and-collect path untouched.
+            if (waitAllPathsOnMultiDispatchInternal && succeededCount > 0)
+            {
+                val joinTimeout = waitDefaultTimeoutMsInternal
+                waitUntil(
+                    spec = AllPathsSettled(batchName = pathRequestList.batchRationale),
+                    name = "multi-join-${taskState.turnIndex}",
+                    timeoutMs = joinTimeout
+                )
+            }
 
             return null
         }
@@ -902,11 +1049,16 @@ internal suspend fun PumpStation.runPathFlow(request: PathRequest): MultimodalCo
 /**
  * Launch an async path execution on the station's asyncScope. Captures the
  * path's result into a [PendingTurnEntry] tagged with a monotonic [seq] and
- * enqueues it for the foreground drain. Exceptions are caught and reported
- * as [PathFailed] events so they don't escape into the harness's exception
- * boundary.
+ * enqueues it for foreground publication. The foreground drain updates path
+ * result state and applies the configured history policy. Exceptions are
+ * caught and reported as [PathFailed] events so they don't escape into the
+ * harness's exception boundary.
  */
-private fun PumpStation.launchAsyncPath(path: PathObject, input: MultimodalContent)
+private fun PumpStation.launchAsyncPath(
+    path: PathObject,
+    input: MultimodalContent,
+    deferParentPublication: Boolean = true
+)
 {
     val pathName = path.pathName
     val riskLevel = path.riskLevel
@@ -921,12 +1073,25 @@ private fun PumpStation.launchAsyncPath(path: PathObject, input: MultimodalConte
         permits = maxConcurrentBackgroundAgentsInternal.coerceAtLeast(1)
     )
 
+    // Wait / join (Group W): register this leg as in-flight so an
+    // AllPathsSettled join blocks until it (and any siblings) settle.
+    bumpInFlightPath(+1)
+
+    val accessScope = ContextAccess.currentScope()
     launchOn.launch {
         try
         {
-            val result = semaphore.withPermit {
-                invokePathInternal(path, input, registerAsInteractiveControlPath = false)
+            val result = withCapturedContextAccessScope(accessScope) {
+                semaphore.withPermit {
+                    invokePathInternal(
+                        path,
+                        input,
+                        registerAsInteractiveControlPath = false,
+                        publishResultToParent = !deferParentPublication
+                    )
+                }
             }
+            currentCoroutineContext().ensureActive()
             val entry = PendingTurnEntry(
                 seq = seq,
                 turnIndex = turnIndexSnapshot,
@@ -941,10 +1106,15 @@ private fun PumpStation.launchAsyncPath(path: PathObject, input: MultimodalConte
                 terminatePipeline = result.terminatePipeline
             )
             pendingAsyncResultsInternal.trySend(entry)
+            // Wait / join (Group W): this leg settled successfully; unblock any join.
+            bumpInFlightPath(-1)
+            waitService.notifyPathSettled(this@launchAsyncPath)
         }
         catch (e: kotlinx.coroutines.CancellationException)
         {
-            // Honour cancellation: do not enqueue a partial result.
+            // Honour cancellation: do not enqueue a partial result. A cancelled
+            // leg is torn down with the station scope, so the whole-scope
+            // cancelAll() releases any pending join; do not decrement here.
             throw e
         }
         catch (e: Throwable)
@@ -958,6 +1128,10 @@ private fun PumpStation.launchAsyncPath(path: PathObject, input: MultimodalConte
                 error = classifyPathException(e),
                 errorMessage = e.message
             ))
+            // Wait / join (Group W): a failed leg still counts as settled, so an
+            // AllPathsSettled join is not blocked by a leg that threw.
+            bumpInFlightPath(-1)
+            waitService.notifyPathSettled(this@launchAsyncPath)
         }
     }
 }
@@ -965,14 +1139,15 @@ private fun PumpStation.launchAsyncPath(path: PathObject, input: MultimodalConte
 /**
  * Build the input MultimodalContent for a path execution.
  *
- * The dispatch LLM's `pathSchema` field carries the path's input shape, but a
- * chat-mode LLM can freely emit non-JSON content there (e.g.
- * `"pathSchema": "Hello I am not valid JSON"`). Concatenating that raw string
+ * A non-empty dispatch `inputData` object is passed to the selected path as JSON. When `inputData` is empty, the
+ * legacy dispatch `pathSchema` field carries the path's input shape, but a chat-mode LLM can freely emit non-JSON
+ * content there (e.g. `"pathSchema": "Hello I am not valid JSON"`). Concatenating that raw string
  * into the path LLM's prompt makes the path obediently research the schema
  * text instead of the user's topic.
  *
  * Warn-and-continue contract:
- *   - When the dispatch emits a non-empty `pathSchema`, we try to round-trip
+ *   - When the dispatch emits a non-empty `inputData`, it is serialized directly as the path input. Otherwise, when
+ *     the dispatch emits a non-empty `pathSchema`, we try to round-trip
  *     it through [extractJson]<[PathRequest]>. If that fails (or produces a
  *     default schema), the dispatch-emitted schema is treated as garbage.
  *     We:
@@ -990,71 +1165,62 @@ internal fun PumpStation.buildPathInput(path: PathObject, request: PathRequest):
 {
     val base = buildTurnContent()
     /*
-     * Validate the dispatch-emitted schema before merging it with the user's
-     * input. A non-JSON schema is treated as garbage and discarded with a
-     * hint; we then fall back to the path's own canonical schema. The user's
-     * original input is the ground-truth topic — it must reach the path LLM
-     * unconditionally.
+     * Validate the legacy dispatch-emitted schema before merging it with the user's input. A non-JSON schema is
+     * treated as garbage and discarded with a hint; structured inputData bypasses this compatibility path.
      */
-    val dispatchSchema = request.pathSchema
-    /*
-     * Treat the dispatch's pathSchema as valid only when it round-trips
-     * through a JSON parse and yields a JsonObject envelope (the schema ought
-     * to be a JSON object, not a list/scalar/string). This mirrors
-     * [com.TTT.Pipeline.PumpStationHelpers.parseDispatchOutput]'s contract
-     * so the validity bar is consistent: a string that does not decode as a
-     * JSON object is treated as garbage and falls into the [Harness Notice]
-     * path.
-     */
-    /*
-     * We deliberately use [kotlinx.serialization.json.Json.parseToJsonElement]
-     * here (NOT [extractJson]<[PathRequest]>) because round-tripping through
-     * [PathRequest] requires the kotlinx-serialization compiler plugin,
-     * which is unavailable under direct kotlinc execution in this sandbox.
-     * The semantics are identical for the dispatch validation: a non-empty
-     * JSON-object-shaped string passes; everything else (prose, partial JSON,
-     * lists, scalars, etc.) is treated as garbage. The fallback to
-     * [PathObject.pathSchema] and the [Harness Notice] hint are unchanged.
-     */
-    val dispatchSchemaIsValid = dispatchSchema.isNotEmpty() &&
-        runCatching {
-            val element = kotlinx.serialization.json.Json.parseToJsonElement(dispatchSchema)
-            element is kotlinx.serialization.json.JsonObject
-        }.getOrDefault(false)
-    val effectiveSchema = when
+    val structuredInputPresent = request.inputData.isNotEmpty()
+    val effectiveSchema = if (structuredInputPresent)
     {
-        dispatchSchema.isEmpty()       -> path.pathSchema
-        dispatchSchemaIsValid          -> dispatchSchema
-        else                           -> run {
-            /*
-             * Append a [Harness Notice] hint so the next dispatch LLM sees
-             * the constraint and self-corrects. The recovery notice preserves
-             * the rejected value only when policy allows raw output in
-             * durable turn history.
-             */
-            turnHistory.add(
-                ConverseData(
-                    role = ConverseRole.harness,
-                    content = MultimodalContent(
-                        text = buildPathSchemaFallbackMessage(
-                            mapOf(
-                                "pathName" to request.pathName,
-                                "output" to dispatchSchema
+        ""
+    }
+    else
+    {
+        val dispatchSchema = request.pathSchema
+        /*
+         * Treat the legacy pathSchema as valid only when it round-trips through a JSON parse and yields a JsonObject
+         * envelope. A non-object value is treated as garbage and falls into the [Harness Notice] fallback path.
+         */
+        val dispatchSchemaIsValid = dispatchSchema.isNotEmpty() &&
+            runCatching {
+                val element = kotlinx.serialization.json.Json.parseToJsonElement(dispatchSchema)
+                element is kotlinx.serialization.json.JsonObject
+            }.getOrDefault(false)
+        when
+        {
+            dispatchSchema.isEmpty()       -> path.pathSchema
+            dispatchSchemaIsValid          -> dispatchSchema
+            else                           -> run {
+                turnHistory.add(
+                    ConverseData(
+                        role = ConverseRole.harness,
+                        content = MultimodalContent(
+                            text = buildPathSchemaFallbackMessage(
+                                mapOf(
+                                    "pathName" to request.pathName,
+                                    "output" to dispatchSchema
+                                )
                             )
                         )
                     )
                 )
-            )
-            path.pathSchema
+                path.pathSchema
+            }
         }
     }
     val originalInputText = taskState.originalInput?.text?.takeIf { it.isNotBlank() }
-    base.text = when
+    if (structuredInputPresent)
     {
-        originalInputText != null && effectiveSchema.isNotEmpty() -> "$originalInputText\n\n$effectiveSchema"
-        originalInputText != null -> originalInputText
-        effectiveSchema.isNotEmpty() -> effectiveSchema
-        else -> base.text
+        base.text = request.inputData.toString()
+    }
+    else
+    {
+        base.text = when
+        {
+            originalInputText != null && effectiveSchema.isNotEmpty() -> "$originalInputText\n\n$effectiveSchema"
+            originalInputText != null -> originalInputText
+            effectiveSchema.isNotEmpty() -> effectiveSchema
+            else -> base.text
+        }
     }
     base.metadata.putAll(
         mutableMapOf<Any, Any>(
@@ -1236,9 +1402,22 @@ internal fun PumpStation.defaultPrePruneForCompaction(rawTurns: List<ConverseDat
  */
 internal suspend fun PumpStation.runSafePrunePhase()
 {
-    if (!safePruneEnabledInternal) return
-    if (safePruneEnabledStrategiesInternal.isEmpty()) return
-    if (turnHistory.history.size <= safePruneSizeThresholdInternal) return
+    // A forced run bypasses the history size threshold. It does not enable the
+    // feature: safe prune still requires the developer to have turned it on and
+    // selected at least one strategy.
+    val forced = consumeForce(PumpStationForceTarget.SafePrune)
+    if (!safePruneEnabledInternal)
+    {
+        if (forced) emitForceSkipped(PumpStationForceTarget.SafePrune, PumpStationPhase.SafePrune, "safe prune not enabled")
+        return
+    }
+    if (safePruneEnabledStrategiesInternal.isEmpty())
+    {
+        if (forced) emitForceSkipped(PumpStationForceTarget.SafePrune, PumpStationPhase.SafePrune, "no safe prune strategies enabled")
+        return
+    }
+    if (!forced && turnHistory.history.size <= safePruneSizeThresholdInternal) return
+    if (forced) emitForceApplied(PumpStationForceTarget.SafePrune, PumpStationPhase.SafePrune, "safe-prune")
 
     val originalCount = turnHistory.history.size
     val originalChars = turnHistory.history.sumOf { it.content.text.length }
@@ -1918,12 +2097,20 @@ internal fun PumpStation.applyCompactionResult(
  */
 internal suspend fun PumpStation.runHealthCheckPhase()
 {
-    if (healthAgentInternal == null) return
+    // A forced health check bypasses the interval and error-ratio gates.
+    val forced = consumeForce(PumpStationForceTarget.HealthCheck)
+    if (healthAgentInternal == null)
+    {
+        if (forced) emitForceSkipped(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "no health agent configured")
+        return
+    }
     val turnsSinceLast = taskState.turnIndex - lastHealthCheckTurnInternal
     val errorRatio = computeErrorRatio()
-    val shouldFire = (healthAgentTurnIntervalInternal != null && turnsSinceLast >= healthAgentTurnIntervalInternal!!) ||
+    val shouldFire = forced ||
+                     (healthAgentTurnIntervalInternal != null && turnsSinceLast >= healthAgentTurnIntervalInternal!!) ||
                      (healthAgentErrorRatioThresholdInternal != null && errorRatio >= healthAgentErrorRatioThresholdInternal!!)
     if (!shouldFire) return
+    if (forced) emitForceApplied(PumpStationForceTarget.HealthCheck, PumpStationPhase.HealthCheck, "health-check")
 
     val agent = healthAgentBuilderFunctionInternal?.invoke(this) ?: healthAgentInternal!!
     emitEventInternal(HealthCheckStarted(
@@ -1960,24 +2147,57 @@ internal suspend fun PumpStation.runMemoryUpdatePhase()
         memoryMode = memoryManagementModeInternal
     ))
 
+    val lorebookForced = consumeForce(PumpStationForceTarget.Lorebook)
+    val summaryForced = consumeForce(PumpStationForceTarget.Summary)
     val needsMemory = (lorebookAgentInternal != null || summaryAgentInternal != null)
     val intervalHit = (backgroundTurnIntervalInternal > 0 && taskState.turnIndex % backgroundTurnIntervalInternal == 0)
     val pressure = contextFillRatio() > compactionThresholdInternal
 
-    if (needsMemory && (intervalHit || pressure))
+    // A forced run is independent per agent: the lorebook and summary agents share
+    // the interval / pressure gate, but each is forceable on its own.
+    val lorebookRuns = lorebookAgentInternal != null && (intervalHit || pressure || lorebookForced)
+    val summaryRuns = summaryAgentInternal != null && (intervalHit || pressure || summaryForced)
+
+    // An unconfigured target is reported outside the run gate. The force is consumed
+    // either way, so it must never disappear without a trace - otherwise a forced
+    // target with no agent configured would look exactly like a force that fired.
+    if (lorebookForced && lorebookAgentInternal == null)
     {
-        if (lorebookAgentInternal != null)
+        emitForceSkipped(PumpStationForceTarget.Lorebook, PumpStationPhase.MemoryUpdate, "no lorebook agent configured")
+    }
+    if (summaryForced && summaryAgentInternal == null)
+    {
+        emitForceSkipped(PumpStationForceTarget.Summary, PumpStationPhase.MemoryUpdate, "no summary agent configured")
+    }
+
+    if (needsMemory && (intervalHit || pressure || lorebookForced || summaryForced))
+    {
+        // A forced agent is awaited below (bounded by the memory-update timeout) so the
+        // forced run is deterministic. A background job that finalization cancels before
+        // it is ever dispatched would never reach the agent at all, which would turn a
+        // forced run into a silent no-op.
+        val forcedJobs = mutableListOf<Job>()
+        if (lorebookRuns)
         {
-            backgroundMutex.withLock {
-                backgroundJobs += launchAsyncJob { updateLorebook() }
+            if (lorebookForced) emitForceApplied(PumpStationForceTarget.Lorebook, PumpStationPhase.MemoryUpdate, "memory-update")
+            val lorebookJob = backgroundMutex.withLock {
+                val launched = launchAsyncJob { updateLorebook() }
+                backgroundJobs += launched
+                launched
             }
+            if (lorebookForced) forcedJobs += lorebookJob
         }
-        if (summaryAgentInternal != null)
+        if (summaryRuns)
         {
-            backgroundMutex.withLock {
-                backgroundJobs += launchAsyncJob { updateSummary() }
+            if (summaryForced) emitForceApplied(PumpStationForceTarget.Summary, PumpStationPhase.MemoryUpdate, "memory-update")
+            val summaryJob = backgroundMutex.withLock {
+                val launched = launchAsyncJob { updateSummary() }
+                backgroundJobs += launched
+                launched
             }
+            if (summaryForced) forcedJobs += summaryJob
         }
+        awaitForcedJobs(forcedJobs)
     }
 
     if (pressure)
@@ -2019,6 +2239,7 @@ internal suspend fun PumpStation.runMemoryUpdatePhase()
 {
             postMemoryFunctionInternal?.invoke(currentContent, this)?.let { transformed ->
                 taskState.latestContent = transformed
+                collectGatewayRequests(transformed)
             }
         }
     }
@@ -2047,18 +2268,23 @@ internal suspend fun PumpStation.runCompactionPhase(): CompactionResult
 {
     val initialStrategy = compactionStrategyInternal
     val initialMemoryMode = memoryManagementModeInternal
+    // A forced compaction bypasses the fill-ratio threshold but still requires a
+    // summary agent to produce the compacted history.
+    val forced = consumeForce(PumpStationForceTarget.Compaction)
 
     // Pre-attempt gate: bail before emitting CompactionStarted so observability does
     // not see a started event for an attempt that was never going to run. Mirrors
     // the pre-v3 behavior: no event when below threshold or no summary agent.
-    if (!shouldAttemptCompaction(initialStrategy))
+    if (!forced && !shouldAttemptCompaction(initialStrategy))
     {
         return CompactionResult.SkippedBelowThreshold
     }
     if (summaryAgentInternal == null)
     {
+        if (forced) emitForceSkipped(PumpStationForceTarget.Compaction, PumpStationPhase.Compaction, "no summary agent configured")
         return CompactionResult.SkippedNoAgent
     }
+    if (forced) emitForceApplied(PumpStationForceTarget.Compaction, PumpStationPhase.Compaction, "compaction")
 
     emitEventInternal(CompactionStarted(
         runId = taskState.runId,
@@ -2085,7 +2311,7 @@ internal suspend fun PumpStation.runCompactionPhase(): CompactionResult
         attemptsUsed += 1
 
         // Pre-attempt gate: bail if the strategy is below its threshold.
-        if (!shouldAttemptCompaction(workingStrategy))
+        if (!forced && !shouldAttemptCompaction(workingStrategy))
         {
             lastResult = CompactionResult.SkippedBelowThreshold
             break
@@ -2155,11 +2381,12 @@ internal suspend fun PumpStation.runCompactionPhase(): CompactionResult
 
     val afterSize = turnHistory.history.size
 
-    postCompactionFunctionInternal?.invoke(
+    val postCompactionResult = postCompactionFunctionInternal?.invoke(
         taskState.latestContent ?: MultimodalContent(),
         turnHistory,
         this
     )
+    collectGatewayRequests(postCompactionResult)
 
     emitEventInternal(CompactionCompleted(
         runId = taskState.runId,
@@ -2293,6 +2520,86 @@ internal fun PumpStation.handOffToTruncation(): CompactionResult.HandedOffToTrun
 }
 
 /**
+ * Whether a pre-memory hook is bound on this station.
+ *
+ * The evaluation event is only published when a hook is bound, so an unbound station produces no
+ * extra event traffic.
+ */
+internal val PumpStation.hasPreMemoryHook: Boolean get() = preMemoryFunctionInternal != null
+
+/**
+ * Run the developer's pre-memory hook over a proposed write.
+ *
+ * Returns the write to apply, or null when the write was rejected. A rejection publishes a
+ * [MemoryWriteEvaluated] event with `approved = false` before returning null.
+ *
+ * A *null hook* means no hook is bound and approves the proposal unchanged, without publishing an
+ * event. A hook that *returns null* rejects the write. These two cases must not be collapsed —
+ * `hook?.invoke(proposal, this) ?: proposal` would silently approve a rejection, so the branch is
+ * explicit.
+ *
+ * Fail-closed: if the hook throws, the write is rejected and the exception is reported on the
+ * emitted event rather than escaping into the background coroutine, where [launchAsyncJob] would
+ * not catch it.
+ *
+ * @param proposal The write the memory agent wants to land.
+ * @return The approved write, or null when the write was rejected.
+ */
+internal suspend fun PumpStation.evaluateMemoryWrite(proposal: MemoryWriteProposal): MemoryWriteProposal?
+{
+    val hook = preMemoryFunctionInternal ?: return proposal
+    return try
+    {
+        val approved = hook(proposal, this)
+        if (approved == null)
+        {
+            emitMemoryWriteEvaluated(proposal, approved = false, reason = "rejected by hook")
+        }
+        approved
+    }
+    catch (e: Exception)
+    {
+        emitMemoryWriteEvaluated(proposal, approved = false, reason = "hook exception: ${e.message}")
+        null
+    }
+}
+
+/**
+ * Publish a [MemoryWriteEvaluated] event describing the outcome of a proposed memory write.
+ *
+ * @param proposal The proposal the developer hook evaluated.
+ * @param approved True when the write was allowed to land.
+ * @param reason Why the write was rejected, when it was.
+ */
+internal fun PumpStation.emitMemoryWriteEvaluated(
+    proposal: MemoryWriteProposal,
+    approved: Boolean,
+    reason: String = ""
+)
+{
+    val kind = when (proposal)
+    {
+        is MemoryWriteProposal.Lorebook -> MemoryWriteKind.LOREBOOK
+        is MemoryWriteProposal.Summary -> MemoryWriteKind.SUMMARY
+    }
+    val updateCount = (proposal as? MemoryWriteProposal.Lorebook)?.updates?.size ?: 0
+    val deletionCount = (proposal as? MemoryWriteProposal.Lorebook)?.deletions?.size ?: 0
+    val summaryLength = (proposal as? MemoryWriteProposal.Summary)?.text?.length ?: 0
+    emitEventInternal(
+        MemoryWriteEvaluated(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            kind = kind,
+            approved = approved,
+            updateCount = updateCount,
+            deletionCount = deletionCount,
+            summaryLength = summaryLength,
+            reason = reason
+        )
+    )
+}
+
+/**
  * Background lorebook update. Locks on [lorebookMutex] so concurrent turns
  * queue their updates in chronological order. v3: tries to parse the agent's
  * response as the typed [LorebookAgentOutput] envelope first; falls back to the
@@ -2301,6 +2608,9 @@ internal fun PumpStation.handOffToTruncation(): CompactionResult.HandedOffToTrun
  * (the work has been subsumed by a later update).
  *
  * The legacy free-form JSON contract is preserved (see [applyLorebookUpdates]).
+ *
+ * Both paths present the proposed write to the developer's pre-memory hook before it lands; see
+ * [evaluateMemoryWrite].
  */
 internal suspend fun PumpStation.updateLorebook()
 {
@@ -2322,12 +2632,49 @@ internal suspend fun PumpStation.updateLorebook()
         val typed = extractJson<LorebookAgentOutput>(response.text)
         if (typed != null)
         {
-            applyTypedLorebookUpdates(typed)
+            // Staleness pre-check stays AHEAD of the hook: a superseded output is a no-op,
+            // not a write the developer needs to adjudicate.
+            if (typed.compactedThroughTurn <= lorebookCursorInternal.lastUpdatedTurnIndex) return
+
+            val proposal = MemoryWriteProposal.Lorebook(
+                runId = taskState.runId,
+                turnIndex = taskState.turnIndex,
+                updates = typed.updates,
+                deletions = typed.deletions,
+                compactedThroughTurn = typed.compactedThroughTurn,
+                legacy = false
+            )
+            val approved = evaluateMemoryWrite(proposal)
+            if (approved == null) return
+            if (approved !is MemoryWriteProposal.Lorebook)
+            {
+                emitMemoryWriteEvaluated(proposal, approved = false, reason = "proposal type mismatch")
+                return
+            }
+            if (hasPreMemoryHook) emitMemoryWriteEvaluated(approved, approved = true)
+            applyTypedLorebookUpdates(approved.toLorebookAgentOutput())
         }
         else
         {
             // Fall back to the legacy free-form JSON path.
-            applyLorebookUpdates(response)
+            val legacyUpdates = parseLegacyLorebookUpdates(response) ?: return
+            val proposal = MemoryWriteProposal.Lorebook(
+                runId = taskState.runId,
+                turnIndex = taskState.turnIndex,
+                updates = legacyUpdates,
+                deletions = emptyList(),
+                compactedThroughTurn = lorebookCursorInternal.lastUpdatedTurnIndex + 1,
+                legacy = true
+            )
+            val approved = evaluateMemoryWrite(proposal)
+            if (approved == null) return
+            if (approved !is MemoryWriteProposal.Lorebook)
+            {
+                emitMemoryWriteEvaluated(proposal, approved = false, reason = "proposal type mismatch")
+                return
+            }
+            if (hasPreMemoryHook) emitMemoryWriteEvaluated(approved, approved = true)
+            applyLorebookEntries(approved.updates, approved.deletions)
         }
     }
 }
@@ -2390,16 +2737,85 @@ internal fun PumpStation.applyTypedLorebookUpdates(output: LorebookAgentOutput)
         return
     }
 
+    applyLorebookEntries(output.updates, output.deletions)
+
+    lorebookCursorWrite = cursor.copy(
+        lastUpdatedTurnIndex = output.compactedThroughTurn,
+        lastUpdateTimestamp = System.currentTimeMillis(),
+        lastUpdateGeneration = compactionCursorInternal.generation
+    )
+}
+
+/**
+ * Parse the legacy free-form lorebook payload into typed updates.
+ *
+ * The legacy contract is a [LoreBook] object or an array of them. Legacy entries are always
+ * merged, which is what the legacy applier has always done.
+ *
+ * @param response The raw lorebook agent response.
+ * @return The parsed updates, or null when the payload did not parse.
+ */
+internal fun parseLegacyLorebookUpdates(response: MultimodalContent): List<LorebookUpdate>?
+{
+    val entries = extractJson<List<LoreBook>>(response.text)
+        ?: extractJson<LoreBook>(response.text)?.let { listOf(it) }
+        ?: return null
+    return entries
+        .filter { it.key.isNotEmpty() }
+        .map { entry ->
+            LorebookUpdate(
+                key = entry.key,
+                value = entry.value,
+                weight = entry.weight,
+                linkedKeys = entry.linkedKeys.toList(),
+                aliasKeys = entry.aliasKeys.toList(),
+                requiredKeys = entry.requiredKeys.toList(),
+                operation = LorebookOperation.Merge
+            )
+        }
+}
+
+/**
+ * Parse the lorebook agent's response and apply each update to
+ * [ContextWindow.loreBookKeys]. The agent is expected to return either a
+ * single [LoreBook] JSON object or a JSON array of [LoreBook] entries.
+ * Silently no-ops on parse failure.
+ *
+ * This is the direct legacy-path applier. The harness itself routes the legacy path through the
+ * developer's pre-memory hook first; see [updateLorebook].
+ *
+ * @param response The raw lorebook agent response.
+ */
+internal fun PumpStation.applyLorebookUpdates(response: MultimodalContent)
+{
+    val updates = parseLegacyLorebookUpdates(response) ?: return
+    applyLorebookEntries(updates)
+}
+
+/**
+ * Apply lorebook updates and deletions to the context window's lorebook map.
+ *
+ * Honors [LorebookOperation.Merge] and [LorebookOperation.Replace]. Does NOT touch the lorebook
+ * cursor — only the typed path advances it.
+ *
+ * @param updates Entries to merge into or replace within the lorebook map.
+ * @param deletions Lorebook keys to remove before applying [updates].
+ */
+internal fun PumpStation.applyLorebookEntries(
+    updates: List<LorebookUpdate>,
+    deletions: List<String> = emptyList()
+)
+{
     val map = contextWindow.loreBookKeys
 
     // Deletions first.
-    for (key in output.deletions)
+    for (key in deletions)
     {
         if (key.isNotEmpty()) map.remove(key)
     }
 
     // Then updates.
-    for (update in output.updates)
+    for (update in updates)
     {
         if (update.key.isEmpty()) continue
         val existing = map[update.key]
@@ -2431,39 +2847,6 @@ internal fun PumpStation.applyTypedLorebookUpdates(output: LorebookAgentOutput)
             }
         }
     }
-
-    lorebookCursorWrite = cursor.copy(
-        lastUpdatedTurnIndex = output.compactedThroughTurn,
-        lastUpdateTimestamp = System.currentTimeMillis(),
-        lastUpdateGeneration = compactionCursorInternal.generation
-    )
-}
-
-/**
- * Parse the lorebook agent's response and apply each update to
- * [ContextWindow.loreBookKeys]. The agent is expected to return either a
- * single [LoreBook] JSON object or a JSON array of [LoreBook] entries.
- * Silently no-ops on parse failure.
- */
-internal fun PumpStation.applyLorebookUpdates(response: MultimodalContent)
-{
-    val updates: List<LoreBook> = extractJson<List<LoreBook>>(response.text)
-        ?: extractJson<LoreBook>(response.text)?.let { listOf(it) }
-        ?: return
-
-    val map = contextWindow.loreBookKeys
-    for (entry in updates)
-{
-        if (entry.key.isEmpty()) continue
-        val existing = map[entry.key]
-        if (existing != null)
-{
-            existing.combineValue(entry)
-        } else
-        {
-            map[entry.key] = entry
-        }
-    }
 }
 
 /**
@@ -2488,7 +2871,20 @@ internal suspend fun PumpStation.updateSummary()
         }
         if (flags.shouldPass) return
 
-        turnSummary = summaryResult.text
+        val proposal = MemoryWriteProposal.Summary(
+            runId = taskState.runId,
+            turnIndex = taskState.turnIndex,
+            text = summaryResult.text
+        )
+        val approved = evaluateMemoryWrite(proposal)
+        if (approved == null) return
+        if (approved !is MemoryWriteProposal.Summary)
+        {
+            emitMemoryWriteEvaluated(proposal, approved = false, reason = "proposal type mismatch")
+            return
+        }
+        if (hasPreMemoryHook) emitMemoryWriteEvaluated(approved, approved = true)
+        turnSummary = approved.text
     }
 }
 
@@ -2540,12 +2936,24 @@ internal fun PumpStation.parseHealthReport(content: MultimodalContent): HealthRe
  */
 internal suspend fun PumpStation.runForegroundAgentsPhase()
 {
-    if (foregroundTurnIntervalInternal == 0) return
-    if (taskState.turnIndex % foregroundTurnIntervalInternal != 0) return
+    // A forced run bypasses the turn-interval gate.
+    val forced = consumeForce(PumpStationForceTarget.ForegroundAgents)
+    val intervalHit = foregroundTurnIntervalInternal > 0 &&
+                      taskState.turnIndex % foregroundTurnIntervalInternal == 0
+    if (!forced && !intervalHit) return
+
+    val blockingSlotCount = additionalHarnessAgentSlotsInternal.count { it.concurrency == PumpStationConcurrencyMode.Blocking && it.enabled }
+    if (blockingSlotCount == 0)
+    {
+        if (forced) emitForceSkipped(PumpStationForceTarget.ForegroundAgents, PumpStationPhase.ForegroundAgents, "no blocking harness agent slots registered")
+        return
+    }
+    if (forced) emitForceApplied(PumpStationForceTarget.ForegroundAgents, PumpStationPhase.ForegroundAgents, "foreground-agents")
 
     for (slot in additionalHarnessAgentSlotsInternal)
 {
         if (slot.concurrency != PumpStationConcurrencyMode.Blocking) continue
+        if (!slot.enabled) continue
         val agent = slot.builderFunction?.invoke(this) ?: slot.agent ?: continue
         agent.setParentInterface(this)
         agent.P2PInit()
@@ -2588,14 +2996,42 @@ private fun PumpStation.launchAsyncJob(block: suspend () -> Unit): kotlinx.corou
     val launchOn: kotlinx.coroutines.CoroutineScope =
         if (asyncJobsScopedToStationInternal) asyncScope
         else kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.GlobalScope.coroutineContext)
-    return launchOn.launch { block() }
+    val accessScope = ContextAccess.currentScope()
+    return launchOn.launch { withCapturedContextAccessScope(accessScope, block) }
+}
+
+/**
+ * Reinstall authority captured before a detached station job was launched.
+ *
+ * @param scope Authority captured at launch time, or `null` in legacy mode.
+ * @param block Detached job to execute.
+ * @return The value returned by [block].
+ */
+private suspend fun <T> withCapturedContextAccessScope(
+    scope: ContextAccessScope?,
+    block: suspend () -> T
+): T
+{
+    return if(scope == null) block() else ContextAccess.withCoroutineScope(scope, block)
 }
 
 internal suspend fun PumpStation.runBackgroundAgentsPhase()
 {
-    if (backgroundTurnIntervalInternal == 0) return
-    if (taskState.turnIndex % backgroundTurnIntervalInternal != 0) return
+    // A forced run bypasses the turn-interval gate.
+    val forced = consumeForce(PumpStationForceTarget.BackgroundAgents)
+    val intervalHit = backgroundTurnIntervalInternal > 0 &&
+                      taskState.turnIndex % backgroundTurnIntervalInternal == 0
+    if (!forced && !intervalHit) return
 
+    val asyncSlotCount = additionalHarnessAgentSlotsInternal.count { it.concurrency == PumpStationConcurrencyMode.Async && it.enabled }
+    if (asyncSlotCount == 0)
+    {
+        if (forced) emitForceSkipped(PumpStationForceTarget.BackgroundAgents, PumpStationPhase.BackgroundAgents, "no async harness agent slots registered")
+        return
+    }
+    if (forced) emitForceApplied(PumpStationForceTarget.BackgroundAgents, PumpStationPhase.BackgroundAgents, "background-agents")
+
+    val launchedJobs = mutableListOf<Job>()
     val semaphore = kotlinx.coroutines.sync.Semaphore(
         permits = maxConcurrentBackgroundAgentsInternal.coerceAtLeast(1)
     )
@@ -2604,6 +3040,7 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
     for (slot in additionalHarnessAgentSlotsInternal)
 {
         if (slot.concurrency != PumpStationConcurrencyMode.Async) continue
+        if (!slot.enabled) continue
         val appends = slot.appendsToTurnHistory || asyncAgentsAppendToTurnHistoryInternal
         val seq = if (appends) asyncSeqCounterInternal.incrementAndGet() else -1L
         val turnIndexSnapshot = taskState.turnIndex
@@ -2613,33 +3050,38 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
             if (asyncJobsScopedToStationInternal) dispatcher
             else kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.GlobalScope.coroutineContext)
 
-        backgroundMutex.withLock {
-            backgroundJobs += launchOn.launch {
+        val slotJob = backgroundMutex.withLock {
+            val accessScope = ContextAccess.currentScope()
+            val launched = launchOn.launch {
                 try
                 {
-                    val agent = slot.builderFunction?.invoke(this@runBackgroundAgentsPhase) ?: slot.agent
-                    if (agent != null)
+                    withCapturedContextAccessScope(accessScope)
                     {
-                        agent.setParentInterface(this@runBackgroundAgentsPhase)
-                        agent.P2PInit()
-                        semaphore.withPermit {
-                            val result = agent.executeLocal(this@runBackgroundAgentsPhase.buildTurnContent())
-                            if (appends)
-                            {
-                                val entry = PendingTurnEntry(
-                                    seq = seq,
-                                    turnIndex = turnIndexSnapshot,
-                                    pathName = null,
-                                    agentName = agentNameHint,
-                                    source = "asyncHarnessAgent",
-                                    result = result,
-                                    inputTokens = null,
-                                    outputTokens = null,
-                                    totalTokens = null,
-                                    passPipeline = result.passPipeline,
-                                    terminatePipeline = result.terminatePipeline
-                                )
-                                pendingAsyncResultsInternal.trySend(entry)
+                        val agent = slot.builderFunction?.invoke(this@runBackgroundAgentsPhase) ?: slot.agent
+                        if (agent != null)
+                        {
+                            agent.setParentInterface(this@runBackgroundAgentsPhase)
+                            agent.P2PInit()
+                            semaphore.withPermit {
+                                val result = agent.executeLocal(this@runBackgroundAgentsPhase.buildTurnContent())
+                                if (appends)
+                                {
+                                    currentCoroutineContext().ensureActive()
+                                    val entry = PendingTurnEntry(
+                                        seq = seq,
+                                        turnIndex = turnIndexSnapshot,
+                                        pathName = null,
+                                        agentName = agentNameHint,
+                                        source = "asyncHarnessAgent",
+                                        result = result,
+                                        inputTokens = null,
+                                        outputTokens = null,
+                                        totalTokens = null,
+                                        passPipeline = result.passPipeline,
+                                        terminatePipeline = result.terminatePipeline
+                                    )
+                                    pendingAsyncResultsInternal.trySend(entry)
+                                }
                             }
                         }
                     }
@@ -2654,7 +3096,36 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
                     // Isolate failures
                 }
             }
+            backgroundJobs += launched
+            launched
         }
+        launchedJobs += slotJob
+    }
+
+    // A forced async slot is awaited (bounded by the same background-work budget the
+    // finalization phase uses to drain background jobs) so the forced run is
+    // deterministic: finalization cancels the station-scoped async scope, and a slot
+    // job that has not been dispatched yet would never reach its agent.
+    if (forced) awaitForcedJobs(launchedJobs)
+}
+
+/**
+ * Await the background jobs of a forced subsystem, bounded by the station's
+ * memory-update timeout.
+ *
+ * A non-positive timeout would make [withTimeoutOrNull] skip the block outright,
+ * which would drop the forced subsystem on the floor - the exact silent no-op a
+ * force must never be. A non-positive value therefore falls back to the default
+ * budget instead of skipping the wait.
+ *
+ * @param jobs The jobs to await. Empty input returns immediately.
+ */
+private suspend fun PumpStation.awaitForcedJobs(jobs: List<Job>)
+{
+    if (jobs.isEmpty()) return
+    val budgetMs = memoryUpdateTimeoutMsInternal.takeIf { it > 0 } ?: DEFAULT_FORCED_AWAIT_TIMEOUT_MS
+    withTimeoutOrNull(budgetMs) {
+        jobs.forEach { it.join() }
     }
 }
 
@@ -2663,6 +3134,74 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
 private val stashIdCounter = java.util.concurrent.atomic.AtomicInteger(0)
 internal fun PumpStation.generateStashId(): String =
     "stash-${System.currentTimeMillis()}-${stashIdCounter.incrementAndGet()}"
+
+/**
+ * Store a full output outside conversation context and create its compact reference.
+ * The placeholder preserves path identity and pipeline control flags for downstream consumers.
+ */
+internal fun PumpStation.stashOutputForContext(
+    content: MultimodalContent,
+    sourcePath: String?,
+    createdTurn: Int
+): MultimodalContent
+{
+    val stashId = generateStashId()
+    val stashedContent = content.deepCopy()
+    stashInternal[stashId] = ConverseData(role = ConverseRole.assistant, content = stashedContent)
+    stashManifestInternal.add(StashEntry(
+        id = stashId,
+        sourcePath = sourcePath,
+        createdTurn = createdTurn,
+        reason = StashReason.TokenOverflow,
+        tokenEstimate = content.approximateContextSize().coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        byteSize = content.approximateContextSize(),
+        preview = content.text.take(200)
+    ))
+    emitEventInternal(StashCreated(
+        runId = taskState.runId,
+        turnIndex = createdTurn,
+        stashId = stashId,
+        sourcePath = sourcePath,
+        reason = StashReason.TokenOverflow,
+        tokenEstimate = content.approximateContextSize().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    ))
+    val placeholder = MultimodalContent(
+        text = "[Stashed: $stashId — content was ${content.toString().length} chars due to context blowout. See stash manifest.]"
+    )
+    sourcePath?.let { placeholder.metadata["pathName"] = it }
+    placeholder.metadata["turnIndex"] = createdTurn
+    content.metadata["asyncPathSeq"]?.let { placeholder.metadata["asyncPathSeq"] = it }
+    placeholder.metadata["stashId"] = stashId
+    placeholder.passPipeline = content.passPipeline
+    placeholder.terminatePipeline = content.terminatePipeline
+    if (taskState.lastPathResult === content)
+    {
+        taskState.lastPathResult = placeholder
+    }
+    return placeholder
+}
+
+/**
+ * Stash an async path result when merging it would exceed the configured context threshold.
+ */
+internal fun PumpStation.stashAsyncPathOutputIfNeeded(
+    content: MultimodalContent,
+    sourcePath: String?,
+    createdTurn: Int
+): MultimodalContent
+{
+    val fillRatio = contextFillRatio()
+    if (!failurePolicy.stashOversizedOutputs || fillRatio <= blowoutThresholdInternal) return content
+
+    emitEventInternal(ContextBlowoutDetected(
+        runId = taskState.runId,
+        turnIndex = createdTurn,
+        fillRatio = fillRatio,
+        threshold = blowoutThresholdInternal,
+        afterPhase = PumpStationPhase.PathExecution
+    ))
+    return stashOutputForContext(content, sourcePath, createdTurn)
+}
 
 /**
  * Detect context blowout and handle it. Called at every phase boundary.
@@ -2683,34 +3222,37 @@ internal suspend fun PumpStation.detectAndHandleContextBlowout(afterPhase: PumpS
     ))
     if (failurePolicy.stashOversizedOutputs)
 {
-        val stashId = generateStashId()
         val currentContent = taskState.latestContent ?: MultimodalContent()
-        stashInternal[stashId] = ConverseData(role = ConverseRole.assistant, content = currentContent)
-        stashManifestInternal.add(StashEntry(
-            id = stashId,
+        val placeholder = stashOutputForContext(
+            currentContent,
             sourcePath = taskState.selectedPathName,
-            createdTurn = taskState.turnIndex,
-            reason = StashReason.TokenOverflow,
-            tokenEstimate = currentContent.toString().length,
-            byteSize = currentContent.toString().toByteArray().size.toLong(),
-            preview = currentContent.text.take(200)
-        ))
-        emitEventInternal(StashCreated(
-            runId = taskState.runId,
-            turnIndex = taskState.turnIndex,
-            stashId = stashId,
-            sourcePath = taskState.selectedPathName,
-            reason = StashReason.TokenOverflow,
-            tokenEstimate = currentContent.toString().length
-        ))
-        // Replace with placeholder
-        val placeholder = MultimodalContent(
-            text = "[Stashed: $stashId — content was ${currentContent.toString().length} chars due to context blowout. See stash manifest.]",
-            context = currentContent.context
+            createdTurn = taskState.turnIndex
         )
-        placeholder.metadata.putAll(currentContent.metadata)
-        placeholder.metadata["stashId"] = stashId
         taskState.latestContent = placeholder
+
+        if (afterPhase == PumpStationPhase.PathExecution)
+        {
+            taskState.lastPathResult = placeholder
+            val pathName = taskState.selectedPathName
+            if (pathName != null)
+            {
+                listOf(turnHistory, rawTurnHistory).forEach { history ->
+                    val outputIndex = history.history.indexOfLast { entry ->
+                        entry.role == ConverseRole.assistant &&
+                            entry.content.metadata["pathName"] == pathName &&
+                            entry.content.metadata["turnIndex"] == taskState.turnIndex
+                    }
+                    if (outputIndex >= 0)
+                    {
+                        val historyPlaceholder = MultimodalContent(text = placeholder.text)
+                        historyPlaceholder.metadata.putAll(placeholder.metadata)
+                        historyPlaceholder.passPipeline = placeholder.passPipeline
+                        historyPlaceholder.terminatePipeline = placeholder.terminatePipeline
+                        history.history[outputIndex].content = historyPlaceholder
+                    }
+                }
+            }
+        }
     }
 
     preCompactionFunctionInternal?.invoke(
@@ -2722,11 +3264,12 @@ internal suspend fun PumpStation.detectAndHandleContextBlowout(afterPhase: PumpS
 
     runCompactionPhase()
 
-    postCompactionFunctionInternal?.invoke(
+    val postCompactionResult = postCompactionFunctionInternal?.invoke(
         taskState.latestContent ?: MultimodalContent(),
         turnHistory,
         this
     )
+    collectGatewayRequests(postCompactionResult)
 
     onContextTruncatedInternal?.invoke(true, (1.0 - contextFillRatio()).toInt())
 
@@ -2860,8 +3403,28 @@ internal suspend fun PumpStation.runPostGoalHook(inputContent: MultimodalContent
  */
 internal suspend fun PumpStation.runPreInitPhase(content: MultimodalContent)
 {
+    val isReentry = taskState.status == PumpStationStatus.Completed ||
+        taskState.status == PumpStationStatus.Failed ||
+        !isAsyncScopeActive()
+
+    if(isReentry)
+    {
+        reopenForNextRequest()
+        taskState.turnIndex = 0
+        taskState.goalFailCount = 0
+        taskState.selectedPathName = null
+        taskState.lastPathResult = null
+        taskState.lastError = null
+        taskState.exitReason = null
+        taskState.requestJudgeNextTurn = false
+        taskState.currentPathName = null
+        turnHistory.add(ConverseRole.user, content)
+        rawTurnHistory.add(ConverseRole.user, content)
+    }
+
     taskState.originalInput = content
     taskState.latestContent = content
+    collectGatewayRequests(content)
     taskState.status = PumpStationStatus.Running
     taskState.phase = PumpStationPhase.PreInit
 
@@ -2903,15 +3466,23 @@ internal suspend fun PumpStation.runPreInitPhase(content: MultimodalContent)
     val hasJudge = judgeAgent != null || judgeAgentBuilderFunction != null
     val isFlagTriggered = judgeRunModeInternal == PumpStationJudgeRunMode.FlagTriggered
     val hasPathExitSignal = pathList.values.any { it.hasExecutionFunction }
-    val allowsLongRun = maxTurnsInternal > 1
-    if (!hasJudge && !isFlagTriggered && !hasPathExitSignal && allowsLongRun)
+    val allowsLongRun = maxTurnsInternal <= 0 || maxTurnsInternal > 1
+    if(!hasJudge && !isFlagTriggered && !hasPathExitSignal && allowsLongRun)
     {
+        val capNote = if(maxTurnsInternal <= 0)
+        {
+            "Harness has unlimited turns (maxTurns <= 0) and will run indefinitely until a KillSwitch or external abort stops it."
+        }
+        else
+        {
+            "Harness will run until maxTurns and fail with MaxTurnsExceeded."
+        }
+
         emitEventInternal(HarnessWarning(
             runId = taskState.runId,
             turnIndex = 0,
             code = WarningCode.NoExitSignalConfigured,
-            message = "No exit signal configured. Harness will run until maxTurns " +
-                "and fail with MaxTurnsExceeded. Configure one of: " +
+            message = "No exit signal configured. $capNote Configure one of: " +
                 "(1) judge agent, " +
                 "(2) requestJudgeNextTurn() bound to a path with judgeRunMode = FlagTriggered, " +
                 "(3) passPipeline = true on a path result for success exit, " +
@@ -2931,10 +3502,11 @@ internal suspend fun PumpStation.runPreInitPhase(content: MultimodalContent)
 //=========================================Harness Loop============================================================
 
 /**
- * Main harness loop. Runs turns until [maxTurns] is reached, the task
+ * Main harness loop. Runs turns until [maxTurns] is reached (when `maxTurns > 0`;
+ * values `<= 0` disable the turn cap for unlimited turns), the task
  * is halted by the judge or exit flow, or the harness is suspended/killed.
  * Sets [PumpStationTaskState.lastError] and [PumpStationTaskState.exitReason]
- * when max turns is hit so the finalization phase emits a failure event.
+ * when a positive max turns cap is hit so the finalization phase emits a failure event.
  */
 /**
  * Drive the harness turn loop. Returns a [KillSwitchException] (re-thrown by the caller after
@@ -2952,7 +3524,7 @@ internal suspend fun PumpStation.runPreInitPhase(content: MultimodalContent)
 internal suspend fun PumpStation.runHarnessLoop(): KillSwitchException?
 {
     var tripException: KillSwitchException? = null
-    while (taskState.turnIndex < maxTurnsInternal && taskState.status == PumpStationStatus.Running)
+    while((maxTurnsInternal <= 0 || taskState.turnIndex < maxTurnsInternal) && taskState.status == PumpStationStatus.Running)
 {
         if (!checkPauseGuards(PumpStationPausePhase.BeforeJudge)) break
         // Outer snapshot for the new turn. If an interrupt fires during
@@ -3002,8 +3574,8 @@ internal suspend fun PumpStation.runHarnessLoop(): KillSwitchException?
         }
         taskState.turnIndex++
     }
-    if (taskState.turnIndex >= maxTurnsInternal && taskState.lastError == null)
-{
+    if(maxTurnsInternal > 0 && taskState.turnIndex >= maxTurnsInternal && taskState.lastError == null)
+    {
         taskState.lastError = PumpStationError.MaxTurnsExceeded
         taskState.exitReason = PumpStationExitReason.MaxTurnsHit
     }
@@ -3049,6 +3621,7 @@ internal suspend fun PumpStation.runTurn(): TurnResult
     // Phase boundary: BeforeDispatch.
     injectInterruptForPhase(PumpStationPausePhase.BeforeDispatch, turnSnapshot)
     injectSteeringForPhase(PumpStationPausePhase.BeforeDispatch)
+    syncSuperPathVisibilityNotices()
     val pathRequest = when (pathExecutionShapeInternal)
     {
         PathExecutionShape.SinglePath -> runDispatchPhase()
@@ -3072,10 +3645,13 @@ internal suspend fun PumpStation.runTurn(): TurnResult
     // Phase boundary: AfterPathExecution.
     injectInterruptForPhase(PumpStationPausePhase.AfterPathExecution, turnSnapshot)
     injectSteeringForPhase(PumpStationPausePhase.AfterPathExecution)
-    detectAndHandleContextBlowout(PumpStationPhase.PathExecution)
     if (pathResult != null)
     {
         taskState.latestContent = pathResult
+    }
+    detectAndHandleContextBlowout(PumpStationPhase.PathExecution)
+    if (pathResult != null)
+    {
         if (pathResult.passPipeline)
         {
             return if (goalAgent == null)
@@ -3095,6 +3671,8 @@ internal suspend fun PumpStation.runTurn(): TurnResult
     pruneTurnHistory()
     pruneRawTurnHistory()
     runSafePrunePhase()
+
+    runGatewayPhase()
 
     runForegroundAgentsPhase()
     detectAndHandleContextBlowout(PumpStationPhase.ForegroundAgents)
@@ -3185,21 +3763,26 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent
         turnHistory.add(ConverseData(role = ConverseRole.harness, content = e.content))
     }
     injectSteeringForPhase(PumpStationPausePhase.BeforeExit)
-    // 1. Drain async turn results from in-flight async paths / harness
-    //    agents. We do this BEFORE the cancel so any work that has already
-    //    enqueued a PendingTurnEntry gets merged into turnHistory.
+    // 1. Drain results that are already queued before teardown begins.
     drainPendingAsyncResults()
-    // 2. Cancel the station-scoped async jobs. cancelAsyncJobs respects
-    //    asyncJobGracePeriodMs and uses the new pathway so coroutines
-    //    cannot outlive executeLocal (closes the orphan-after-timeout
-    //    hazard from the prior analysis). backgroundJobs is still drained
-    //    here for backward compatibility with any pre-substrate callers
-    //    that joined via backgroundJobs.forEach.
+    // 2. Cancel the station-scoped async jobs. Producers check cancellation
+    //    before enqueueing so a handler that returns after a finite grace
+    //    period cannot publish into the completed turn. backgroundJobs is
+    //    still drained here for backward compatibility with any pre-substrate
+    //    callers that joined via backgroundJobs.forEach.
     cancelAsyncJobs()
     withTimeoutOrNull(memoryUpdateTimeoutMsInternal) {
         backgroundJobs.forEach { it.join() }
     }
     backgroundJobs.clear()
+    // Close atomically fences sends from workers that were already past their
+    // cancellation check when the grace period expired. Buffered entries
+    // remain readable and are published by the final drain below.
+    pendingAsyncResultsInternal.close()
+    // Async paths can finish during the cancellation yield or while background
+    // jobs are joining. Drain after teardown so completed results are reflected
+    // in final state and history before the final output is emitted.
+    drainPendingAsyncResults()
 
     if (contextFillRatio() > compactionThresholdInternal)
 {

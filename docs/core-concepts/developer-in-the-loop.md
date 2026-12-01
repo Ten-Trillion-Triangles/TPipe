@@ -6,6 +6,7 @@
 ## Table of Contents
 - [Overview of DITL Functions](#overview-of-ditl-functions)
 - [Execution Order](#execution-order)
+- [Pre-Execute Function](#pre-execute-function)
 - [Pre-Init Function](#pre-init-function)
 - [Pre-Validation Function](#pre-validation-function)
 - [Pre-Invoke Function](#pre-invoke-function)
@@ -15,6 +16,7 @@
 - [Reasoning Capture Function](#reasoning-capture-function)
 - [Final Capture Function](#final-capture-function)
 - [Transformation Function - The Most Critical DITL Function](#transformation-function---the-most-critical-ditl-function)
+- [Message Hook (Out-of-Band Messaging)](#message-hook-out-of-band-messaging)
 - [Flow Control Methods](#flow-control-methods)
 - [Pipeline-Level Pre-Validation](#pipeline-level-pre-validation)
 
@@ -22,24 +24,45 @@ TPipe offers sophisticated developer-in-the-loop (DITL) capabilities through a s
 
 ## Overview of DITL Functions
 
-TPipe offers nine key intervention points during pipe execution:
+TPipe offers ten key intervention points during pipe execution:
 
-1. **Pre-Init Function**: Execute before any processing begins
-2. **Pre-Validation Function**: Modify context after it's loaded but before AI call
-3. **Pre-Invoke Function**: Final check before making the AI API call
-4. **Post-Generate Function**: Immediate action after AI generates content, before validation
-5. **Validator Function**: Validate AI output and control pipeline flow
-6. **Transformation Function**: **Most Critical** - Transform AI output after validation
-7. **On-Failure Function**: Handle errors and provide recovery logic
-8. **Reasoning Capture Function**: Observe raw reasoning output before it is unraveled into the parent pipe's prompt
-9. **Final Capture Function**: Observe the final content object just before it exits to the parent
+1. **Pre-Execute Function**: Reconfigure the pipe's structure before execution; drift is auto-detected and the pipe rebuilds itself
+2. **Pre-Init Function**: Execute before any processing begins
+3. **Pre-Validation Function**: Modify context after it's loaded but before AI call
+4. **Pre-Invoke Function**: Final check before making the AI API call
+5. **Post-Generate Function**: Immediate action after AI generates content, before validation
+6. **Validator Function**: Validate AI output and control pipeline flow
+7. **Transformation Function**: **Most Critical** - Transform AI output after validation
+8. **On-Failure Function**: Handle errors and provide recovery logic
+9. **Reasoning Capture Function**: Observe raw reasoning output before it is unraveled into the parent pipe's prompt
+10. **Final Capture Function**: Observe the final content object just before it exits to the parent
 ## Execution Order
 
 ```
-Input → Pre-Init → Context Loading → Pre-Validation → Pre-Invoke → AI Call → [Reasoning Capture, if reasoning pipe present] → Post-Generate → Validator → Transformation → On-Failure (if needed) → Final Capture → Output
+Input → Pre-Execute (rebuilds the pipe if the hook drifted it) → Pre-Init → Context Loading → Pre-Validation → Pre-Invoke → AI Call → [Reasoning Capture, if reasoning pipe present] → Post-Generate → Validator → Transformation → On-Failure (if needed) → Final Capture → Output
 ```
 
 
+
+## Pre-Execute Function
+
+**What it does**: The very first thing to run on every execution, before context loading, prompt assembly, or any other processing. Unlike the other DITL hooks, it receives a live reference to the pipe itself and is designed to *modify* it: swap internal child pipes, swap models, or apply radical config changes that would require a rebuild to do safely.
+
+After the hook returns, TPipe fingerprints the pipe's state ([State Fingerprinting](state-fingerprinting.md)) and, if the hook mutated anything, automatically calls `init()` to rebuild the pipe and re-link all children before any stage that locks in the prompt. Structural drift is auto-detected — the developer does not have to manually report that they altered the pipe's structure.
+
+**When to use**: Runtime structural reconfiguration — model swaps, swapping internal child pipes, or any radical config change that would crash or corrupt state if applied mid-execution without a rebuild.
+
+```kotlin
+pipe.setPreExecuteFunction { livePipe, content ->
+    // Route long inputs to a long-context reasoning pipe.
+    if(content.text.length > 4000)
+    {
+        livePipe.setReasoningPipe(buildLongContextReasoningPipe())
+    }
+}
+```
+
+**Stateful by design**: adjustments made to the pipe's config through this hook remain in that exact state after execution finishes, and continue to be held on the next run. Build pipes using functions so they can be discarded after running if you need the pipe back to its default config each go-around. On retry, the pre-execute block runs again (snapshot → hook → drift check → rebuild), and because the snapshot is taken after the previous rebuild, a hook that converges to the same structure will not trigger another rebuild.
 
 ## Pre-Init Function
 
@@ -240,6 +263,51 @@ pipe.setTransformationFunction { content ->
 ```
 
 Developer-in-the-loop functions provide precise control over AI processing at key intervention points, enabling sophisticated validation, error handling, and adaptive processing logic that goes far beyond simple linear AI model calls.
+
+## Message Hook (Out-of-Band Messaging)
+
+**What it does**: Unlike the lifecycle hooks above—which fire automatically at fixed points inside `execute()`—the **DITL message hook** (`messageFunction` / `setMessageFunction`) is an **on-demand, out-of-band** intervention point triggered whenever an external caller invokes `P2PInterface.sendMessage(message: Any): Any?` on a running component.
+
+Every message hook uses a **component-aware** suspending signature:
+`(suspend (message: Any, target: Self) -> Any?)?`
+
+- **Thread-safe & transient**: Stored with `@kotlinx.serialization.Transient` and `@Volatile` so external callers can safely deliver concurrent messages while an agent is running, without affecting serialization or state fingerprinting. Passing `null` to `setMessageFunction(null)` clears the binding.
+- **Universal coverage**: Supported on `Pipe`, `Pipeline`, `Connector`, `MultiConnector`, `Splitter`, `Manifold`, `Junction`, `DistributionGrid`, `PumpStation`, and `PathObject` (plus `MultiPath` and `SuperPath`). Non-agent `P2PInterface` adapters inherit the default no-op returning `null`.
+- **`Pipe.containerPtr` delegation**: Calling `sendMessage()` on a proxy `Pipe` runs its own `messageFunction` if bound; otherwise it delegates to `containerPtr?.sendMessage(message)`.
+- **Template preservation**: `constructPipeFromTemplate(..., copyFunctions = true)` preserves `Pipe.messageFunction`.
+
+**When to use**: Glue between an external host application and a running TPipe agent—such as signaling a `PumpStation` gateway, pushing live control adjustments, or querying/mutating `metadata` through a uniform `P2PInterface` reference.
+
+```kotlin
+// Pipe-level message hook
+val workerPipe = BedrockPipe()
+    .setMessageFunction { message, pipe ->
+        when(message)
+        {
+            is String -> "ack:${pipe.pipeName}:$message"
+            else -> null
+        }
+    }
+
+// PumpStation gateway glue via P2PInterface
+val station = pumpStation("worker-station") {
+    messageFunction = { message, harness ->
+        when(message)
+        {
+            is GateSignal -> {
+                harness.signalGateway(message.gateName)
+                harness.getGatewayStageIndex()
+            }
+            else -> null
+        }
+    }
+    // ...
+}
+
+// External caller holding only a P2PInterface reference
+val runningAgent: P2PInterface = station
+val stageIndex = runningAgent.sendMessage(GateSignal("todo-check"))
+```
 
 ## Flow Control Methods
 

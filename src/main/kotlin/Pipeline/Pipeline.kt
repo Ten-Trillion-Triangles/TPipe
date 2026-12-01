@@ -246,6 +246,14 @@ class Pipeline : P2PInterface
      * at the start of the execution step.
      */
     var preValidationFunction: (suspend (context: ContextWindow, miniBank: MiniBank, content: MultimodalContent) -> Unit)? = null
+
+    /**
+     * Optional DITL message hook invoked via [P2PInterface.sendMessage]. Receives an arbitrary
+     * external message payload along with this live [Pipeline] instance and returns an optional response.
+     */
+    @kotlinx.serialization.Transient
+    @Volatile
+    var messageFunction: (suspend (message: Any, pipeline: Pipeline) -> Any?)? = null
     
     // Timeout Configuration Properties
     private var enablePipeTimeout = false
@@ -336,6 +344,14 @@ class Pipeline : P2PInterface
     }
 
     override fun getParentP2PInterface(): P2PInterface? = parentInterface
+
+    /**
+     * Invokes this pipeline's [messageFunction] if bound.
+     *
+     * @param message Arbitrary message payload.
+     * @return Response returned by the hook, or `null` if no hook is bound.
+     */
+    override suspend fun sendMessage(message: Any): Any? = messageFunction?.invoke(message, this)
 
     /**
      * Checks the kill switch if one is set. If token consumption exceeds the configured limits,
@@ -729,6 +745,19 @@ class Pipeline : P2PInterface
     fun setPreValidationFunction(func:  (suspend (context: ContextWindow, miniBank: MiniBank, content: MultimodalContent) -> Unit)) : Pipeline
     {
         preValidationFunction = func
+        return this
+    }
+
+    /**
+     * Sets the DITL message hook invoked when [sendMessage] is called on this pipeline.
+     *
+     * @param func The message hook, or `null` to clear the binding.
+     * @return This [Pipeline] instance for method chaining.
+     * @see [messageFunction]
+     */
+    fun setMessageFunction(func: (suspend (message: Any, pipeline: Pipeline) -> Any?)?): Pipeline
+    {
+        messageFunction = func
         return this
     }
 
@@ -1229,6 +1258,33 @@ class Pipeline : P2PInterface
         )
 
         PipeTracer.addEvent(pipelineId, event)
+    }
+
+    /**
+     * Records a pipeline-level [eventType] on this pipeline's trace.
+     *
+     * Pipeline-level decisions — retry scheduling, budget exhaustion — are not produced by any
+     * pipe, so without this they exist only as log lines and a trace reader cannot see that the
+     * pipeline was replayed or that it gave up. Honors the pipeline's own tracing configuration
+     * and detail level, and is a no-op when tracing is disabled.
+     *
+     * @param eventType The pipeline-level event to record.
+     * @param phase The execution phase the decision belongs to.
+     * @param content Optional content to attach to the event.
+     * @param metadata Additional metadata, such as the retry number.
+     * @param error Optional error describing why the pipeline gave up.
+     * @return This Pipeline object for method chaining.
+     */
+    fun tracePipelineEvent(
+        eventType: TraceEventType,
+        phase: TracePhase,
+        content: MultimodalContent? = null,
+        metadata: Map<String, Any> = emptyMap(),
+        error: Throwable? = null
+    ): Pipeline
+    {
+        trace(eventType, phase, content, metadata, error)
+        return this
     }
 
     /**

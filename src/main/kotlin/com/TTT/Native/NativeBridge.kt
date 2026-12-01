@@ -19190,6 +19190,24 @@ object NativeBridge {
         return json.decodeFromString(serializer, jsonText)
     }
 
+    private fun encodeProviderSerializable(
+        className: String,
+        value: Any,
+        encodeDefaults: Boolean = false,
+        explicitNulls: Boolean = false,
+    ): String {
+        val type = Class.forName(className)
+        val companion = type.getField("Companion").get(null)
+        @Suppress("UNCHECKED_CAST")
+        val serializer = companion.javaClass.getMethod("serializer").invoke(companion)
+            as kotlinx.serialization.SerializationStrategy<Any>
+        val json = Json {
+            this.encodeDefaults = encodeDefaults
+            this.explicitNulls = explicitNulls
+        }
+        return json.encodeToString(serializer, value)
+    }
+
     /**
      * Creates a retained TraceServer DTO through its provider-generated
      * serializer. JSON construction is required for DTOs whose public fields
@@ -62355,16 +62373,7 @@ object NativeBridge {
             if (prefs == null) {
                 copyStringOut("null", buffer, bufferSize)
             } else {
-                val order = prefs.javaClass.getMethod("getOrder").invoke(prefs) as? List<*>
-                val allow = prefs.javaClass.getMethod("getAllowFallbacks").invoke(prefs) as? Boolean
-                val data = prefs.javaClass.getMethod("getDataCollection").invoke(prefs) as? String
-                val suffix = prefs.javaClass.getMethod("getPreferSuffix").invoke(prefs) as? String
-                val orderJson = order?.joinToString(prefix = "[", postfix = "]") { com.TTT.Util.serialize(it as String) } ?: "null"
-                copyStringOut(
-                    "{\"order\":$orderJson,\"allow_fallbacks\":${allow ?: "null"},\"data_collection\":${data?.let { com.TTT.Util.serialize(it) } ?: "null"},\"prefer_suffix\":${suffix?.let { com.TTT.Util.serialize(it) } ?: "null"}}",
-                    buffer,
-                    bufferSize
-                )
+                copyStringOut(encodeProviderSerializable("env.ProviderPreferences", prefs), buffer, bufferSize)
             }
         } catch (t: Throwable) {
             TpipeNative.setLastError(t); -1
@@ -62489,8 +62498,7 @@ object NativeBridge {
         val objectValue = parseOpenRouterJsonObject(value) ?: return null
         if (!strictJsonStringArrayField(objectValue, "order") ||
             !strictJsonBooleanField(objectValue, "allow_fallbacks") ||
-            !strictJsonStringField(objectValue, "data_collection") ||
-            !strictJsonStringField(objectValue, "prefer_suffix")
+            !strictJsonStringField(objectValue, "data_collection")
         ) {
             return null
         }
@@ -63246,14 +63254,7 @@ object NativeBridge {
             val value = field.get(entry.target)
             val json = when (fieldName) {
                 "providerPreferences" -> {
-                    if (value == null) "null" else {
-                        val order = value.javaClass.getMethod("getOrder").invoke(value) as? List<*>
-                        val allow = value.javaClass.getMethod("getAllowFallbacks").invoke(value) as? Boolean
-                        val data = value.javaClass.getMethod("getDataCollection").invoke(value) as? String
-                        val suffix = value.javaClass.getMethod("getPreferSuffix").invoke(value) as? String
-                        val orderJson = order?.joinToString(prefix = "[", postfix = "]") { com.TTT.Util.serialize(it as String) } ?: "null"
-                        "{\"order\":$orderJson,\"allow_fallbacks\":${allow ?: "null"},\"data_collection\":${data?.let { com.TTT.Util.serialize(it) } ?: "null"},\"prefer_suffix\":${suffix?.let { com.TTT.Util.serialize(it) } ?: "null"}}"
-                    }
+                    if (value == null) "null" else encodeProviderSerializable("env.ProviderPreferences", value)
                 }
                 "plugins" -> {
                     if (value == null) "null" else {

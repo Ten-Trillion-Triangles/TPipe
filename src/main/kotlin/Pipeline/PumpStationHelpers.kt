@@ -7,6 +7,7 @@ import com.TTT.Debug.TraceEvent
 import com.TTT.Debug.TraceEventType
 import com.TTT.Debug.TracePhase
 import com.TTT.Enums.PumpStationLatestContentPosition
+import com.TTT.Pipe.BinaryContent
 import com.TTT.Pipe.MultimodalContent
 import com.TTT.PipeContextProtocol.PcPRequest
 import com.TTT.Util.extractAllJsonObjects
@@ -166,6 +167,41 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             baseMetadata["reason"] = event.reason ?: ""
         }
         is HarnessResumed -> eventType = TraceEventType.PUMP_STATION_RESUMED
+
+        is WaitStarted ->
+        {
+            eventType = TraceEventType.PUMP_STATION_WAIT_STARTED
+            baseMetadata["waitName"] = event.waitName
+            baseMetadata["specLabel"] = event.specLabel
+            baseMetadata["timeoutMs"] = event.timeoutMs ?: -1L
+        }
+        is WaitCompleted ->
+        {
+            eventType = TraceEventType.PUMP_STATION_WAIT_COMPLETED
+            baseMetadata["waitName"] = event.waitName
+            baseMetadata["specLabel"] = event.specLabel
+            baseMetadata["satisfied"] = event.satisfied
+            baseMetadata["reason"] = event.reason.name
+            baseMetadata["elapsedMs"] = event.elapsedMs
+        }
+        is SuperPathRouted ->
+        {
+            eventType = TraceEventType.PUMP_STATION_SUPERPATH_ROUTED
+            baseMetadata["superPathName"] = event.superPathName
+            baseMetadata["op"] = event.op
+            baseMetadata["targetPathName"] = event.targetPathName ?: ""
+            baseMetadata["success"] = event.success
+        }
+
+        is SuperPathVisibilityChanged ->
+        {
+            eventType = TraceEventType.PUMP_STATION_SUPERPATH_VISIBILITY_CHANGED
+            baseMetadata["superPathName"] = event.superPathName
+            baseMetadata["visiblePathNames"] = event.visiblePathNames
+            baseMetadata["hiddenPathNames"] = event.hiddenPathNames
+            baseMetadata["newlyShown"] = event.newlyShown
+            baseMetadata["newlyHidden"] = event.newlyHidden
+        }
 
         is InterruptOverflowDropped ->
         {
@@ -389,6 +425,16 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             baseMetadata["loreBookActive"] = event.result.loreBookActive
             baseMetadata["summaryActive"] = event.result.summaryActive
         }
+        is MemoryWriteEvaluated ->
+        {
+            eventType = TraceEventType.PUMP_STATION_MEMORY_WRITE_EVALUATED
+            baseMetadata["kind"] = event.kind.name
+            baseMetadata["approved"] = event.approved
+            baseMetadata["updateCount"] = event.updateCount
+            baseMetadata["deletionCount"] = event.deletionCount
+            baseMetadata["summaryLength"] = event.summaryLength
+            if (event.reason.isNotEmpty()) baseMetadata["reason"] = event.reason
+        }
         is StashCreated ->
         {
             eventType = TraceEventType.PUMP_STATION_STASH_CREATED
@@ -501,6 +547,42 @@ private fun PumpStation.convertPumpStationEvent(event: PumpStationEvent): TraceE
             eventType = TraceEventType.PUMP_STATION_BACKGROUND_AGENT_QUEUED
             baseMetadata["agentName"] = event.agentName
         }
+        is ForceApplied ->
+        {
+            eventType = TraceEventType.PUMP_STATION_FORCE_APPLIED
+            baseMetadata["target"] = event.target.name
+            baseMetadata["source"] = event.source
+        }
+        is ForceSkipped ->
+        {
+            eventType = TraceEventType.PUMP_STATION_FORCE_SKIPPED
+            baseMetadata["target"] = event.target.name
+            baseMetadata["reason"] = event.reason
+        }
+        is GatewayEvaluated ->
+        {
+            eventType = TraceEventType.PUMP_STATION_GATEWAY_EVALUATED
+            baseMetadata["gatewayName"] = event.gatewayName
+            baseMetadata["stageName"] = event.stageName ?: ""
+            baseMetadata["complete"] = event.complete
+            baseMetadata["reason"] = event.reason
+            baseMetadata["instruction"] = event.instruction
+            baseMetadata["parseFailed"] = event.parseFailed
+        }
+        is GatewayStageAdvanced ->
+        {
+            eventType = TraceEventType.PUMP_STATION_GATEWAY_STAGE_ADVANCED
+            baseMetadata["fromStage"] = event.fromStage ?: ""
+            baseMetadata["toStage"] = event.toStage ?: ""
+            baseMetadata["applied"] = event.applied.joinToString(", ")
+            baseMetadata["failed"] = event.failed.joinToString(", ")
+        }
+        is GatewaySkipped ->
+        {
+            eventType = TraceEventType.PUMP_STATION_GATEWAY_SKIPPED
+            baseMetadata["gatewayName"] = event.gatewayName
+            baseMetadata["reason"] = event.reason
+        }
         is AsyncTurnAppended ->
         {
             eventType = TraceEventType.PUMP_STATION_ASYNC_TURN_APPENDED
@@ -595,6 +677,8 @@ internal fun mapPumpStationPhaseToTracePhase(phase: PumpStationPhase): TracePhas
     PumpStationPhase.PathValidation -> TracePhase.VALIDATION
     PumpStationPhase.Intervention -> TracePhase.EXECUTION
     PumpStationPhase.ForegroundAgents -> TracePhase.AGENT_COMMUNICATION
+    PumpStationPhase.BackgroundAgents -> TracePhase.AGENT_COMMUNICATION
+    PumpStationPhase.Gateway -> TracePhase.AGENT_COMMUNICATION
     PumpStationPhase.MemoryUpdate -> TracePhase.CONTEXT_PREPARATION
     PumpStationPhase.Compaction -> TracePhase.CONTEXT_PREPARATION
     PumpStationPhase.SafePrune -> TracePhase.CONTEXT_PREPARATION
@@ -820,11 +904,21 @@ internal fun PumpStation.resolvePath(name: String): PathObject?
  */
 internal fun PumpStation.contextFillRatio(): Double
 {
-    val historySize = turnHistory.history.sumOf { it.content.toString().length }
-    val contentSize = taskState.latestContent?.toString()?.length ?: 0
+    val historySize = turnHistory.history.sumOf { it.content.approximateContextSize() }
+    val contentSize = taskState.latestContent?.approximateContextSize() ?: 0L
     val totalSize = historySize + contentSize
-    val maxSize = (tokenBudgetSettings?.contextWindowSize ?: 100_000) * 4  // rough chars/token
-    return if (maxSize == 0) 0.0 else (totalSize.toDouble() / maxSize)
+    val maxSize = (tokenBudgetSettings?.contextWindowSize ?: 100_000).toLong() * 4  // rough bytes/token
+    return if (maxSize == 0L) 0.0 else (totalSize.toDouble() / maxSize)
+}
+
+/** Estimates serialized text and raw binary payload size for context-pressure checks. */
+internal fun MultimodalContent.approximateContextSize(): Long
+{
+    val serializedSize = toString().toByteArray(Charsets.UTF_8).size.toLong()
+    val rawBinarySize = binaryContent.sumOf { binary ->
+        (binary as? BinaryContent.Bytes)?.data?.size?.toLong() ?: 0L
+    }
+    return serializedSize + rawBinarySize
 }
 
 //=========================================Error Ratio=========================================================
@@ -955,38 +1049,65 @@ internal fun PumpStation.buildDispatchContent(): MultimodalContent
     }
 
     val latestBlock = "[LATEST PRIOR AGENT OUTPUT]\n$latestText\n[/LATEST PRIOR AGENT OUTPUT]"
+    val updatedText = insertBlockAroundHistory(baseContent.text, latestBlock, latestContentPositionInternal)
+
+    return baseContent.copy(text = updatedText)
+}
+
+/**
+ * Insert [block] into [text] at [position], relative to the conversation-history markers.
+ *
+ * Shared by the dispatch latest-output block and the gateway's injectable instruction so both
+ * use identical marker handling and identical fallback when the markers are absent.
+ *
+ * @param text The assembled message text.
+ * @param block The block to insert.
+ * @param position Where the block lands relative to the history markers.
+ * @return The text with the block inserted.
+ */
+internal fun insertBlockAroundHistory(
+    text: String,
+    block: String,
+    position: PumpStationLatestContentPosition
+): String
+{
     val historyMarker = "[CONVERSATION HISTORY]"
     val historyEndMarker = "[/CONVERSATION HISTORY]"
-    val historyStart = baseContent.text.indexOf(historyMarker)
-    val historyEnd = if(historyStart >= 0) baseContent.text.indexOf(historyEndMarker, historyStart) else -1
+    val historyStart = text.indexOf(historyMarker)
+    val historyEnd = if(historyStart >= 0) text.indexOf(historyEndMarker, historyStart) else -1
 
-    // Relative placements fall back to a suffix if history markers are absent.
-    val updatedText = when(latestContentPositionInternal)
+    return when(position)
     {
-        PumpStationLatestContentPosition.Prefix -> "$latestBlock\n\n${baseContent.text}"
-        PumpStationLatestContentPosition.BeforeHistory ->
-            if(historyStart >= 0)
-            {
-                baseContent.text.substring(0, historyStart) + latestBlock + "\n\n" +
-                    baseContent.text.substring(historyStart)
-            }
+        PumpStationLatestContentPosition.Prefix -> "$block\n\n$text"
 
-            else baseContent.text + "\n\n" + latestBlock
+        PumpStationLatestContentPosition.BeforeHistory ->
+            if(historyStart >= 0) text.substring(0, historyStart) + block + "\n\n" + text.substring(historyStart)
+            else text + "\n\n" + block
 
         PumpStationLatestContentPosition.AfterHistory ->
             if(historyEnd >= 0)
             {
                 val insertionPoint = historyEnd + historyEndMarker.length
-                baseContent.text.substring(0, insertionPoint) + "\n\n" + latestBlock +
-                    baseContent.text.substring(insertionPoint)
+                text.substring(0, insertionPoint) + "\n\n" + block + text.substring(insertionPoint)
             }
 
-            else baseContent.text + "\n\n" + latestBlock
+            else text + "\n\n" + block
 
-        PumpStationLatestContentPosition.Suffix -> baseContent.text + "\n\n" + latestBlock
+        PumpStationLatestContentPosition.Suffix -> text + "\n\n" + block
     }
+}
 
-    return baseContent.copy(text = updatedText)
+/**
+ * Collect gateway requests carried by [content] into the station's request registry.
+ *
+ * Called at each point where externally-authored content enters the harness: the station's
+ * own input, path results, and DITL hook results.
+ *
+ * @param content The content to inspect.
+ */
+internal fun PumpStation.collectGatewayRequests(content: MultimodalContent?)
+{
+    content?.gatewayRequests?.forEach { gatewayService.request(it) }
 }
 
 /**

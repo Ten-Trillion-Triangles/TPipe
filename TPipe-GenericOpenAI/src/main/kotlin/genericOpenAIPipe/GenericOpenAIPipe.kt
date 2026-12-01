@@ -17,6 +17,7 @@ import genericOpenAIPipe.access.GenericOpenAIAccessProfile
 import genericOpenAIPipe.mantle.BedrockMantleAuth
 import genericOpenAIPipe.mantle.BedrockMantleConfiguration
 import genericOpenAIPipe.mantle.ChunkedSigV4Signer
+import genericOpenAIPipe.mantle.MantleServiceTier
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.engine.cio.*
@@ -187,6 +188,21 @@ class GenericOpenAIPipe : Pipe()
         private set
 
     /**
+     * The service tier that actually served the most recent completed
+     * non-streaming response, as echoed by the provider in the
+     * response body's `service_tier` field. Null when the provider did
+     * not echo one.
+     *
+     * Populated on the non-streaming success path. The streaming path
+     * does not surface it (the Responses SSE `response.completed` event
+     * is not modeled by the SSE parser in v1) — a documented limitation.
+     * Surfaced in the API_CALL_SUCCESS trace metadata under the
+     * `serviceTier` key when non-null.
+     */
+    var lastResponseServiceTier: String? = null
+        private set
+
+    /**
      * Function calling tool definitions.
      */
     @kotlinx.serialization.Transient
@@ -295,6 +311,15 @@ class GenericOpenAIPipe : Pipe()
      */
     @kotlinx.serialization.Transient
     private var bedrockMantleAuth: BedrockMantleAuth? = null
+
+    /**
+     * Optional Bedrock Mantle service tier for OpenAI-shaped requests.
+     * When set, [buildGenericRequest] threads [MantleServiceTier.toWireValue]
+     * into the serialized `service_tier` request field. Never emitted on
+     * the Anthropic wire.
+     */
+    @kotlinx.serialization.Transient
+    private var bedrockMantleServiceTier: MantleServiceTier? = null
 
     /**
      * Optional transient access profile for rotating or externally managed
@@ -430,6 +455,7 @@ class GenericOpenAIPipe : Pipe()
         user = user,
         n = n,
         stream = wireStreaming,
+        serviceTier = bedrockMantleServiceTier?.toWireValue(),
     )
 
     /** Serializes a normalized request using the selected mode and policy. */
@@ -759,7 +785,8 @@ class GenericOpenAIPipe : Pipe()
     }
 
     /**
-     * Enables streaming with optional callback registration.
+     * Enables streaming with optional callback registration and reasoning
+     * election.
      *
      * When `callback` is provided it is added to this pipe's
      * [com.TTT.Pipe.StreamingCallbackManager] and propagated to all descendant
@@ -770,18 +797,44 @@ class GenericOpenAIPipe : Pipe()
      * When called without arguments the method flips the streaming flag only.
      * Equivalent to [setStreamingEnabled] with builder return.
      *
+     * This is the provider-unified reasoning election surface:
+     * [bedrockPipe.BedrockPipe.enableStreaming] and
+     * [ollamaPipe.OllamaPipe.enableStreaming] expose the same
+     * `(callback, showReasoning, streamReasoning)` shape, so a caller can
+     * elect internal-reasoning streaming uniformly across every provider
+     * module through one method.
+     *
      * @param callback Optional suspending callback receiving text chunks
+     * @param showReasoning If true, attempts to propagate streaming settings
+     *   to CoT reasoning pipes
+     * @param streamReasoning If true, internal model reasoning chunks are
+     *   emitted to streaming callbacks; the base [com.TTT.Pipe.Pipe.setStreamModelReasoning]
+     *   flag is the single election point providers consult. Defaults to
+     *   true (Bedrock parity).
      * @return This pipe instance for method chaining
      */
-    @JvmOverloads
-    fun enableStreaming(callback: (suspend (String) -> Unit)? = null): GenericOpenAIPipe
+    fun enableStreaming(
+        callback: (suspend (String) -> Unit)? = null,
+        showReasoning: Boolean = false,
+        streamReasoning: Boolean = true
+    ): GenericOpenAIPipe
     {
+        this.streamingEnabled = true
+        this.streamModelReasoning = streamReasoning
+
         if(callback != null)
         {
             obtainStreamingCallbackManager().addCallback(callback)
             propagateStreamingCallback(callback)
         }
-        setStreamingEnabled(true)
+
+        // [showReasoning] is accepted for Bedrock-signature parity; GenericOpenAI's
+        // streaming binder does not carry a separate reasoning-pipe wire, so no
+        // additional work is required. The streamReasoning election above is
+        // what routes reasoning deltas through the base hooks.
+        @Suppress("UNUSED_PARAMETER")
+        val unusedShowReasoning = showReasoning
+
         return this
     }
 
@@ -902,6 +955,27 @@ class GenericOpenAIPipe : Pipe()
     fun setBedrockMantleAuth(auth: BedrockMantleAuth?): GenericOpenAIPipe
     {
         bedrockMantleAuth = auth
+        return this
+    }
+
+    /**
+     * Sets the Amazon Bedrock Mantle service tier for OpenAI-shaped
+     * (Chat Completions / Responses) requests on this pipe.
+     *
+     * Mantle accepts exactly the [MantleServiceTier] values — OpenAI's
+     * `auto` is NOT accepted by Mantle. The tier is emitted as the
+     * top-level `service_tier` request field; when `null`, the field
+     * is omitted and the wire shape is unchanged. The Anthropic
+     * Messages wire never emits it. The tier that actually served the
+     * response is readable via [lastResponseServiceTier] after a
+     * completed non-streaming call.
+     *
+     * @param tier Mantle service tier, or `null` to clear.
+     * @return This pipe instance for fluent chaining.
+     */
+    fun setBedrockMantleServiceTier(tier: MantleServiceTier?): GenericOpenAIPipe
+    {
+        bedrockMantleServiceTier = tier
         return this
     }
 
@@ -1300,6 +1374,7 @@ class GenericOpenAIPipe : Pipe()
                 throw P2PException(P2PError.json, "Failed to parse GenericOpenAI response: ${e.message}", e)
             }
 
+            lastResponseServiceTier = response.serviceTier
             val contentText = when(val msg = response.choices.firstOrNull()?.message?.content)
             {
                 is MessageContent.TextContent -> msg.text
@@ -1515,6 +1590,7 @@ class GenericOpenAIPipe : Pipe()
                     throw P2PException(P2PError.json, "Failed to parse GenericOpenAI response: ${e.message}", e)
                 }
 
+                lastResponseServiceTier = response.serviceTier
                 val contentText = when(val msg = response.choices.firstOrNull()?.message?.content)
                 {
                     is MessageContent.TextContent -> msg.text
@@ -1552,6 +1628,11 @@ class GenericOpenAIPipe : Pipe()
                     "responseId" to (response.id ?: "unknown"),
                     "systemFingerprint" to (response.systemFingerprint ?: "none")
                 )
+                val servedTier = lastResponseServiceTier
+                if(servedTier != null)
+                {
+                    successMetadata["serviceTier"] = servedTier
+                }
                 if(reasoningContent.isNotEmpty())
                 {
                     successMetadata["reasoningLength"] = reasoningContent.length
@@ -1763,6 +1844,8 @@ class GenericOpenAIPipe : Pipe()
         var totalInputTokens = 0
         var totalOutputTokens = 0
         var totalReasoningTokens = 0
+        var totalCacheReadTokens = 0
+        var totalCacheCreationTokens = 0
         // Captured from the first non-null finish_reason across the
         // choices[]. Defensive termination signal — the spec lets a
         // server emit finish_reason on the terminal chunk without
@@ -1845,6 +1928,17 @@ class GenericOpenAIPipe : Pipe()
                                     {
                                         if(parsed.delta.isNotEmpty())
                                         {
+                                            /**
+                                             * Reasoning segment may still be open from the
+                                             * reasoning deltas above; close it so subscribers
+                                             * see the close marker before the text resumes
+                                             * (idempotent - no-op when no segment is open).
+                                             */
+                                            if(reasoningSegmentOpen)
+                                            {
+                                                emitReasoningStreamingEnd()
+                                            }
+
                                             textBuilder.append(parsed.delta)
                                             emitStreamingChunk(parsed.delta)
                                         }
@@ -1854,6 +1948,13 @@ class GenericOpenAIPipe : Pipe()
                                         if(parsed.delta.isNotEmpty())
                                         {
                                             reasoningBuilder.append(parsed.delta)
+                                            /**
+                                             * Deliver the reasoning delta to the streaming
+                                             * callbacks; the base hook gates delivery on
+                                             * streamModelReasoning while capture into
+                                             * reasoningBuilder stays unconditional.
+                                             */
+                                            emitReasoningStreamingChunk(parsed.delta)
                                         }
                                     }
                                     is OpenAIResponsesStreamEvent.ResponseCompleted ->
@@ -1902,10 +2003,46 @@ class GenericOpenAIPipe : Pipe()
                                 choicesArr?.forEach { choiceEl ->
                                     val choiceObj = choiceEl as? JsonObject
                                     val deltaObj = choiceObj?.get("delta") as? JsonObject
+                                    /**
+                                     * Reasoning content rides `delta.reasoning_content` on
+                                     * reasoning-capable chat-completions models (e.g. OpenAI
+                                     * o-series / o3). Emitted to the streaming callbacks
+                                     * before the visible text; the base hook gates on
+                                     * streamModelReasoning.
+                                     */
+                                    val reasoningContentEl = deltaObj?.get("reasoning_content")
+                                    val reasoningContent = (reasoningContentEl as? JsonPrimitive)?.content
+                                    if(!reasoningContent.isNullOrEmpty())
+                                    {
+                                        /**
+                                         * Capture into the reasoning builder is
+                                         * unconditional (parity with the Responses
+                                         * and Anthropic arms) so the chat-completions
+                                         * reasoning round-trips on
+                                         * [com.TTT.Pipe.MultimodalContent.modelReasoning];
+                                         * only the channel emit is gated on
+                                         * `streamModelReasoning` by the base hook.
+                                         */
+                                        reasoningBuilder.append(reasoningContent)
+                                        emitReasoningStreamingChunk(reasoningContent)
+                                    }
+
                                     val contentEl = deltaObj?.get("content")
                                     val content = (contentEl as? JsonPrimitive)?.content
                                     if(!content.isNullOrEmpty())
                                     {
+                                        /**
+                                         * Reasoning segment may still be open from the
+                                         * reasoning_content deltas above; close it so
+                                         * subscribers see the close marker before the
+                                         * text resumes (idempotent - no-op when no
+                                         * segment is open).
+                                         */
+                                        if(reasoningSegmentOpen)
+                                        {
+                                            emitReasoningStreamingEnd()
+                                        }
+
                                         textBuilder.append(content)
                                         emitStreamingChunk(content)
                                     }
@@ -1957,6 +2094,18 @@ class GenericOpenAIPipe : Pipe()
                                     {
                                         if(delta.text.isNotEmpty())
                                         {
+                                            /**
+                                             * A thinking segment may still be open from the
+                                             * ThinkingDelta chunks above; close it so
+                                             * subscribers see the close marker before the
+                                             * visible text resumes (idempotent - no-op
+                                             * when no segment is open).
+                                             */
+                                            if(reasoningSegmentOpen)
+                                            {
+                                                emitReasoningStreamingEnd()
+                                            }
+
                                             textBuilder.append(delta.text)
                                             emitStreamingChunk(delta.text)
                                         }
@@ -1966,6 +2115,13 @@ class GenericOpenAIPipe : Pipe()
                                         if(delta.thinking.isNotEmpty())
                                         {
                                             reasoningBuilder.append(delta.thinking)
+                                            /**
+                                             * Deliver the thinking delta to the streaming
+                                             * callbacks; the base hook gates delivery on
+                                             * streamModelReasoning while capture into
+                                             * reasoningBuilder stays unconditional.
+                                             */
+                                            emitReasoningStreamingChunk(delta.thinking)
                                         }
                                     }
                                     is AnthropicDelta.InputJsonDelta ->
@@ -1974,9 +2130,31 @@ class GenericOpenAIPipe : Pipe()
                                     }
                                 }
                             }
-                            else if(parsed is AnthropicStreamEvent.MessageDelta && parsed.stopReason != null)
+                            else if(parsed is AnthropicStreamEvent.MessageDelta)
                             {
-                                // end of stream
+                                parsed.usage?.let { usage ->
+                                    if(usage.inputTokens > 0) totalInputTokens = maxOf(totalInputTokens, usage.inputTokens)
+                                    if(usage.outputTokens > 0) totalOutputTokens = maxOf(totalOutputTokens, usage.outputTokens)
+                                    usage.cacheReadInputTokens?.let { if(it > 0) totalCacheReadTokens = maxOf(totalCacheReadTokens, it) }
+                                    usage.cacheCreationInputTokens?.let { if(it > 0) totalCacheCreationTokens = maxOf(totalCacheCreationTokens, it) }
+                                }
+                                if(!parsed.stopReason.isNullOrBlank() && parsed.stopReason != "null")
+                                {
+                                    streamingFinishReason = parsed.stopReason
+                                    break@lineLoop
+                                }
+                            }
+                            else if(lastEventType == "message_start")
+                            {
+                                AnthropicSseParser.parseAnthropicUsageInfo(dataLine)?.let { usage ->
+                                    if(usage.inputTokens > 0) totalInputTokens = maxOf(totalInputTokens, usage.inputTokens)
+                                    usage.cacheReadInputTokens?.let { if(it > 0) totalCacheReadTokens = maxOf(totalCacheReadTokens, it) }
+                                    usage.cacheCreationInputTokens?.let { if(it > 0) totalCacheCreationTokens = maxOf(totalCacheCreationTokens, it) }
+                                }
+                            }
+                            else if(lastEventType == "message_stop" || dataLine.contains("\"type\":\"message_stop\"") || dataLine.contains("\"type\": \"message_stop\""))
+                            {
+                                break@lineLoop
                             }
                         }
                     }
@@ -2056,17 +2234,40 @@ class GenericOpenAIPipe : Pipe()
         // done-event, completed-response output). Without this check the pipe records
         // success=true with responseLength=0, which downstream validators misclassify
         // as a validator-pipe termination.
-        if((apiMode is ApiMode.OpenAIResponses || apiMode is ApiMode.OpenAI) && resultText.isEmpty())
+        //
+        // Exception: when a stall detector aborted this stream, an empty result is the
+        // expected consequence of that abort. The stall path already recorded its own
+        // retry, so reporting the abort here as `emptyProviderResponse` would put a
+        // phantom provider defect in the trace and throw a second retryable transport
+        // failure for the same attempt.
+        if((apiMode is ApiMode.OpenAIResponses || apiMode is ApiMode.OpenAI) &&
+           resultText.isEmpty() && !isStallAbortInFlight())
         {
+            val reasoningChars = streamingReasoning.length
+            val finishReason = streamingFinishReason ?: "unknown"
+            // Three-way classification. Collapsing these into a single label is what made
+            // an earlier investigation chase a stall that never fired: a stream that
+            // delivered reasoning, a stream cut off at the output ceiling, and a stream
+            // that delivered nothing at all are three different defects.
+            val classification = when
+            {
+                reasoningChars > 0 -> "reasoningOnlyExhaustion"
+                finishReason == "length" || finishReason == "max_tokens" -> "outputTokenCeiling"
+                else -> "emptyProviderResponse"
+            }
             val errMessage = "OpenAI streaming produced no output text " +
                 "(mode=${if(apiMode is ApiMode.OpenAIResponses) "ResponsesAPI" else "ChatAPI"}, " +
                 "inputTokens=$streamingInputTokens, outputTokens=$streamingOutputTokens, " +
-                "model=$model)"
+                "model=$model, finishReason=$finishReason, reasoningChars=$reasoningChars, " +
+                "reasoningTokens=$streamingReasoningTokens, classification=$classification)"
             trace(TraceEventType.API_CALL_FAILURE, TracePhase.EXECUTION,
                   metadata = mapOf(
-                      "reason" to "emptyProviderResponse",
+                      "reason" to classification,
                       "inputTokens" to streamingInputTokens,
                       "outputTokens" to streamingOutputTokens,
+                      "finishReason" to finishReason,
+                      "reasoningChars" to reasoningChars,
+                      "reasoningTokens" to streamingReasoningTokens,
                       "streaming" to true,
                       "apiType" to if(apiMode is ApiMode.OpenAIResponses) "ResponsesAPI" else "ChatAPI"
                   ))
@@ -2075,17 +2276,20 @@ class GenericOpenAIPipe : Pipe()
 
         val streamingReasoningText = when(apiMode)
         {
-            is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingReasoning
-            else -> ""
+            // All three protocols now populate the reasoning builder
+            // (Responses + Anthropic unconditionally; OpenAI
+            // chat-completions via the `reasoning_content` delta arm),
+            // so forward the captured text uniformly.
+            else -> streamingReasoning
         }
         val streamingInputTok = when(apiMode)
         {
-            is ApiMode.OpenAIResponses -> streamingInputTokens
+            is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingInputTokens
             else -> 0
         }
         val streamingOutputTok = when(apiMode)
         {
-            is ApiMode.OpenAIResponses -> streamingOutputTokens
+            is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingOutputTokens
             else -> 0
         }
         val streamingReasonTok = when(apiMode)
@@ -2115,6 +2319,14 @@ class GenericOpenAIPipe : Pipe()
                 is ApiMode.Anthropic -> "AnthropicAPI"
             }
         )
+        if(totalCacheReadTokens > 0)
+        {
+            streamingMetadata["cacheReadTokens"] = totalCacheReadTokens
+        }
+        if(totalCacheCreationTokens > 0)
+        {
+            streamingMetadata["cacheCreationTokens"] = totalCacheCreationTokens
+        }
         // Surface the captured terminal reason when the chat-completions
         // API emitted one. This is the most operationally relevant
         // signal for OpenAI ChatAPI callers: a null finish_reason means
@@ -2261,17 +2473,36 @@ class GenericOpenAIPipe : Pipe()
 
         // Mirror of the HttpURLConnection empty-failure guard: a completed-but-empty
         // OpenAI family stream is a typed provider failure, not API success.
-        if((apiMode is ApiMode.OpenAIResponses || apiMode is ApiMode.OpenAI) && resultText.isEmpty())
+        // Exception: a stall-detector abort legitimately empties the stream, and the
+        // stall path has already recorded that retry — see the twin guard above.
+        if((apiMode is ApiMode.OpenAIResponses || apiMode is ApiMode.OpenAI) &&
+           resultText.isEmpty() && !isStallAbortInFlight())
         {
+            val reasoningChars = streamingReasoning.length
+            val finishReason = streamingFinishReason ?: "unknown"
+            // Three-way classification. Collapsing these into a single label is what made
+            // an earlier investigation chase a stall that never fired: a stream that
+            // delivered reasoning, a stream cut off at the output ceiling, and a stream
+            // that delivered nothing at all are three different defects.
+            val classification = when
+            {
+                reasoningChars > 0 -> "reasoningOnlyExhaustion"
+                finishReason == "length" || finishReason == "max_tokens" -> "outputTokenCeiling"
+                else -> "emptyProviderResponse"
+            }
             val errMessage = "OpenAI streaming produced no output text " +
                 "(mode=${if(apiMode is ApiMode.OpenAIResponses) "ResponsesAPI" else "ChatAPI"}, " +
                 "inputTokens=$streamingInputTokens, outputTokens=$streamingOutputTokens, " +
-                "model=$model)"
+                "model=$model, finishReason=$finishReason, reasoningChars=$reasoningChars, " +
+                "reasoningTokens=$streamingReasoningTokens, classification=$classification)"
             trace(TraceEventType.API_CALL_FAILURE, TracePhase.EXECUTION,
                   metadata = mapOf(
-                      "reason" to "emptyProviderResponse",
+                      "reason" to classification,
                       "inputTokens" to streamingInputTokens,
                       "outputTokens" to streamingOutputTokens,
+                      "finishReason" to finishReason,
+                      "reasoningChars" to reasoningChars,
+                      "reasoningTokens" to streamingReasoningTokens,
                       "streaming" to true,
                       "apiType" to if(apiMode is ApiMode.OpenAIResponses) "ResponsesAPI" else "ChatAPI"
                   ))
@@ -2535,6 +2766,8 @@ class GenericOpenAIPipe : Pipe()
         var totalInputTokens = 0
         var totalOutputTokens = 0
         var totalReasoningTokens = 0
+        var totalCacheReadTokens = 0
+        var totalCacheCreationTokens = 0
 
         while(!channel.isClosedForRead)
         {

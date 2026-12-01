@@ -115,10 +115,18 @@ class PathObjectNativeOutputParityTest
             var captured: MultimodalContent? = null
             path.setOutputCaptureFunction { captured = it }
 
-            val result = path.executeLocal(input)
+            var threw = false
+            try
+            {
+                path.executeLocal(input)
+            }
+            catch (_: IllegalStateException)
+            {
+                threw = true
+            }
 
-            assertSame(input, result)
-            assertNull(captured, "The inherited pass-through did not invoke PathObject output capture")
+            assertTrue(threw, "Standalone PathObject.executeLocal() without mechanisms throws IllegalStateException")
+            assertNull(captured, "Failing standalone executeLocal did not invoke PathObject output capture")
         }
     }
 

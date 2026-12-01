@@ -100,6 +100,12 @@ If true, timeout and retry settings propagate to child pipes (validator, branch,
 
 ### Function Hooks
 
+**`preExecuteFunction`**
+```kotlin
+var preExecuteFunction: (suspend (pipe: Pipe, content: MultimodalContent) -> Unit)? = null
+```
+The first thing to run on every execution, before context loading and prompt assembly. Receives a live reference to the pipe, enabling radical structural changes (swapping child pipes, model swaps). After the hook returns, the pipe's state is fingerprinted; if the hook mutated the pipe, `init()` is automatically called to rebuild and re-link all children before any stage that locks in the prompt. Modifications persist after the run. The `setPreExecuteFunction` builder form returns the pipe for chaining.
+
 **`preInitFunction`**
 ```kotlin
 var preInitFunction: (suspend (MultimodalContent) -> Unit)? = null
@@ -217,7 +223,7 @@ Enables timeout tracking and configures retry behavior for this pipe.
 - `Retry`: Automatically restores snapshot and retries up to `retryLimit` times
 - `CustomLogic`: Invokes `customLogic` function to determine retry action
 
-> ⚠️ **Warning:** Retry re-executes ALL pre-execution DITL functions (`preInitFunction`, `preValidationFunction`, etc.). These functions MUST be read-only. Writing to ContextBank or program memory will cause duplicate writes on retry. See [Timeout and Retry](../core-concepts/timeout-and-retry.md) for details.
+> ⚠️ **Warning:** Retry re-executes ALL pre-execution DITL functions (`preInitFunction`, `preValidationFunction`, etc.). These functions MUST be read-only. Writing to ContextBank or program memory will cause duplicate writes on retry. `preExecuteFunction` is the deliberate exception: it exists to mutate the pipe, and TPipe auto-detects the drift and rebuilds the pipe via `init()` — keep the hook convergent so a retry that converges to the same structure does not rebuild again. See [Timeout and Retry](../core-concepts/timeout-and-retry.md) for details.
 
 #### `abort(visited: MutableSet<String> = mutableSetOf())` (suspend, open)
 Cancels the current execution. Default base implementation calls `propagateAbortRecursively()` which walks this pipe's descendant tree (validator, transformation, branch, reasoning child pipes and their own children). Subclasses override this to add provider-specific cleanup (closing HTTP clients, releasing AWS SDK resources) before calling `super.abort()` to continue the cascade. A custom override that does NOT call `super.abort()` will silently skip the descendant cascade — every custom override must call super.
@@ -250,6 +256,11 @@ Implements the [P2PInterface recursive propagation pattern](./p2p-interface.md#r
 Implements the [P2PInterface recursive propagation pattern](./p2p-interface.md#recursive-propagation). If this pipe is a leaf (no `containerPtr`), calls `abort()` which delegates to `propagateAbortRecursively`. Otherwise drills upward to the owning container so its `P2PInterface.abortRecursive()` override can iterate its other children.
 
 **Behavior:** Mirrors `setTokenBudgetRecursive` and `setPipeSettingsRecursively`. Leaf path invokes the open `abort()` method. Container path delegates upward via `containerPtr.abortRecursive()`. Cycle safety comes from `propagateAbortRecursively`'s `visited` set.
+
+#### `sendMessage(message: Any): Any?` (suspend) — `P2PInterface` override
+Delivers an out-of-band message to this pipe's DITL message hook (`messageFunction`) or, if unbound on a proxy pipe, delegates to `containerPtr`.
+
+**Behavior:** If `messageFunction` is non-null, invokes `messageFunction(message, this)` and returns its `Any?` result. Otherwise, if `containerPtr` is set, delegates to `containerPtr!!.sendMessage(message)`. Returns `null` if neither is set.
 
 #### `propagatePipeTimeout(visited: MutableSet<String> = mutableSetOf())`
 Walks this pipe's descendant tree (validator, transformation, branch, reasoning child pipes and their own children), calling `enablePipeTimeout(...)` on each leaf. The walk is cycle-safe via `pipeId`-keyed `visited` set. This is the leaf-side walker that the container-level `P2PInterface.enablePipeTimeoutRecursive(...)` ends up calling. Used internally — direct callers rarely need this; prefer `enablePipeTimeout(applyRecursively = true, ...)`.
@@ -403,6 +414,8 @@ Links this pipe to a TodoList stored in ContextBank.
 3. Serializes the TodoList to JSON
 4. Appends it to the system prompt
 
+The placement of that payload is controlled by `setTodoInjectionPoint()` — the default `SystemPrompt` target performs step 4 as described; all other targets move the injection to request time (user content, a discrete `ConverseHistory` entry, or the pipe's context space).
+
 The AI receives the complete task list and can work on tasks accordingly. If the content object has `metadata["todoTaskNumber"]` set, that specific task is highlighted with additional focus instructions.
 
 **Example:**
@@ -436,6 +449,37 @@ pipe.setTodoListInstructions("""
 """.trimIndent())
 ```
 
+#### `setTodoInjectionPoint(point: TodoInjectionPoint): Pipe`
+Controls where the linked TodoList is injected into the prompt.
+
+**Behavior:** The default target `TodoInjectionPoint.SystemPrompt` composes the TodoList into the system prompt at `applySystemPrompt()` time (the legacy behavior described above). All other targets are opt-in: when one is selected, the system prompt no longer carries the TodoList, and the pipe injects the identical payload at request time, immediately before the model API call:
+
+| Target | Payload placement |
+|---|---|
+| `SystemPrompt` (default) | System prompt, composed at `applySystemPrompt()` time |
+| `BeforeUserPrompt` | Prepended to the user content |
+| `BeforeUserPromptWithConverse` | Discrete `ConverseData` entry at the top of a `ConverseHistory` block in the user content; plain-text prepend when no history block is present |
+| `AfterUserPrompt` | Appended to the user content |
+| `AfterUserPromptWithConverse` | Discrete `ConverseData` entry at the bottom of a `ConverseHistory` block in the user content; plain-text append when no history block is present |
+| `AsContext` | Merged into the pipe's context space under the lorebook key `"todoList"` (single `ContextWindow`, or a `"todoList"` page of `MiniBank`) and rides whichever context channel is configured |
+
+The focus-task highlight (`metadata["todoTaskNumber"]`) travels with the list in every target, and the payload — instructions + serialized list + focus section — is byte-identical across targets.
+
+**Prompt-caching implications:** `SystemPrompt` mutates the system message whenever the list changes, which invalidates prefix caching on providers that cache the system prompt. The user-space, converse, and `AsContext` targets keep the system channel stable.
+
+**Compatibility:** The converse targets are fully compatible with `wrapContentWithConverse()` — auto-wrapped pipeline input carries a serialized `ConverseHistory`, which the injector resolves. When `copySystemPromptToUserPrompt()` is enabled with the `SystemPrompt` target, the composed system prompt (TodoList included) folds into user space, so even that target ends up in user content at the wire.
+
+**Subscribers must register:** the default `SystemPrompt` target preserves pre-feature behavior. Changing placement requires calling `setTodoInjectionPoint()` explicitly; no existing pipe's placement changes implicitly.
+
+**Example:**
+```kotlin
+val pipe = BedrockPipe()
+    .setSystemPrompt("You are a task executor.")
+    .setTodoListPageKey("my-tasks")
+    .setTodoInjectionPoint(TodoInjectionPoint.AfterUserPromptWithConverse)
+    .wrapContentWithConverse(ConverseRole.agent)
+```
+
 **Properties:**
 
 **`todoPageKey`**
@@ -455,6 +499,12 @@ Custom instructions for TodoList interpretation. Set via `setTodoListInstruction
 var injectTodoList: Boolean = false
 ```
 Internal flag indicating whether TodoList injection is enabled. Automatically set to `true` when `setTodoListPageKey()` is called.
+
+**`todoInjectionPoint`**
+```kotlin
+var todoInjectionPoint: TodoInjectionPoint = TodoInjectionPoint.SystemPrompt
+```
+Placement target for the linked TodoList. Set via `setTodoInjectionPoint()`. Default `SystemPrompt` preserves the legacy system-prompt composition.
 
 ---
 
@@ -808,6 +858,33 @@ Enables reasoning with custom settings.
 
 ### Streaming
 
+#### `setStreamModelReasoning(enabled: Boolean): Pipe`
+Elects whether internal model reasoning deltas ride the streaming callback
+channel. When `true` (the default, Bedrock parity), reasoning deltas emitted
+by a provider are delivered to the same chunk callbacks as text, wrapped in
+a `ReasoningStream.OPEN_TAG` / `ReasoningStream.CLOSE_TAG` segment. When
+`false`, zero reasoning bytes reach the callbacks — the provider still
+accumulates reasoning into the result's `modelReasoning`; the flag gates
+delivery, not capture.
+
+**Behavior:** Sets the base `streamModelReasoning` flag. All provider
+streaming paths that emit reasoning route through the base
+`emitReasoningStreamingChunk` / `emitReasoningStreamingEnd` hooks, which
+consult this flag. See [Reasoning Streaming](../core-concepts/reasoning-streaming.md)
+for the full contract and the `ReasoningStream.split` read-back helper.
+
+**Example:**
+```kotlin
+val pipe = GenericOpenAIPipe()
+    .setModel("reasoning-model")
+    .setStreamModelReasoning(true)
+    .setStreamingCallback { chunk ->
+        // reasoning segment arrives delimited: open marker, reasoning
+        // bytes, close marker — then text deltas.
+        print(chunk)
+    }
+```
+
 #### `obtainStreamingCallbackManager(): StreamingCallbackManager`
 Gets or creates the streaming callback manager for this pipe.
 
@@ -1105,6 +1182,9 @@ Sets function to transform AI output.
 #### `setStringTransformationFunction(func: (String) -> String): Pipe`
 Sets string-based transformation function.
 
+#### `setPreExecuteFunction(func: suspend (pipe: Pipe, content: MultimodalContent) -> Unit): Pipe`
+Registers the pre-execute hook (see [Function Hooks](#function-hooks)): runs before any processing, may modify the pipe's structure, and triggers an automatic rebuild when the pipe drifted. Returns the pipe for method chaining.
+
 #### `setPreInitFunction(func: suspend (MultimodalContent) -> Unit): Pipe`
 Sets function called before context loading.
 
@@ -1139,6 +1219,21 @@ Sets function to capture the raw reasoning output before it is converted into th
 Sets function to capture the final content object just before it exits to the parent pipe.
 
 **Behavior:** Fires on the actual content object that exits the pipe, on all return paths of `executeMultimodal` (success, branch success, failure-recovery success, terminated, exception-caught). Unlike `setOnFailure`, fires regardless of whether execution succeeded or failed — observes the terminal content of every invocation. Useful for outer-scaffolding / agent-harness interception that needs to mirror pipe output to a UI/UX sink without altering the pipeline. Implemented at `Pipe.kt:4425`.
+
+#### `setMessageFunction(func: (suspend (message: Any, pipe: Pipe) -> Any?)?): Pipe`
+Sets the DITL message hook invoked when `P2PInterface.sendMessage(message)` is called on this pipe.
+
+**Parameters:**
+- **`func`**: Suspending handler receiving the incoming `message: Any` and this live `Pipe` instance, returning an optional `Any?` response. Pass `null` to clear the binding.
+
+**Behavior:** Stored in the `@Transient @Volatile` `messageFunction` property for thread-safe out-of-band access. Preserved by `constructPipeFromTemplate(..., copyFunctions = true)`. Returns `this` for chaining.
+
+```kotlin
+pipe.setMessageFunction { message, self ->
+    self.pipeMetadata["lastMessage"] = message
+    "ack:${self.pipeName}"
+}
+```
 
 #### `setOnFailure(func: suspend (MultimodalContent, MultimodalContent) -> MultimodalContent): Pipe`
 Sets function to handle validation failures.

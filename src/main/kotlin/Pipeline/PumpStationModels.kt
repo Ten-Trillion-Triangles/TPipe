@@ -3,6 +3,8 @@ package com.TTT.Pipeline
 import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ContextWindow
 import com.TTT.Context.MiniBank
+import com.TTT.Enums.MemoryWriteKind
+import com.TTT.Enums.PumpStationForceTarget
 import com.TTT.P2P.P2PInterface
 import com.TTT.Pipe.MultimodalContent
 import kotlinx.serialization.Contextual
@@ -136,6 +138,14 @@ enum class PumpStationStatus
 
 /**
  * The current phase of the harness execution loop.
+ *
+ * The two harness agent slot kinds have distinct phases: [ForegroundAgents] for
+ * Blocking slots and [BackgroundAgents] for Async slots. Both map onto the same
+ * [com.TTT.Debug.TracePhase.AGENT_COMMUNICATION] bucket in the trace funnel, so the
+ * precise harness label travels in the trace metadata.
+ *
+ * [Gateway] is the phase of the gateway agent, which evaluates whether a step of the task
+ * has been completed. It runs after path execution and before the harness agent slots.
  */
 enum class PumpStationPhase
 {
@@ -148,6 +158,8 @@ enum class PumpStationPhase
     PathValidation,
     Intervention,
     ForegroundAgents,
+    BackgroundAgents,
+    Gateway,
     MemoryUpdate,
     Compaction,
     SafePrune,
@@ -609,6 +621,50 @@ data class PathFailed(
 ) : PumpStationEvent
 
 /**
+ * A [com.TTT.Pipeline.SuperPath] routed one of its contained paths. Emitted on every
+ * resolution branch of [com.TTT.Pipeline.SuperPath.execute] so observers and traces
+ * can follow sub-agent traffic that never appears in the dispatch menu.
+ *
+ * @property superPathName The outer [com.TTT.Pipeline.SuperPath]'s own pathName (what the dispatch
+ *         agent selected).
+ * @property op The resolution op that produced this event: `"list"`, `"describe"`, `"invoke"`,
+ *         `"sniff"`, `"customRouter"`, `"disambiguate"`, `"unknown"`, or `"denied"`.
+ * @property targetPathName The contained path's name when the op resolved to a specific path;
+ *         null for list/disambiguate/unknown ops.
+ * @property success True when the op produced a useful reply (resolved listing, description,
+ *         inner result, or routed customRouter hit); false for disambiguation, unknown
+ *         targets, denied hidden targets, and unmatched inputs.
+ */
+@kotlinx.serialization.Serializable
+data class SuperPathRouted(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.PathExecution,
+    val superPathName: String,
+    val op: String,
+    val targetPathName: String?,
+    val success: Boolean
+) : PumpStationEvent
+
+/**
+ * Emitted before dispatch when a [com.TTT.Pipeline.SuperPath] with `notifyOnVisibilityChange = true`
+ * detects that its visible contained path set changed since the previous turn.
+ */
+@kotlinx.serialization.Serializable
+data class SuperPathVisibilityChanged(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Dispatch,
+    val superPathName: String,
+    val visiblePathNames: List<String>,
+    val hiddenPathNames: List<String>,
+    val newlyShown: List<String>,
+    val newlyHidden: List<String>
+) : PumpStationEvent
+
+/**
  * A batch of paths was selected for fan-out execution. Emitted at the start
  * of the multi-path dispatch phase when [com.TTT.Pipeline.PumpStation] is
  * configured with [PathExecutionShape.MultiPath].
@@ -791,6 +847,33 @@ data class MemoryUpdateCompleted(
     override val phase: PumpStationPhase = PumpStationPhase.MemoryUpdate,
     val memoryMode: PumpStationMemoryManagementMode,
     @Contextual val result: MemoryActionResult
+) : PumpStationEvent
+
+/**
+ * A proposed memory write was evaluated by the developer's pre-memory hook.
+ *
+ * Emitted only when a pre-memory hook is bound, so an unbound station produces no extra
+ * event traffic.
+ *
+ * @property kind Which memory subsystem the proposal targeted.
+ * @property approved True when the write was allowed to land, false when it was rejected.
+ * @property updateCount Number of lorebook entries in the proposal.
+ * @property deletionCount Number of lorebook keys the proposal asked to delete.
+ * @property summaryLength Length of the proposed summary text, for summary proposals.
+ * @property reason Why the write was rejected, when it was.
+ */
+@kotlinx.serialization.Serializable
+data class MemoryWriteEvaluated(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.MemoryUpdate,
+    val kind: MemoryWriteKind,
+    val approved: Boolean,
+    val updateCount: Int = 0,
+    val deletionCount: Int = 0,
+    val summaryLength: Int = 0,
+    val reason: String = ""
 ) : PumpStationEvent
 
 /**
@@ -1008,6 +1091,42 @@ data class HarnessResumed(
 ) : PumpStationEvent
 
 /**
+ * The harness requested a wait / join and is now suspended on it. Carries the
+ * wait [name] and the [specLabel] of the [PumpStationWaitSpec] being awaited
+ * (the spec itself holds lambdas and is not serializable, so only its label
+ * is recorded).
+ */
+@kotlinx.serialization.Serializable
+data class WaitStarted(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Exit,
+    val waitName: String,
+    val specLabel: String,
+    val timeoutMs: Long?
+) : PumpStationEvent
+
+/**
+ * A requested wait / join settled. [satisfied] is true when the condition
+ * actually held (all paths settled, the awaited event fired, the predicate
+ * became true, or a manual release); false when it timed out or was cancelled.
+ * [reason] distinguishes the four outcomes.
+ */
+@kotlinx.serialization.Serializable
+data class WaitCompleted(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Exit,
+    val waitName: String,
+    val specLabel: String,
+    val satisfied: Boolean,
+    val reason: PumpStationWaitReason,
+    val elapsedMs: Long
+) : PumpStationEvent
+
+/**
  * Emitted by [PumpStation.injectInterruptForPhase] when one or more queued
  * interrupt entries were dropped because the steering service is not configured
  * for the phase. The first queued entry was thrown as the active interrupt;
@@ -1156,8 +1275,109 @@ data class BackgroundAgentQueued(
     override val runId: String,
     override val turnIndex: Int,
     override val timestamp: Long = System.currentTimeMillis(),
-    override val phase: PumpStationPhase = PumpStationPhase.ForegroundAgents,
+    override val phase: PumpStationPhase = PumpStationPhase.BackgroundAgents,
     val agentName: String
+) : PumpStationEvent
+
+//=========================================Force Events==============================================================
+
+/**
+ * A developer-armed force flag was honoured: the named subsystem ran even though its
+ * interval / threshold gate would otherwise have skipped it.
+ *
+ * @property target The subsystem that was force-activated.
+ * @property source The harness phase that consumed the force.
+ */
+@kotlinx.serialization.Serializable
+data class ForceApplied(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Judge,
+    val target: PumpStationForceTarget,
+    val source: String = ""
+) : PumpStationEvent
+
+/**
+ * A developer-armed force flag was consumed but could not be honoured because the
+ * named subsystem was never configured on this station.
+ *
+ * @property target The subsystem that could not be force-activated.
+ * @property reason Why the force could not be honoured.
+ */
+@kotlinx.serialization.Serializable
+data class ForceSkipped(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Judge,
+    val target: PumpStationForceTarget,
+    val reason: String = ""
+) : PumpStationEvent
+
+//=========================================Gateway Events==========================================================
+
+/**
+ * A gateway agent evaluated a step of the task.
+ *
+ * @property gatewayName The gateway that produced the verdict.
+ * @property stageName The stage the gateway was gating, when one was active.
+ * @property complete True when the step is verifiably finished.
+ * @property reason Short explanation of the verdict.
+ * @property instruction The instruction injected into turn history when incomplete.
+ * @property parseFailed True when the gateway output could not be parsed at all.
+ */
+@kotlinx.serialization.Serializable
+data class GatewayEvaluated(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Gateway,
+    val gatewayName: String,
+    val stageName: String? = null,
+    val complete: Boolean = false,
+    val reason: String = "",
+    val instruction: String = "",
+    val parseFailed: Boolean = false,
+    val inputTokens: Int? = null,
+    val outputTokens: Int? = null,
+    val totalTokens: Int? = null
+) : PumpStationEvent
+
+/**
+ * A gateway stage advanced and its reconfiguration was applied.
+ *
+ * @property fromStage The stage that was active before the advance.
+ * @property toStage The stage that is active after the advance.
+ * @property applied Descriptions of the reconfiguration actions that succeeded.
+ * @property failed Descriptions of the reconfiguration actions that did not apply.
+ */
+@kotlinx.serialization.Serializable
+data class GatewayStageAdvanced(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Gateway,
+    val fromStage: String? = null,
+    val toStage: String? = null,
+    val applied: List<String> = emptyList(),
+    val failed: List<String> = emptyList()
+) : PumpStationEvent
+
+/**
+ * A gateway was requested but could not be evaluated.
+ *
+ * @property gatewayName The gateway that was requested.
+ * @property reason Why the gateway could not be evaluated.
+ */
+@kotlinx.serialization.Serializable
+data class GatewaySkipped(
+    override val runId: String,
+    override val turnIndex: Int,
+    override val timestamp: Long = System.currentTimeMillis(),
+    override val phase: PumpStationPhase = PumpStationPhase.Gateway,
+    val gatewayName: String,
+    val reason: String = ""
 ) : PumpStationEvent
 
 //=========================================Turn Control============================================================
@@ -1230,7 +1450,18 @@ data class HarnessAgentSlot(
     val agent: P2PInterface?,
     val concurrency: PumpStationConcurrencyMode,
     val builderFunction: (suspend (harness: PumpStation) -> P2PInterface)? = null,
-    val appendsToTurnHistory: Boolean = false
+    val appendsToTurnHistory: Boolean = false,
+    /**
+     * Stable name for this slot. Gateway stage actions target a slot by this name when
+     * they enable, disable or replace part of the harness agent roster. Null means the
+     * slot is unnamed and can only be addressed positionally.
+     */
+    val name: String? = null,
+    /**
+     * When false the slot is skipped by the foreground and background agent phases.
+     * Used by gateway stages to silo off an agent for the duration of a stage.
+     */
+    val enabled: Boolean = true
 )
 
 //=========================================Loop Control Flags======================================================
@@ -1435,7 +1666,15 @@ data class PumpStationTaskState(
     // v3: turn-index cursor for the lorebook pipeline. Lets the lorebook agent detect
     // that an ahead update already covered the work and discard its own output. See
     // [LorebookCursor].
-    var lorebookCursor: LorebookCursor? = null
+    var lorebookCursor: LorebookCursor? = null,
+    // Index into the gateway stage sequence. Zero is the first stage. Durable harness
+    // state: the active stage decides which paths, agents and settings are in play.
+    var gatewayStageIndex: Int = 0,
+    // Name of the active gateway stage. Surfaced in gateway events and traces.
+    var gatewayStageName: String? = null,
+    // Consecutive "not complete" verdicts for the active stage. Diagnostic only; the
+    // harness's own maxTurns is the backstop for a gate that cannot be satisfied.
+    var gatewayFailureCount: Int = 0
 )
 
 /**

@@ -822,6 +822,12 @@ fun extractJsonData(malformedJson: String): Map<String, String>
  * Creates a deep copy of a data class using reflection.
  * Recursively copies nested data classes and collections.
  *
+ * Bounded against cyclic and shared-subtree graphs:
+ * - acyclic input -> fully independent deep copy
+ * - shared-subtree input (DAG) -> each distinct node copied once, shared by identity in the copy
+ * - cyclic input -> the back-edge resolves to the in-flight copy, so the copy terminates
+ * - past [DEEP_COPY_RECURSION_CAP] -> the tail is shared by reference instead of failing
+ *
  * @param T The type of the data class to copy
  * @return A deep copy of the original object
  */
@@ -831,7 +837,19 @@ inline fun <reified T : Any> T.deepCopy(): T
 }
 
 /**
- * Retains completed ABI deep-copy nodes so a Native Image reflection fallback can reuse work already performed.
+internal fun takeObservedDeepCopy(
+    source: Any,
+    declaredType: KClass<*> = source::class,
+    allowManualFallback: Boolean = false,
+): Any? = deepCopyObservationScope.get()?.observation?.take(source, declaredType, allowManualFallback)
+
+/**
+ * Maximum recursion depth for [deepCopyInternal] before bailing out to a shared-by-reference
+ * fallback. Higher than [CLONE_RECURSION_CAP] because deepCopy runs on whole-content graphs
+ * (MultimodalContent -> context/miniBank/tools -> nested maps -> snapshot levels) where 16 is too
+ * tight; 64 still bounds any blowup while leaving generous headroom.
+ */
+private const val DEEP_COPY_RECURSION_CAP: Int = 64
  * The journal is scoped to an ABI operation and does not change the ordinary JVM deep-copy path.
  */
 internal class DeepCopyObservation {
@@ -1038,14 +1056,36 @@ internal fun takeObservedDeepCopy(
 ): Any? = deepCopyObservationScope.get()?.observation?.take(source, declaredType, allowManualFallback)
 
 /**
+ * Maximum recursion depth for [deepCopyInternal] before bailing out to a shared-by-reference
+ * fallback. Higher than [CLONE_RECURSION_CAP] because deepCopy runs on whole-content graphs
+ * (MultimodalContent -> context/miniBank/tools -> nested maps -> snapshot levels) where 16 is too
+ * tight; 64 still bounds any blowup while leaving generous headroom.
+ */
+private const val DEEP_COPY_RECURSION_CAP: Int = 64
+
+/**
  * Internal recursive deep copy implementation.
  * Handles data classes, collections, and primitive types.
+ *
+ * [visited] is a template -> copy identity map threaded through the whole copy (seeded with a fresh
+ * [IdentityHashMap] by [deepCopy]). Registering each copy in [visited] BEFORE walking its contents is
+ * what terminates cycles and collapses shared subtrees to a single copy.
+ * [depth] bounds the recursion; past [DEEP_COPY_RECURSION_CAP] the value is shared by reference.
  */
-fun deepCopyInternal(obj: Any?, kClass: KClass<*>): Any?
+fun deepCopyInternal(
+    obj: Any?,
+    kClass: KClass<*>,
+    visited: MutableMap<Any, Any> = IdentityHashMap(),
+    depth: Int = 0
+): Any?
 {
     if (obj == null) return null
+    if (depth > DEEP_COPY_RECURSION_CAP) return obj
 
     val currentObservationScope = deepCopyObservationScope.get()
+    if (currentObservationScope == null) {
+        visited[obj]?.let { return it }
+    }
     val replayNode = if (currentObservationScope != null && !currentObservationScope.recording) {
         currentObservationScope.observation.take(obj, kClass)?.let { return it }
         currentObservationScope.observation.nodeForReplay(obj, kClass)
@@ -1065,71 +1105,171 @@ fun deepCopyInternal(obj: Any?, kClass: KClass<*>): Any?
     return try {
         val result = when
         {
-        
-        // Primitive types and strings are immutable
-        obj is String || obj is Number || obj is Boolean || obj is Char -> obj
-        
-        // Handle collections
-        obj is List<*> -> obj.map { deepCopyInternal(it, it?.let { it::class } ?: Any::class) }.toMutableList()
-        obj is Set<*> -> obj.map { deepCopyInternal(it, it?.let { it::class } ?: Any::class) }.toMutableSet()
-        obj is Map<*, *> -> obj.mapValues { deepCopyInternal(it.value, it.value?.let { it::class } ?: Any::class) }.toMutableMap()
-        
+        // Primitive types, strings, and enum singletons are immutable
+        obj is String || obj is Number || obj is Boolean || obj is Char || obj is Enum<*> -> obj
+
+        // Handle collections (register the fresh container BEFORE populating it so a
+        // self-referencing collection terminates).
+        obj is List<*> ->
+        {
+            val newList = mutableListOf<Any?>()
+            if (currentObservationScope == null) visited[obj] = newList
+            for(item in obj)
+            {
+                newList.add(deepCopyInternal(item, item?.let { it::class } ?: Any::class, visited, depth + 1))
+            }
+            newList
+        }
+        obj is Set<*> ->
+        {
+            val newSet = mutableSetOf<Any?>()
+            if (currentObservationScope == null) visited[obj] = newSet
+            for(item in obj)
+            {
+                newSet.add(deepCopyInternal(item, item?.let { it::class } ?: Any::class, visited, depth + 1))
+            }
+            newSet
+        }
+        obj is Map<*, *> ->
+        {
+            val newMap = mutableMapOf<Any?, Any?>()
+            if (currentObservationScope == null) visited[obj] = newMap
+            obj.forEach { (key, value) ->
+                newMap[key] = deepCopyInternal(value, value?.let { it::class } ?: Any::class, visited, depth + 1)
+            }
+            newMap
+        }
         // Handle data classes
-        kClass.isData -> 
+        kClass.isData ->
         {
             val constructor = kClass.primaryConstructor!!
-            
-            val args = constructor.parameters.associateWith { param ->
-                val property = kClass.memberProperties.find { it.name == param.name } as? KProperty1<Any, *>
-                    ?: throw IllegalArgumentException("Property ${param.name} not found")
-                
-                property.isAccessible = true
-                val value = if (dataClassObservationNode != null && dataClassObservation != null) {
-                    dataClassObservation.memberValue(dataClassObservationNode, property.name) { property.get(obj) }
-                } else {
-                    property.get(obj)
-                }
-                deepCopyInternal(value, param.type.classifier as? KClass<*> ?: Any::class)
-            }
-            
-            val newInstance = constructor.callBy(args)
-            // Preserve JVM order: construct the copy before enumerating mutable body properties.
             val constructorParamNames = constructor.parameters.map { it.name }.toSet()
-            var bodyProperties: List<KMutableProperty1<Any, Any?>>? = null
-            val copiedBodyProperties = mutableSetOf<String>()
-            val resumeBodyCopy: () -> Any = {
-                val properties = bodyProperties ?: kClass.memberProperties
-                    .filterIsInstance<KMutableProperty1<Any, Any?>>()
-                    .filter { it.name !in constructorParamNames }
-                    .also { bodyProperties = it }
-                properties.forEach { property ->
-                    if (property.name !in copiedBodyProperties) {
-                        property.isAccessible = true
-                        val value = if (dataClassObservationNode != null && dataClassObservation != null) {
-                            dataClassObservation.memberValue(dataClassObservationNode, property.name) {
+
+            if(dataClassObservation != null)
+            {
+                val args = constructor.parameters.associateWith { param ->
+                    val property = kClass.memberProperties.find { it.name == param.name } as? KProperty1<Any, *>
+                        ?: throw IllegalArgumentException("Property ${param.name} not found")
+
+                    property.isAccessible = true
+                    val value = if(dataClassObservationNode != null) {
+                        dataClassObservation.memberValue(dataClassObservationNode, property.name) { property.get(obj) }
+                    } else {
+                        property.get(obj)
+                    }
+                    deepCopyInternal(value, param.type.classifier as? KClass<*> ?: Any::class, visited, depth + 1)
+                }
+
+                val newInstance = constructor.callBy(args)
+                // Preserve JVM order: construct the copy before enumerating mutable body properties.
+                var bodyProperties: List<KMutableProperty1<Any, Any?>>? = null
+                val copiedBodyProperties = mutableSetOf<String>()
+                val resumeBodyCopy: () -> Any = {
+                    val properties = bodyProperties ?: kClass.memberProperties
+                        .filterIsInstance<KMutableProperty1<Any, Any?>>()
+                        .filter { it.name !in constructorParamNames }
+                        .also { bodyProperties = it }
+                    properties.forEach { property ->
+                        if(property.name !in copiedBodyProperties) {
+                            property.isAccessible = true
+                            val value = if(dataClassObservationNode != null) {
+                                dataClassObservation.memberValue(dataClassObservationNode, property.name) {
+                                    property.get(obj)
+                                }
+                            } else {
                                 property.get(obj)
                             }
-                        } else {
-                            property.get(obj)
+                            val copiedValue = deepCopyInternal(
+                                value,
+                                property.returnType.classifier as? KClass<*> ?: Any::class,
+                                visited,
+                                depth + 1
+                            )
+                            property.set(newInstance, copiedValue)
+                            copiedBodyProperties += property.name
                         }
-                        val copiedValue = deepCopyInternal(
-                            value,
-                            property.returnType.classifier as? KClass<*> ?: Any::class,
-                        )
-                        property.set(newInstance, copiedValue)
-                        copiedBodyProperties += property.name
                     }
+                    newInstance
                 }
+                if(observationNode != null) {
+                    observationScope!!.observation.construct(observationNode, newInstance, resumeBodyCopy)
+                }
+                resumeBodyCopy()
+
                 newInstance
             }
-            if (observationNode != null) {
-                observationScope!!.observation.construct(observationNode, newInstance, resumeBodyCopy)
-            }
-            resumeBodyCopy()
+            else
+            {
+                val mutableBodyProperties = kClass.memberProperties
+                    .filterIsInstance<KMutableProperty1<Any, Any?>>()
+                    .filter { it.name !in constructorParamNames }
 
-            newInstance
+                val noArgConstructor: java.lang.reflect.Constructor<*>? = try
+                {
+                    val c = kClass.java.getDeclaredConstructor()
+                    c.isAccessible = true
+                    c
+                }
+                catch(_: Exception)
+                {
+                    null
+                }
+
+                if(noArgConstructor != null)
+                {
+                    val newInstance = noArgConstructor.newInstance()
+                    visited[obj] = newInstance
+
+                    val targetFieldNames = constructorParamNames +
+                        mutableBodyProperties.map { it.name }.toSet()
+                    val targetFields = mutableSetOf<java.lang.reflect.Field>()
+                    var c: Class<*>? = kClass.java
+                    while(c != null && c != Any::class.java)
+                    {
+                        for(field in c.declaredFields)
+                        {
+                            if(field.isSynthetic) continue
+                            if(java.lang.reflect.Modifier.isStatic(field.modifiers)) continue
+                            if(field.name in targetFieldNames) targetFields.add(field)
+                        }
+                        c = c.superclass
+                    }
+                    targetFields.forEach { field ->
+                        field.isAccessible = true
+                        @Suppress("UNCHECKED_CAST")
+                        val originalValue = field.get(obj) as Any?
+                        val copiedValue = deepCopyInternal(originalValue, originalValue?.let { it::class } ?: Any::class, visited, depth + 1)
+                        field.set(newInstance, copiedValue)
+                    }
+
+                    newInstance
+                }
+                else
+                {
+                    val args = constructor.parameters.associateWith { param ->
+                        val property = kClass.memberProperties.find { it.name == param.name } as? KProperty1<Any, *>
+                            ?: throw IllegalArgumentException("Property ${param.name} not found")
+
+                        property.isAccessible = true
+                        val value = property.get(obj)
+                        deepCopyInternal(value, param.type.classifier as? KClass<*> ?: Any::class, visited, depth + 1)
+                    }
+
+                    val newInstance = constructor.callBy(args)
+                    visited[obj] = newInstance
+
+                    mutableBodyProperties.forEach { property ->
+                        property.isAccessible = true
+                        val value = property.get(obj)
+                        val copiedValue = deepCopyInternal(value, property.returnType.classifier as? KClass<*> ?: Any::class, visited, depth + 1)
+                        property.set(newInstance, copiedValue)
+                    }
+
+                    newInstance
+                }
+            }
         }
-        
+
         // Return as-is for other types
         else -> obj
         }
@@ -1651,6 +1791,7 @@ inline fun <reified T : Any> constructPipeFromTemplate(
             template.preInitFunction?.let { newPipeInstance.preInitFunction = it }
             template.onFailure?.let { newPipeInstance.onFailure = it }
             template.postGenerateFunction?.let { newPipeInstance.postGenerateFunction = it }
+            template.messageFunction?.let { newPipeInstance.messageFunction = it }
         }
 
         if(copyMetadata)
