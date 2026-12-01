@@ -15,14 +15,13 @@ tpipeAbi {
     // Or, by exclusion:
     exclude("distribution_grid", "junction", "manifold")
 
-    // Per-group tunables (most groups have none, but some do):
-    pipe {
-        maxSymbols = 256       // Hard cap on the number of Pipe symbols to export
-    }
-
     // Build output:
     outputBaseName = "tpipe-abi"
     outputDirectory = layout.buildDirectory.dir("native-image").get().asFile
+    // Optional prefixes for embedding-owned classes used by ABI reflection:
+    reflectionPrefixes = "com.example.embedding."
+    // Class directories/JARs containing those classes (use the platform path separator):
+    reflectionClasspath = "/workspace/app/build/classes/kotlin/main:/workspace/app/build/libs/model.jar"
 }
 ```
 
@@ -43,20 +42,16 @@ A Gradle task named `generateTpipeAbiBootstrap` runs before `compileJava`. It:
        // ... one constant per group
    }
    ```
-4. Emits a generated `build/generated/tpipeAbi/TpipeAbiSymbols.java` containing a `String[] SYMBOLS` list of all exported symbols, used to build the capability manifest.
-5. (cycle 2+) Rewrites the per-group bootstrap files to remove @CEntryPoint annotations on disabled methods. This is the full pruning step. For cycle 1, all @CEntryPoint declarations are present at compile time, and disabled groups are runtime no-ops via the `if (!TpipeAbiFeatures.GROUP)` guard. The trade-off: cycle-1 pruning affects runtime behavior, not .so size.
+4. Emits a generated `build/generated/tpipeAbi/TpipeAbiSymbols.java` containing a `String[] ENABLED_SYMBOLS` list of all selected symbols, used to build the capability manifest.
+5. Rewrites the bootstrap source to remove `@CEntryPoint` annotations on disabled methods. Disabled groups are therefore absent from the resulting shared-library symbol table; enabled entrypoints still retain runtime feature guards for defensive error reporting.
 
-## Why two-step (cycle 1 vs cycle 2)
+## Physical pruning
 
-The "right" way to prune symbols from a native-image .so is to remove @CEntryPoint declarations at compile time. That requires either source rewriting or annotation processing. Both add Gradle build complexity that distracts from the core goal of cycle 1: getting a working ABI for Pipe + Pipeline + the lifecycle.
+The generated bootstrap is the authoritative compile-time selection boundary. The checked-in `TPipeBootstrap.java` remains the complete source template, while `generateTpipeAbiBootstrap` emits the selected copy used by `compileJava`. This keeps feature selection out of the ordinary JVM API while allowing native-image to physically omit excluded C symbols.
 
-The pragmatic cycle-1 approach: every @CEntryPoint is always present. The body checks the feature flag and returns `TPIPE_ERR_FEATURE_DISABLED` if disabled. Native-image's dead-code elimination prunes the implementation body, but the entry point still exists in the symbol table.
+## The host-visible effect
 
-Cycle 2 adds the source-rewriting step. By then the bootstrap class will be large enough that the symbol table size matters.
-
-## The host-visible effect (cycle 1)
-
-A host that calls `TPipe_Junction_create` on a build with `junction` excluded gets `TPIPE_ERR_FEATURE_DISABLED` back. The host can check `TPipe_getCapabilities()` to see which groups are included and avoid calling symbols from excluded groups in the first place.
+A build with `junction` excluded does not export `TPipe_Junction_create` at all. The host must inspect `TPipe_getCapabilities()` before making optional calls, or resolve optional symbols dynamically. A conventional static link against a physically omitted symbol fails at link time; `TPIPE_ERR_FEATURE_DISABLED` is reserved for entrypoints that are present but reject an operation because a dependent runtime feature is unavailable.
 
 The host's error-handling code should treat `TPIPE_ERR_FEATURE_DISABLED` as a permanent, expected condition — not as a bug. The recommended pattern:
 
@@ -71,20 +66,51 @@ if (code != TPIPE_OK) {
 }
 ```
 
-## Group list (cycle 1)
+## Group list
 
-Cycle 1 ships:
+The complete default build enables every group:
 
 - `core` — always on, cannot be disabled
 - `handle` — always on, cannot be disabled
 - `callbacks` — always on, the C-side bridge machinery
 - `pipe` — toggleable
 - `pipeline` — toggleable
+- `context` — general Context and ContextWindow APIs; excludes ContextBank and ContextLock
+- `memory` — ContextAccess, ContextBank, ContextLock, MetadataBank (with its swap and bank page mutexes), MemoryServer/Client, and MemoryIntrospection/Tools APIs
+- `content`, `converse`, `manifold`, `junction`, `distribution_grid`, `splitter`, `connector`, `p2p`, `pipe_config`, `truncation`, `tracing`, `reasoning`, `distribution_grid_envelope`, and `pcp` — toggleable
+- `codex` — Codex OAuth, credential/model-catalog support, and its GenericOpenAI transport dependency; independently selectable
 
-Cycle 2+ adds: `content`, `context`, `converse`, `manifold`, `junction`, `distribution_grid`, `splitter`, `connector`, `p2p`, `memory`, `pipe_config`, `truncation`, `tracing`, `reasoning`, `distribution_grid_envelope`.
+ContextBank and ContextLock use `memory` because their entrypoints are guarded by
+the MEMORY feature flag, even though their exported symbol names begin with
+`TPipe_Context`. ContextAccess uses the same group because scopes govern
+ContextBank operations. MetadataBank and its `TPipe_MetadataBankMutex_*` routes
+belong to `memory` for the same reason: the source bootstrap guards all 30 of
+them with `TpipeAbiFeatures.MEMORY`, and the Kotlin bridge in `NativeBridge.kt`
+gates the same 30 functions with `TpipeAbiFeature.MEMORY`. A group assignment
+based on the symbol prefix alone is not sufficient here — `TPipe_MetadataBank`
+does not begin with `TPipe_Context`, so it fell through to the `pipe` fallback
+and inverted the toggle: a memory-excluded build kept the routes (with the
+primary guard rewritten to `PIPE`) and a memory-only build pruned them. The
+generator asserts this classification, and it derives the assertion set from
+the primary guards in `TPipeBootstrap.java`, so any new MEMORY-guarded entrypoint
+whose name does not match a `memory` prefix fails the build instead of silently
+landing in `pipe`. Selecting only `memory` therefore retains these exports and
+their runtime gates agree.
+`TPipe_ContextAccess_attenuateScopeForResourcesJson` additionally invokes a
+host-registered kind-28 two-string Boolean callback from the always-on
+`callbacks` bridge. The callback runs synchronously for containment checks,
+is not retained by TPipe, and a missing, invalid, or failing callback result
+does not grant the requested resource.
+The additive `TPipe_Pipeline_*Scoped` execution variants belong to `pipeline`
+and require `memory` at runtime; they install the supplied immutable scope
+around the original JVM suspend execution so coroutine descendants inherit it.
 
 ## Build flags passed to native-image
 
-The Gradle task generates a `--features` argument (GraalVM-native) and a `--enable-monitoring` argument that reflect the user's selection. For groups that compile to a separate sub-image, the task also wires the classpath to include only the relevant bootstrap class.
+The Gradle task generates a `--features` argument (GraalVM-native) and passes the selected classpath, output name, and path. For groups that compile to a separate sub-image, the task also wires the classpath to include only the relevant bootstrap class.
 
-For cycle 1, only `--shared --no-fallback --enable-monitoring=heapdump` are passed. The feature toggles compile down to runtime guards.
+The native task passes `--shared --no-fallback`, the selected Graal features, the generated classpath, and the configured output name/path. Feature selection is applied during bootstrap generation before native-image analysis. The hosted builder uses one worker and a configurable heap (`TPIPE_NATIVE_IMAGE_PROCESSORS`, `TPIPE_NATIVE_IMAGE_HEAP`); `-PtpipeAbi.gc=Parallel|Serial` selects the builder collector, with the Serial path explicitly disabling the launcher's default Parallel collector first.
+
+Reflection prefixes are forwarded as `-J-Dtpipe.abi.reflectionPrefixes=...`. Additional class directories/JARs can be supplied through `tpipeAbi.reflectionClasspath` (or `-PtpipeAbi.reflectionClasspath=...`) and are added both to Native Image's classpath and the hosted reflection scanner. Every class in an explicitly supplied reflection classpath entry is registered, so embedding-owned data classes do not require a guessed package prefix. The standalone wrapper accepts the same path-separated list through `TPIPE_ABI_REFLECTION_CLASSPATH`. TPipe-owned and provider classes are registered automatically. Every class named through a runtime string must still be present when the image is built; classes introduced only after image build cannot be loaded in a closed-world image.
+
+For the repository's native integration test only, `-PtpipeAbi.includeReflectionTestFixtures=true` stages two isolated test classes and adds that staging directory to the image classpath. This is deliberately separate from normal builds; it avoids scanning the complete JUnit test classpath while allowing a C entrypoint to exercise a custom-prefix data class through the actual native reflection/deep-copy path.

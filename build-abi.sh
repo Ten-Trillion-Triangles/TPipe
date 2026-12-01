@@ -2,12 +2,12 @@
 #
 # Build the TPipe GraalVM Native ABI shared library.
 #
-# This is the cycle-1 build script. It compiles the Kotlin/Java code with
-# Gradle, then runs `native-image` to produce the .so. Cycle 2 will replace
-# this with a proper Gradle task that wires `native-image` into the build.
+# The Gradle-managed task owns source generation, compilation, metadata, and
+# the native-image invocation. Keeping this script as a thin entrypoint makes
+# the standalone build path use the same generated ABI as Gradle tests.
 #
 # Usage:
-#   ./build-abi.sh            # builds libtpipe-abi.so in build/native-image/
+#   ./build-abi.sh            # builds the platform shared library in build/native-image/
 #   ./build-abi.sh clean      # cleans the build output
 #
 # Requirements:
@@ -21,16 +21,45 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
 OUTPUT_DIR="${OUTPUT_DIR:-build/native-image}"
-CLASS_OUTPUT_DIR="build/classes/abi"
-JAVA_HOME_NATIVE_IMAGE="${JAVA_HOME_NATIVE_IMAGE:-$JAVA_HOME}"
+ABI_BASE_NAME="${TPIPE_ABI_BASE_NAME:-tpipe-abi}"
+
+case "$(uname -s)" in
+    Darwin*) ABI_LIBRARY="lib${ABI_BASE_NAME}.dylib" ;;
+    MINGW*|MSYS*|CYGWIN*) ABI_LIBRARY="${ABI_BASE_NAME}.dll" ;;
+    *) ABI_LIBRARY="lib${ABI_BASE_NAME}.so" ;;
+esac
 
 if [ "${1:-}" = "clean" ]; then
-    rm -rf "$OUTPUT_DIR" "$CLASS_OUTPUT_DIR"
-    echo "cleaned $OUTPUT_DIR and $CLASS_OUTPUT_DIR"
+    rm -rf "$OUTPUT_DIR"
+    echo "cleaned $OUTPUT_DIR"
     exit 0
 fi
 
-mkdir -p "$OUTPUT_DIR" "$CLASS_OUTPUT_DIR"
+echo "[1/1] Building the ABI through the Gradle-managed native-image task..."
+echo "       This runs generateTpipeAbiBootstrap before compilation, so selectable feature constants"
+echo "       and the filtered TPipeBootstrap are always present in the standalone build path."
+GRADLE_REFLECTION_PREFIXES=()
+if [ -n "${TPIPE_ABI_REFLECTION_PREFIXES:-}" ]; then
+    GRADLE_REFLECTION_PREFIXES=("-PtpipeAbi.reflectionPrefixes=${TPIPE_ABI_REFLECTION_PREFIXES}")
+fi
+GRADLE_REFLECTION_CLASSPATH=()
+if [ -n "${TPIPE_ABI_REFLECTION_CLASSPATH:-}" ]; then
+    GRADLE_REFLECTION_CLASSPATH=("-PtpipeAbi.reflectionClasspath=${TPIPE_ABI_REFLECTION_CLASSPATH}")
+fi
+"$ROOT/gradlew" tpipeAbiSharedLibrary --no-daemon --console=plain \
+    -PtpipeAbi.outputDirectory="$OUTPUT_DIR" \
+    -PtpipeAbi.outputBaseName="$ABI_BASE_NAME" \
+    "${GRADLE_REFLECTION_PREFIXES[@]}" \
+    "${GRADLE_REFLECTION_CLASSPATH[@]}" \
+    "$@"
+if [ ! -f "$OUTPUT_DIR/$ABI_LIBRARY" ]; then
+    echo "Build failed: expected platform shared library was not produced: $OUTPUT_DIR/$ABI_LIBRARY" >&2
+    exit 1
+fi
+echo "Build complete: $OUTPUT_DIR/$ABI_LIBRARY"
+exit 0
+
+: <<'LEGACY_DIRECT_BUILD'
 
 # 1. Compile the Kotlin sources we need (the Native/ tree, plus the
 #    dependencies the bridge calls into: Pipe, Pipeline, ProcessName).
@@ -96,7 +125,7 @@ fi
     --no-fallback \
     --no-server \
     --enable-monitoring=heapdump \
-    -H:Name=libtpipe-abi \
+    -H:Name="${ABI_LIBRARY%.*}" \
     -H:Class="$CLASS_OUTPUT_DIR" \
     -H:Path="$OUTPUT_DIR" \
     -cp "$CLASS_OUTPUT_DIR:$CLASSPATH" \
@@ -104,6 +133,7 @@ fi
 
 echo ""
 echo "=========================================="
-echo "Build complete: $OUTPUT_DIR/libtpipe-abi.so"
-echo "Run smoke test: cd test/native/c && make TPIPE_SO=$ROOT/$OUTPUT_DIR/libtpipe-abi.so test"
+LEGACY_DIRECT_BUILD
+echo "Build complete: $OUTPUT_DIR/$ABI_LIBRARY"
+echo "Run smoke test: cd test/native/c && make TPIPE_SO=$ROOT/$OUTPUT_DIR/$ABI_LIBRARY test"
 echo "=========================================="

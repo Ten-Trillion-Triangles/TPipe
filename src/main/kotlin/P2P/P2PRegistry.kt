@@ -16,6 +16,10 @@ import com.TTT.Util.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.Executors
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Concurrency mode for P2P agent registration. Controls whether inbound requests share one instance or get
@@ -201,9 +205,28 @@ object P2PRegistry
     private val trustedRegistrySourceStatusById = linkedMapOf<String, P2PTrustedRegistrySourceStatus>()
 
     private val trustedRegistryStateMutex = Mutex()
-    private val trustedRegistryRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val trustedRegistryRefreshLifecycleLock = Any()
+    /** Marks executions of the refresh coroutine, including suspend callbacks that switch dispatchers. */
+    private val trustedRegistryRefreshExecution = ThreadLocal<Boolean>()
+    private class TrustedRegistryRefreshResources(
+        val job: Job?,
+        val scope: CoroutineScope?,
+        val scheduler: ExecutorService?,
+        val dispatcher: ExecutorCoroutineDispatcher?,
+        val nativeAbiOwned: Boolean,
+    ) {
+        val cleanupStarted = AtomicBoolean()
+        val cleanupScheduled = AtomicBoolean()
+    }
+    private val trustedRegistryRefreshPendingShutdowns = linkedSetOf<TrustedRegistryRefreshResources>()
+    private var trustedRegistryRefreshLifecycleRevision = 0L
+    private var trustedRegistryRefreshScope: CoroutineScope? = null
+    private var trustedRegistryRefreshScheduler: ExecutorService? = null
+    private var trustedRegistryRefreshDispatcher: ExecutorCoroutineDispatcher? = null
     @Volatile
     private var trustedRegistryRefreshJob: Job? = null
+    @Volatile
+    private var trustedRegistryRefreshNativeAbiOwned = false
 
 //-----------------------------------------------Constructor------------------------------------------------------------
 
@@ -522,8 +545,46 @@ object P2PRegistry
     fun startTrustedRegistryAutoRefresh(intervalMillis: Long)
     {
         require(intervalMillis > 0L) { "Trusted registry auto-refresh interval must be greater than zero." }
-        stopTrustedRegistryAutoRefresh()
-        trustedRegistryRefreshJob = trustedRegistryRefreshScope.launch {
+        startTrustedRegistryAutoRefreshLoop(intervalMillis, nativeAbiOwned = false)
+    }
+
+    /** Start refresh for the native ABI without claiming or replacing a JVM-owned loop. */
+    internal fun startTrustedRegistryAutoRefreshForNativeAbi(intervalMillis: Long)
+    {
+        require(intervalMillis > 0L) { "Trusted registry auto-refresh interval must be greater than zero." }
+        startTrustedRegistryAutoRefreshLoop(intervalMillis, nativeAbiOwned = true)
+    }
+
+    private fun startTrustedRegistryAutoRefreshLoop(intervalMillis: Long, nativeAbiOwned: Boolean)
+    {
+        val (revision, pendingShutdowns) = synchronized(trustedRegistryRefreshLifecycleLock) {
+            if (nativeAbiOwned && trustedRegistryRefreshJob?.isActive == true &&
+                !trustedRegistryRefreshNativeAbiOwned
+            ) {
+                return
+            }
+            trustedRegistryRefreshLifecycleRevision += 1
+            detachTrustedRegistryRefreshLocked()
+            trustedRegistryRefreshLifecycleRevision to trustedRegistryRefreshPendingShutdowns.toList()
+        }
+        finishTrustedRegistryRefreshShutdowns(pendingShutdowns)
+
+        synchronized(trustedRegistryRefreshLifecycleLock) {
+            if (revision != trustedRegistryRefreshLifecycleRevision) return
+            startTrustedRegistryAutoRefreshLocked(intervalMillis, nativeAbiOwned)
+        }
+    }
+
+    private fun startTrustedRegistryAutoRefreshLocked(intervalMillis: Long, nativeAbiOwned: Boolean)
+    {
+        val refreshScheduler = Executors.newSingleThreadExecutor(trustedRegistryRefreshThreadFactory)
+        val refreshDispatcher = refreshScheduler.asCoroutineDispatcher()
+        val refreshScope = CoroutineScope(SupervisorJob() + refreshDispatcher)
+        trustedRegistryRefreshScope = refreshScope
+        trustedRegistryRefreshScheduler = refreshScheduler
+        trustedRegistryRefreshDispatcher = refreshDispatcher
+        trustedRegistryRefreshNativeAbiOwned = nativeAbiOwned
+        trustedRegistryRefreshJob = refreshScope.launch(trustedRegistryRefreshExecution.asContextElement(true)) {
             while(isActive)
             {
                 val sourceIds = trustedRegistryStateMutex.withLock {
@@ -540,13 +601,103 @@ object P2PRegistry
         }
     }
 
-    /**
-     * Stop the background refresh loop for trusted hosted-registry sources.
-     */
+    /** Stop the refresh loop and await its completion without holding the lifecycle monitor. */
     fun stopTrustedRegistryAutoRefresh()
     {
-        trustedRegistryRefreshJob?.cancel()
+        val pendingShutdowns = synchronized(trustedRegistryRefreshLifecycleLock) {
+            trustedRegistryRefreshLifecycleRevision += 1
+            detachTrustedRegistryRefreshLocked()
+            trustedRegistryRefreshPendingShutdowns.toList()
+        }
+        finishTrustedRegistryRefreshShutdowns(pendingShutdowns)
+    }
+
+    /** Stop only the refresh loop created by the native ABI lifecycle. */
+    internal fun stopTrustedRegistryAutoRefreshForNativeAbi()
+    {
+        val pendingShutdowns = synchronized(trustedRegistryRefreshLifecycleLock) {
+            val hasOwnedActiveLoop = trustedRegistryRefreshNativeAbiOwned && trustedRegistryRefreshJob != null
+            val ownedPendingShutdowns = trustedRegistryRefreshPendingShutdowns.filter { it.nativeAbiOwned }
+            if (!hasOwnedActiveLoop && ownedPendingShutdowns.isEmpty()) return
+
+            trustedRegistryRefreshLifecycleRevision += 1
+            if (hasOwnedActiveLoop) detachTrustedRegistryRefreshLocked()
+            trustedRegistryRefreshPendingShutdowns.filter { it.nativeAbiOwned }
+        }
+        finishTrustedRegistryRefreshShutdowns(pendingShutdowns)
+    }
+
+    /** Detach and cancel the current loop. Caller must hold [trustedRegistryRefreshLifecycleLock]. */
+    private fun detachTrustedRegistryRefreshLocked()
+    {
+        val resources = TrustedRegistryRefreshResources(
+            job = trustedRegistryRefreshJob,
+            scope = trustedRegistryRefreshScope,
+            scheduler = trustedRegistryRefreshScheduler,
+            dispatcher = trustedRegistryRefreshDispatcher,
+            nativeAbiOwned = trustedRegistryRefreshNativeAbiOwned,
+        )
         trustedRegistryRefreshJob = null
+        trustedRegistryRefreshScope = null
+        trustedRegistryRefreshScheduler = null
+        trustedRegistryRefreshDispatcher = null
+        trustedRegistryRefreshNativeAbiOwned = false
+        if (resources.job != null || resources.scope != null || resources.scheduler != null || resources.dispatcher != null) {
+            trustedRegistryRefreshPendingShutdowns.add(resources)
+            resources.job?.cancel()
+        }
+    }
+
+    /**
+     * Join detached loops and close their resources after releasing the lifecycle monitor. A callback that stops
+     * its own loop schedules cleanup on completion rather than waiting for itself.
+     */
+    private fun finishTrustedRegistryRefreshShutdowns(resources: List<TrustedRegistryRefreshResources>)
+    {
+        val mayWait = trustedRegistryRefreshExecution.get() != true
+        for (resource in resources) {
+            val job = resource.job
+            if (job != null && !job.isCompleted) {
+                if (!mayWait) {
+                    scheduleTrustedRegistryRefreshCleanup(resource)
+                    continue
+                }
+                try {
+                    kotlinx.coroutines.runBlocking { job.join() }
+                }
+                catch (failure: Throwable) {
+                    scheduleTrustedRegistryRefreshCleanup(resource)
+                    throw failure
+                }
+            }
+            cleanupTrustedRegistryRefreshResources(resource)
+        }
+    }
+
+    private fun scheduleTrustedRegistryRefreshCleanup(resource: TrustedRegistryRefreshResources)
+    {
+        if (!resource.cleanupScheduled.compareAndSet(false, true)) return
+        val job = resource.job
+        if (job == null) {
+            cleanupTrustedRegistryRefreshResources(resource)
+        } else {
+            job.invokeOnCompletion { cleanupTrustedRegistryRefreshResources(resource) }
+        }
+    }
+
+    private fun cleanupTrustedRegistryRefreshResources(resource: TrustedRegistryRefreshResources)
+    {
+        if (!resource.cleanupStarted.compareAndSet(false, true)) return
+        resource.scope?.cancel()
+        resource.dispatcher?.close()
+        resource.scheduler?.shutdown()
+        synchronized(trustedRegistryRefreshLifecycleLock) {
+            trustedRegistryRefreshPendingShutdowns.remove(resource)
+        }
+    }
+
+    private val trustedRegistryRefreshThreadFactory = ThreadFactory { runnable ->
+        Thread(runnable, "tpipe-p2p-refresh").apply { isDaemon = true }
     }
 
     /**

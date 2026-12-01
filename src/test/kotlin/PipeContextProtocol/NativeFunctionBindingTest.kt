@@ -1,8 +1,12 @@
 package com.TTT.PipeContextProtocol
 
+import com.TTT.Pipe.BinaryContent
+import com.TTT.Pipe.MultimodalContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
@@ -50,6 +54,64 @@ class NativeFunctionBindingTest
     fun assignRole(user: String, level: AccessLevel = AccessLevel.READ): String
     {
         return "$user:${level.name}"
+    }
+
+    data class NativePayload(val message: String)
+
+    fun returnInteger(): Int = 42
+
+    fun returnObject(): NativePayload = NativePayload("native payload")
+
+    fun returnMultimodal(): MultimodalContent
+    {
+        return MultimodalContent(text = "image metadata").apply {
+            addBinary(byteArrayOf(4, 5, 6), "image/png", "image.png")
+        }
+    }
+
+    @Test
+    fun dispatcherPreservesNativeFunctionReturnValues()
+    {
+        runBlocking {
+            FunctionRegistry.clear()
+            try
+            {
+                val dispatcher = PcpExecutionDispatcher()
+                for ((name, function, expected) in listOf(
+                    Triple("returnInteger", ::returnInteger, 42),
+                    Triple("returnObject", ::returnObject, NativePayload("native payload")),
+                    Triple("returnMultimodal", ::returnMultimodal, returnMultimodal())
+                ))
+                {
+                    FunctionRegistry.registerFunction(name, function)
+                    val context = PcpContext().apply {
+                        addTPipeOption(TPipeContextOptions().apply { functionName = name })
+                    }
+                    val request = PcPRequest(
+                        tPipeContextOptions = TPipeContextOptions().apply { functionName = name }
+                    )
+                    val result = dispatcher.executeRequest(request, context)
+
+                    assertTrue(result.success)
+                    when (expected)
+                    {
+                        is MultimodalContent -> {
+                            val actual = assertIs<MultimodalContent>(result.nativeOutput)
+                            assertEquals(expected.text, actual.text)
+                            val actualBinary = assertIs<BinaryContent.Bytes>(actual.binaryContent.single())
+                            val expectedBinary = assertIs<BinaryContent.Bytes>(expected.binaryContent.single())
+                            assertContentEquals(expectedBinary.data, actualBinary.data)
+                        }
+                        else -> assertEquals(expected, result.nativeOutput)
+                    }
+                    FunctionRegistry.clear()
+                }
+            }
+            finally
+            {
+                FunctionRegistry.clear()
+            }
+        }
     }
     
     @Test

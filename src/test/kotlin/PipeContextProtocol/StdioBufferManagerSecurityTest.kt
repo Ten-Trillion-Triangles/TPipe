@@ -39,7 +39,7 @@ class StdioBufferManagerSecurityTest
         }
         finally
         {
-            session.process?.destroyForcibly()
+            StdioSessionManager.closeSession(session.sessionId)
         }
     }
 
@@ -68,7 +68,7 @@ class StdioBufferManagerSecurityTest
         }
         finally
         {
-            session.process?.destroyForcibly()
+            StdioSessionManager.closeSession(session.sessionId)
         }
     }
 
@@ -97,7 +97,7 @@ class StdioBufferManagerSecurityTest
         }
         finally
         {
-            session.process?.destroyForcibly()
+            StdioSessionManager.closeSession(session.sessionId)
         }
     }
 
@@ -125,7 +125,7 @@ class StdioBufferManagerSecurityTest
         }
         finally
         {
-            session.process?.destroyForcibly()
+            StdioSessionManager.closeSession(session.sessionId)
         }
     }
 

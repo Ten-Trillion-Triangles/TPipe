@@ -12,6 +12,7 @@
   - [The Dispatch Agent Contract](#the-dispatch-agent-contract)
   - [The Path Execution Contract](#the-path-execution-contract)
   - [The Goal Agent Contract](#the-goal-agent-contract)
+  - [Implementation Plan Guidance](#implementation-plan-guidance)
   - [The Health Agent Contract](#the-health-agent-contract)
   - [The Path-Safety Agent Contract](#the-path-safety-agent-contract)
   - [The Lorebook Agent Contract](#the-lorebook-agent-contract)
@@ -319,6 +320,12 @@ By default, prose text. The goal agent's pass/fail signal is read from the `term
 There is no JSON contract on the goal agent. The goal's text is treated as critique feedback when the goal fails; the next turn's judge and dispatch see it in the history.
 
 If `maxGoalFailAttempts` is exceeded, the harness halts with `PumpStationExitReason.GoalValidationFailed`.
+
+### Implementation Plan Guidance
+
+Use `implementationPlan(plan)` in the DSL or `setImplementationPlan(plan)` on the station to attach stable guidance to the judge, dispatch, and Pipeline-shaped goal agents. The plan is trimmed before storage; `null` or whitespace-only text clears it. Prompt refreshes and per-turn agent replacement preserve the overlay without changing the original raw system prompt. The setter returns the station for chaining and throws `IllegalStateException` if called during execution, so update it between runs.
+
+The C surface provides `TPipe_PumpStation_setImplementationPlan` and `TPipe_PumpStation_getImplementationPlan`. A null C string clears the plan; the getter uses the standard size-query protocol and returns `TPIPE_ERR_INVALID_ARGUMENT` when no plan is configured.
 
 ### The Health Agent Contract
 
@@ -630,6 +637,7 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `maxHarnessTurns`        | `Int`                                      | `50`    | Safety cap on loop iterations. |
 | `maxTurns`               | `Int`                                      | `50`    | Canonical setter. `maxHarnessTurns` is a delegating alias. |
 | `maxGoalFailAttempts`    | `Int`                                      | `3`     | Max consecutive goal-validation failures before `GoalValidationFailed` exit. |
+| `implementationPlan`     | `String?`                                  | `null`  | Stable guidance appended to judge, dispatch, and Pipeline-shaped goal system prompts. Blank values clear it. |
 | `maxRawTurnHistorySize`  | `Int?`                                     | `null`  | Cap on `rawTurnHistory.history`; null disables. |
 | `blowoutThreshold`       | `Double`                                   | `0.9`   | Context-window fill ratio that triggers blowout detection. |
 | `memoryUpdateTimeoutMs`  | `Long`                                     | `30_000L` | Timeout in ms for memory phase to await in-flight background jobs. |

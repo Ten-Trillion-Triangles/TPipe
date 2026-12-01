@@ -1,0 +1,11 @@
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^(TPipe_(Util_(deserializeHandleForClass|serializeDeclaredHandle|getDeclaredHandleFieldJson|setDeclaredHandleFieldJson|releaseAnyHandle)|RegisterLambda|RegisterLambdaWithResultDeallocator|ReleaseLambda|getLastError|init|shutdown|finalize))$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+
+# Expected result: all 12 regex alternatives are real exports of the matching
+# image and the fixture calls every one of them, so 12 resolve and 12 are hit.
+script target=lldb.debugger.GetSelectedTarget(); locations=[bp.GetLocationAtIndex(i) for bp in target.breakpoint_iter() for i in range(bp.GetNumLocations())]; resolved=[location for location in locations if location.IsResolved()]; hit=[location for location in resolved if location.GetHitCount()>0]; coverage_ok=(len(resolved)==12 and len(hit)==12); print("Declared-handle callback strict ABI coverage: resolved=%d/12, hit=%d/12" % (len(resolved), len(hit)))
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

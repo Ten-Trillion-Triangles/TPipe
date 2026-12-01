@@ -15,6 +15,25 @@ import kotlin.test.assertTrue
  */
 class ManifoldDslDefaultsTest
 {
+    @Test
+    fun codexDefaultsConfigureManagerAndHistory()
+    {
+        val builtManifold = manifold {
+            defaults {
+                codex(CodexConfiguration(model = "gpt-5-codex"))
+            }
+            worker("implementation-worker") {
+                pipeline {
+                    add(DummyPipe().setContextWindowSize(2048).autoTruncateContext())
+                }
+            }
+        }
+
+        assertEquals("entry pipe", builtManifold.getManagerPipeline().getPipes()[0].pipeName)
+        assertEquals("Agent caller pipe", builtManifold.getManagerPipeline().getPipes()[1].pipeName)
+        assertTrue(builtManifold.isManagerBudgetControlEnabled())
+    }
+
     /**
      * Verifies that the defaults bridge can configure a Bedrock-backed manager and mirror its manager-memory settings
      * into the core manifold DSL.

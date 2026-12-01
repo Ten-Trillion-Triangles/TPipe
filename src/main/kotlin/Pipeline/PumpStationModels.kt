@@ -1311,8 +1311,60 @@ data class PumpStationFailurePolicy(
      * rationale field is not surfaced in the path-injection prompt and no
      * nudge is appended on empty.
      */
-    var requirePathSelectionRationale: Boolean = true
+    var requirePathSelectionRationale: Boolean = true,
+    /**
+     * If true, raw rejected dispatch material remains in agent-facing
+     * recovery notices stored in turn history. If false, corrective guidance
+     * is retained while the rejected output itself is omitted.
+     */
+    var retainRejectedDispatchOutputInTurnHistory: Boolean = true,
+    /**
+     * If true, malformed dispatch output is echoed in the immediate repair
+     * prompt. This is independent of turn-history retention and event output.
+     */
+    var includeRejectedDispatchOutputInRepairPrompt: Boolean = true
 )
+{
+    /** Preserves the original JVM constructor descriptor for existing clients. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    constructor(
+        repairInvalidDispatchJson: Boolean = true,
+        maxDispatchRepairAttempts: Int = 1,
+        stashOversizedOutputs: Boolean = true,
+        callInterventionOnPathFailure: Boolean = true,
+        stopHarnessOnInvalidPathRequest: Boolean = false,
+        requirePathSelectionRationale: Boolean = true
+    ) : this(
+        repairInvalidDispatchJson,
+        maxDispatchRepairAttempts,
+        stashOversizedOutputs,
+        callInterventionOnPathFailure,
+        stopHarnessOnInvalidPathRequest,
+        requirePathSelectionRationale,
+        retainRejectedDispatchOutputInTurnHistory = true,
+        includeRejectedDispatchOutputInRepairPrompt = true
+    )
+
+    /** Preserves the original data-class copy descriptors for existing clients. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        repairInvalidDispatchJson: Boolean = this.repairInvalidDispatchJson,
+        maxDispatchRepairAttempts: Int = this.maxDispatchRepairAttempts,
+        stashOversizedOutputs: Boolean = this.stashOversizedOutputs,
+        callInterventionOnPathFailure: Boolean = this.callInterventionOnPathFailure,
+        stopHarnessOnInvalidPathRequest: Boolean = this.stopHarnessOnInvalidPathRequest,
+        requirePathSelectionRationale: Boolean = this.requirePathSelectionRationale
+    ): PumpStationFailurePolicy = copy(
+        repairInvalidDispatchJson = repairInvalidDispatchJson,
+        maxDispatchRepairAttempts = maxDispatchRepairAttempts,
+        stashOversizedOutputs = stashOversizedOutputs,
+        callInterventionOnPathFailure = callInterventionOnPathFailure,
+        stopHarnessOnInvalidPathRequest = stopHarnessOnInvalidPathRequest,
+        requirePathSelectionRationale = requirePathSelectionRationale,
+        retainRejectedDispatchOutputInTurnHistory = this.retainRejectedDispatchOutputInTurnHistory,
+        includeRejectedDispatchOutputInRepairPrompt = this.includeRejectedDispatchOutputInRepairPrompt
+    )
+}
 
 //=========================================Snapshot===================================================================
 

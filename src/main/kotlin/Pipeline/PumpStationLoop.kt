@@ -97,6 +97,14 @@ internal fun PumpStation.applyPromptsToPipeline(
 )
 {
     if (agent == null) return
+    // Prompt application can be the first operation that needs the pipeline's
+    // ownership chain. Attach an otherwise-unparented agent before applying
+    // the prompt so dispatch harness-mode injection can reach this station.
+    // Preserve explicit nesting supplied by the caller.
+    if (agent.getParentP2PInterface() == null)
+    {
+        agent.setParentInterface(this)
+    }
     val pipes = agent.getPipes()
     for (pipe in pipes)
     {
@@ -104,6 +112,7 @@ internal fun PumpStation.applyPromptsToPipeline(
         val footer = customFooter ?: defaultFooterFor(agent)
         pipe.setSystemPrompt(prompt)
         pipe.setFooterPrompt(footer)
+        pipe.setImplementationPlanOverlay(implementationPlanInternal)
         if (agent == dispatchAgent) pipe.enableHarnessMode()
         pipe.applySystemPrompt()
     }
@@ -185,7 +194,7 @@ internal fun PumpStation.notifyResume()
  */
 internal suspend fun PumpStation.injectSteeringForPhase(phase: PumpStationPausePhase)
 {
-    val entries = drainSteeringForPhase(phase)
+    val entries = drainSteeringForBoundary(phase)
     entries.forEach { entry ->
         turnHistory.add(ConverseData(role = ConverseRole.harness, content = entry))
         // Emit one trace event per drained entry so the visualizer can render
@@ -234,7 +243,9 @@ internal suspend fun PumpStation.injectInterruptForPhase(
     snapshot: PumpStationInterruptSnapshot
 )
 {
-    val first = interruptService.drainForPhase(phase) ?: return
+    val eligible = interruptService.drainAllForBoundary(phase)
+    if (eligible.isEmpty()) return
+    val first = eligible.first()
 
     // Stamp the canonical interrupt envelope onto the entry before it goes
     // out to the catch handler. The envelope uses the `interrupt` key so the
@@ -274,7 +285,7 @@ internal suspend fun PumpStation.injectInterruptForPhase(
     // service has no one-shot channel and no persistent overlay for the phase,
     // the entries are silently dropped AND an InterruptOverflowDropped event
     // is emitted for observability (operator-confirmed requirement).
-    val overflow = interruptService.drainAllForPhase(phase)
+    val overflow = eligible.drop(1)
     var droppedCount = 0
     var firstDroppedText: String? = null
     overflow.forEach { extra ->
@@ -460,20 +471,7 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         turnIndex = taskState.turnIndex
     ))
 
-    // Build the dispatch input from buildTurnContent() so the conversation
-    // history (which now includes the prior judge verdict + path outputs) is
-    // embedded in the user message text. Prepend the latestContent text —
-    // when present, it is the most recent prior agent's output (judge verdict
-    // on the previous turn, or path output on turn 0) and gives the dispatch
-    // LLM direct context without forcing it to re-parse the serialized
-    // history block.
-    val baseInput = if (taskState.latestContent != null && taskState.latestContent!!.text.isNotEmpty())
-    {
-        val enriched = buildTurnContent()
-        enriched.copy(text = "[LATEST PRIOR AGENT OUTPUT]\n" + taskState.latestContent!!.text +
-            "\n[/LATEST PRIOR AGENT OUTPUT]\n\n" + enriched.text)
-    }
-    else buildTurnContent()
+    val baseInput = buildDispatchContent()
     val input = preValidationDispatchFunctionInternal?.invoke(baseInput, contextWindow, miniBank, this)
         ?.let { baseInput.copy(miniBankContext = it) } ?: baseInput
 
@@ -631,13 +629,7 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
         turnIndex = taskState.turnIndex
     ))
 
-    val baseInput = if (taskState.latestContent != null && taskState.latestContent!!.text.isNotEmpty())
-    {
-        val enriched = buildTurnContent()
-        enriched.copy(text = "[LATEST PRIOR AGENT OUTPUT]\n" + taskState.latestContent!!.text +
-            "\n[/LATEST PRIOR AGENT OUTPUT]\n\n" + enriched.text)
-    }
-    else buildTurnContent()
+    val baseInput = buildDispatchContent()
     val input = preValidationDispatchFunctionInternal?.invoke(baseInput, contextWindow, miniBank, this)
         ?.let { baseInput.copy(miniBankContext = it) } ?: baseInput
 
@@ -762,9 +754,17 @@ internal suspend fun PumpStation.runDispatchPhaseMulti(): PathRequest?
  */
 internal fun PumpStation.buildRepairPrompt(badOutput: MultimodalContent): MultimodalContent
 {
+    val previousOutput = if (failurePolicy.includeRejectedDispatchOutputInRepairPrompt)
+    {
+        "Previous output: ${badOutput.text.take(maxRepairPromptTokensInternal)}"
+    }
+    else
+    {
+        "Previous output omitted by PumpStationFailurePolicy."
+    }
     val repairText = """
 [Harness Notice] Your previous dispatch output was not parseable as a PathRequest JSON.
-Previous output: ${badOutput.text.take(maxRepairPromptTokensInternal)}
+$previousOutput
 
 Please retry with a valid PathRequest JSON object. The schema is:
 {
@@ -781,9 +781,17 @@ Please retry with a valid PathRequest JSON object. The schema is:
  */
 internal fun PumpStation.buildMultiPathRepairPrompt(badOutput: MultimodalContent): MultimodalContent
 {
+    val previousOutput = if (failurePolicy.includeRejectedDispatchOutputInRepairPrompt)
+    {
+        "Previous output: ${badOutput.text.take(maxRepairPromptTokensInternal)}"
+    }
+    else
+    {
+        "Previous output omitted by PumpStationFailurePolicy."
+    }
     val repairText = """
 [Harness Notice] Your previous dispatch output was not parseable as a PathRequestList JSON.
-Previous output: ${badOutput.text.take(maxRepairPromptTokensInternal)}
+$previousOutput
 
 Please retry with a valid PathRequestList JSON object. The schema is:
 {
@@ -916,7 +924,9 @@ private fun PumpStation.launchAsyncPath(path: PathObject, input: MultimodalConte
     launchOn.launch {
         try
         {
-            val result = semaphore.withPermit { invokePathInternal(path, input) }
+            val result = semaphore.withPermit {
+                invokePathInternal(path, input, registerAsInteractiveControlPath = false)
+            }
             val entry = PendingTurnEntry(
                 seq = seq,
                 turnIndex = turnIndexSnapshot,
@@ -1018,9 +1028,9 @@ internal fun PumpStation.buildPathInput(path: PathObject, request: PathRequest):
         else                           -> run {
             /*
              * Append a [Harness Notice] hint so the next dispatch LLM sees
-             * the constraint and self-corrects. We always include the
-             * dispatch-emitted garbage in the hint detail map so the next
-             * turn's dispatch LLM knows what was filtered.
+             * the constraint and self-corrects. The recovery notice preserves
+             * the rejected value only when policy allows raw output in
+             * durable turn history.
              */
             turnHistory.add(
                 ConverseData(
@@ -2743,7 +2753,7 @@ internal suspend fun PumpStation.runExitFlow(turnSnapshot: PumpStationInterruptS
     injectSteeringForPhase(PumpStationPausePhase.BeforeGoalValidation)
     if (goalAgent == null)
 {
-        val exitContent = buildGoalContent()
+        val exitContent = buildGoalContent(rawTurnHistory)
         return runPostGoalHook(exitContent)
     }
 

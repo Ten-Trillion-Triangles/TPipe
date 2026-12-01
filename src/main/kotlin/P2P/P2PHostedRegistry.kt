@@ -8,7 +8,9 @@ import com.TTT.Pipeline.DistributionGridRegistryAdvertisement
 import com.TTT.PipeContextProtocol.Transport
 import com.TTT.Util.deepCopy
 import com.TTT.Util.deserialize
+import com.TTT.Util.deserializeWithSerializer
 import com.TTT.Util.serialize
+import com.TTT.Util.serializeWithSerializer
 import java.util.UUID
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,6 +31,172 @@ private const val HOSTED_REGISTRY_MODERATE_PAYLOAD = "P2PHostedRegistryModerateR
 private const val HOSTED_REGISTRY_AUDIT_QUERY_PAYLOAD = "P2PHostedRegistryAuditQuery"
 private const val HOSTED_REGISTRY_AUDIT_RESULT_PAYLOAD = "P2PHostedRegistryAuditQueryResult"
 private const val HOSTED_REGISTRY_MUTATION_RESULT_PAYLOAD = "P2PHostedRegistryMutationResult"
+
+/**
+ * Force the complete hosted-registry serializer graph into a closed-world
+ * image. Generated serializers keep nested serializers behind lazy child
+ * arrays; native-image otherwise prunes children that are only discovered
+ * while an RPC payload is being encoded.
+ */
+private fun retainHostedRegistrySerializers() {
+    listOf(
+        DistributionGridProtocolVersion.serializer(),
+        P2PDescriptor.serializer(),
+        P2PRequirements.serializer(),
+        P2PTransport.serializer(),
+        P2PSkills.serializer(),
+        P2PHostedListingLease.serializer(),
+        P2PHostedListingMetadata.serializer(),
+        P2PHostedRegistryListing.serializer(),
+        P2PHostedRegistryQuery.serializer(),
+        P2PHostedRegistryQueryResult.serializer(),
+        P2PHostedRegistryFacetRequest.serializer(),
+        P2PHostedRegistryFacetBucket.serializer(),
+        P2PHostedRegistryFacetResult.serializer(),
+        P2PHostedRegistryPublishRequest.serializer(),
+        P2PHostedRegistryUpdateRequest.serializer(),
+        P2PHostedRegistryRenewRequest.serializer(),
+        P2PHostedRegistryRemoveRequest.serializer(),
+        P2PHostedRegistryGetRequest.serializer(),
+        P2PHostedRegistryMutationResult.serializer(),
+        P2PHostedRegistryModerateRequest.serializer(),
+        P2PHostedRegistryAuditRecord.serializer(),
+        P2PHostedRegistryAuditQuery.serializer(),
+        P2PHostedRegistryAuditQueryResult.serializer(),
+        P2PHostedRegistryInfo.serializer(),
+        P2PHostedRegistryListingStats.serializer(),
+        P2PHostedRegistryStatus.serializer(),
+        P2PHostedRegistryRpcMessage.serializer(),
+    ).size
+}
+
+/*
+ * These payloads cross the hosted-registry RPC boundary even when no public
+ * ABI DTO handle is created. Keep their generated serializers explicit: a
+ * closed-world native image cannot infer a serializer that is reached only
+ * through the generic RPC helper, while the JVM path resolves it normally.
+ */
+private fun serializeHostedRegistryInfo(value: P2PHostedRegistryInfo): String =
+    serializeWithSerializer(P2PHostedRegistryInfo.serializer(), value).also {
+        retainHostedRegistrySerializers()
+    }
+
+private fun deserializeHostedRegistryInfo(value: String): P2PHostedRegistryInfo? =
+    deserializeWithSerializer(
+        P2PHostedRegistryInfo.serializer(),
+        P2PHostedRegistryInfo::class,
+        value,
+        useRepair = false,
+    )
+
+private fun serializeHostedRegistryStatus(value: P2PHostedRegistryStatus): String =
+    serializeWithSerializer(P2PHostedRegistryStatus.serializer(), value)
+
+private fun deserializeHostedRegistryStatus(value: String): P2PHostedRegistryStatus? =
+    deserializeWithSerializer(
+        P2PHostedRegistryStatus.serializer(),
+        P2PHostedRegistryStatus::class,
+        value,
+        useRepair = false,
+    )
+
+private fun serializeHostedRegistryFacetRequest(value: P2PHostedRegistryFacetRequest): String =
+    serializeWithSerializer(P2PHostedRegistryFacetRequest.serializer(), value)
+
+private fun deserializeHostedRegistryFacetResult(value: String): P2PHostedRegistryFacetResult? =
+    deserializeWithSerializer(
+        P2PHostedRegistryFacetResult.serializer(),
+        P2PHostedRegistryFacetResult::class,
+        value,
+        useRepair = false,
+    )
+
+private fun serializeHostedRegistryRpc(value: P2PHostedRegistryRpcMessage): String =
+    serializeWithSerializer(P2PHostedRegistryRpcMessage.serializer(), value)
+
+private fun deserializeHostedRegistryRpc(value: String): P2PHostedRegistryRpcMessage? =
+    deserializeWithSerializer(
+        P2PHostedRegistryRpcMessage.serializer(),
+        P2PHostedRegistryRpcMessage::class,
+        value,
+        useRepair = false,
+    )
+
+private fun serializeHostedRegistryQuery(value: P2PHostedRegistryQuery): String =
+    serializeWithSerializer(P2PHostedRegistryQuery.serializer(), value)
+
+private fun deserializeHostedRegistryQuery(value: String): P2PHostedRegistryQuery? =
+    deserializeWithSerializer(
+        P2PHostedRegistryQuery.serializer(),
+        P2PHostedRegistryQuery::class,
+        value,
+        useRepair = false,
+    )
+
+private fun deserializeHostedRegistryQueryResult(value: String): P2PHostedRegistryQueryResult? =
+    deserializeWithSerializer(
+        P2PHostedRegistryQueryResult.serializer(),
+        P2PHostedRegistryQueryResult::class,
+        value,
+        useRepair = false,
+    )
+
+private fun serializeHostedRegistryGetRequest(value: P2PHostedRegistryGetRequest): String =
+    serializeWithSerializer(P2PHostedRegistryGetRequest.serializer(), value)
+
+private fun serializeHostedRegistryPublishRequest(value: P2PHostedRegistryPublishRequest): String =
+    serializeWithSerializer(P2PHostedRegistryPublishRequest.serializer(), value)
+
+private fun serializeHostedRegistryUpdateRequest(value: P2PHostedRegistryUpdateRequest): String =
+    serializeWithSerializer(P2PHostedRegistryUpdateRequest.serializer(), value)
+
+private fun serializeHostedRegistryRenewRequest(value: P2PHostedRegistryRenewRequest): String =
+    serializeWithSerializer(P2PHostedRegistryRenewRequest.serializer(), value)
+
+private fun serializeHostedRegistryRemoveRequest(value: P2PHostedRegistryRemoveRequest): String =
+    serializeWithSerializer(P2PHostedRegistryRemoveRequest.serializer(), value)
+
+private fun serializeHostedRegistryModerateRequest(value: P2PHostedRegistryModerateRequest): String =
+    serializeWithSerializer(P2PHostedRegistryModerateRequest.serializer(), value)
+
+private fun serializeHostedRegistryAuditQuery(value: P2PHostedRegistryAuditQuery): String =
+    serializeWithSerializer(P2PHostedRegistryAuditQuery.serializer(), value)
+
+private fun deserializeHostedRegistryAuditQuery(value: String): P2PHostedRegistryAuditQuery? =
+    deserializeWithSerializer(
+        P2PHostedRegistryAuditQuery.serializer(),
+        P2PHostedRegistryAuditQuery::class,
+        value,
+        useRepair = false,
+    )
+
+private fun deserializeHostedRegistryMutationResult(value: String): P2PHostedRegistryMutationResult? =
+    deserializeWithSerializer(
+        P2PHostedRegistryMutationResult.serializer(),
+        P2PHostedRegistryMutationResult::class,
+        value,
+        useRepair = false,
+    )
+
+private fun serializeHostedRegistryMutationResult(value: P2PHostedRegistryMutationResult): String =
+    serializeWithSerializer(P2PHostedRegistryMutationResult.serializer(), value)
+
+private fun serializeHostedRegistryQueryResult(value: P2PHostedRegistryQueryResult): String =
+    serializeWithSerializer(P2PHostedRegistryQueryResult.serializer(), value)
+
+private fun serializeHostedRegistryFacetResult(value: P2PHostedRegistryFacetResult): String =
+    serializeWithSerializer(P2PHostedRegistryFacetResult.serializer(), value)
+
+private fun serializeHostedRegistryAuditResult(value: P2PHostedRegistryAuditQueryResult): String =
+    serializeWithSerializer(P2PHostedRegistryAuditQueryResult.serializer(), value)
+
+private fun deserializeHostedRegistryAuditResult(value: String): P2PHostedRegistryAuditQueryResult? =
+    deserializeWithSerializer(
+        P2PHostedRegistryAuditQueryResult.serializer(),
+        P2PHostedRegistryAuditQueryResult::class,
+        value,
+        useRepair = false,
+    )
 
 /**
  * Request context provided to hosted-registry policy hooks.
@@ -556,9 +724,8 @@ class P2PHostedRegistry(
 
     override suspend fun executeP2PRequest(request: P2PRequest): P2PResponse
     {
-        val rpcMessage = deserialize<P2PHostedRegistryRpcMessage>(
+        val rpcMessage = deserializeHostedRegistryRpc(
             request.prompt.text,
-            useRepair = false
         ) ?: return P2PResponse(
             rejection = P2PRejection(
                 errorType = P2PError.json,
@@ -638,9 +805,8 @@ class P2PHostedRegistry(
         rpcMessage: P2PHostedRegistryRpcMessage
     ): P2PResponse
     {
-        val query = deserialize<P2PHostedRegistryQuery>(
+        val query = deserializeHostedRegistryQuery(
             rpcMessage.payloadJson,
-            useRepair = false
         ) ?: return P2PResponse(
             rejection = P2PRejection(P2PError.json, "Failed to deserialize hosted-registry query.")
         )
@@ -690,9 +856,11 @@ class P2PHostedRegistry(
         rpcMessage: P2PHostedRegistryRpcMessage
     ): P2PResponse
     {
-        val request = deserialize<P2PHostedRegistryFacetRequest>(
+        val request = deserializeWithSerializer(
+            P2PHostedRegistryFacetRequest.serializer(),
+            P2PHostedRegistryFacetRequest::class,
             rpcMessage.payloadJson,
-            useRepair = false
+            useRepair = false,
         ) ?: return P2PResponse(
             rejection = P2PRejection(P2PError.json, "Failed to deserialize hosted-registry facet request.")
         )
@@ -765,9 +933,11 @@ class P2PHostedRegistry(
         rpcMessage: P2PHostedRegistryRpcMessage
     ): P2PResponse
     {
-        val request = deserialize<P2PHostedRegistryGetRequest>(
+        val request = deserializeWithSerializer(
+            P2PHostedRegistryGetRequest.serializer(),
+            P2PHostedRegistryGetRequest::class,
             rpcMessage.payloadJson,
-            useRepair = false
+            useRepair = false,
         ) ?: return P2PResponse(
             rejection = P2PRejection(P2PError.json, "Failed to deserialize hosted-registry get request.")
         )
@@ -802,9 +972,11 @@ class P2PHostedRegistry(
         rpcMessage: P2PHostedRegistryRpcMessage
     ): P2PResponse
     {
-        val request = deserialize<P2PHostedRegistryPublishRequest>(
+        val request = deserializeWithSerializer(
+            P2PHostedRegistryPublishRequest.serializer(),
+            P2PHostedRegistryPublishRequest::class,
             rpcMessage.payloadJson,
-            useRepair = false
+            useRepair = false,
         ) ?: return P2PResponse(
             rejection = P2PRejection(P2PError.json, "Failed to deserialize hosted-registry publish request.")
         )
@@ -853,9 +1025,11 @@ class P2PHostedRegistry(
         rpcMessage: P2PHostedRegistryRpcMessage
     ): P2PResponse
     {
-        val request = deserialize<P2PHostedRegistryUpdateRequest>(
+        val request = deserializeWithSerializer(
+            P2PHostedRegistryUpdateRequest.serializer(),
+            P2PHostedRegistryUpdateRequest::class,
             rpcMessage.payloadJson,
-            useRepair = false
+            useRepair = false,
         ) ?: return P2PResponse(
             rejection = P2PRejection(P2PError.json, "Failed to deserialize hosted-registry update request.")
         )
@@ -927,9 +1101,11 @@ class P2PHostedRegistry(
         rpcMessage: P2PHostedRegistryRpcMessage
     ): P2PResponse
     {
-        val request = deserialize<P2PHostedRegistryRenewRequest>(
+        val request = deserializeWithSerializer(
+            P2PHostedRegistryRenewRequest.serializer(),
+            P2PHostedRegistryRenewRequest::class,
             rpcMessage.payloadJson,
-            useRepair = false
+            useRepair = false,
         ) ?: return P2PResponse(
             rejection = P2PRejection(P2PError.json, "Failed to deserialize hosted-registry renew request.")
         )
@@ -989,9 +1165,11 @@ class P2PHostedRegistry(
         rpcMessage: P2PHostedRegistryRpcMessage
     ): P2PResponse
     {
-        val request = deserialize<P2PHostedRegistryRemoveRequest>(
+        val request = deserializeWithSerializer(
+            P2PHostedRegistryRemoveRequest.serializer(),
+            P2PHostedRegistryRemoveRequest::class,
             rpcMessage.payloadJson,
-            useRepair = false
+            useRepair = false,
         ) ?: return P2PResponse(
             rejection = P2PRejection(P2PError.json, "Failed to deserialize hosted-registry remove request.")
         )
@@ -1044,9 +1222,11 @@ class P2PHostedRegistry(
         rpcMessage: P2PHostedRegistryRpcMessage
     ): P2PResponse
     {
-        val request = deserialize<P2PHostedRegistryModerateRequest>(
+        val request = deserializeWithSerializer(
+            P2PHostedRegistryModerateRequest.serializer(),
+            P2PHostedRegistryModerateRequest::class,
             rpcMessage.payloadJson,
-            useRepair = false
+            useRepair = false,
         ) ?: return P2PResponse(
             rejection = P2PRejection(P2PError.json, "Failed to deserialize hosted-registry moderate request.")
         )
@@ -1104,9 +1284,8 @@ class P2PHostedRegistry(
         rpcMessage: P2PHostedRegistryRpcMessage
     ): P2PResponse
     {
-        val request = deserialize<P2PHostedRegistryAuditQuery>(
+        val request = deserializeHostedRegistryAuditQuery(
             rpcMessage.payloadJson,
-            useRepair = false
         ) ?: return P2PResponse(
             rejection = P2PRejection(P2PError.json, "Failed to deserialize hosted-registry audit query.")
         )
@@ -1608,12 +1787,21 @@ class P2PHostedRegistry(
     {
         return P2PResponse(
             output = MultimodalContent(
-                text = serialize(
+                text = serializeHostedRegistryRpc(
                     P2PHostedRegistryRpcMessage(
                         protocolVersion = DistributionGridProtocolVersion(1, 0, 0),
                         messageType = messageType,
                         payloadType = payloadType,
-                        payloadJson = serialize(payload)
+                        payloadJson = when(payload)
+                        {
+                            is P2PHostedRegistryInfo -> serializeHostedRegistryInfo(payload)
+                            is P2PHostedRegistryStatus -> serializeHostedRegistryStatus(payload)
+                            is P2PHostedRegistryQueryResult -> serializeHostedRegistryQueryResult(payload)
+                            is P2PHostedRegistryFacetResult -> serializeHostedRegistryFacetResult(payload)
+                            is P2PHostedRegistryMutationResult -> serializeHostedRegistryMutationResult(payload)
+                            is P2PHostedRegistryAuditQueryResult -> serializeHostedRegistryAuditResult(payload)
+                            else -> serialize(payload)
+                        }
                     )
                 )
             )
@@ -1735,7 +1923,7 @@ object P2PHostedRegistryClient
         {
             return null
         }
-        return deserialize<P2PHostedRegistryInfo>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryInfo(response.payloadJson)
     }
 
     suspend fun searchListings(
@@ -1751,7 +1939,7 @@ object P2PHostedRegistryClient
             transportAuthBody = transportAuthBody,
             messageType = P2PHostedRegistryRpcType.SEARCH_LISTINGS,
             payloadType = HOSTED_REGISTRY_QUERY_PAYLOAD,
-            payloadJson = serialize(query)
+            payloadJson = serializeHostedRegistryQuery(query)
         ) ?: return P2PHostedRegistryQueryResult(
             accepted = false,
             rejectionReason = "Hosted registry search failed before a response was received."
@@ -1764,7 +1952,7 @@ object P2PHostedRegistryClient
                 rejectionReason = "Hosted registry search returned an unexpected payload type '${response.payloadType}'."
             )
         }
-        return deserialize<P2PHostedRegistryQueryResult>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryQueryResult(response.payloadJson)
             ?: P2PHostedRegistryQueryResult(
                 accepted = false,
                 rejectionReason = "Hosted registry search returned an unreadable payload."
@@ -1790,7 +1978,7 @@ object P2PHostedRegistryClient
         {
             return null
         }
-        return deserialize<P2PHostedRegistryStatus>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryStatus(response.payloadJson)
     }
 
     suspend fun getSearchFacets(
@@ -1806,7 +1994,7 @@ object P2PHostedRegistryClient
             transportAuthBody = transportAuthBody,
             messageType = P2PHostedRegistryRpcType.SEARCH_FACETS,
             payloadType = HOSTED_REGISTRY_FACET_PAYLOAD,
-            payloadJson = serialize(P2PHostedRegistryFacetRequest(query = query))
+            payloadJson = serializeHostedRegistryFacetRequest(P2PHostedRegistryFacetRequest(query = query))
         ) ?: return P2PHostedRegistryFacetResult(
             accepted = false,
             rejectionReason = "Hosted registry facet query failed before a response was received."
@@ -1820,7 +2008,7 @@ object P2PHostedRegistryClient
             )
         }
 
-        return deserialize<P2PHostedRegistryFacetResult>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryFacetResult(response.payloadJson)
             ?: P2PHostedRegistryFacetResult(
                 accepted = false,
                 rejectionReason = "Hosted registry facet query returned an unreadable payload."
@@ -1891,14 +2079,14 @@ object P2PHostedRegistryClient
             transportAuthBody = transportAuthBody,
             messageType = P2PHostedRegistryRpcType.GET_LISTING,
             payloadType = HOSTED_REGISTRY_GET_PAYLOAD,
-            payloadJson = serialize(P2PHostedRegistryGetRequest(listingId = listingId))
+            payloadJson = serializeHostedRegistryGetRequest(P2PHostedRegistryGetRequest(listingId = listingId))
         ) ?: return failedMutation("Hosted registry get failed before a response was received.")
 
         if(response.payloadType != HOSTED_REGISTRY_MUTATION_RESULT_PAYLOAD)
         {
             return failedMutation("Hosted registry get returned an unexpected payload type '${response.payloadType}'.")
         }
-        return deserialize<P2PHostedRegistryMutationResult>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryMutationResult(response.payloadJson)
             ?: failedMutation("Hosted registry get returned an unreadable payload.")
     }
 
@@ -1915,14 +2103,14 @@ object P2PHostedRegistryClient
             transportAuthBody = transportAuthBody,
             messageType = P2PHostedRegistryRpcType.PUBLISH_LISTING,
             payloadType = HOSTED_REGISTRY_PUBLISH_PAYLOAD,
-            payloadJson = serialize(request)
+            payloadJson = serializeHostedRegistryPublishRequest(request)
         ) ?: return failedMutation("Hosted registry publish failed before a response was received.")
 
         if(response.payloadType != HOSTED_REGISTRY_MUTATION_RESULT_PAYLOAD)
         {
             return failedMutation("Hosted registry publish returned an unexpected payload type '${response.payloadType}'.")
         }
-        return deserialize<P2PHostedRegistryMutationResult>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryMutationResult(response.payloadJson)
             ?: failedMutation("Hosted registry publish returned an unreadable payload.")
     }
 
@@ -1939,14 +2127,14 @@ object P2PHostedRegistryClient
             transportAuthBody = transportAuthBody,
             messageType = P2PHostedRegistryRpcType.UPDATE_LISTING,
             payloadType = HOSTED_REGISTRY_UPDATE_PAYLOAD,
-            payloadJson = serialize(request)
+            payloadJson = serializeHostedRegistryUpdateRequest(request)
         ) ?: return failedMutation("Hosted registry update failed before a response was received.")
 
         if(response.payloadType != HOSTED_REGISTRY_MUTATION_RESULT_PAYLOAD)
         {
             return failedMutation("Hosted registry update returned an unexpected payload type '${response.payloadType}'.")
         }
-        return deserialize<P2PHostedRegistryMutationResult>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryMutationResult(response.payloadJson)
             ?: failedMutation("Hosted registry update returned an unreadable payload.")
     }
 
@@ -1963,14 +2151,14 @@ object P2PHostedRegistryClient
             transportAuthBody = transportAuthBody,
             messageType = P2PHostedRegistryRpcType.RENEW_LISTING,
             payloadType = HOSTED_REGISTRY_RENEW_PAYLOAD,
-            payloadJson = serialize(request)
+            payloadJson = serializeHostedRegistryRenewRequest(request)
         ) ?: return failedMutation("Hosted registry renewal failed before a response was received.")
 
         if(response.payloadType != HOSTED_REGISTRY_MUTATION_RESULT_PAYLOAD)
         {
             return failedMutation("Hosted registry renewal returned an unexpected payload type '${response.payloadType}'.")
         }
-        return deserialize<P2PHostedRegistryMutationResult>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryMutationResult(response.payloadJson)
             ?: failedMutation("Hosted registry renewal returned an unreadable payload.")
     }
 
@@ -1987,14 +2175,14 @@ object P2PHostedRegistryClient
             transportAuthBody = transportAuthBody,
             messageType = P2PHostedRegistryRpcType.REMOVE_LISTING,
             payloadType = HOSTED_REGISTRY_REMOVE_PAYLOAD,
-            payloadJson = serialize(request)
+            payloadJson = serializeHostedRegistryRemoveRequest(request)
         ) ?: return failedMutation("Hosted registry delete failed before a response was received.")
 
         if(response.payloadType != HOSTED_REGISTRY_MUTATION_RESULT_PAYLOAD)
         {
             return failedMutation("Hosted registry delete returned an unexpected payload type '${response.payloadType}'.")
         }
-        return deserialize<P2PHostedRegistryMutationResult>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryMutationResult(response.payloadJson)
             ?: failedMutation("Hosted registry delete returned an unreadable payload.")
     }
 
@@ -2011,14 +2199,14 @@ object P2PHostedRegistryClient
             transportAuthBody = transportAuthBody,
             messageType = P2PHostedRegistryRpcType.MODERATE_LISTING,
             payloadType = HOSTED_REGISTRY_MODERATE_PAYLOAD,
-            payloadJson = serialize(request)
+            payloadJson = serializeHostedRegistryModerateRequest(request)
         ) ?: return failedMutation("Hosted registry moderation failed before a response was received.")
 
         if(response.payloadType != HOSTED_REGISTRY_MUTATION_RESULT_PAYLOAD)
         {
             return failedMutation("Hosted registry moderation returned an unexpected payload type '${response.payloadType}'.")
         }
-        return deserialize<P2PHostedRegistryMutationResult>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryMutationResult(response.payloadJson)
             ?: failedMutation("Hosted registry moderation returned an unreadable payload.")
     }
 
@@ -2035,7 +2223,7 @@ object P2PHostedRegistryClient
             transportAuthBody = transportAuthBody,
             messageType = P2PHostedRegistryRpcType.LIST_AUDIT_LOG,
             payloadType = HOSTED_REGISTRY_AUDIT_QUERY_PAYLOAD,
-            payloadJson = serialize(query)
+            payloadJson = serializeHostedRegistryAuditQuery(query)
         ) ?: return P2PHostedRegistryAuditQueryResult(
             accepted = false,
             rejectionReason = "Hosted registry audit query failed before a response was received."
@@ -2048,7 +2236,7 @@ object P2PHostedRegistryClient
                 rejectionReason = "Hosted registry audit query returned an unexpected payload type '${response.payloadType}'."
             )
         }
-        return deserialize<P2PHostedRegistryAuditQueryResult>(response.payloadJson, useRepair = false)
+        return deserializeHostedRegistryAuditResult(response.payloadJson)
             ?: P2PHostedRegistryAuditQueryResult(
                 accepted = false,
                 rejectionReason = "Hosted registry audit query returned an unreadable payload."
@@ -2096,7 +2284,7 @@ object P2PHostedRegistryClient
             P2PRequest(
                 transport = resolvedTransport,
                 prompt = MultimodalContent(
-                    text = serialize(
+                    text = serializeHostedRegistryRpc(
                         P2PHostedRegistryRpcMessage(
                             protocolVersion = DistributionGridProtocolVersion(1, 0, 0),
                             messageType = messageType,
@@ -2115,15 +2303,14 @@ object P2PHostedRegistryClient
                 protocolVersion = DistributionGridProtocolVersion(1, 0, 0),
                 messageType = messageType,
                 payloadType = HOSTED_REGISTRY_MUTATION_RESULT_PAYLOAD,
-                payloadJson = serialize(
+                payloadJson = serializeHostedRegistryMutationResult(
                     failedMutation(response.rejection!!.reason)
                 )
             )
         }
 
-        val rpcMessage = deserialize<P2PHostedRegistryRpcMessage>(
+        val rpcMessage = deserializeHostedRegistryRpc(
             response.output?.text.orEmpty(),
-            useRepair = false
         ) ?: return null
 
         return rpcMessage

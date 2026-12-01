@@ -1,0 +1,24 @@
+# LLDB integration probe for P2PInterface indexed Pipeline-handle parity.
+# Build the matching core,handle,callbacks,p2p,pipeline native image and C
+# harness before running this script from the repository root.
+
+# NOTE: the Make target test-p2p-pipeline-handles-lldb supplies the platform and
+# the executable path with -o 'platform select host' -o 'file "<abs path>"'. The
+# relative path below is disabled because it does not resolve from the directory
+# Make runs in, which would override the Make target's selection with an
+# unresolvable path.
+# platform select host
+# file build/abi-modern-p2p-pipeline/test_p2p_interface_pipeline_handles
+
+settings set target.load-script-from-symbol-file false
+break set -r "^TPipe_"
+breakpoint command add 1 -o "continue"
+
+run
+process status
+
+# Expected result: the wide ^TPipe_ breakpoint covers the pipeline-handle exports
+# of the matching feature image, so at least one location must resolve and be hit.
+# The fixture's exit status still carries the parity verdict.
+script target=lldb.debugger.GetSelectedTarget(); locations=[bp.GetLocationAtIndex(i) for bp in target.breakpoint_iter() for i in range(bp.GetNumLocations())]; resolved=[location for location in locations if location.IsResolved()]; hit=[location for location in resolved if location.GetHitCount()>0]; coverage_ok=(len(resolved)>0 and len(hit)>0); print("P2P pipeline-handle ABI coverage: %d resolved, %d hit" % (len(resolved), len(hit)))
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

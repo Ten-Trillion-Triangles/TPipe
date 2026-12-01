@@ -89,6 +89,9 @@ object MemoryIntrospection
         return configThreadLocal.get() ?: MemoryIntrospectionConfig(allowRead = false, allowWrite = false)
     }
 
+    /** Return the installed leash without substituting the legacy deny-all default. */
+    fun getCurrentConfigOrNull(): MemoryIntrospectionConfig? = configThreadLocal.get()
+
     /**
      * Checks if a specific page key is allowed under the current scope.
      * @param pageKey The key to check.

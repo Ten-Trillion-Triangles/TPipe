@@ -6,10 +6,14 @@ import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.nio.file.StandardCopyOption
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock as withProcessLock
 
 /**
  * File-system helpers dedicated to `.bank` and `.todo` persistence.
@@ -22,6 +26,7 @@ import java.util.UUID
 internal object MemoryPersistence
 {
     private const val lockSuffix = ".lck"
+    private val processLocks = ConcurrentHashMap<Path, ReentrantLock>()
 
     /**
      * Read a memory file while holding the shared lock for its sidecar lock file.
@@ -121,18 +126,40 @@ internal object MemoryPersistence
      */
     internal fun <T> withLock(targetPath: Path, shared: Boolean, block: () -> T): T
     {
+        val normalizedTargetPath = targetPath.toAbsolutePath().normalize()
+        val processLock = processLocks.computeIfAbsent(normalizedTargetPath) { ReentrantLock() }
+        return processLock.withProcessLock {
+            withFileLock(normalizedTargetPath, shared, block)
+        }
+    }
+
+    /** Hold the sidecar lock without acquiring the in-process lock. */
+    internal fun <T> withFileLock(targetPath: Path, shared: Boolean, block: () -> T): T
+    {
         val lockPath = targetPath.resolveSibling("${targetPath.fileName}${lockSuffix}")
         ensureParentDirectory(lockPath)
+        if(Files.isSymbolicLink(lockPath)) throw IllegalStateException("Memory sidecar lock must not be a symbolic link")
 
         FileChannel.open(
             lockPath,
             StandardOpenOption.CREATE,
             StandardOpenOption.READ,
-            StandardOpenOption.WRITE
+            StandardOpenOption.WRITE,
+            LinkOption.NOFOLLOW_LINKS
         ).use { fileChannel ->
             fileChannel.lock(0L, Long.MAX_VALUE, shared).use {
                 return block()
             }
+        }
+    }
+
+    /** Run an administrative transaction under the same in-process and sidecar locks as ordinary persistence. */
+    internal fun <T> withExclusiveTransaction(targetPath: Path, block: () -> T): T
+    {
+        val normalizedTargetPath = targetPath.toAbsolutePath().normalize()
+        val processLock = processLocks.computeIfAbsent(normalizedTargetPath) { ReentrantLock() }
+        return processLock.withProcessLock {
+            withFileLock(normalizedTargetPath, shared = false, block)
         }
     }
 
@@ -213,22 +240,18 @@ internal object MemoryPersistence
      *
      * @param directoryPath Parent directory of the managed file.
      */
-    private fun forceDirectorySync(directoryPath: Path?)
+    internal fun forceDirectorySync(directoryPath: Path?): Boolean
     {
         if(directoryPath == null || !Files.exists(directoryPath))
         {
-            return
+            return false
         }
 
-        try
-        {
+        return runCatching {
             FileChannel.open(directoryPath, StandardOpenOption.READ).use { fileChannel ->
                 fileChannel.force(true)
             }
-        }
-        catch(_: Exception)
-        {
-            // Directory fsync support varies by platform; atomic replace and lock discipline remain the hard contract.
-        }
+            true
+        }.getOrDefault(false)
     }
 }

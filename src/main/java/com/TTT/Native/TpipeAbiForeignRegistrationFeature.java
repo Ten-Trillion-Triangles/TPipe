@@ -16,10 +16,9 @@ import org.graalvm.nativeimage.hosted.RuntimeForeignAccess;
  * succeeds only for descriptors that were registered at build time via
  * {@link RuntimeForeignAccess#registerForDowncall}.
  *
- * <p>The 6 descriptors registered here match the 6 callback kinds
- * defined in {@link com.TTT.Native.CallbackRegistry.CallbackKind}:
- * STREAMING_TEXT, COMPLETION, P2P_REQUEST, VALIDATION, TRANSFORMATION,
- * GENERIC.
+ * <p>The descriptors registered here cover every callback downcall shape
+ * used by the public callback kinds, including the later string, content,
+ * pipeline, and PumpStation callback families.
  *
  * <p>Activation: pass {@code --features=com.TTT.Native.TpipeAbiForeignRegistrationFeature}
  * to {@code native-image}.
@@ -37,10 +36,18 @@ public class TpipeAbiForeignRegistrationFeature implements Feature {
         // Cycle 146: Lambda FFI new descriptors
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.BOOL_STRING_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.VOID_STRING_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.THROWABLE_STRING_VOID_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_NOARGS_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.STRING_NOARGS_DESCRIPTOR);
         // Cycle 147: Lambda FFI additional descriptor
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.STRING_STRING_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.STRING_CONTENT_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.LIBC_FREE_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.RESULT_DEALLOCATOR_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.SERIALIZER_PROVIDER_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.TWO_STRING_BOOL_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.VOID_TWO_STRING_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.BPE_ENCODER_DESCRIPTOR);
         // Cycle 150: MultimodalContent lambda callbacks
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.VOID_MMC_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.BOOL_MMC_DESCRIPTOR);
@@ -48,6 +55,7 @@ public class TpipeAbiForeignRegistrationFeature implements Feature {
         // Cycle 151: Multi-arg lambdas
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.MMC_MMC_MMC_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.MMC_STRING_VOID_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.THROWABLE_MMC_VOID_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.BOOL_INT_VOID_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_MMC_HANDLE_DESCRIPTOR);
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_MMC_BOOL_DESCRIPTOR);
@@ -61,5 +69,10 @@ public class TpipeAbiForeignRegistrationFeature implements Feature {
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_VOID_DESCRIPTOR);
         // Cycle 168: PumpStation.revealWhen lambda callback
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.INT_STRING_BOOL_DESCRIPTOR);
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.BOOL_NOARGS_DESCRIPTOR);
+        // Cycle 289: streaming completion callbacks
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.STREAMING_COMPLETE_DESCRIPTOR);
+        // Cycle 290: P2P trusted-registry admission-filter callback
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_HANDLE_STRING_DESCRIPTOR);
     }
 }

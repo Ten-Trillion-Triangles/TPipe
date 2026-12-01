@@ -132,7 +132,25 @@ class MultiConnector : P2PInterface
     {
         for (connector in connectors)
         {
-            connector.setStreamingCallbackRecursive(callback)
+            connector.setStreamingCallbackForSession(callback)
+        }
+    }
+
+    override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
+    {
+        for (connector in connectors)
+        {
+            connector.removeStreamingCallbackRecursive(callback)
+        }
+    }
+
+    override fun supportsStreamingCallbackRemoval(): Boolean = true
+
+    override fun clearStreamingCallbacksRecursive()
+    {
+        for (connector in connectors)
+        {
+            connector.clearStreamingCallbacksRecursive()
         }
     }
 

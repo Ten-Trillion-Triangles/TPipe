@@ -35,6 +35,7 @@ import com.TTT.Pipeline.PathDescriptionList
 import com.TTT.Pipeline.PathRequest
 import com.TTT.PipeContextProtocol.PcpContext
 import com.TTT.Pipeline.Pipeline
+import com.TTT.Native.TpipeNative
 import com.TTT.Structs.PipeSettings
 import com.TTT.Structs.ReasoningRoundDirective
 import com.TTT.Structs.ReasoningRoundMode
@@ -43,6 +44,7 @@ import com.TTT.Structs.composeMergeReasoningRoundPrompt
 import com.TTT.Structs.extractReasoningContent
 import com.TTT.Structs.extractReasoningStream
 import com.TTT.Util.deepCopy
+import com.TTT.Util.deepCopyForNativeAbi
 import com.TTT.Util.deserialize
 import com.TTT.Util.examplePromptFor
 import com.TTT.Util.extractAllJsonObjects
@@ -58,6 +60,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.json.Json
 import java.util.Base64
 import java.util.UUID
 import kotlin.math.absoluteValue
@@ -140,7 +143,123 @@ data class TruncationSettings(
           * map directly. Default null — no overrides, behavior identical to
           * [com.TTT.Context.Dictionary.BinaryEstimationMode.PER_ENCODER_RULE] for unknown MIMEs.
           */
-         var binaryMimeOverride: Map<String, Int>? = null)
+         var binaryMimeOverride: Map<String, Int>? = null,
+         /** Controls how LoreBook metadata is included in token accounting. */
+         var loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly)
+{
+    /** Keeps the pre-LoreBook-accounting constructor callable by existing JVM bytecode. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    constructor(
+        multiplyWindowSizeBy: Int = 0,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        multiPageBudgetStrategy: MultiPageBudgetStrategy? = null,
+        pageWeights: Map<String, Double>? = null,
+        dictionaryLocale: String? = null,
+        dictionaryPath: String? = null,
+        binaryTokenEstimation: com.TTT.Context.Dictionary.BinaryEstimationMode =
+            com.TTT.Context.Dictionary.BinaryEstimationMode.HYBRID,
+        binaryEncoder: com.TTT.Context.Dictionary.BpeEncoder? = null,
+        binaryEncoderThresholdBytes: Int = 1_048_576,
+        binaryFudgeFactor: Double = 1.0,
+        binaryChunkSizeBytes: Int = 65_536,
+        binaryMimeOverride: Map<String, Int>? = null
+    ) : this(
+        multiplyWindowSizeBy,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        fillMode,
+        fillAndSplitMode,
+        multiPageBudgetStrategy,
+        pageWeights,
+        dictionaryLocale,
+        dictionaryPath,
+        binaryTokenEstimation,
+        binaryEncoder,
+        binaryEncoderThresholdBytes,
+        binaryFudgeFactor,
+        binaryChunkSizeBytes,
+        binaryMimeOverride,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Keeps the pre-LoreBook-accounting data-class copy entrypoints callable by existing JVM bytecode. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        multiplyWindowSizeBy: Int = this.multiplyWindowSizeBy,
+        countSubWordsInFirstWord: Boolean = this.countSubWordsInFirstWord,
+        favorWholeWords: Boolean = this.favorWholeWords,
+        countOnlyFirstWordFound: Boolean = this.countOnlyFirstWordFound,
+        splitForNonWordChar: Boolean = this.splitForNonWordChar,
+        alwaysSplitIfWholeWordExists: Boolean = this.alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit: Boolean = this.countSubWordsIfSplit,
+        nonWordSplitCount: Int = this.nonWordSplitCount,
+        tokenCountingBias: Double = this.tokenCountingBias,
+        fillMode: Boolean = this.fillMode,
+        fillAndSplitMode: Boolean = this.fillAndSplitMode,
+        multiPageBudgetStrategy: MultiPageBudgetStrategy? = this.multiPageBudgetStrategy,
+        pageWeights: Map<String, Double>? = this.pageWeights,
+        dictionaryLocale: String? = this.dictionaryLocale,
+        dictionaryPath: String? = this.dictionaryPath,
+        binaryTokenEstimation: com.TTT.Context.Dictionary.BinaryEstimationMode = this.binaryTokenEstimation,
+        binaryEncoder: com.TTT.Context.Dictionary.BpeEncoder? = this.binaryEncoder,
+        binaryEncoderThresholdBytes: Int = this.binaryEncoderThresholdBytes,
+        binaryFudgeFactor: Double = this.binaryFudgeFactor,
+        binaryChunkSizeBytes: Int = this.binaryChunkSizeBytes,
+        binaryMimeOverride: Map<String, Int>? = this.binaryMimeOverride
+    ): TruncationSettings = copy(
+        multiplyWindowSizeBy = multiplyWindowSizeBy,
+        countSubWordsInFirstWord = countSubWordsInFirstWord,
+        favorWholeWords = favorWholeWords,
+        countOnlyFirstWordFound = countOnlyFirstWordFound,
+        splitForNonWordChar = splitForNonWordChar,
+        alwaysSplitIfWholeWordExists = alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit = countSubWordsIfSplit,
+        nonWordSplitCount = nonWordSplitCount,
+        tokenCountingBias = tokenCountingBias,
+        fillMode = fillMode,
+        fillAndSplitMode = fillAndSplitMode,
+        multiPageBudgetStrategy = multiPageBudgetStrategy,
+        pageWeights = pageWeights,
+        dictionaryLocale = dictionaryLocale,
+        dictionaryPath = dictionaryPath,
+        binaryTokenEstimation = binaryTokenEstimation,
+        binaryEncoder = binaryEncoder,
+        binaryEncoderThresholdBytes = binaryEncoderThresholdBytes,
+        binaryFudgeFactor = binaryFudgeFactor,
+        binaryChunkSizeBytes = binaryChunkSizeBytes,
+        binaryMimeOverride = binaryMimeOverride,
+        loreBookTokenAccounting = this.loreBookTokenAccounting
+    )
+}
+
+/** Controls the aggressiveness of LoreBook token accounting during context selection. */
+@Serializable
+enum class LoreBookTokenAccounting
+{
+    /** Count only each LoreBook value. */
+    ValueOnly,
+
+    /** Count each serialized LoreBook entry. */
+    SerializedEntry,
+
+    /** Count the serialized LoreBook selection, including map and JSON framing. */
+    FullContextSerialized
+}
 
 /**
  * Data class that defines how advanced token budgeting is applied. In this scheme the user prompt, and system prompt
@@ -233,9 +352,85 @@ data class TokenBudgetSettings(
      * truncation block runs, ensuring user-specified tokenizer behavior survives any model defaults the
      * provider might otherwise apply. Null means the provider falls back to its model-default tuning.
      */
-    var truncationSettings: TruncationSettings? = null
+    var truncationSettings: TruncationSettings? = null,
+    /** Controls how aggressively LoreBook metadata is included in token accounting. */
+    var loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly
 )
 {
+    /** Keeps the pre-LoreBook-accounting constructor callable by existing JVM bytecode. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    constructor(
+        userPromptSize: Int? = null,
+        maxTokens: Int? = null,
+        reasoningBudget: Int? = null,
+        subtractReasoningFromInput: Boolean = false,
+        contextWindowSize: Int? = null,
+        allowUserPromptTruncation: Boolean = false,
+        preserveJsonInUserPrompt: Boolean = true,
+        compressUserPrompt: Boolean = false,
+        truncateContextWindowAsString: Boolean = false,
+        preserveTextMatches: Boolean = false,
+        truncationMethod: ContextWindowSettings = ContextWindowSettings.TruncateTop,
+        multiPageBudgetStrategy: MultiPageBudgetStrategy = MultiPageBudgetStrategy.DYNAMIC_SIZE_FILL,
+        pageWeights: Map<String, Double>? = null,
+        reserveEmptyPageBudget: Boolean = true,
+        truncationSettings: TruncationSettings? = null
+    ) : this(
+        userPromptSize,
+        maxTokens,
+        reasoningBudget,
+        subtractReasoningFromInput,
+        contextWindowSize,
+        allowUserPromptTruncation,
+        preserveJsonInUserPrompt,
+        compressUserPrompt,
+        truncateContextWindowAsString,
+        preserveTextMatches,
+        truncationMethod,
+        multiPageBudgetStrategy,
+        pageWeights,
+        reserveEmptyPageBudget,
+        truncationSettings,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Keeps the pre-LoreBook-accounting data-class copy entrypoints callable by existing JVM bytecode. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        userPromptSize: Int? = this.userPromptSize,
+        maxTokens: Int? = this.maxTokens,
+        reasoningBudget: Int? = this.reasoningBudget,
+        subtractReasoningFromInput: Boolean = this.subtractReasoningFromInput,
+        contextWindowSize: Int? = this.contextWindowSize,
+        allowUserPromptTruncation: Boolean = this.allowUserPromptTruncation,
+        preserveJsonInUserPrompt: Boolean = this.preserveJsonInUserPrompt,
+        compressUserPrompt: Boolean = this.compressUserPrompt,
+        truncateContextWindowAsString: Boolean = this.truncateContextWindowAsString,
+        preserveTextMatches: Boolean = this.preserveTextMatches,
+        truncationMethod: ContextWindowSettings = this.truncationMethod,
+        multiPageBudgetStrategy: MultiPageBudgetStrategy = this.multiPageBudgetStrategy,
+        pageWeights: Map<String, Double>? = this.pageWeights,
+        reserveEmptyPageBudget: Boolean = this.reserveEmptyPageBudget,
+        truncationSettings: TruncationSettings? = this.truncationSettings
+    ): TokenBudgetSettings = copy(
+        userPromptSize = userPromptSize,
+        maxTokens = maxTokens,
+        reasoningBudget = reasoningBudget,
+        subtractReasoningFromInput = subtractReasoningFromInput,
+        contextWindowSize = contextWindowSize,
+        allowUserPromptTruncation = allowUserPromptTruncation,
+        preserveJsonInUserPrompt = preserveJsonInUserPrompt,
+        compressUserPrompt = compressUserPrompt,
+        truncateContextWindowAsString = truncateContextWindowAsString,
+        preserveTextMatches = preserveTextMatches,
+        truncationMethod = truncationMethod,
+        multiPageBudgetStrategy = multiPageBudgetStrategy,
+        pageWeights = pageWeights,
+        reserveEmptyPageBudget = reserveEmptyPageBudget,
+        truncationSettings = truncationSettings,
+        loreBookTokenAccounting = this.loreBookTokenAccounting
+    )
+
     /**
      * Calculates the available context space remaining after all reserved token allocations
      * have been subtracted from the configured context window.
@@ -429,7 +624,8 @@ fun TruncationSettings.toTokenBudgetSettings(
         maxTokens = maxTokens,
         truncationMethod = ContextWindowSettings.TruncateTop,
         multiPageBudgetStrategy = this.multiPageBudgetStrategy ?: MultiPageBudgetStrategy.DYNAMIC_FILL,
-        pageWeights = this.pageWeights
+        pageWeights = this.pageWeights,
+        loreBookTokenAccounting = this.loreBookTokenAccounting
     )
 }
 
@@ -448,6 +644,8 @@ fun TokenBudgetSettings.toTruncationSettings(pipe: Pipe? = null): TruncationSett
     {
         settings.pageWeights = this.pageWeights
     }
+
+    settings.loreBookTokenAccounting = this.loreBookTokenAccounting
 
     return settings
 }
@@ -493,7 +691,8 @@ data class TimeoutBundle(
  */
 object PipeTimeoutManager
 {
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val lifecycleLock = Any()
+    private var scope: CoroutineScope? = null
     private val timers = java.util.concurrent.ConcurrentHashMap<Pipe, Job>()
     private val timedOutPipes = java.util.Collections.synchronizedSet(mutableSetOf<Pipe>())
     private val retryAttempts = java.util.concurrent.ConcurrentHashMap<Pipe, Int>()
@@ -507,12 +706,19 @@ object PipeTimeoutManager
      */
     fun startTracking(pipe: Pipe, timeoutMs: Long)
     {
-        timedOutPipes.remove(pipe)
-        timers[pipe]?.cancel()
-        timers[pipe] = scope.launch {
-            delay(timeoutMs)
-            timedOutPipes.add(pipe)
-            pipe.abort()
+        synchronized(lifecycleLock) {
+            timedOutPipes.remove(pipe)
+            timers[pipe]?.cancel()
+            val trackingScope = scope ?: run {
+                // Preserve the JVM timeout contract: independent pipe deadlines may abort in parallel.
+                // Native shutdown cancels this scope, and a later init lazily creates a fresh one.
+                CoroutineScope(Dispatchers.Default + SupervisorJob()).also { scope = it }
+            }
+            timers[pipe] = trackingScope.launch {
+                delay(timeoutMs)
+                timedOutPipes.add(pipe)
+                pipe.abort()
+            }
         }
     }
 
@@ -522,7 +728,53 @@ object PipeTimeoutManager
      */
     fun stopTracking(pipe: Pipe)
     {
-        timers.remove(pipe)?.cancel()
+        synchronized(lifecycleLock) {
+            timers.remove(pipe)?.cancel()
+        }
+    }
+
+    /**
+     * Cancels all timeout work owned by the native lifecycle and clears pipe references.
+     * A fresh scope is created lazily by [startTracking] after a later initialization.
+     */
+    fun shutdown()
+    {
+        val activeScope = synchronized(lifecycleLock) {
+            val previousScope = scope
+            scope = null
+            timers.values.forEach { it.cancel() }
+            timers.clear()
+            timedOutPipes.clear()
+            retryAttempts.clear()
+            stallRetryAttempts.clear()
+            previousScope
+        }
+        activeScope?.cancel()
+    }
+
+    /**
+     * Cancel timeout state belonging to an ABI-owned set of pipes without cancelling timers
+     * created by ordinary JVM callers. The shared coroutine scope intentionally remains alive
+     * when other JVM pipes still have active work.
+     */
+    fun shutdownForPipes(pipes: Collection<Pipe>)
+    {
+        if (pipes.isEmpty()) return
+        val owned = pipes.toSet()
+        val scopeToCancel = synchronized(lifecycleLock) {
+            owned.forEach { pipe ->
+                timers.remove(pipe)?.cancel()
+                timedOutPipes.remove(pipe)
+                retryAttempts.remove(pipe)
+                stallRetryAttempts.remove(pipe)
+            }
+            if (timers.isEmpty()) {
+                scope.also { scope = null }
+            } else {
+                null
+            }
+        }
+        scopeToCancel?.cancel()
     }
 
     /**
@@ -598,6 +850,98 @@ object PipeTimeoutManager
             content.terminate()
             content
         }
+    }
+
+    /**
+     * Determines whether an exception represents a retryable transport failure
+     * and, when configured, restores the input snapshot for another execution.
+     *
+     * Timeout cancellation and ordinary exceptions use the same bounded retry
+     * counter. This keeps a provider failure from bypassing the retry limit while
+     * avoiding retries for malformed output, authentication, prompt, or coding
+     * errors.
+     *
+     * @param pipe Pipe that raised the exception.
+     * @param content Input content captured before the provider call.
+     * @param exception Exception raised by the provider call.
+     * @return Snapshot content with [MultimodalContent.repeatPipe] set, or the
+     * original content when the failure is not retryable or the limit is reached.
+     */
+    fun handleExceptionSignal(
+        pipe: Pipe,
+        content: MultimodalContent,
+        exception: Throwable
+    ): MultimodalContent
+    {
+        if(pipe.timeoutStrategy != PipeTimeoutStrategy.Retry ||
+            pipe.maxRetryAttempts <= 0 ||
+            !isRetryableTransportException(exception))
+        {
+            return content
+        }
+
+        val attempts = getRetryCount(pipe)
+        if(attempts >= pipe.maxRetryAttempts)
+        {
+            pipe.timeoutTrace(
+                TraceEventType.PIPE_FAILURE,
+                TracePhase.EXECUTION,
+                error = Exception("Pipe transport failure retry limit reached after $attempts retries.")
+            )
+            content.terminate()
+            return content
+        }
+
+        incrementRetryCount(pipe)
+        pipe.timeoutTrace(
+            TraceEventType.PIPE_RETRY,
+            TracePhase.EXECUTION,
+            metadata = mapOf(
+                "attempt" to getRetryCount(pipe),
+                "reason" to "transportFailure",
+                "exceptionType" to (exception::class.simpleName ?: "Throwable")
+            )
+        )
+
+        val snapshot = content.getSnapshot()
+        if(snapshot != null)
+        {
+            snapshot.repeatPipe = true
+            return snapshot
+        }
+
+        pipe.timeoutTrace(
+            TraceEventType.PIPE_FAILURE,
+            TracePhase.EXECUTION,
+            error = Exception("Transport retry failed: No snapshot available to restore state.")
+        )
+        content.terminate()
+        return content
+    }
+
+    /**
+     * Classifies only transport failures as safe for automatic replay.
+     *
+     * @param exception Exception raised by the provider call.
+     * @return Whether the exception or one of its causes is transport-related.
+     */
+    private fun isRetryableTransportException(exception: Throwable): Boolean
+    {
+        val visited = mutableSetOf<Throwable>()
+        var current: Throwable? = exception
+        while(current != null && visited.add(current))
+        {
+            if(current is com.TTT.P2P.P2PException)
+            {
+                return current.errorType == com.TTT.P2P.P2PError.transport
+            }
+            if(current is java.io.IOException)
+            {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 
     /**
@@ -1144,6 +1488,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     @Serializable
     protected var rawSystemPrompt = ""
+
+    /** Optional transient implementation guidance supplied by an owning container. */
+    @kotlinx.serialization.Transient
+    internal var implementationPlanOverlay: String? = null
 
     /**
      * Allows instructions to be overridden for json prompt injection for inputs and outputs.
@@ -2064,6 +2412,81 @@ abstract class Pipe : P2PInterface, ProviderInterface
     }
 
     /**
+     * Removes one streaming callback from this pipe and every descendant pipe.
+     * Traversal mirrors [propagateStreamingCallback], including cycle guards
+     * and child-propagation flags. Streaming stays enabled while any other
+     * callback remains registered.
+     */
+    fun removeStreamingCallbackRecursively(
+        callback: suspend (String) -> Unit,
+        visited: MutableSet<String> = mutableSetOf(),
+        propagateToChildren: Boolean = true,
+        propagateToReasoning: Boolean = true,
+    )
+    {
+        if(pipeId in visited) return
+        visited.add(pipeId)
+
+        streamingCallbackManager?.removeCallback(callback)
+
+        if(propagateToChildren)
+        {
+            listOfNotNull(validatorPipe, transformationPipe, branchPipe).forEach { child ->
+                if(child.pipeId !in visited)
+                {
+                    child.removeStreamingCallbackRecursively(
+                        callback,
+                        visited,
+                        propagateToChildren,
+                        propagateToReasoning
+                    )
+                }
+            }
+        }
+
+        if(propagateToReasoning)
+        {
+            reasoningPipe?.let { reasoning ->
+                if(reasoning.pipeId !in visited)
+                {
+                    reasoning.removeStreamingCallbackRecursively(
+                        callback,
+                        visited,
+                        propagateToChildren,
+                        propagateToReasoning
+                    )
+                }
+            }
+        }
+    }
+
+    /** Clears streamed-output callbacks recursively and disables streaming. */
+    fun clearStreamingCallbacksRecursively(visited: MutableSet<String> = mutableSetOf())
+    {
+        if(pipeId in visited) return
+        visited.add(pipeId)
+
+        streamingCallbackManager?.clearCallbacks()
+        setStreamingEnabled(false)
+
+        listOfNotNull(validatorPipe, transformationPipe, branchPipe, reasoningPipe).forEach { child ->
+            child.clearStreamingCallbacksRecursively(visited)
+        }
+    }
+
+    override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
+    {
+        removeStreamingCallbackRecursively(callback)
+    }
+
+    override fun supportsStreamingCallbackRemoval(): Boolean = true
+
+    override fun clearStreamingCallbacksRecursive()
+    {
+        clearStreamingCallbacksRecursively()
+    }
+
+    /**
      * Enables stall detection on this pipe and recurses into every child pipe
      * (validator, transformation, branch, reasoning). Mirrors the propagation
      * shape of [propagateStreamingCallback] so a single call at a container
@@ -2479,6 +2902,13 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     fun getSystemPromptForTest(): String = systemPrompt
 
+    /** Set the transient implementation-plan overlay used by container prompt refreshes. */
+    internal fun setImplementationPlanOverlay(plan: String?): Pipe
+    {
+        implementationPlanOverlay = normalizeImplementationPlan(plan)
+        return this
+    }
+
 
     /**
      * Copy the system prompt and merge it with the user prompt, storing both into a converse history object
@@ -2575,7 +3005,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     fun applySystemPrompt(content: MultimodalContent? = null) : Pipe
     {
-        systemPrompt = rawSystemPrompt //Restore raw system prompt.
+        systemPrompt = composeImplementationPlanPrompt(
+            basePrompt = rawSystemPrompt,
+            implementationPlan = implementationPlanOverlay
+        )
 
         val systemContextBlock = buildSystemContextBlock()
         if(systemContextInjectionPoint == SystemContextInjectionPoint.Beginning && systemContextBlock.isNotEmpty())
@@ -4659,7 +5092,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
      * reasoning, or outright defaults only to thinking modes.
      * @return This Pipe object for method chaining
      */
-    fun setReasoning(): Pipe
+    open fun setReasoning(): Pipe
     {
         useModelReasoning = true
         return this
@@ -4668,7 +5101,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
     /**
      * Overload to activate token allocation based reasoning used by some models.
      */
-    fun setReasoning(tokens: Int): Pipe
+    open fun setReasoning(tokens: Int): Pipe
     {
         modelReasoningSettingsV2 = tokens
         useModelReasoning = true
@@ -4679,7 +5112,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
      * Overload to activate custom reasoning used by some models. Some models require magic strings or other
      * api and vendor specific settings to be supplied.
      */
-    fun setReasoning(custom: String): Pipe
+    open fun setReasoning(custom: String): Pipe
     {
         useModelReasoning = true
         modelReasoningSettingsV3 = custom
@@ -4694,7 +5127,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
      * of a family that do not have it, they will often just crash. So this function exists to help remove some
      * of the pain points of needing to do a model swap due to issues like llm refusals.
      */
-    fun disableReasoning() : Pipe
+    open fun disableReasoning() : Pipe
     {
         useModelReasoning = false
         modelReasoningSettingsV3 = ""
@@ -5211,11 +5644,16 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     fun getTruncationSettings() : TruncationSettings
     {
-        val returnVar = TruncationSettings()
+        // Keep the full explicit override, including behavior-bearing fields that do not have a
+        // corresponding Pipe scalar (for example binaryEncoder and binaryMimeOverride). The old
+        // reconstruction copied only the legacy word-splitting fields and silently discarded those
+        // newer public settings after setTokenBudget().
+        val returnVar = tokenBudgetSettings?.truncationSettings?.copy() ?: TruncationSettings()
         returnVar.favorWholeWords = favorWholeWords
         returnVar.nonWordSplitCount = nonWordSplitCount
         returnVar.splitForNonWordChar = splitForNonWordChar
         returnVar.multiplyWindowSizeBy = multiplyWindowSizeBy
+        returnVar.countOnlyFirstWordFound = countOnlyFirstWordFound
         returnVar.countSubWordsIfSplit = countSubWordsIfSplit
         returnVar.tokenCountingBias = tokenCountingBias
         returnVar.alwaysSplitIfWholeWordExists = alwaysSplitIfWholeWordExists
@@ -5225,6 +5663,8 @@ abstract class Pipe : P2PInterface, ProviderInterface
         returnVar.fillAndSplitMode = loreBookFillAndSplitMode
         returnVar.multiPageBudgetStrategy = tokenBudgetSettings?.multiPageBudgetStrategy
         returnVar.pageWeights = tokenBudgetSettings?.pageWeights
+        returnVar.loreBookTokenAccounting = tokenBudgetSettings?.loreBookTokenAccounting
+            ?: returnVar.loreBookTokenAccounting
 
         return returnVar
     }
@@ -5894,7 +6334,8 @@ abstract class Pipe : P2PInterface, ProviderInterface
                     truncationSettings,
                     fillMode = loreBookFillMode,
                     fillAndSplitMode = loreBookFillAndSplitMode,
-                    preserveTextMatches = workingBudget.preserveTextMatches
+                    preserveTextMatches = workingBudget.preserveTextMatches,
+                    loreBookTokenAccounting = workingBudget.loreBookTokenAccounting
                 )
 
                 val actualTokensAfter = countContextWindowTokens(copy, truncationSettings)
@@ -5925,7 +6366,8 @@ abstract class Pipe : P2PInterface, ProviderInterface
             truncationSettings,
             fillMode = loreBookFillMode,
             fillAndSplitMode = loreBookFillAndSplitMode,
-            preserveTextMatches = workingBudget.preserveTextMatches
+            preserveTextMatches = workingBudget.preserveTextMatches,
+            loreBookTokenAccounting = workingBudget.loreBookTokenAccounting
         )
         val mainContextTokensAfter = countContextWindowTokens(mainContextCopy, truncationSettings)
 
@@ -6068,7 +6510,8 @@ abstract class Pipe : P2PInterface, ProviderInterface
                         truncationSettings,
                         fillMode = loreBookFillMode,
                         fillAndSplitMode = loreBookFillAndSplitMode,
-                        preserveTextMatches = workingBudget.preserveTextMatches
+                        preserveTextMatches = workingBudget.preserveTextMatches,
+                        loreBookTokenAccounting = workingBudget.loreBookTokenAccounting
                     )
                 }
 
@@ -6306,7 +6749,8 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 budget.truncationMethod,
                 truncationSettings,
                 fillMode = loreBookFillMode,
-                preserveTextMatches = budget.preserveTextMatches
+                preserveTextMatches = budget.preserveTextMatches,
+                loreBookTokenAccounting = budget.loreBookTokenAccounting
             )
 
             totalUsedBudget += countContextWindowTokens(contextWindow, truncationSettings)
@@ -6401,7 +6845,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
     /**
      * Internal multimodal execution logic shared by both execute methods
      */
-    private suspend fun executeMultimodal(inputContent: MultimodalContent): MultimodalContent = coroutineScope{
+    private suspend fun executeMultimodal(
+        inputContent: MultimodalContent,
+        activeReasoningPath: Set<Pipe> = emptySet(),
+    ): MultimodalContent = coroutineScope{
         val executionStartTime = System.currentTimeMillis()
 
         /**
@@ -6953,7 +7400,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             try{
                 if(reasoningPipe != null)
                 {
-                    var reasoningResult = executeReasoningPipe(processedContent)
+                    var reasoningResult = executeReasoningPipe(processedContent, activeReasoningPath)
                     reasoningResult.modelReasoning = removeFromFirstOccurrence(reasoningResult.modelReasoning, "##Final Answer##")
                     processedContent.modelReasoning = reasoningResult.modelReasoning
                     injectTPipeReasoning(processedContent) //Required step to transform json into llm thought streams.
@@ -6984,17 +7431,19 @@ abstract class Pipe : P2PInterface, ProviderInterface
              * call.
              */
             try {
-                val result : Deferred<MultimodalContent> = async {
-                    generateContent(processedContent)
-                }
+                generatedContent = supervisorScope {
+                    val result: Deferred<MultimodalContent> = async {
+                        generateContent(processedContent)
+                    }
 
-                activeJob = result
-                try {
-                    //Run the llm and await it's output.
-                    generatedContent = result.await()
-                } finally {
-                    activeJob = null
-                    activeStallDetector = null
+                    activeJob = result
+                    try {
+                        //Run the llm and await it's output.
+                        result.await()
+                    } finally {
+                        activeJob = null
+                        activeStallDetector = null
+                    }
                 }
             }
             catch(e: Exception)
@@ -7014,6 +7463,22 @@ abstract class Pipe : P2PInterface, ProviderInterface
                         if(result.terminatePipeline) return@coroutineScope result.apply { text = "" }
                         return@coroutineScope result
                     }
+                }
+
+                val transportRetryResult = PipeTimeoutManager.handleExceptionSignal(
+                    this@Pipe,
+                    inputContent,
+                    e
+                )
+                if(transportRetryResult.repeatPipe || transportRetryResult.terminatePipeline)
+                {
+                    trace(TraceEventType.API_CALL_FAILURE, TracePhase.EXECUTION, processedContent, error = e)
+                    exceptionFunction?.invoke(processedContent, e)
+                    if(transportRetryResult.terminatePipeline)
+                    {
+                        transportRetryResult.text = ""
+                    }
+                    return@coroutineScope transportRetryResult
                 }
                 
                 // Trace API call failure to capture error
@@ -7301,6 +7766,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
                     trace(TraceEventType.PIPE_SUCCESS, TracePhase.CLEANUP, finalResult,
                           metadata = mapOf("outputText" to if(isExecutingAsReasoningPipe) "" else finalResult.text))
+                    PipeTimeoutManager.clearRetryCount(this@Pipe)
                     val cleanedFinal = finalResult.apply { text = cleanResponseText(finalResult.text) }
                     finalCaptureFunction?.invoke(cleanedFinal)
                     return@coroutineScope embedContentIntoInternalConverse(cleanedFinal).takeIf { wrapContentWithConverseHistory } ?: cleanedFinal
@@ -7514,7 +7980,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
      * during executeMultimodal so it's largely safe to assume that it's the working content object at that given
      * time.
      */
-    private suspend fun executeReasoningPipe(content: MultimodalContent) : MultimodalContent
+    private suspend fun executeReasoningPipe(
+        content: MultimodalContent,
+        activeReasoningPath: Set<Pipe> = emptySet(),
+    ) : MultimodalContent
     {
         /**
          * Copy the entire object safely first. The reasoning pipe is likely going to stomp over whatever is in the
@@ -7794,6 +8263,17 @@ abstract class Pipe : P2PInterface, ProviderInterface
             }
 
             val result = reasoningPipe?.let { pipe ->
+                // A reasoning pipe graph is user-configurable and may contain a cycle
+                // (including a pipe that references itself). Preserve normal execution
+                // for every acyclic edge, but stop before re-entering a pipe already on
+                // this execution's reasoning path. The guard is per execution rather
+                // than stored on the Pipe so concurrent independent top-level runs do
+                // not share mutable cycle-detection state.
+                if(pipe in activeReasoningPath)
+                {
+                    roundInputContent
+                }
+                else {
                 //We have to propagate again to prevent any gaps where tracing can just "fall through".
                 if(tracingEnabled)
                 {
@@ -7802,9 +8282,13 @@ abstract class Pipe : P2PInterface, ProviderInterface
 
                 pipe.isExecutingAsReasoningPipe = true
                 pipe.reasoningContentAlreadyTraced = false
-                val pipeResult = pipe.executeMultimodal(roundInputContent)
-                pipe.isExecutingAsReasoningPipe = false
-                pipeResult
+                try {
+                    pipe.executeMultimodal(roundInputContent, activeReasoningPath + this@Pipe)
+                }
+                finally {
+                    pipe.isExecutingAsReasoningPipe = false
+                }
+                }
             } ?: content
 
             if(usingDirectiveRounds)
@@ -8308,25 +8792,26 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     fun toPipeSettings(): PipeSettings
     {
-        return PipeSettings(
+        val nativeAbiSettingsApplication = TpipeNative.isNativeAbiSettingsApplication()
+        val settings = PipeSettings(
             pipeName = pipeName,
             provider = provider,
             model = model,
             promptMode = promptMode,
             systemPrompt = systemPrompt,
             userPrompt = userPrompt,
-            multimodalInput = multimodalInput.deepCopy(),
+            multimodalInput = if(nativeAbiSettingsApplication) multimodalInput else multimodalInput.deepCopy(),
             jsonInput = jsonInput,
             jsonOutput = jsonOutput,
-            pcpContext = pcpContext.deepCopy(),
+            pcpContext = if(nativeAbiSettingsApplication) pcpContext else pcpContext.deepCopy(),
             supportsNativeJson = supportsNativeJson,
             temperature = temperature,
             topP = topP,
             topK = topK,
             maxTokens = maxTokens,
             contextWindowSize = contextWindowSize,
-            contextWindow = contextWindow.deepCopy(),
-            miniContextBank = miniContextBank.deepCopy(),
+            contextWindow = if(nativeAbiSettingsApplication) contextWindow else contextWindow.deepCopy(),
+            miniContextBank = if(nativeAbiSettingsApplication) miniContextBank else miniContextBank.deepCopy(),
             readFromGlobalContext = readFromGlobalContext,
             readFromPipelineContext = readFromPipelineContext,
             updatePipelineContextOnExit = updatePipelineContextOnExit,
@@ -8358,8 +8843,14 @@ abstract class Pipe : P2PInterface, ProviderInterface
             tracingEnabled = tracingEnabled,
             pipeId = pipeId,
             currentPipelineId = currentPipelineId,
-            tokenBudgetSettings = tokenBudgetSettings?.deepCopy()
+            tokenBudgetSettings = if(nativeAbiSettingsApplication) tokenBudgetSettings else tokenBudgetSettings?.deepCopy(),
+            pipeRole = pipeRole
         )
+
+        // Native-image cannot reliably execute the general Kotlin-reflection copier used by ordinary JVM callers.
+        // Serialize the same complete snapshot after construction so every serializable mutable member is detached
+        // before it crosses the ABI boundary. The normal JVM path above remains byte-for-byte behaviorally intact.
+        return if(nativeAbiSettingsApplication) detachPipeSettingsForNativeAbi(settings) else settings
     }
 
     /**
@@ -8373,7 +8864,20 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     fun applyPipeSettings(settings: PipeSettings): Pipe
     {
-        val snapshot = settings.deepCopy()
+        // Native ABI calls deserialize a fresh snapshot whose lifetime is owned by this call. Avoiding the generic
+        // Kotlin-reflection copier in that narrow path preserves every field while keeping the normal JVM contract.
+        // The generated serializer copy is still required here: recursive P2P propagation may apply the same
+        // decoded settings instance to more than one leaf, and assigning its mutable nested values directly would
+        // make those leaves share state. This copy is limited to ABI-decoded, serializable state; ordinary JVM
+        // callers retain the reflection-based deepCopy() below, including its body-property semantics.
+        val snapshot = if (TpipeNative.isNativeAbiSettingsApplication())
+        {
+            detachPipeSettingsForNativeAbi(settings)
+        }
+        else
+        {
+            settings.deepCopy()
+        }
 
         snapshot.pipeName?.let { setPipeName(it) }
         snapshot.provider?.let { setProvider(it) }
@@ -8408,6 +8912,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
         snapshot.appendLoreBook?.let { appendLoreBook = it }
         snapshot.loreBookFillMode?.let { loreBookFillMode = it }
         snapshot.loreBookFillAndSplitMode?.let { loreBookFillAndSplitMode = it }
+        snapshot.useEntireContextForLoreSelection?.let { useEntireContextForLoreSelection = it }
         snapshot.useModelReasoning?.let { useModelReasoning = it }
         snapshot.modelReasoningSettingsV2?.let { modelReasoningSettingsV2 = it }
         snapshot.modelReasoningSettingsV3?.let { modelReasoningSettingsV3 = it }
@@ -8427,6 +8932,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
         snapshot.nonWordSplitCount?.let { nonWordSplitCount = it }
         snapshot.pipeId?.let { pipeId = it }
         snapshot.currentPipelineId?.let { currentPipelineId = it }
+        snapshot.pipeRole?.let { pipeRole = it }
 
         snapshot.tracingEnabled?.let {
             if(it)
@@ -8444,6 +8950,377 @@ abstract class Pipe : P2PInterface, ProviderInterface
         snapshot.tokenBudgetSettings?.let { setTokenBudget(it) }
 
         return this
+    }
+
+    /**
+     * Detaches the serializable portion of a settings snapshot for the native ABI path while preserving
+     * non-serializable behavior-bearing references exactly as the ordinary [com.TTT.Util.deepCopy] path does.
+     *
+     * [TruncationSettings.binaryEncoder] is a public [com.TTT.Context.Dictionary.BpeEncoder] interface and
+     * therefore has no kotlinx-serialization serializer. It must be removed only from the temporary wire copy,
+     * then restored on the detached result; otherwise ABI hydration either throws or silently loses exact binary
+     * token-counting behavior.
+     */
+    private fun detachPipeSettingsForNativeAbi(settings: PipeSettings): PipeSettings
+    {
+        val budget = settings.tokenBudgetSettings
+        val encoder = budget?.truncationSettings?.binaryEncoder
+        val serializableSettings = if (encoder == null)
+        {
+            settings
+        }
+        else
+        {
+            settings.copy(
+                tokenBudgetSettings = budget.copy(
+                    truncationSettings = budget.truncationSettings?.copy(binaryEncoder = null)
+                )
+            )
+        }
+        val detached = Json.decodeFromString(
+            PipeSettings.serializer(),
+            Json.encodeToString(PipeSettings.serializer(), serializableSettings)
+        )
+        if (encoder != null)
+        {
+            detached.tokenBudgetSettings?.truncationSettings?.binaryEncoder = encoder
+        }
+
+        // kotlinx-serialization intentionally omits transient/body state. The JVM deep copier does not: it
+        // copies every mutable body property and preserves transient constructor flags. Restore that same state
+        // explicitly for the known settings graph so the AOT-safe ABI path does not change pipeline control flow.
+        if (settings.contextWindow != null && detached.contextWindow != null)
+        {
+            detached.contextWindow = detachContextWindowForNativeAbi(settings.contextWindow!!, detached.contextWindow!!)
+        }
+        if (settings.miniContextBank != null && detached.miniContextBank != null)
+        {
+            detached.miniContextBank = detachMiniBankForNativeAbi(settings.miniContextBank!!, detached.miniContextBank!!)
+        }
+        if (settings.multimodalInput != null && detached.multimodalInput != null)
+        {
+            detached.multimodalInput = detachMultimodalContentForNativeAbi(
+                settings.multimodalInput!!,
+                detached.multimodalInput!!
+            )
+        }
+        if (settings.pcpContext != null && detached.pcpContext != null)
+        {
+            detached.pcpContext = detachPcpContextForNativeAbi(settings.pcpContext!!, detached.pcpContext!!)
+        }
+        return detached
+    }
+
+    /** Restore ContextWindow state omitted by serialization while retaining detached serializable members. */
+    private fun detachContextWindowForNativeAbi(
+        source: ContextWindow,
+        detached: ContextWindow
+    ): ContextWindow
+    {
+        val detachedHistory = detached.converseHistory
+        source.converseHistory.history.forEachIndexed { index, sourceTurn ->
+            detachedHistory.history.getOrNull(index)?.let { detachedTurn ->
+                detachedTurn.content = detachMultimodalContentForNativeAbi(
+                    sourceTurn.content,
+                    detachedTurn.content
+                )
+            }
+        }
+        return ContextWindow(source.isInitialized).apply {
+            loreBookKeys = detached.loreBookKeys
+            contextElements = detached.contextElements
+            converseHistory = detachedHistory
+            version = detached.version
+            metaData = detachAbiMetadata(source.metaData)
+        }
+    }
+
+    /** Detach every ContextWindow in a MiniBank and preserve each window's transient state. */
+    private fun detachMiniBankForNativeAbi(
+        source: MiniBank,
+        detached: MiniBank
+    ): MiniBank
+    {
+        return MiniBank(
+            detached.contextMap.mapValues { (key, detachedWindow) ->
+                source.contextMap[key]?.let { sourceWindow ->
+                    detachContextWindowForNativeAbi(sourceWindow, detachedWindow)
+                } ?: detachedWindow
+            }.toMutableMap()
+        )
+    }
+
+    /** Restore MultimodalContent body/transient state after its serializable graph has been detached. */
+    private fun detachMultimodalContentForNativeAbi(
+        source: MultimodalContent,
+        detached: MultimodalContent
+    ): MultimodalContent
+    {
+        // The ordinary JVM deepCopy() walks BinaryContent.Bytes as a data class, but its ByteArray
+        // component is neither a primitive nor a supported collection, so that mutable array is
+        // intentionally retained by reference. Restore the same aliasing after the JSON round-trip;
+        // otherwise the ABI path would silently change callers that rely on the original byte buffer.
+        @Suppress("UNCHECKED_CAST")
+        detached.binaryContent = deepCopyForNativeAbi(source.binaryContent) as MutableList<BinaryContent>
+        detached.context = detachContextWindowForNativeAbi(source.context, detached.context)
+        detached.miniBankContext = detachMiniBankForNativeAbi(source.miniBankContext, detached.miniBankContext)
+        detached.tools = detachPcpRequestForNativeAbi(source.tools, detached.tools)
+        detached.modelReasoning = source.modelReasoning
+        detached.pipeError = source.pipeError?.copy(exception = source.pipeError?.exception)
+        if (source.getJumpToPipe() == "skip-to-next-pipe")
+        {
+            detached.skipToNextPipe()
+        }
+        else if (source.getJumpToPipe().isNotEmpty())
+        {
+            detached.jumpToPipe(source.getJumpToPipe())
+        }
+        detached.repeatPipe = source.repeatPipe
+        detached.passPipeline = source.passPipeline
+        detached.interuptPipeline = source.interuptPipeline
+        detached.skipReasoningPipe = source.skipReasoningPipe
+        detached.metadata = detachAbiMetadata(source.metadata)
+        detached.currentPipe = source.currentPipe
+        return detached
+    }
+
+    /** Detach metadata with explicit TPipe copies and the JVM data-class copier for user-defined data classes. */
+    private fun detachAbiMetadata(source: Map<Any, Any>): MutableMap<Any, Any>
+    {
+        fun copyValue(value: Any?): Any? = when (value)
+        {
+            is List<*> -> value.map { copyValue(it) }.toMutableList()
+            is Set<*> -> value.map { copyValue(it) }.toMutableSet()
+            is Map<*, *> -> value.mapValues { copyValue(it.value) }.toMutableMap()
+            is MultimodalContent -> {
+                val detached = Json.decodeFromString(
+                    MultimodalContent.serializer(),
+                    Json.encodeToString(MultimodalContent.serializer(), value)
+                )
+                detachMultimodalContentForNativeAbi(value, detached)
+            }
+            is ContextWindow -> {
+                val detached = Json.decodeFromString(
+                    ContextWindow.serializer(),
+                    Json.encodeToString(ContextWindow.serializer(), value)
+                )
+                detachContextWindowForNativeAbi(value, detached)
+            }
+            is MiniBank -> {
+                val detached = Json.decodeFromString(
+                    MiniBank.serializer(),
+                    Json.encodeToString(MiniBank.serializer(), value)
+                )
+                detachMiniBankForNativeAbi(value, detached)
+            }
+            is ConverseHistory -> {
+                val detached = Json.decodeFromString(
+                    ConverseHistory.serializer(),
+                    Json.encodeToString(ConverseHistory.serializer(), value)
+                )
+                value.history.forEachIndexed { index, sourceTurn ->
+                    detached.history.getOrNull(index)?.let { detachedTurn ->
+                        detachedTurn.content = detachMultimodalContentForNativeAbi(
+                            sourceTurn.content,
+                            detachedTurn.content
+                        )
+                    }
+                }
+                detached
+            }
+            is ConverseData -> {
+                val detached = Json.decodeFromString(
+                    ConverseData.serializer(),
+                    Json.encodeToString(ConverseData.serializer(), value)
+                )
+                detached.content = detachMultimodalContentForNativeAbi(value.content, detached.content)
+                detached
+            }
+            is PcpContext -> {
+                val detached = Json.decodeFromString(
+                    PcpContext.serializer(),
+                    Json.encodeToString(PcpContext.serializer(), value)
+                )
+                detachPcpContextForNativeAbi(value, detached)
+            }
+            is PcPRequest -> {
+                val detached = Json.decodeFromString(
+                    PcPRequest.serializer(),
+                    Json.encodeToString(PcPRequest.serializer(), value)
+                )
+                detachPcpRequestForNativeAbi(value, detached)
+            }
+            is PipeError -> value.copy(exception = value.exception)
+            is com.TTT.Pipeline.DistributionGridDirective -> value.copy(
+                targetTransport = value.targetTransport?.copy(),
+                alternatePeerIds = value.alternatePeerIds.toMutableList(),
+            )
+            is com.TTT.P2P.P2PTransport -> value.copy()
+            else -> deepCopyForNativeAbi(value)
+        }
+
+        // Metadata is declared with non-null `Any` values, but callers can still supply null through the
+        // platform-facing mutable map. The JVM deepCopy path preserves that value, so do not cast each entry
+        // individually here and accidentally turn a valid nullable metadata value into an ABI failure.
+        @Suppress("UNCHECKED_CAST")
+        return source.mapValues { (_, value) -> copyValue(value) }.toMutableMap() as MutableMap<Any, Any>
+    }
+
+    /** Detach PCP context state, including option objects whose fields are body properties rather than constructor fields. */
+    private fun detachPcpContextForNativeAbi(
+        source: PcpContext,
+        detached: PcpContext
+    ): PcpContext
+    {
+        return PcpContext(source.cinit).apply {
+            transport = detached.transport
+            stdioOptions = detached.stdioOptions.mapIndexed { index, value ->
+                source.stdioOptions.getOrNull(index)?.let { detachStdioOptionsForNativeAbi(it, value) } ?: value
+            }.toMutableList()
+            tpipeOptions = detached.tpipeOptions.mapIndexed { index, value ->
+                source.tpipeOptions.getOrNull(index)?.let { detachTPipeOptionsForNativeAbi(it, value) } ?: value
+            }.toMutableList()
+            httpOptions = detached.httpOptions.mapIndexed { index, value ->
+                source.httpOptions.getOrNull(index)?.let { detachHttpOptionsForNativeAbi(it, value) } ?: value
+            }.toMutableList()
+            pythonOptions = detachPythonContextForNativeAbi(source.pythonOptions)
+            kotlinOptions = detachKotlinContextForNativeAbi(source.kotlinOptions, detached.kotlinOptions)
+            javascriptOptions = detachJavaScriptContextForNativeAbi(source.javascriptOptions)
+            allowedDirectoryPaths = detached.allowedDirectoryPaths
+            forbiddenDirectoryPaths = source.forbiddenDirectoryPaths.toMutableList()
+            allowedFiles = source.allowedFiles.toMutableList()
+            forbiddenFiles = source.forbiddenFiles.toMutableList()
+            enableSessionAccessControl = source.enableSessionAccessControl
+            enableBufferAccessControl = source.enableBufferAccessControl
+            currentUserId = source.currentUserId
+        }
+    }
+
+    /** Detach a PCP request and restore transient constructor flags on its option objects. */
+    private fun detachPcpRequestForNativeAbi(
+        source: PcPRequest,
+        detached: PcPRequest
+    ): PcPRequest
+    {
+        return PcPRequest(
+            stdioContextOptions = detachStdioOptionsForNativeAbi(source.stdioContextOptions, detached.stdioContextOptions),
+            tPipeContextOptions = detachTPipeOptionsForNativeAbi(source.tPipeContextOptions, detached.tPipeContextOptions),
+            httpContextOptions = detachHttpOptionsForNativeAbi(source.httpContextOptions, detached.httpContextOptions),
+            pythonContextOptions = detachPythonContextForNativeAbi(source.pythonContextOptions),
+            kotlinContextOptions = detachKotlinContextForNativeAbi(source.kotlinContextOptions, detached.kotlinContextOptions),
+            javascriptContextOptions = detachJavaScriptContextForNativeAbi(source.javascriptContextOptions),
+            argumentsOrFunctionParams = detached.argumentsOrFunctionParams.toMutableList(),
+            callParams = detached.callParams.toMutableMap()
+        )
+    }
+
+    /** Detach stdio PCP options and preserve the transient initialization marker. */
+    private fun detachStdioOptionsForNativeAbi(
+        source: com.TTT.PipeContextProtocol.StdioContextOptions,
+        detached: com.TTT.PipeContextProtocol.StdioContextOptions
+    ): com.TTT.PipeContextProtocol.StdioContextOptions
+    {
+        return com.TTT.PipeContextProtocol.StdioContextOptions(source.cinit).apply {
+            command = detached.command
+            args = detached.args.toMutableList()
+            permissions = detached.permissions.toMutableList()
+            description = detached.description
+            executionMode = detached.executionMode
+            sessionId = detached.sessionId
+            bufferId = detached.bufferId
+            workingDirectory = detached.workingDirectory
+            environmentVariables = detached.environmentVariables.toMutableMap()
+            timeoutMs = detached.timeoutMs
+            keepSessionAlive = detached.keepSessionAlive
+            bufferPersistence = detached.bufferPersistence
+            maxBufferSize = detached.maxBufferSize
+        }
+    }
+
+    /** Detach TPipe function PCP options and preserve the transient initialization marker. */
+    private fun detachTPipeOptionsForNativeAbi(
+        source: com.TTT.PipeContextProtocol.TPipeContextOptions,
+        detached: com.TTT.PipeContextProtocol.TPipeContextOptions
+    ): com.TTT.PipeContextProtocol.TPipeContextOptions
+    {
+        return com.TTT.PipeContextProtocol.TPipeContextOptions(source.cinit).apply {
+            functionName = detached.functionName
+            description = detached.description
+            params = detached.params.toMutableMap()
+        }
+    }
+
+    /** Detach HTTP PCP options and preserve the transient initialization marker. */
+    private fun detachHttpOptionsForNativeAbi(
+        source: com.TTT.PipeContextProtocol.HttpContextOptions,
+        detached: com.TTT.PipeContextProtocol.HttpContextOptions
+    ): com.TTT.PipeContextProtocol.HttpContextOptions
+    {
+        return com.TTT.PipeContextProtocol.HttpContextOptions(source.cinit).apply {
+            baseUrl = detached.baseUrl
+            endpoint = detached.endpoint
+            method = detached.method
+            requestBody = detached.requestBody
+            allowedMethods = detached.allowedMethods.toMutableList()
+            headers = detached.headers.toMutableMap()
+            authType = detached.authType
+            authCredentials = detached.authCredentials.toMutableMap()
+            allowedHosts = detached.allowedHosts.toMutableList()
+            followRedirects = detached.followRedirects
+            timeoutMs = detached.timeoutMs
+            permissions = detached.permissions.toMutableList()
+            description = detached.description
+        }
+    }
+
+    /** Detach Python PCP options, whose settings are body properties of a transient-flagged data class. */
+    private fun detachPythonContextForNativeAbi(
+        source: com.TTT.PipeContextProtocol.PythonContext
+    ): com.TTT.PipeContextProtocol.PythonContext
+    {
+        return com.TTT.PipeContextProtocol.PythonContext(source.cinit).apply {
+            availablePackages = source.availablePackages.toMutableList()
+            pythonVersion = source.pythonVersion
+            pythonPath = source.pythonPath
+            workingDirectory = source.workingDirectory
+            environmentVariables = source.environmentVariables.toMutableMap()
+            timeoutMs = source.timeoutMs
+            captureOutput = source.captureOutput
+            permissions = source.permissions.toMutableList()
+        }
+    }
+
+    /** Detach Kotlin PCP options while preserving its transient initialization marker and mutable collections. */
+    private fun detachKotlinContextForNativeAbi(
+        source: com.TTT.PipeContextProtocol.KotlinContext,
+        detached: com.TTT.PipeContextProtocol.KotlinContext
+    ): com.TTT.PipeContextProtocol.KotlinContext
+    {
+        return detached.copy(
+            cinit = source.cinit,
+            allowedImports = detached.allowedImports.toMutableList(),
+            blockedImports = detached.blockedImports.toMutableList(),
+            allowedPackages = detached.allowedPackages.toMutableList(),
+            blockedPackages = detached.blockedPackages.toMutableList(),
+            exposedBindings = detached.exposedBindings.toMutableMap(),
+            permissions = detached.permissions.toMutableList(),
+            environmentVariables = detached.environmentVariables.toMutableMap()
+        )
+    }
+
+    /** Detach JavaScript PCP options and preserve the transient initialization marker. */
+    private fun detachJavaScriptContextForNativeAbi(
+        source: com.TTT.PipeContextProtocol.JavaScriptContext
+    ): com.TTT.PipeContextProtocol.JavaScriptContext
+    {
+        return com.TTT.PipeContextProtocol.JavaScriptContext(source.cinit).apply {
+            allowedModules = source.allowedModules.toMutableList()
+            nodePath = source.nodePath
+            workingDirectory = source.workingDirectory
+            environmentVariables = source.environmentVariables.toMutableMap()
+            timeoutMs = source.timeoutMs
+            permissions = source.permissions.toMutableList()
+        }
     }
 
     /**

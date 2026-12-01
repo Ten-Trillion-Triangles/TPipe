@@ -5,7 +5,12 @@ import com.TTT.Context.LoreBook
 import com.TTT.Context.Dictionary
 import com.TTT.Context.buildLorebookScanText
 import com.TTT.Context.ConverseRole
+import com.TTT.Enums.ContextWindowSettings
+import com.TTT.Pipe.TruncationSettings
 import com.TTT.Pipe.MultimodalContent
+import com.TTT.Pipe.LoreBookTokenAccounting
+import com.TTT.Util.serialize
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -304,5 +309,168 @@ class ContextWindowTest {
             scanText,
             "userPrompt + \\n + contextElements.joinToString(\"\\n\") + \\n + converseHistory.joinToString(\"\\n\") { it.content.text }"
         )
+    }
+
+    @Test
+    fun valueOnlyAccountingPreservesCurrentSelection() {
+        val contextWindow = ContextWindow()
+        val loreBookKey = "serialized-overhead-entry-with-a-long-key"
+        val loreBookValue = "lore"
+        val valueTokens = Dictionary.countTokens(loreBookValue)
+
+        contextWindow.addLoreBookEntry(key = loreBookKey, value = loreBookValue, weight = 10)
+
+        assertEquals(
+            listOf(loreBookKey),
+            contextWindow.selectLoreBookContext(
+                text = loreBookKey,
+                maxTokens = valueTokens,
+                loreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly,
+            ),
+        )
+    }
+
+    @Test
+    fun serializedEntryAccountingRejectsMetadataOverflow() {
+        val contextWindow = ContextWindow()
+        val loreBookKey = "serialized-overhead-entry-with-a-long-key"
+        val loreBookValue = "lore"
+        val aliases = listOf("long-alias-one", "long-alias-two", "long-alias-three")
+        val valueTokens = Dictionary.countTokens(loreBookValue)
+        val loreBook = LoreBook().apply {
+            key = loreBookKey
+            value = loreBookValue
+            weight = 10
+            aliasKeys.addAll(aliases)
+        }
+
+        assertTrue(Dictionary.countTokens(serialize(loreBook)) > valueTokens)
+        contextWindow.addLoreBookEntry(key = loreBookKey, value = loreBookValue, weight = 10, aliasKeys = aliases)
+
+        assertTrue(
+            contextWindow.selectLoreBookContext(
+                text = loreBookKey,
+                maxTokens = valueTokens,
+                loreBookTokenAccounting = LoreBookTokenAccounting.SerializedEntry,
+            ).isEmpty(),
+        )
+        val settings = TruncationSettings(loreBookTokenAccounting = LoreBookTokenAccounting.SerializedEntry)
+        assertTrue(contextWindow.selectLoreBookContextWithSettings(settings, loreBookKey, valueTokens).isEmpty())
+        assertTrue(
+            runBlocking {
+                contextWindow.selectLoreBookContextWithSettingsSuspend(settings, loreBookKey, valueTokens)
+            }.isEmpty(),
+        )
+    }
+
+    @Test
+    fun fullContextSerializedAccountingRejectsFramingOverflow() {
+        val contextWindow = ContextWindow()
+        val loreBookKey = "framed-entry"
+        val loreBookValue = "lore"
+        val valueTokens = Dictionary.countTokens(loreBookValue)
+        contextWindow.addLoreBookEntry(key = loreBookKey, value = loreBookValue, weight = 10)
+
+        assertTrue(Dictionary.countTokens(serialize(contextWindow)) > valueTokens)
+        assertTrue(
+            contextWindow.selectLoreBookContext(
+                text = loreBookKey,
+                maxTokens = valueTokens,
+                loreBookTokenAccounting = LoreBookTokenAccounting.FullContextSerialized,
+            ).isEmpty(),
+        )
+        assertTrue(
+            runBlocking {
+                contextWindow.selectLoreBookContextSuspend(
+                    loreBookKey,
+                    valueTokens,
+                    loreBookTokenAccounting = LoreBookTokenAccounting.FullContextSerialized,
+                )
+            }.isEmpty(),
+        )
+    }
+
+    @Test
+    fun serializedEntryAccountingSkipsOversizedCandidateAndContinues() {
+        val contextWindow = ContextWindow()
+        val oversizedKey = "oversized-entry-with-metadata"
+        val smallKey = "small"
+        contextWindow.addLoreBookEntry(
+            key = oversizedKey,
+            value = "large lore value",
+            weight = 10,
+            aliasKeys = listOf("oversized-alias-one", "oversized-alias-two"),
+        )
+        contextWindow.addLoreBookEntry(key = smallKey, value = "small lore", weight = 1)
+        val smallEntryTokens = Dictionary.countTokens(serialize(contextWindow.loreBookKeys.getValue(smallKey)))
+        val oversizedEntryTokens = Dictionary.countTokens(serialize(contextWindow.loreBookKeys.getValue(oversizedKey)))
+        assertTrue(oversizedEntryTokens > smallEntryTokens)
+
+        assertEquals(
+            listOf(smallKey),
+            contextWindow.selectAndFillLoreBookContext(
+                text = "$oversizedKey $smallKey",
+                maxTokens = smallEntryTokens,
+                loreBookTokenAccounting = LoreBookTokenAccounting.SerializedEntry,
+            ),
+        )
+        val settings = TruncationSettings(loreBookTokenAccounting = LoreBookTokenAccounting.SerializedEntry)
+        assertEquals(
+            listOf(smallKey),
+            contextWindow.selectAndFillLoreBookContextWithSettings(settings, "$oversizedKey $smallKey", smallEntryTokens),
+        )
+        assertEquals(
+            listOf(smallKey),
+            runBlocking {
+                contextWindow.selectAndFillLoreBookContextWithSettingsSuspend(
+                    settings,
+                    "$oversizedKey $smallKey",
+                    smallEntryTokens,
+                )
+            },
+        )
+    }
+
+    @Test
+    fun truncationSettingsPolicyReachesWholeContextTruncationSyncAndSuspend() {
+        val key = "context-truncation-serialized-overhead-key"
+        val value = "lore"
+        val budget = Dictionary.countTokens(value)
+        val settings = TruncationSettings(loreBookTokenAccounting = LoreBookTokenAccounting.SerializedEntry)
+        val syncWindow = ContextWindow().apply { addLoreBookEntry(key = key, value = value, weight = 10) }
+        val asyncWindow = ContextWindow().apply { addLoreBookEntry(key = key, value = value, weight = 10) }
+        val fillSyncWindow = ContextWindow().apply { addLoreBookEntry(key = key, value = value, weight = 10) }
+        val fillAsyncWindow = ContextWindow().apply { addLoreBookEntry(key = key, value = value, weight = 10) }
+
+        syncWindow.selectAndTruncateContext("$key", budget, ContextWindowSettings.TruncateTop, settings)
+        runBlocking {
+            asyncWindow.selectAndTruncateContextSuspend(
+                "$key",
+                budget,
+                ContextWindowSettings.TruncateTop,
+                settings,
+            )
+        }
+        fillSyncWindow.selectAndTruncateContext(
+            key,
+            budget,
+            ContextWindowSettings.TruncateTop,
+            settings,
+            fillMode = true,
+        )
+        runBlocking {
+            fillAsyncWindow.selectAndTruncateContextSuspend(
+                key,
+                budget,
+                ContextWindowSettings.TruncateTop,
+                settings,
+                fillMode = true,
+            )
+        }
+
+        assertTrue(syncWindow.loreBookKeys.isEmpty())
+        assertTrue(asyncWindow.loreBookKeys.isEmpty())
+        assertTrue(fillSyncWindow.loreBookKeys.isEmpty())
+        assertTrue(fillAsyncWindow.loreBookKeys.isEmpty())
     }
 }

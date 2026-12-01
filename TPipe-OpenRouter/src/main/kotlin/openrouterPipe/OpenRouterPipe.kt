@@ -193,6 +193,13 @@ class OpenRouterPipe : Pipe()
     private var structuredOutputs: Boolean? = null
 
     /**
+     * Output modalities requested from the model, such as text, image, or audio.
+     * The value is forwarded to the OpenRouter chat-completion request.
+     */
+    @kotlinx.serialization.Transient
+    private var modalities: List<String>? = null
+
+    /**
      * Response verbosity level.
      * Values: "low", "medium", "high", "max"
      */
@@ -501,6 +508,17 @@ class OpenRouterPipe : Pipe()
     }
 
     /**
+     * Sets the output modalities requested from the model.
+     * @param modalities Output modalities such as `text`, `image`, or `audio`
+     * @return This pipe instance for fluent chaining
+     */
+    fun setModalities(modalities: List<String>): OpenRouterPipe
+    {
+        this.modalities = modalities
+        return this
+    }
+
+    /**
      * Sets the response verbosity level.
      * @param level Verbosity: "low", "medium", "high", "max"
      * @return This pipe instance for fluent chaining
@@ -623,6 +641,7 @@ class OpenRouterPipe : Pipe()
                 parallelToolCalls = parallelToolCalls,
                 responseFormat = responseFormat,
                 structuredOutputs = structuredOutputs,
+                modalities = modalities,
                 reasoning = reasoningConfig,
                 provider = providerPreferences,
                 cacheControl = cacheControl,

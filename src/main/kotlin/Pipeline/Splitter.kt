@@ -114,7 +114,31 @@ class Splitter: P2PInterface
         {
             for (pipeline in activatorValue.pipelines)
             {
-                pipeline.setStreamingCallbackRecursive(callback)
+                pipeline.setStreamingCallbackForSession(callback)
+            }
+        }
+    }
+
+    override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
+    {
+        for (activatorValue in activatorKeys.values)
+        {
+            for (pipeline in activatorValue.pipelines)
+            {
+                pipeline.removeStreamingCallbackRecursive(callback)
+            }
+        }
+    }
+
+    override fun supportsStreamingCallbackRemoval(): Boolean = true
+
+    override fun clearStreamingCallbacksRecursive()
+    {
+        for (activatorValue in activatorKeys.values)
+        {
+            for (pipeline in activatorValue.pipelines)
+            {
+                pipeline.clearStreamingCallbacksRecursive()
             }
         }
     }

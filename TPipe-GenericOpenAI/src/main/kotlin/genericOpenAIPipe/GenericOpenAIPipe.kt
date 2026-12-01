@@ -14,6 +14,7 @@ import com.TTT.Util.deserialize
 import com.TTT.Util.serialize
 import genericOpenAIPipe.env.*
 import genericOpenAIPipe.api.*
+import genericOpenAIPipe.access.GenericOpenAIAccessProfile
 import genericOpenAIPipe.mantle.BedrockMantleAuth
 import genericOpenAIPipe.mantle.BedrockMantleConfiguration
 import genericOpenAIPipe.mantle.ChunkedSigV4Signer
@@ -45,6 +46,9 @@ import java.io.IOException
  * serialization layer.
  */
 private const val RETRY_BACKOFF_MILLIS: Long = 100L
+private const val DEFAULT_STREAMING_CONNECT_TIMEOUT_MS: Int = 30_000
+private const val DEFAULT_STREAMING_READ_TIMEOUT_MS: Int = 120_000
+private const val ABI_HTTP_CLIENT_SHUTDOWN_TIMEOUT_MS: Long = 10_000L
 
 /**
  * Test-friendly abstraction over [java.net.HttpURLConnection] for the streaming-direct
@@ -131,6 +135,18 @@ class GenericOpenAIPipe : Pipe()
      */
     @kotlinx.serialization.Transient
     private var streamingConnectionFactory: HttpStreamingConnectionFactory? = null
+
+    /** Active direct streaming connection, closed by [abort] to interrupt blocked reads. */
+    @kotlinx.serialization.Transient
+    private var activeStreamingConnection: HttpStreamingConnection? = null
+
+    /** Connect timeout passed to the direct stream and Ktor transports. */
+    @kotlinx.serialization.Serializable
+    private var streamingConnectTimeoutMs: Int = DEFAULT_STREAMING_CONNECT_TIMEOUT_MS
+
+    /** Read timeout passed to the direct stream and Ktor transports. */
+    @kotlinx.serialization.Serializable
+    private var streamingReadTimeoutMs: Int = DEFAULT_STREAMING_READ_TIMEOUT_MS
 
     /**
      * Whether streaming mode is enabled.
@@ -247,6 +263,10 @@ class GenericOpenAIPipe : Pipe()
     @kotlinx.serialization.Serializable
     private var apiMode: ApiMode = ApiMode.OpenAI
 
+    /** Configurable endpoint paths retained in serialized pipe configuration. */
+    @kotlinx.serialization.Serializable
+    private var endpointProfile: GenericOpenAIEndpointProfile = GenericOpenAIEndpointProfile.DEFAULT
+
     /**
      * Tracks whether the first API request has been made.
      * Used to enforce immutability of apiMode after initialization.
@@ -261,6 +281,10 @@ class GenericOpenAIPipe : Pipe()
      */
     @kotlinx.serialization.Transient
     private var bedrockMantleAuth: BedrockMantleAuth? = null
+
+    /** Optional runtime auth provider; credentials and callbacks are never serialized. */
+    @kotlinx.serialization.Transient
+    private var accessProfile: GenericOpenAIAccessProfile? = null
 
     private val responseParser: ResponseParser = ResponseParser.Factory.create()
 
@@ -281,7 +305,7 @@ class GenericOpenAIPipe : Pipe()
      * @param body Request body bytes. May be empty.
      * @return Map of header name to header value.
      */
-    private fun getAuthHeaders(
+    private suspend fun getAuthHeaders(
         method: String,
         url: String,
         body: ByteArray,
@@ -295,6 +319,9 @@ class GenericOpenAIPipe : Pipe()
                 "x-amz-content-sha256" to genericOpenAIPipe.mantle.SigV4Signer.sha256Hex(body),
             )
             return auth.authHeaders(method, url, body, callerHeaders)
+        }
+        accessProfile?.let { profile ->
+            return profile.headersForRequest(method = method, url = url, body = body)
         }
         return when(apiMode)
         {
@@ -319,11 +346,24 @@ class GenericOpenAIPipe : Pipe()
     {
         return when(apiMode)
         {
-            is ApiMode.OpenAI -> "/chat/completions"
-            is ApiMode.OpenAIResponses -> "/responses"
-            is ApiMode.Anthropic -> "/anthropic/v1/messages"
+            is ApiMode.OpenAI -> endpointProfile.chatCompletionsPath
+            is ApiMode.OpenAIResponses -> endpointProfile.responsesPath
+            is ApiMode.Anthropic -> endpointProfile.anthropicMessagesPath
         }
     }
+
+    private fun responsesWirePolicy(): OpenAIResponsesWirePolicy? = accessProfile?.responsesWirePolicy
+
+    private fun wireStreamingEnabled(): Boolean = streamingEnabled || responsesWirePolicy()?.forceStreaming == true
+
+    @Suppress("UNCHECKED_CAST")
+    private fun buildSerializationOptions(): RequestSerializationOptions = RequestSerializationOptions(
+        metadata = pipeMetadata as Map<String, Any?>,
+        responsesPolicy = responsesWirePolicy(),
+    )
+
+    private fun serializeRequest(request: GenericOpenAIChatRequest): String =
+        requestSerializer.serialize(request, apiMode, buildSerializationOptions())
 
 //=========================================Builder Methods=============================================================
 
@@ -345,21 +385,17 @@ class GenericOpenAIPipe : Pipe()
      */
     fun setBaseUrl(url: String): GenericOpenAIPipe
     {
-        require(url.isNotBlank()) { "baseUrl cannot be blank" }
-        // HTTPS-only by default. Set TPIPE_ALLOW_INSECURE_BASEURL=true to allow http://
-        // — intended for in-process stub servers used by tests. Production callers
-        // should never set this flag.
-        val allowInsecure = System.getenv("TPIPE_ALLOW_INSECURE_BASEURL") == "true" ||
-            System.getProperty("tpipe.allowInsecureBaseUrl") == "true"
-        val isHttps = url.startsWith("https://")
-        val isAllowedHttp = allowInsecure && url.startsWith("http://")
-        require(isHttps || isAllowedHttp) {
-            "baseUrl must use HTTPS for security (got: $url). " +
-                "Set TPIPE_ALLOW_INSECURE_BASEURL=true (or the tpipe.allowInsecureBaseUrl " +
-                "system property) to allow http:// — test-only flag, never use in production."
-        }
-        baseUrl = url.trimEnd('/')
+        baseUrl = BaseUrlPolicy.validateAndNormalize(
+            url = url,
+            allowInsecureHttp = insecureBaseUrlOverrideEnabled()
+        )
         return this
+    }
+
+    private fun insecureBaseUrlOverrideEnabled(): Boolean
+    {
+        return System.getenv("TPIPE_ALLOW_INSECURE_BASEURL") == "true" ||
+            System.getProperty("tpipe.allowInsecureBaseUrl") == "true"
     }
 
     fun setFrequencyPenalty(penalty: Double): GenericOpenAIPipe
@@ -471,6 +507,26 @@ class GenericOpenAIPipe : Pipe()
     override fun setStreamingEnabled(enabled: Boolean): GenericOpenAIPipe
     {
         streamingEnabled = enabled
+        return this
+    }
+
+    /**
+     * Configures the HTTP transport timeouts for direct streaming and Ktor requests.
+     *
+     * @param connectTimeoutMs Maximum time to establish a connection; must be positive.
+     * @param readTimeoutMs Maximum inactivity period while reading; must be positive.
+     * @return This pipe instance for fluent chaining.
+     * @throws IllegalArgumentException when either timeout is not positive.
+     */
+    fun setStreamingTimeouts(
+        connectTimeoutMs: Int = streamingConnectTimeoutMs,
+        readTimeoutMs: Int = streamingReadTimeoutMs
+    ): GenericOpenAIPipe
+    {
+        require(connectTimeoutMs > 0) { "connectTimeoutMs must be positive" }
+        require(readTimeoutMs > 0) { "readTimeoutMs must be positive" }
+        streamingConnectTimeoutMs = connectTimeoutMs
+        streamingReadTimeoutMs = readTimeoutMs
         return this
     }
 
@@ -608,6 +664,22 @@ class GenericOpenAIPipe : Pipe()
     {
         check(!apiModeLocked) { "apiMode cannot be changed after the first API request" }
         apiMode = mode
+        return this
+    }
+
+    /** Sets request endpoint paths before the first API call. */
+    fun setEndpointProfile(profile: GenericOpenAIEndpointProfile): GenericOpenAIPipe
+    {
+        check(!apiModeLocked) { "endpointProfile cannot be changed after the first API request" }
+        endpointProfile = profile
+        return this
+    }
+
+    /** Sets transient request authentication and recovery behavior before the first API call. */
+    fun setAccessProfile(profile: GenericOpenAIAccessProfile?): GenericOpenAIPipe
+    {
+        check(!apiModeLocked) { "accessProfile cannot be changed after the first API request" }
+        accessProfile = profile
         return this
     }
 
@@ -765,6 +837,11 @@ class GenericOpenAIPipe : Pipe()
     {
         super.init()
 
+        baseUrl = BaseUrlPolicy.validateAndNormalize(
+            url = baseUrl,
+            allowInsecureHttp = insecureBaseUrlOverrideEnabled()
+        )
+
         trace(TraceEventType.PIPE_START, TracePhase.INITIALIZATION,
               metadata = mapOf(
                   "provider" to "GenericOpenAI",
@@ -775,14 +852,17 @@ class GenericOpenAIPipe : Pipe()
         // The apiKey field is only used for bearer / x-api-key auth.
         // When a Mantle auth shape is set, it computes its own headers via
         // [BedrockMantleAuth.authHeaders], so apiKey may legitimately be blank.
-        if (apiKey.isBlank() && bedrockMantleAuth == null)
+        if (apiKey.isBlank() && bedrockMantleAuth == null && accessProfile == null)
         {
             val resolvedKey = GenericOpenAIEnv.resolveApiKey()
-            if (resolvedKey.isBlank())
+            if (resolvedKey.isNotBlank())
             {
-                throw IllegalStateException("GenericOpenAI API key is required. Call setApiKey(), genericOpenAIEnv.setApiKey(), or set GENERIC_OPENAI_API_KEY environment variable before init().")
+                apiKey = resolvedKey
             }
-            apiKey = resolvedKey
+            else if (!BaseUrlPolicy.isLoopbackUrl(baseUrl))
+            {
+                throw IllegalStateException("GenericOpenAI API key is required for non-loopback endpoints. Call setApiKey(), genericOpenAIEnv.setApiKey(), or set GENERIC_OPENAI_API_KEY environment variable before init().")
+            }
         }
 
         provider = ProviderName.Gpt
@@ -854,7 +934,79 @@ class GenericOpenAIPipe : Pipe()
             httpClient = createHttpClient()
         }
 
+        val connection = activeStreamingConnection
+        activeStreamingConnection = null
+        runCatching { connection?.close() }
+
         super.abort()
+    }
+
+    /**
+     * Close active streaming and HTTP resources when the native ABI releases
+     * this pipe. Ktor close is asynchronous, so cancel in-flight client work
+     * and bound the synchronous wait before Graal tears down isolate threads.
+     */
+    private fun closeHttpClientForAbiRelease()
+    {
+        var cleanupFailure: Throwable? = null
+        val connection = activeStreamingConnection
+        if(connection != null)
+        {
+            try
+            {
+                connection.close()
+                if(activeStreamingConnection === connection)
+                {
+                    activeStreamingConnection = null
+                }
+            }
+            catch(t: Throwable)
+            {
+                cleanupFailure = t
+            }
+        }
+
+        if(ownsHttpClient)
+        {
+            val client = httpClient
+            var clientCleanupCompleted = false
+            try
+            {
+                client?.close()
+                if(client != null)
+                {
+                    val clientJob = client.coroutineContext[kotlinx.coroutines.Job]
+                    if(clientJob != null)
+                    {
+                        kotlinx.coroutines.runBlocking {
+                            clientJob.cancel()
+                            kotlinx.coroutines.withTimeout(ABI_HTTP_CLIENT_SHUTDOWN_TIMEOUT_MS) {
+                                clientJob.join()
+                            }
+                        }
+                    }
+                }
+                clientCleanupCompleted = true
+            }
+            catch(t: Throwable)
+            {
+                if(cleanupFailure == null)
+                {
+                    cleanupFailure = t
+                }
+                else
+                {
+                    cleanupFailure.addSuppressed(t)
+                }
+            }
+            if(clientCleanupCompleted)
+            {
+                httpClient = null
+                ownsHttpClient = false
+            }
+        }
+
+        cleanupFailure?.let { throw it }
     }
 
 //=========================================Generation Methods=========================================================
@@ -977,9 +1129,10 @@ class GenericOpenAIPipe : Pipe()
 
         apiModeLocked = true
 
-        val jsonRequest = serialize(request, encodedefault = false)
+        val wireStreaming = wireStreamingEnabled()
+        val jsonRequest = serializeRequest(request.copy(stream = wireStreaming))
 
-        if(streamingEnabled)
+        if(wireStreaming)
         {
             // When Mantle chunked-encoding streaming SigV4 auth is active,
             // route through the HttpURLConnection direct path because it
@@ -989,7 +1142,7 @@ class GenericOpenAIPipe : Pipe()
             // algorithm). The HttpURLConnection path is also more reliable
             // for reading incremental SSE responses (see comment in
             // executeStreamingDirect).
-            if (bedrockMantleAuth is BedrockMantleAuth.Streaming)
+            if (bedrockMantleAuth is BedrockMantleAuth.Streaming || accessProfile != null)
             {
                 // `executeStreamingDirect` returns MultimodalContent so the
                 // reasoning content it accumulates via `streamingReasoningText`
@@ -1021,21 +1174,7 @@ class GenericOpenAIPipe : Pipe()
         }
         else
         {
-            val responseText = runRequestWithRetry {
-                withContext(Dispatchers.IO)
-                {
-                    client.post("$baseUrl${getEndpoint()}")
-                    {
-                        contentType(ContentType.Application.Json)
-                        getAuthHeaders(
-                            method = "POST",
-                            url = "$baseUrl${getEndpoint()}",
-                            body = jsonRequest.toByteArray(Charsets.UTF_8),
-                        ).forEach { (name, value) -> header(name, value) }
-                        setBody(jsonRequest)
-                    }.bodyAsText()
-                }
-            }
+            val responseText = executeKtorBodyWithAuthRecovery(client, jsonRequest, authRecoveryAttempted = false)
 
             val response: GenericOpenAIChatResponse = try
             {
@@ -1133,20 +1272,13 @@ class GenericOpenAIPipe : Pipe()
                 topA = topA,
                 user = user,
                 n = n,
-                stream = streamingEnabled
+                stream = wireStreamingEnabled()
             )
 
-            val jsonRequest = requestSerializer.serialize(
-                request, apiMode,
-                // pipeMetadata is `MutableMap<Any, Any>` on the base Pipe class.
-                // RequestSerializationOptions expects `Map<String, Any?>` — keys
-                // are string constants in practice (see MantleMetadataKeys), values
-                // are typed objects. The cast is safe because callers use string keys.
-                @Suppress("UNCHECKED_CAST")
-                RequestSerializationOptions(metadata = pipeMetadata as Map<String, Any?>),
-            )
+            val jsonRequest = serializeRequest(request)
+            apiModeLocked = true
 
-            if(streamingEnabled)
+            if(wireStreamingEnabled())
             {
                 // BUG FIX: Ktor CIO's bodyAsChannel does NOT deliver bytes
                 // incrementally for chunked transfer-encoded SSE responses
@@ -1170,22 +1302,7 @@ class GenericOpenAIPipe : Pipe()
             }
             else
             {
-                val responseText = runRequestWithRetry {
-                    withContext(Dispatchers.IO)
-                    {
-                        client.post("$baseUrl${getEndpoint()}")
-                        {
-                            contentType(ContentType.Application.Json)
-                            getAuthHeaders(
-                                method = "POST",
-                                url = "$baseUrl${getEndpoint()}",
-                                body = jsonRequest.toByteArray(Charsets.UTF_8),
-                            ).forEach { (name, value) -> header(name, value) }
-
-                            setBody(jsonRequest)
-                        }.bodyAsText()
-                    }
-                }
+                val responseText = executeKtorBodyWithAuthRecovery(client, jsonRequest, authRecoveryAttempted = false)
 
                 val response: GenericOpenAIChatResponse = try
                 {
@@ -1297,6 +1414,52 @@ class GenericOpenAIPipe : Pipe()
     }
 
     /**
+     * Anthropic sends input usage inside `message_start.message.usage`, while
+     * `message_delta.usage` carries cumulative output usage and may omit the
+     * input count. The initial message also includes a provisional output count,
+     * so callers must use output usage only from message deltas. Keep these
+     * provider details private so the public SSE event model does not change.
+     */
+    private data class AnthropicStreamingEventData(
+        val inputTokens: Int?,
+        val outputTokens: Int?,
+        val hasTerminalStopReason: Boolean
+    )
+
+    /**
+     * Reads optional usage counters and the final stop signal from Anthropic SSE data.
+     * Malformed or unrelated data is ignored by returning null.
+     */
+    private fun parseAnthropicStreamingEventData(dataLine: String): AnthropicStreamingEventData?
+    {
+        val payload = dataLine.substringAfter("data:", dataLine).trim()
+        val root = try
+        {
+            Json.parseToJsonElement(payload) as? JsonObject
+        }
+        catch(_: Exception)
+        {
+            null
+        } ?: return null
+
+        val nestedUsage = ((root["message"] as? JsonObject)?.get("usage") as? JsonObject)
+        val usage = nestedUsage ?: (root["usage"] as? JsonObject)
+        val inputTokens = (usage?.get("input_tokens") as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+        val outputTokens = (usage?.get("output_tokens") as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+        val stopReason = ((root["delta"] as? JsonObject)?.get("stop_reason") as? JsonPrimitive)
+            ?.contentOrNull
+        if(inputTokens == null && outputTokens == null && stopReason.isNullOrBlank())
+        {
+            return null
+        }
+        return AnthropicStreamingEventData(inputTokens, outputTokens, !stopReason.isNullOrBlank())
+    }
+
+    /** Keeps the latest valid positive cumulative input count; deltas may omit it or report zero. */
+    private fun latestPositiveAnthropicInput(current: Int, candidate: Int?): Int =
+        if(candidate != null && candidate > 0) candidate else current
+
+    /**
      * Direct streaming call using [java.net.HttpURLConnection] instead of
      * the Ktor CIO client. Bypasses Ktor because its CIO engine buffers
      * chunked transfer-encoded SSE responses through 3.3.x — the
@@ -1360,7 +1523,10 @@ class GenericOpenAIPipe : Pipe()
      * loop — every retry attempt is owned by TPipe's generic
      * retry layer, not this code.
      */
-    private suspend fun executeStreamingDirect(jsonRequest: String): com.TTT.Pipe.MultimodalContent
+    private suspend fun executeStreamingDirect(
+        jsonRequest: String,
+        authRecoveryAttempted: Boolean = false,
+    ): com.TTT.Pipe.MultimodalContent
     {
         val textBuilder = StringBuilder()
 
@@ -1373,22 +1539,22 @@ class GenericOpenAIPipe : Pipe()
               ))
 
         java.net.HttpURLConnection.setFollowRedirects(false)
+        val requestHeaders = buildMap {
+            put("Content-Type", "application/json")
+            putAll(getAuthHeaders(
+                method = "POST",
+                url = "$baseUrl${getEndpoint()}",
+                body = jsonRequest.toByteArray(Charsets.UTF_8),
+            ))
+        }
         val conn = (streamingConnectionFactory ?: error("streamingConnectionFactory not initialized")).open(
             url = "$baseUrl${getEndpoint()}",
             method = "POST",
-            headers = buildMap {
-                put("Content-Type", "application/json")
-                putAll(
-                    getAuthHeaders(
-                        method = "POST",
-                        url = "$baseUrl${getEndpoint()}",
-                        body = jsonRequest.toByteArray(Charsets.UTF_8),
-                    )
-                )
-            },
-            connectTimeoutMs = 30_000,
-            readTimeoutMs = 120_000
+            headers = requestHeaders,
+            connectTimeoutMs = streamingConnectTimeoutMs,
+            readTimeoutMs = streamingReadTimeoutMs
         )
+        activeStreamingConnection = conn
 
         // Write the body. When Mantle streaming SigV4 auth is in use,
         // write the body as chunked-encoded blocks per the AWS S3
@@ -1405,6 +1571,35 @@ class GenericOpenAIPipe : Pipe()
             {
                 out.write(bodyBytes)
             }
+        }
+
+        val responseCode = conn.responseCode
+        if(responseCode == 401 && !authRecoveryAttempted)
+        {
+            val recovered = try
+            {
+                accessProfile?.recoverUnauthorized(requestHeaders) == true
+            }
+            catch(e: Exception)
+            {
+                conn.close()
+                throw e
+            }
+            conn.close()
+            if(recovered)
+            {
+                return executeStreamingDirect(jsonRequest, authRecoveryAttempted = true)
+            }
+        }
+        if(responseCode !in 200..299)
+        {
+            conn.close()
+            val category = if(responseCode == 401) P2PError.auth else P2PError.transport
+            throw P2PException(
+                category,
+                "GenericOpenAI streaming request failed with HTTP status $responseCode",
+                Exception("HTTP $responseCode"),
+            )
         }
 
         val reasoningBuilder = StringBuilder()
@@ -1584,6 +1779,17 @@ class GenericOpenAIPipe : Pipe()
                         }
                         is ApiMode.Anthropic ->
                         {
+                            val eventData = parseAnthropicStreamingEventData(dataLine)
+                            if(lastEventType == "message_start" || lastEventType == "message_delta")
+                            {
+                                eventData?.let { usage ->
+                                    totalInputTokens = latestPositiveAnthropicInput(totalInputTokens, usage.inputTokens)
+                                    if(lastEventType == "message_delta")
+                                    {
+                                        usage.outputTokens?.takeIf { it >= 0 }?.let { totalOutputTokens = it }
+                                    }
+                                }
+                            }
                             // Use AnthropicSseParser (the wrapper that manually dispatches
                             // by the outer `type` field) rather than calling
                             // `deserialize<AnthropicStreamEvent>` directly. The wire shape
@@ -1622,9 +1828,11 @@ class GenericOpenAIPipe : Pipe()
                                     }
                                 }
                             }
-                            else if(parsed is AnthropicStreamEvent.MessageDelta && parsed.stopReason != null)
+                            else if(parsed is AnthropicStreamEvent.MessageDelta && eventData?.hasTerminalStopReason == true)
                             {
-                                // end of stream
+                                // The terminal delta carries final usage and ends the message.
+                                // Do not wait for message_stop or socket EOF from compatible endpoints.
+                                break@lineLoop
                             }
                         }
                     }
@@ -1678,6 +1886,13 @@ class GenericOpenAIPipe : Pipe()
                 e
             )
         }
+        finally
+        {
+            if(activeStreamingConnection === conn)
+            {
+                activeStreamingConnection = null
+            }
+        }
 
         streamingReasoning = reasoningBuilder.toString()
         streamingInputTokens = totalInputTokens
@@ -1721,12 +1936,12 @@ class GenericOpenAIPipe : Pipe()
         }
         val streamingInputTok = when(apiMode)
         {
-            is ApiMode.OpenAIResponses -> streamingInputTokens
+            is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingInputTokens
             else -> 0
         }
         val streamingOutputTok = when(apiMode)
         {
-            is ApiMode.OpenAIResponses -> streamingOutputTokens
+            is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingOutputTokens
             else -> 0
         }
         val streamingReasonTok = when(apiMode)
@@ -1926,12 +2141,12 @@ class GenericOpenAIPipe : Pipe()
         }
         val streamingInputTok = when(apiMode)
         {
-            is ApiMode.OpenAIResponses -> streamingInputTokens
+            is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingInputTokens
             else -> 0
         }
         val streamingOutputTok = when(apiMode)
         {
-            is ApiMode.OpenAIResponses -> streamingOutputTokens
+            is ApiMode.OpenAIResponses, is ApiMode.Anthropic -> streamingOutputTokens
             else -> 0
         }
         val streamingReasonTok = when(apiMode)
@@ -2053,6 +2268,13 @@ class GenericOpenAIPipe : Pipe()
         reasoningBuilder: StringBuilder = StringBuilder()
     )
     {
+        // Reset cross-call usage so a failed or incomplete request cannot expose stale counts.
+        streamingInputTokens = 0
+        streamingOutputTokens = 0
+        streamingReasoningTokens = 0
+        var totalInputTokens = 0
+        var totalOutputTokens = 0
+
         // For Anthropic streaming, we track the current event type from `event:` lines
         // The `data:` line that follows uses the appropriate parser
         var currentEventType: String? = null
@@ -2081,9 +2303,19 @@ class GenericOpenAIPipe : Pipe()
             if(trimmed.startsWith("data: "))
             {
                 val dataLine = trimmed
+                val eventData = parseAnthropicStreamingEventData(dataLine)
+                if(currentEventType == "message_start" || currentEventType == "message_delta")
+                {
+                    eventData?.let { usage ->
+                        totalInputTokens = latestPositiveAnthropicInput(totalInputTokens, usage.inputTokens)
+                        if(currentEventType == "message_delta")
+                        {
+                            usage.outputTokens?.takeIf { it >= 0 }?.let { totalOutputTokens = it }
+                        }
+                    }
+                }
 
-                // Only process content_block_delta events — ignore ping, message_start, content_block_start
-                // message_delta signals end of stream (stop_reason available)
+                // Usage is extracted independently above; content parsing remains limited to text/reasoning deltas.
                 when(currentEventType)
                 {
                     "content_block_delta" ->
@@ -2122,9 +2354,12 @@ class GenericOpenAIPipe : Pipe()
                     }
                     "message_delta" ->
                     {
-                        // message_delta is the final event — stream ends here
-                        // No content to emit, just break to return accumulated text
-                        break
+                        // Continue through intermediate cumulative deltas, but do not wait for
+                        // message_stop once the terminal delta supplies its stop_reason.
+                        if(eventData?.hasTerminalStopReason == true)
+                        {
+                            break
+                        }
                     }
                     // ping, message_start, content_block_start, message_stop, etc. — ignore, continue
                     else ->
@@ -2144,7 +2379,10 @@ class GenericOpenAIPipe : Pipe()
                 currentEventType = null
             }
         }
-        // Stream ended successfully (via message_delta / message_stop break).
+        streamingInputTokens = totalInputTokens
+        streamingOutputTokens = totalOutputTokens
+
+        // Stream ended successfully (via message_stop or channel EOF).
         emitStreamEnd()
     }
 
@@ -2579,6 +2817,41 @@ class GenericOpenAIPipe : Pipe()
         }
     }
 
+    /** Executes a Ktor request and permits one bounded access-profile auth recovery. */
+    private suspend fun executeKtorBodyWithAuthRecovery(
+        client: HttpClient,
+        jsonRequest: String,
+        authRecoveryAttempted: Boolean,
+    ): String
+    {
+        val bodyBytes = jsonRequest.toByteArray(Charsets.UTF_8)
+        var requestHeaders: Map<String, String> = emptyMap()
+        val (status, responseText) = runRequestWithRetry {
+            withContext(Dispatchers.IO)
+            {
+                requestHeaders = getAuthHeaders(
+                    method = "POST",
+                    url = "$baseUrl${getEndpoint()}",
+                    body = bodyBytes,
+                )
+                val response = client.post("$baseUrl${getEndpoint()}")
+                {
+                    contentType(ContentType.Application.Json)
+                    requestHeaders.forEach { (name, value) -> header(name, value) }
+                    setBody(jsonRequest)
+                }
+                response.status to response.bodyAsText()
+            }
+        }
+
+        if(status == HttpStatusCode.Unauthorized && !authRecoveryAttempted &&
+            accessProfile?.recoverUnauthorized(requestHeaders) == true)
+        {
+            return executeKtorBodyWithAuthRecovery(client, jsonRequest, authRecoveryAttempted = true)
+        }
+        return responseText
+    }
+
     /**
      * Returns the endpoint the pipe would POST to, for the current [apiMode].
      * Visible only to tests in the same module.
@@ -2589,7 +2862,12 @@ class GenericOpenAIPipe : Pipe()
      * Returns the auth headers the pipe would attach, for the current [apiMode].
      * Visible only to tests in the same module.
      */
-    fun internalGetAuthHeadersForTest(): Map<String, String> =
+    fun internalGetAuthHeadersForTest(): Map<String, String> = kotlinx.coroutines.runBlocking {
+        getAuthHeaders(method = "GET", url = baseUrl, body = ByteArray(0))
+    }
+
+    /** Suspending auth seam for profiles that acquire credentials asynchronously. */
+    suspend fun internalGetAuthHeadersForTestAsync(): Map<String, String> =
         getAuthHeaders(method = "GET", url = baseUrl, body = ByteArray(0))
 
     /**
@@ -2621,9 +2899,9 @@ class GenericOpenAIPipe : Pipe()
     {
         install(HttpTimeout)
         {
-            requestTimeoutMillis = 120_000
-            connectTimeoutMillis = 30_000
-            socketTimeoutMillis = 120_000
+            requestTimeoutMillis = streamingReadTimeoutMs.toLong()
+            connectTimeoutMillis = streamingConnectTimeoutMs.toLong()
+            socketTimeoutMillis = streamingReadTimeoutMs.toLong()
         }
     }
 

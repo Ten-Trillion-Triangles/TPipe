@@ -3,8 +3,16 @@ package com.TTT.PipeContextProtocol
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.*
 import kotlin.reflect.full.isSubclassOf
+import kotlin.reflect.full.extensionReceiverParameter
+import kotlin.reflect.full.instanceParameter
 import kotlin.reflect.full.valueParameters
 import kotlin.reflect.jvm.javaType
+
+/**
+ * Provider-neutral handler for functions whose implementation is resolved at
+ * runtime, such as a remote MCP tool.
+ */
+typealias DynamicFunctionHandler = suspend (Map<String, String>) -> Any?
 
 /**
  * Thread-safe singleton registry for managing all bound native functions.
@@ -42,6 +50,40 @@ object FunctionRegistry
         functions[name] = wrapper
         return signature
     }
+
+    /**
+     * Register a member function with its live receiver already resolved.
+     *
+     * The receiver is retained by the wrapper and the original Kotlin
+     * reflection call path remains authoritative for invocation, defaults,
+     * suspend functions, and thrown exceptions.
+     *
+     * @param name The name to register the function under.
+     * @param receiver The object on which the member function is invoked.
+     * @param function An unbound member [KFunction] belonging to [receiver].
+     * @return The generated function signature.
+     */
+    fun registerBoundFunction(
+        name: String,
+        receiver: Any,
+        function: KFunction<*>,
+    ): FunctionSignature
+    {
+        require(function.instanceParameter != null) {
+            "Bound function '${function.name}' must have an instance receiver"
+        }
+        require(function.extensionReceiverParameter == null) {
+            "Extension functions are not supported for native binding (${function.name})"
+        }
+        val instanceClassifier = function.instanceParameter?.type?.classifier as? KClass<*>
+            ?: throw IllegalArgumentException("Bound function '${function.name}' has no concrete receiver type")
+        require(instanceClassifier.java.isAssignableFrom(receiver.javaClass)) {
+            "Receiver ${receiver.javaClass.name} is not compatible with ${instanceClassifier.qualifiedName}"
+        }
+        val signature = createSignatureFromKFunction(name, function)
+        functions[name] = BoundKotlinFunction(receiver, function, signature)
+        return signature
+    }
     
     /**
      * Register a lambda function with explicit signature.
@@ -54,10 +96,84 @@ object FunctionRegistry
      */
     fun <T> registerLambda(name: String, lambda: T, signature: FunctionSignature): FunctionSignature 
     {
-        val wrapper = LambdaFunction(lambda, signature)
-        functions[name] = wrapper
+        registerLambdaWithPrevious(name, lambda, signature)
         return signature
     }
+
+    /** Register a lambda wrapper atomically and return the replaced wrapper and new lambda. */
+    internal fun <T> registerLambdaWithPrevious(
+        name: String,
+        lambda: T,
+        signature: FunctionSignature,
+    ): Pair<NativeFunction?, LambdaFunction<T>>
+    {
+        val wrapper = LambdaFunction(lambda, signature)
+        return functions.put(name, wrapper) to wrapper
+    }
+
+    /**
+     * Register a dynamic function while preserving the normal PCP signature,
+     * whitelist, and parameter-validation path.
+     *
+     * @param name Name exposed to PCP.
+     * @param signature Parameters and return metadata for the function.
+     * @param handler Suspendable implementation receiving validated string values.
+     * @return The registered signature.
+     */
+    fun registerDynamicFunction(
+        name: String,
+        signature: FunctionSignature,
+        handler: DynamicFunctionHandler,
+    ): FunctionSignature
+    {
+        require(name.isNotBlank()) { "Dynamic function name must not be blank." }
+        require(signature.name == name) {
+            "Dynamic function signature name '${signature.name}' does not match '$name'."
+        }
+        functions[name] = DynamicFunction(signature, handler)
+        return signature
+    }
+
+    /**
+     * Register an already-constructed native-function wrapper.
+     *
+     * This lets the C ABI callback bridge participate in the ordinary PCP
+     * registry without pretending that a C function pointer is a Kotlin
+     * [KFunction].
+     *
+     * @return the function previously registered under [name], if any.
+     */
+    fun registerNativeFunction(name: String, function: NativeFunction): NativeFunction? =
+        functions.put(name, function)
+
+    /**
+     * Remove a registered function, optionally only when its signature still
+     * matches the caller's binding.
+     *
+     * @param name Name of the function to remove.
+     * @param expectedSignature Signature originally associated with the binding.
+     * @return True when this call removed the function.
+     */
+    fun unregisterFunction(name: String, expectedSignature: FunctionSignature? = null): Boolean
+    {
+        val current = functions[name] ?: return false
+        if(expectedSignature != null && current.signature != expectedSignature) return false
+        return functions.remove(name, current)
+    }
+
+    /** Remove a registered function and return its wrapper for internal ABI cleanup. */
+    internal fun unregisterFunctionAndGet(name: String): NativeFunction? = functions.remove(name)
+
+    /** Remove [expectedFunction] only if it is still the registered wrapper. */
+    internal fun unregisterFunctionAndGet(name: String, expectedFunction: NativeFunction): NativeFunction? =
+        if(functions.remove(name, expectedFunction)) expectedFunction else null
+
+    /** Replace [expectedFunction] only if it is still the registered wrapper. */
+    internal fun replaceNativeFunctionIfCurrent(
+        name: String,
+        expectedFunction: NativeFunction,
+        replacement: NativeFunction,
+    ): Boolean = functions.replace(name, expectedFunction, replacement)
     
     /**
      * Lookup registered function by name.

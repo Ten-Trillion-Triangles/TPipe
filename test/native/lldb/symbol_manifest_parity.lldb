@@ -1,0 +1,27 @@
+# Verify the capability-manifest / exported-symbol parity fixture (ABI-005) through
+# the native entrypoints it resolves.
+#
+# The eight functions under the breakpoint all require the codex feature group.
+# Four of them (ManifoldDefaults_withCodex, ManifoldDefaults_buildDefaultManagerPipelineCodex,
+# CodexConfig_getManifoldMemoryHandle, CodexConfig_setManifoldMemoryHandle) require
+# manifold as well, and two (PumpStationDefaults_withCodex,
+# PumpStationDefaults_withCodexAndPathJson) require pipeline. They are exactly the
+# entrypoints that used to survive pruning while being dropped from
+# TPipe_getCapabilities, so a breakpoint on them is the debugger-visible form of the
+# divergence: they must either all be present and reached, or all be absent.
+#
+# Run this against the all-feature image, where all eight resolve and the fixture
+# exercises every body (resolved=8, hit=8), or against a codex-excluded image,
+# where none resolve because the pruning removed them and the fixture proves the
+# parity from the manifest alone (resolved=0, hit=0). The fixture's own exit status
+# carries the verdict, so the script defers to it: it quits non-zero whenever any
+# parity check failed.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(CodexConfig_(create|release|getManifoldMemoryHandle|setManifoldMemoryHandle)|ManifoldDefaults_(withCodex|buildDefaultManagerPipelineCodex)|PumpStationDefaults_withCodex(AndPathJson)?)$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+breakpoint list 1
+script target=lldb.debugger.GetSelectedTarget(); bp=target.FindBreakpointByID(1); locations=[bp.GetLocationAtIndex(i) for i in range(bp.GetNumLocations())] if bp.IsValid() else []; hits=sum(1 for location in locations if location.GetHitCount()>0); print("ABI-005 symbol-manifest-parity breakpoint coverage: resolved=%d, hit=%d" % (len(locations), hits)); process=target.GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

@@ -84,12 +84,14 @@ class OpenAIResponsesPipeDispatchTest
     }
 
     @Test
-    fun testGetEndpointAnthropicUnchanged()
+    fun testGetEndpointAnthropicUsesCommittedMainDefault()
     {
         val pipe = GenericOpenAIPipe()
             .setApiKey("test-key")
             .setBaseUrl("https://example.com/v1")
             .setApiMode(ApiMode.Anthropic)
+        Assertions.assertEquals("/v1/messages", pipe.internalGetEndpointForTest())
+        pipe.setEndpointProfile(GenericOpenAIEndpointProfile.miniMax())
         Assertions.assertEquals("/anthropic/v1/messages", pipe.internalGetEndpointForTest())
     }
 
@@ -182,6 +184,32 @@ class OpenAIResponsesPipeDispatchTest
         pipe.injectStreamingConnectionFactoryForTest(factory)
         pipe.initForTest()
         return pipe to factory
+    }
+
+    @Test
+    fun testStreamingTimeoutsArePassedToTheDirectTransport() = runBlocking<Unit>
+    {
+        val sseBody = """
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","delta":"timeout-configured"}
+
+            event: response.completed
+            data: {"type":"response.completed","response":{"status":"completed"}}
+
+        """.trimIndent()
+        val (pipe, factory) = streamingPipe(sseBody)
+        try
+        {
+            pipe.setStreamingTimeouts(connectTimeoutMs = 7_000, readTimeoutMs = 321_000)
+            pipe.generateTextForTest("hi")
+
+            Assertions.assertEquals(7_000, factory.capturedConnectTimeoutMs)
+            Assertions.assertEquals(321_000, factory.capturedReadTimeoutMs)
+        }
+        finally
+        {
+            pipe.abortForTest()
+        }
     }
 
     @Test

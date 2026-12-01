@@ -8,6 +8,7 @@
 - [DSL Builder](#dsl-builder)
 - [Summary Pipeline](#summary-pipeline)
 - [Summary to MiniBank Auto-Injection](#summary-to-minibank-auto-injection)
+- [Implementation Plan Guidance](#implementation-plan-guidance)
 - [initialUserPrompt](#initialuserprompt)
 - [Startup Checklist](#startup-checklist)
 - [Fastest Working Setup](#fastest-working-setup)
@@ -213,6 +214,7 @@ The `manifold { }` builder supports these top-level blocks:
 | `workerP2P("name") { }` | Yes (at least one, mixed with `worker { }`) | Registers any `P2PInterface` worker (Junction, DistributionGrid, PumpStation, nested Manifold) |
 | `defaults { }` | Alternative to `manager { }` | Uses TPipe-Defaults to build the manager |
 | `maxIterations(limit)` | Optional | Sets the maximum loop iterations (default: 100, null = unlimited) |
+| `implementationPlan(plan)` | Optional | Adds stable guidance to the manager's primary and agent-dispatch pipes; blank or null clears it. |
 | `history { }` | Optional | Configures manager shared-history truncation |
 | `initFunction { }` | Optional | Pre-execution startup checks before the manifold loop starts |
 | `validation { }` | Optional | Hooks for worker output validation and transformation |
@@ -520,6 +522,12 @@ val manifold = Manifold()
 - **Iteration-1 visibility.** The summary pipeline runs *after* the first worker dispatch, so the first manager call does not see the summary yet. The summary becomes visible starting from iteration 2. If turn-1 visibility matters, pre-seed the summary via `manifold.setSummary*` setters before the first `execute(...)`.
 - **Manager-side consumption.** The summary is written into `workingContentObject.miniBankContext`, but the manager's pipe still needs to actually pull from it. For `TPipe-Defaults` manager pipelines, configure `pullGlobalContext(...)` + `setPageKey(...)` with the configured MiniBank key. For custom manager pipes, read `workingContentObject.miniBankContext.contextMap[summaryMiniBankKey]` directly.
 - **`@RuntimeState` preservation.** Both `runningSummary` and `workingContentObject.miniBankContext` are covered by `@RuntimeState`, so pause/resume preserves the accumulated summary transparently. No additional serialization wiring required.
+
+## Implementation Plan Guidance
+
+`implementationPlan(plan)` on the DSL builder or `setImplementationPlan(plan)` on a `Manifold` attaches stable guidance to the manager's primary pipe and pipes selected for agent dispatch. The value is trimmed; blank text and `null` disable the overlay. Re-applying prompts rebuilds the block from the raw system prompt, so the guidance appears exactly once and does not become part of the caller's base prompt.
+
+The fluent setter applies the change immediately and returns the same `Manifold`. Changing the plan while `execute(...)` is active throws `IllegalStateException`; set it between runs. The native API mirrors this with `TPipe_Manifold_setImplementationPlan` and `TPipe_Manifold_getImplementationPlan`; pass a null C string to clear the plan, and the getter returns `TPIPE_ERR_INVALID_ARGUMENT` when no plan is configured.
 
 ## initialUserPrompt
 

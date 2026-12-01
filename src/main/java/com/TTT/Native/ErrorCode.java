@@ -21,6 +21,7 @@ public final class ErrorCode {
     public static final int RATE_LIMITED = -102;
     public static final int INVALID_STATE = -103;
     public static final int NOT_SUPPORTED = -104;
+    public static final int ACCESS_DENIED = -105;
     public static final int PIPE_EXECUTION_FAILED = -200;
     public static final int PIPELINE_EXECUTION_FAILED = -201;
     public static final int CONTEXT_OVERFLOW = -202;

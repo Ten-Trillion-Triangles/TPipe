@@ -39,6 +39,15 @@ data class PcpRequestResult(
     val error: String? = null,
     val outputBuffer: BufferedOutput? = null
 )
+{
+    /**
+     * Original in-process return value of a TPipe function call. Arbitrary Kotlin
+     * objects are not part of the PCP wire representation, so this field must
+     * remain transient and must not affect serialized results.
+     */
+    @kotlinx.serialization.Transient
+    var nativeOutput: Any? = null
+}
 
 /**
  * Result of executing multiple PCP requests.

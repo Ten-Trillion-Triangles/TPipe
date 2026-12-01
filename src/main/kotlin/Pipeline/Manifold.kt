@@ -1,5 +1,6 @@
 package com.TTT.Pipeline
 
+import com.TTT.Context.ContextAccess
 import com.TTT.Context.ContextWindow
 import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ConverseRole
@@ -69,6 +70,13 @@ data class TaskProgress(
 class Manifold : P2PInterface
 {
 //============================================== P2PInterface ==========================================================
+
+    /** Optional stable implementation guidance for manager control pipes. */
+    private var implementationPlan: String? = null
+
+    /** Guards implementation-plan mutation while the manifold is orchestrating. */
+    @kotlinx.serialization.Transient
+    private val implementationPlanLifecycleGuard = ImplementationPlanLifecycleGuard()
 
     private var p2pDescriptor: P2PDescriptor? = null
     private var p2pTransport: P2PTransport? = null
@@ -222,10 +230,30 @@ class Manifold : P2PInterface
 
     override fun setStreamingCallbackRecursive(callback: suspend (String) -> Unit)
     {
-        managerPipeline.setStreamingCallbackRecursive(callback)
+        managerPipeline.setStreamingCallbackForSession(callback)
         for (workerComponent in workerComponents)
         {
-            workerComponent.setStreamingCallbackRecursive(callback)
+            workerComponent.setStreamingCallbackForSession(callback)
+        }
+    }
+
+    override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
+    {
+        managerPipeline.removeStreamingCallbackRecursive(callback)
+        for (workerComponent in workerComponents)
+        {
+            workerComponent.removeStreamingCallbackRecursive(callback)
+        }
+    }
+
+    override fun supportsStreamingCallbackRemoval(): Boolean = true
+
+    override fun clearStreamingCallbacksRecursive()
+    {
+        managerPipeline.clearStreamingCallbacksRecursive()
+        for (workerComponent in workerComponents)
+        {
+            workerComponent.clearStreamingCallbacksRecursive()
         }
     }
 
@@ -892,11 +920,13 @@ class Manifold : P2PInterface
     fun addP2pAgentNames(pipe: Pipe)
     {
         agentPipeNames.add(pipe.pipeName)
+        if(implementationPlan != null) applyImplementationPlanToManagerPipes()
     }
 
     fun addP2pAgentNames(name: String)
     {
         agentPipeNames.add(name)
+        if(implementationPlan != null) applyImplementationPlanToManagerPipes()
     }
 
     /**
@@ -912,6 +942,7 @@ class Manifold : P2PInterface
 
         agentPipeNames.clear()
         agentPipeNames.addAll(names.distinct())
+        if(implementationPlan != null) applyImplementationPlanToManagerPipes()
         return this
     }
 
@@ -1025,6 +1056,7 @@ class Manifold : P2PInterface
              * They are however, never null when registered from this function, so it's safe to use !! here.
              */
             P2PRegistry.register(managerPipeline, p2pTransport!!, p2pDescriptor!!, requirements)
+            if(implementationPlan != null) applyImplementationPlanToManagerPipes()
             return this
         }
 
@@ -1048,8 +1080,51 @@ class Manifold : P2PInterface
          */
         P2PRegistry.register(managerPipeline, descriptor.transport, descriptor, requirements)
 
+        if(implementationPlan != null) applyImplementationPlanToManagerPipes()
+
         return this
     }
+
+    /**
+     * Set stable implementation guidance for the manager's control pipes.
+     * Blank text and null clear the overlay.
+     *
+     * @param plan Guidance text, or null to clear it.
+     * @return This Manifold for chaining.
+     * @throws IllegalStateException if this manifold is executing.
+     */
+    fun setImplementationPlan(plan: String?): Manifold
+    {
+        implementationPlanLifecycleGuard.mutateBetweenExecutions {
+            val previousPlan = implementationPlan
+            implementationPlan = com.TTT.Pipe.normalizeImplementationPlan(plan)
+            try
+            {
+                applyImplementationPlanToManagerPipes()
+            }
+            catch(error: Throwable)
+            {
+                implementationPlan = previousPlan
+                try
+                {
+                    applyImplementationPlanToManagerPipes()
+                }
+                catch(rollbackError: Throwable)
+                {
+                    error.addSuppressed(rollbackError)
+                }
+                throw error
+            }
+        }
+        return this
+    }
+
+    /**
+     * Return the normalized implementation plan, or null when disabled.
+     *
+     * @return The active plan, or null when no plan is configured.
+     */
+    fun getImplementationPlan(): String? = implementationPlan
 
     /**
      * Getter to read our manager pipeline. Provides some saftey since we want any sets to correctly register.
@@ -1307,6 +1382,9 @@ class Manifold : P2PInterface
                 ?.applySystemPrompt()
         }
 
+        // Prompt initialization above rebuilds from raw prompts; restore the transient overlay afterward.
+        applyImplementationPlanToManagerPipes()
+
         validateWorkerPipelineOverflowProtection()
 
         if(!autoTruncateContext && contextTruncationFunction == null)
@@ -1373,6 +1451,30 @@ class Manifold : P2PInterface
     private fun getPrimaryManagerPipe() : Pipe?
     {
         return managerPipeline.getPipes().firstOrNull()
+    }
+
+    /** Resolve the manager pipes that control manifold orchestration. */
+    private fun getImplementationPlanTargetPipes(): List<Pipe>
+    {
+        val managerPipes = managerPipeline.getPipes()
+        if(managerPipes.isEmpty()) return emptyList()
+
+        val namedPipes = agentPipeNames.mapNotNull { name ->
+            managerPipeline.getPipeByName(name).second
+        }.toSet()
+        val agentRequestExample = examplePromptFor(AgentRequest::class)
+
+        return managerPipes.filterIndexed { index, pipe ->
+            index == 0 || pipe in namedPipes || pipe.jsonOutput == agentRequestExample
+        }
+    }
+
+    /** Apply the current implementation plan to the selected manager pipes. */
+    private fun applyImplementationPlanToManagerPipes()
+    {
+        getImplementationPlanTargetPipes().forEach { pipe ->
+            pipe.setImplementationPlanOverlay(implementationPlan).applySystemPrompt()
+        }
     }
 
     /**
@@ -1526,6 +1628,23 @@ class Manifold : P2PInterface
      * @throws Exception When converse history extraction fails - required for tracking agent interactions
      */
     suspend fun execute(content: MultimodalContent) : MultimodalContent
+    {
+        return ContextAccess.withCurrentScope()
+        {
+            implementationPlanLifecycleGuard.beginExecution()
+            try
+            {
+                executeInternal(content)
+            }
+            finally
+            {
+                implementationPlanLifecycleGuard.endExecution()
+            }
+        }
+    }
+
+    /** Execute the manager-worker loop while implementation-plan mutation is guarded. */
+    private suspend fun executeInternal(content: MultimodalContent): MultimodalContent
     {
         /**
          * Throw if our manager pipeline does not have agents assigned. In this event we would have a silent but

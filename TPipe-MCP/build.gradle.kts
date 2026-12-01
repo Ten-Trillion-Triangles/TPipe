@@ -13,6 +13,9 @@ java {
 }
 
 kotlin {
+    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+    abiValidation { }
+
     jvmToolchain(24)
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_24)
@@ -36,8 +39,10 @@ dependencies {
     implementation("io.modelcontextprotocol:kotlin-sdk:0.11.1")
     implementation("io.ktor:ktor-server-cio:3.3.3")
     implementation("io.ktor:ktor-server-auth:3.3.3")
+    implementation("io.ktor:ktor-client-cio:3.3.3")
 
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.3.21")
+    testImplementation("io.ktor:ktor-client-mock:3.3.3")
 }
 
 // Ensure proper source set configuration
@@ -75,6 +80,7 @@ tasks.named<Jar>("jar") {
     from({
         configurations.runtimeClasspath.get().files
             .filter { it.exists() && !it.name.startsWith("TPipe-MCP-") }
+            .filter { !it.name.startsWith("TPipe-Codex-") }
             .filter { !it.name.startsWith("netty-") && !it.name.contains("netty-") }
             .map { if (it.isDirectory) it else zipTree(it) }
     })
@@ -109,6 +115,7 @@ tasks.named<Jar>("jar") {
         ":TPipe-Ollama:jar",
         ":TPipe-OpenRouter:jar",
         ":TPipe-GenericOpenAI:jar",
+        ":TPipe-Codex:jar",
         ":TPipe-Defaults:jar",
         ":TPipe-TraceServer:jar",
         ":TPipe-Tuner:jar"

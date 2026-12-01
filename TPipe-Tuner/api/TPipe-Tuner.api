@@ -1,0 +1,5 @@
+public final class com/TTT/Tuner/TunerAppKt {
+	public static final fun main ([Ljava/lang/String;)V
+	public static final fun runTuner ([Ljava/lang/String;)Ljava/lang/String;
+}
+

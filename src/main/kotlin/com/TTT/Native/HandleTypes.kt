@@ -8,16 +8,16 @@ package com.TTT.Native
  * (which in C is `uint64_t`).
  *
  * The handle value has three parts, packed into a single `Long`:
- *  - **Generation** (16 bits, top): incremented on every `TPipe_init` and on registry
- *    overflow. Detects stale handles across `TPipe_shutdown` / `TPipe_init` cycles.
- *  - **Kind** (8 bits, middle): one of [HandleKind]. The C side never needs to know this,
+ *  - **Generation** (15 bits, top): advanced on registry reset and when a released index
+ *    is reused. It never wraps; indices are monotonic across resets and exhausted reuse
+ *    slots are retired, preventing stale raw handles from aliasing live handles.
+ *  - **Kind** (9 bits, middle): one of [HandleKind]. The C side never needs to know this,
  *    but a debugger can extract it.
  *  - **Index** (40 bits, bottom): index into the [HandleRegistry]'s backing map.
  *
- * The 40-bit index supports up to ~1 trillion live handles per generation, which is
- * more than any realistic TPipe program will create. The 16-bit generation means
- * the registry can be shut down and restarted 65,536 times before handles from
- * prior generations can collide (and even then, the generation check rejects them).
+ * The 40-bit index supports up to ~1 trillion distinct indices over a registry's lifetime,
+ * which is more than any realistic TPipe program will create. The generation is a stale-handle
+ * diagnostic, not the sole uniqueness guarantee; it saturates instead of wrapping.
  *
  * @see Abi/specs/graalvm-abi-symbol-export.md for the C-visible contract
  */
@@ -41,11 +41,11 @@ value class TpipeHandle(val raw: Long) {
         /** Number of bits reserved for the index portion. */
         const val INDEX_BITS: Int = 40
 
-        /** Number of bits reserved for the kind portion. */
-        const val KIND_BITS: Int = 8
+        /** Number of bits reserved for the kind portion; current HandleKind has 310 entries. */
+        const val KIND_BITS: Int = 9
 
         /** Number of bits reserved for the generation portion. */
-        const val GENERATION_BITS: Int = 64 - INDEX_BITS - KIND_BITS // 16
+        const val GENERATION_BITS: Int = 64 - INDEX_BITS - KIND_BITS // 15
 
         /** Mask for the index bits. */
         const val INDEX_MASK: Long = (1L shl INDEX_BITS) - 1L
@@ -1002,4 +1002,386 @@ enum class HandleKind {
      * original input, turn history copy).
      */
     PUMP_STATION_INTERRUPT_SNAPSHOT,
+
+    /**
+     * An AWS Bedrock Converse [ContentBlock] supplied to a provider request
+     * builder. Added in the Converse object bridge cycle.
+     */
+    BEDROCK_CONTENT_BLOCK,
+
+    /**
+     * An AWS Bedrock [ConverseRequest] returned by a provider request
+     * builder. Added in the Converse object bridge cycle.
+     */
+    BEDROCK_CONVERSE_REQUEST,
+
+    /**
+     * A `genericOpenAIPipe.env.OpenAIResponsesStreamEvent` instance retained
+     * by the OpenAI Responses SSE ABI bridge.
+     */
+    OPENAI_RESPONSES_STREAM_EVENT,
+
+    /** A provider-owned GenericOpenAI chat-completion streaming chunk. */
+    GENERIC_OPENAI_STREAMING_CHUNK,
+
+    /** A provider-owned OpenRouter chat-completion streaming chunk. */
+    OPEN_ROUTER_STREAMING_CHUNK,
+
+    /** A provider-owned OpenRouter model request builder. */
+    OPEN_ROUTER_MODEL_BUILDER,
+
+    /** A provider-owned OpenRouter chat-completion response. */
+    OPEN_ROUTER_CHAT_RESPONSE,
+
+    /** A provider-owned GenericOpenAI response parser strategy. */
+    GENERIC_OPENAI_RESPONSE_PARSER,
+
+    /** A provider-owned normalized GenericOpenAI chat response. */
+    GENERIC_OPENAI_CHAT_RESPONSE,
+
+    /** A provider-owned Anthropic streaming chunk. */
+    ANTHROPIC_STREAMING_CHUNK,
+
+    /** A provider-owned OpenRouter API error response. */
+    OPEN_ROUTER_ERROR_RESPONSE,
+
+    /** A provider-owned GenericOpenAI API error response. */
+    GENERIC_OPENAI_ERROR_RESPONSE,
+
+    /** A provider-owned OpenRouter chat-completion request DTO. */
+    OPEN_ROUTER_CHAT_REQUEST,
+
+    /** A provider-owned GenericOpenAI chat-completion request DTO. */
+    GENERIC_OPENAI_CHAT_REQUEST,
+
+    /** A provider-owned Anthropic Messages request DTO. */
+    ANTHROPIC_MESSAGES_REQUEST,
+
+    /** A provider-owned Anthropic Messages response DTO. */
+    ANTHROPIC_MESSAGES_RESPONSE,
+
+    /** A provider-owned OpenAI Responses request DTO. */
+    OPENAI_RESPONSES_REQUEST,
+
+    /** A provider-owned OpenAI Responses response DTO. */
+    OPENAI_RESPONSES_RESPONSE,
+
+    /**
+     * A running `com.TTT.TraceServer` embedded server engine.
+     *
+     * The engine is opaque to C. The TraceServer module owns its Ktor
+     * configuration and shutdown implementation; the ABI only retains the
+     * returned engine so the host can stop and release it safely.
+     */
+    TRACE_SERVER_ENGINE,
+
+    /** A provider-owned TraceServer [com.TTT.TraceServer.store.TraceStore]. */
+    TRACE_STORE,
+
+    /** A provider-owned TraceServer [com.TTT.TraceServer.auth.PasswordHasher]. */
+    TRACE_PASSWORD_HASHER,
+
+    /** A provider-owned TraceServerConfig and nested configuration graph. */
+    TRACE_SERVER_CONFIG,
+
+    /** A provider-owned TraceServer store filter value. */
+    TRACE_FILTER,
+
+    /** A provider-owned TraceServer paginated summary result value. */
+    TRACE_LIST_RESULT,
+
+    /** A provider-owned TraceServer TlsConfig value. */
+    TRACE_TLS_CONFIG,
+
+    /** A provider-owned TraceServer CorsConfig value. */
+    TRACE_CORS_CONFIG,
+
+    /** A provider-owned TraceServer StoreConfig value. */
+    TRACE_STORE_CONFIG,
+
+    /** A provider-owned TraceServer AuthConfig value. */
+    TRACE_AUTH_CONFIG,
+
+    /** A provider-owned TraceServer RateLimitConfig value. */
+    TRACE_RATE_LIMIT_CONFIG,
+
+    /** A provider-owned TraceServer CompressionConfig value. */
+    TRACE_COMPRESSION_CONFIG,
+
+    /** A provider-owned TraceServer MetricsConfig value. */
+    TRACE_METRICS_CONFIG,
+
+    /** A provider-owned TraceServer WebSocket protocol envelope. */
+    TRACE_SERVER_WEBSOCKET_ENVELOPE,
+
+    /** A native-created provider WebSocketSession adapter used by registry APIs. */
+    TRACE_SERVER_WEBSOCKET_SESSION,
+
+    /** A provider-owned mutable TraceServer per-tenant rate-limit bucket. */
+    TRACE_SERVER_RATE_BUCKET,
+
+    /** A provider-owned mutable TraceServer tenant session map. */
+    TRACE_SERVER_SESSION_MAP,
+
+    /** The provider's backward-compatible default-tenant client-session map. */
+    TRACE_SERVER_CLIENT_SESSIONS,
+
+    /** A provider-owned TraceServer WebSocket connection/subscriber set. */
+    TRACE_SERVER_WEBSOCKET_SET,
+
+    /** The provider-owned TraceServer broadcast CoroutineScope. */
+    TRACE_SERVER_COROUTINE_SCOPE,
+
+    /** A Defaults.ManifoldMemoryConfiguration instance and its nested manager budget. */
+    MANIFOLD_MEMORY_CONFIGURATION,
+
+    /** A Defaults.reasoning.ReasoningSettings instance used by the Defaults reasoning builder. */
+    REASONING_SETTINGS,
+
+    /** A Defaults.KillSwitchConfig instance returned by PumpStationDefaults recommendations. */
+    PUMP_STATION_KILL_SWITCH_CONFIGURATION,
+
+    /** A provider-owned [kotlinx.coroutines.Deferred] containing a [com.TTT.Util.ProgramResult]. */
+    PROGRAM_RESULT_DEFERRED,
+
+    /** A kotlinx.serialization [KSerializer] retained for native module composition. */
+    SERIALIZER,
+
+    /** A kotlinx.serialization [SerializersModule] retained for typed ABI utilities. */
+    SERIALIZERS_MODULE,
+
+    /** A [com.TTT.MCP.Bridge.PcpBuilder] instance used to construct PCP contexts. */
+    MCP_PCP_BUILDER,
+
+    /** A stateful [com.TTT.MCP.Server.McpBridgeServerHost] instance. */
+    MCP_BRIDGE_SERVER_HOST,
+
+    /** The opaque MCP SDK server returned by a bridge server host. */
+    MCP_SERVER,
+
+    /** A provider-owned [com.TTT.MCP.Server.McpSamplingHandler] bound to a Pipe. */
+    MCP_SAMPLING_HANDLER,
+
+    /** A provider-owned [com.TTT.MCP.Server.McpResourceSubscriptionManager] watcher. */
+    MCP_RESOURCE_SUBSCRIPTION_MANAGER,
+
+    /** A provider-owned [com.TTT.MCP.Bridge.McpProtocolHandler] router. */
+    MCP_PROTOCOL_HANDLER,
+
+    /** A full PumpStation.saveSnapshot() result retained without JSON flattening. */
+    PUMP_STATION_SNAPSHOT,
+
+    /**
+     * A live view of [com.TTT.P2P.P2PRegistry.requestTemplates]. The handle targets
+     * the registry singleton rather than a copied map, so reassignment of the
+     * public Kotlin property remains visible to native callers.
+     */
+    P2P_REQUEST_TEMPLATES,
+
+    /** An opaque key object enumerated from the live request-template map. */
+    P2P_REQUEST_TEMPLATES_KEY,
+
+    /** A JVM-owned staged Manifold DSL builder. */
+    MANIFOLD_BUILDER,
+
+    /** A JVM-owned staged Junction DSL builder. */
+    JUNCTION_BUILDER,
+
+    /** A JVM-owned staged DistributionGrid DSL builder. */
+    DISTRIBUTION_GRID_BUILDER,
+
+    /** A JVM-owned staged PumpStation DSL builder. */
+    PUMP_STATION_BUILDER,
+
+    /** A JVM-owned standalone PumpStation path builder. */
+    PATH_BUILDER,
+
+    /** The process-wide P2PRegistry.agentListMutex, retained as a JVM-owned opaque handle. */
+    P2P_AGENT_LIST_MUTEX,
+
+    /** A live PCP [com.TTT.PipeContextProtocol.TypeConverter] from FunctionRegistry. */
+    TYPE_CONVERTER,
+
+    /** A live [com.TTT.PipeContextProtocol.NativeFunction] returned by FunctionRegistry. */
+    NATIVE_FUNCTION,
+
+    /** A temporary or retained JVM [Throwable] exposed to an ABI callback. */
+    THROWABLE,
+
+    /** A [com.TTT.PipeContextProtocol.PcpResponseParser] instance. */
+    PCP_RESPONSE_PARSER,
+
+    /** A JVM-owned [java.util.concurrent.Future] returned by a PCP task submission. */
+    PCP_FUTURE,
+
+    /** A [com.TTT.PipeContextProtocol.FunctionInvoker] instance. */
+    PCP_FUNCTION_INVOKER,
+
+    /** A [com.TTT.PipeContextProtocol.PcpFunctionHandler] instance. */
+    PCP_FUNCTION_HANDLER,
+
+    /** A [com.TTT.PipeContextProtocol.PcpExecutionDispatcher] instance. */
+    PCP_EXECUTION_DISPATCHER,
+
+    /** A [com.TTT.PipeContextProtocol.CommandSecurityManager] instance. */
+    COMMAND_SECURITY_MANAGER,
+
+    /** A [com.TTT.PipeContextProtocol.HttpSecurityManager] instance. */
+    HTTP_SECURITY_MANAGER,
+
+    /** A [com.TTT.PipeContextProtocol.JavaScriptSecurityManager] instance. */
+    JAVASCRIPT_SECURITY_MANAGER,
+
+    /** A [com.TTT.PipeContextProtocol.KotlinSecurityManager] instance. */
+    KOTLIN_SECURITY_MANAGER,
+
+    /** A [com.TTT.PipeContextProtocol.PythonSecurityManager] instance. */
+    PYTHON_SECURITY_MANAGER,
+
+    /** A [com.TTT.PipeContextProtocol.StdioBufferManager] instance. */
+    STDIO_BUFFER_MANAGER,
+
+    /** A JVM-owned [com.TTT.PipeContextProtocol.StdioBuffer] instance. */
+    STDIO_BUFFER,
+
+    /** A JVM-owned [com.TTT.PipeContextProtocol.ReturnValueHandler] instance. */
+    RETURN_VALUE_HANDLER,
+
+    /** A JVM-owned [com.TTT.PipeContextProtocol.PythonPlatformManager] instance. */
+    PYTHON_PLATFORM_MANAGER,
+
+    /** A JVM-owned PCP stdio executor. */
+    PCP_STDIO_EXECUTOR,
+
+    /** A JVM-owned PCP HTTP executor. */
+    PCP_HTTP_EXECUTOR,
+
+    /** A JVM-owned PCP Python executor. */
+    PCP_PYTHON_EXECUTOR,
+
+    /** A JVM-owned PCP Kotlin executor. */
+    PCP_KOTLIN_EXECUTOR,
+
+    /** A JVM-owned PCP JavaScript executor. */
+    PCP_JAVASCRIPT_EXECUTOR,
+
+    /** A JVM-owned java.lang.Process used by the subprocess capture adapter. */
+    PCP_PROCESS,
+
+    /** A [com.TTT.PipeContextProtocol.PythonContext] options instance. */
+    PYTHON_CONTEXT,
+
+    /** A [com.TTT.PipeContextProtocol.KotlinContext] options instance. */
+    KOTLIN_CONTEXT,
+
+    /** A [com.TTT.PipeContextProtocol.JavaScriptContext] options instance. */
+    JAVASCRIPT_CONTEXT,
+
+    /** A public serializable DTO from the Ollama provider module. */
+    OLLAMA_DTO,
+
+    /** A root MCP server capability configuration. */
+    MCP_CAPABILITY_CONFIG,
+
+    /** A root MCP server capability value produced by McpCapabilityConfig. */
+    MCP_SERVER_CAPABILITIES,
+
+    /** A root MCP stdio server host. */
+    MCP_SERVER_HOST,
+
+    /** A root MCP session manager bound to an SDK server. */
+    MCP_SESSION_MANAGER,
+
+    /** A live SDK [io.modelcontextprotocol.kotlin.sdk.server.ServerSession] owned by an MCP session manager. */
+    MCP_SERVER_SESSION,
+
+    /** A live PumpStationSteeringService exposed through a PumpStation property handle. */
+    PUMP_STATION_STEERING_SERVICE,
+
+    /** A live PumpStationInterruptService exposed through a PumpStation property handle. */
+    PUMP_STATION_INTERRUPT_SERVICE,
+
+    /** The JVM-owned PumpStation.asyncScope CoroutineScope. */
+    PUMP_STATION_ASYNC_SCOPE,
+
+    /** The JVM-owned PumpStation.lorebookMutex. */
+    PUMP_STATION_LOREBOOK_MUTEX,
+
+    /** The JVM-owned PumpStation.summaryMutex. */
+    PUMP_STATION_SUMMARY_MUTEX,
+
+    /** The JVM-owned ContextBank.swapMutex. */
+    CONTEXT_BANK_SWAP_MUTEX,
+
+    /** The JVM-owned ContextBank.bankMutex. */
+    CONTEXT_BANK_BANK_MUTEX,
+
+    /** The JVM-owned ContextBank.todoMutex. */
+    CONTEXT_BANK_TODO_MUTEX,
+
+    /** The JVM-owned ContextLock.lockMutex. */
+    CONTEXT_LOCK_MUTEX,
+
+    /** The JVM-owned MetadataBank.swapMutex. */
+    METADATA_BANK_SWAP_MUTEX,
+
+    /** The JVM-owned MetadataBank.bankMutex. */
+    METADATA_BANK_BANK_MUTEX,
+
+    /** A provider-owned TraceServerRegistry.ClientSession value. */
+    TRACE_CLIENT_SESSION,
+
+    /** A generic serializable value retained by TPipe_Util_deserializeHandleForClass. */
+    GENERIC_SERIALIZABLE,
+
+    /** An immutable host-issued ContextAccess capability; append-only to preserve existing ordinals. */
+    CONTEXT_ACCESS_SCOPE,
+
+    /** A JVM-owned local saved-page persistence facade rooted at a pinned directory. */
+    LOCAL_CONTEXT_PERSISTENCE,
+
+    /** A retained PumpStation session facade; appended to preserve packed handle ordinals. */
+    PUMP_STATION_SESSION,
+
+    /** A Defaults.CodexConfiguration instance; appended to preserve packed handle ordinals. */
+    CODEX_CONFIGURATION,
+
+    /** A JVM-owned Codex FileCodexCredentialStore; appended to preserve packed handle ordinals. */
+    CODEX_CREDENTIAL_STORE,
+
+    /** A typed Codex OAuth credential DTO; appended to preserve packed handle ordinals. */
+    CODEX_OAUTH_CREDENTIALS,
+
+    /** A JVM-owned Codex OAuth manager; appended to preserve packed handle ordinals. */
+    CODEX_AUTH_MANAGER,
+
+    /** A Codex model-catalog client sharing its owning auth manager; appended for ABI stability. */
+    CODEX_MODEL_CATALOG,
+
+    /** An opaque Codex device-login challenge; appended to preserve packed handle ordinals. */
+    CODEX_DEVICE_CODE,
+
+    /** A JVM-owned AgentCore.AgentCoreClients bundle; appended to preserve packed handle ordinals. */
+    AGENTCORE_CLIENTS,
+
+    /** A [com.TTT.MCP.Client.McpRemoteClientConfig] built from a C-owned JSON document. */
+    MCP_REMOTE_CLIENT_CONFIG,
+
+    /** A live [com.TTT.MCP.Client.McpRemoteClient] consuming a remote MCP server. */
+    MCP_REMOTE_CLIENT,
+
+    /** A [com.TTT.MCP.Client.McpStdioClientConfig] built from a C-owned JSON document. */
+    MCP_STDIO_CLIENT_CONFIG,
+
+    /** A live [com.TTT.MCP.Client.McpStdioClient] consuming an MCP server over stdio. */
+    MCP_STDIO_CLIENT,
+
+    /** A [com.TTT.P2P.P2PHostedRegistryStore] (in-memory or file-backed). */
+    P2P_HOSTED_REGISTRY_STORE,
+
+    /** A [com.TTT.P2P.DefaultP2PHostedRegistryPolicy] wrapping a C-owned settings object. */
+    P2P_HOSTED_REGISTRY_POLICY,
+
+    /** A [com.TTT.Debug.TraceAutoExporter] coordinating per-path trace write locks. */
+    TRACE_AUTO_EXPORTER,
 }

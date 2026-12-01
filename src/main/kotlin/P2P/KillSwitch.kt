@@ -22,8 +22,8 @@ import kotlinx.serialization.Transient
  * JSON round-trip (added in cycle 27 of the GraalVM Native C ABI work): the [onTripped]
  * callback is a function type and therefore `@Transient` — it is not part of the JSON
  * wire format and resets to the default (`throw KillSwitchException(ctx)`) on deserialization.
- * The C ABI ships the limit fields as JSON and cannot supply a callback; a future cycle
- * with the suspend-callback bridge will add a parallel `setKillSwitchWithCallback` entry.
+ * The C ABI binds this callback separately with a callback token, while the JSON path
+ * remains responsible only for the serializable token limits.
  *
  * @see KillSwitchContext
  * @see KillSwitchException
@@ -39,7 +39,7 @@ data class KillSwitch(
      * Not part of the JSON wire format — see class KDoc.
      */
     @Transient
-    val onTripped: (KillSwitchContext) -> Nothing = { ctx -> throw KillSwitchException(ctx) }
+    var onTripped: (KillSwitchContext) -> Nothing = { ctx -> throw KillSwitchException(ctx) }
 )
 
 /**

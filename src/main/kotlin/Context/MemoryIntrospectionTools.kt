@@ -7,6 +7,9 @@ import com.TTT.Config.TPipeConfig
 import com.TTT.PipeContextProtocol.TPipeContextOptions
 import com.TTT.PipeContextProtocol.ParamType
 import com.TTT.PipeContextProtocol.FunctionRegistry
+import com.TTT.Context.Persistence.ContextPersistenceRegistry
+import com.TTT.Context.Persistence.ContextQueryBackend
+import com.TTT.Context.Persistence.TPipeRemotePersistenceBackend
 import kotlinx.serialization.Serializable
 
 /**
@@ -18,10 +21,19 @@ object MemoryIntrospectionTools
     /**
      * Lists all allowed page keys in the ContextBank.
      * Respects MemoryIntrospection allowedPageKeys and ContextLock (hides locked pages).
+     *
+     * @return Page keys visible to the current introspection leash.
      */
     suspend fun listPageKeys(): List<String>
     {
-        val allKeys = ContextBank.getPageKeysSuspend()
+        val allKeys = try
+        {
+            ContextBank.getPageKeysSuspend()
+        }
+        catch(_: ContextAccessDeniedException)
+        {
+            return emptyList()
+        }
         return allKeys.filter { key ->
             MemoryIntrospection.canRead(key) && !ContextLock.isPageLockedSuspend(key)
         }
@@ -30,11 +42,16 @@ object MemoryIntrospectionTools
     /**
      * Retrieves a specific lorebook entry by key from a page.
      * Respects MemoryIntrospection leash and ContextLock (hides locked entries).
+     *
+     * @param pageKey Page containing the lorebook entry.
+     * @param key Lorebook key to retrieve.
+     * @return The entry, or `null` when it is unavailable.
      */
     suspend fun getLorebookEntry(pageKey: String, key: String): LoreBook?
     {
+        if(!hasContextAccess(pageKey, ContextAccessOperation.READ)) return null
         if(!MemoryIntrospection.canRead(pageKey) || ContextLock.isPageLockedSuspend(pageKey)) return null
-        if(ContextLock.isKeyLockedSuspend(key)) return null
+        if(ContextLock.isKeyLockedSuspend(key, pageKey = pageKey)) return null
 
         val window = ContextBank.getContextFromBankSuspend(pageKey)
         return window.findLoreBookEntry(key)
@@ -43,20 +60,32 @@ object MemoryIntrospectionTools
     /**
      * Retrieves the entire lorebook for a specific page.
      * Respects MemoryIntrospection leash and ContextLock (filters out locked entries).
+     *
+     * @param pageKey Page whose lorebook should be retrieved.
+     * @return Visible lorebook entries keyed by lorebook key.
      */
     suspend fun getLorebook(pageKey: String): Map<String, LoreBook>
     {
+        if(!hasContextAccess(pageKey, ContextAccessOperation.READ)) return emptyMap()
         if(!MemoryIntrospection.canRead(pageKey) || ContextLock.isPageLockedSuspend(pageKey)) return emptyMap()
 
         val window = ContextBank.getContextFromBankSuspend(pageKey)
         return window.loreBookKeys.filter { (key, _) ->
-            !ContextLock.isKeyLockedSuspend(key)
+            !ContextLock.isKeyLockedSuspend(key, pageKey = pageKey)
         }
     }
 
     /**
      * Queries the lorebook using structured parameters and optional regex extraction.
      * Respects MemoryIntrospection leash and ContextLock.
+     *
+     * @param pageKey Page whose lorebook should be queried.
+     * @param query Optional substring to match.
+     * @param minWeight Minimum entry weight to include.
+     * @param requiredKeys Required lorebook keys.
+     * @param aliasKeys Alias keys to match.
+     * @param extractRegex Optional regular expression used to extract result text.
+     * @return Matching lorebook results.
      */
     suspend fun queryLorebook(
         pageKey: String,
@@ -67,21 +96,68 @@ object MemoryIntrospectionTools
         extractRegex: String = ""
     ): List<LoreBookQueryResult>
     {
-        if(!MemoryIntrospection.canRead(pageKey) || ContextLock.isPageLockedSuspend(pageKey)) return emptyList()
+        return queryLorebookInternal(pageKey, query, minWeight, requiredKeys, aliasKeys, extractRegex, skipRemote = false)
+    }
 
-        // Optimize for remote memory if configured
-        val mode = ContextBank.getStorageMode(pageKey)
-        if(mode == StorageMode.REMOTE || TPipeConfig.useRemoteMemoryGlobally)
-        {
-            return MemoryClient.queryLorebook(pageKey, query, minWeight, requiredKeys, aliasKeys, extractRegex)
-                .requireValue("query remote lorebook '$pageKey'")
+    /**
+     * Query a local page for the in-process MemoryServer without consulting a remote backend.
+     *
+     * @param pageKey Page key to query.
+     * @param query Optional substring to match.
+     * @param minWeight Minimum lorebook weight to include.
+     * @param requiredKeys Required lorebook keys.
+     * @param aliasKeys Alias keys to match.
+     * @param extractRegex Optional regular expression applied to matching values.
+     * @return Matching lorebook results.
+     */
+    internal suspend fun queryLorebookLocally(
+        pageKey: String,
+        query: String = "",
+        minWeight: Int = Int.MIN_VALUE,
+        requiredKeys: List<String> = emptyList(),
+        aliasKeys: List<String> = emptyList(),
+        extractRegex: String = ""
+    ): List<LoreBookQueryResult>
+    {
+        return queryLorebookInternal(pageKey, query, minWeight, requiredKeys, aliasKeys, extractRegex, skipRemote = true)
+    }
+
+    /**
+     * Execute a lorebook query with explicit local/remote routing.
+     *
+     * @param pageKey Page key to query.
+     * @param query Optional substring to match.
+     * @param minWeight Minimum lorebook weight to include.
+     * @param requiredKeys Required lorebook keys.
+     * @param aliasKeys Alias keys to match.
+     * @param extractRegex Optional regular expression applied to matching values.
+     * @param skipRemote Whether to force local lookup.
+     * @return Matching lorebook results.
+     */
+    private suspend fun queryLorebookInternal(
+        pageKey: String,
+        query: String,
+        minWeight: Int,
+        requiredKeys: List<String>,
+        aliasKeys: List<String>,
+        extractRegex: String,
+        skipRemote: Boolean
+    ): List<LoreBookQueryResult>
+    {
+        if(!hasContextAccess(pageKey, ContextAccessOperation.READ, skipRemote = skipRemote)) return emptyList()
+        if(!MemoryIntrospection.canRead(pageKey) || ContextLock.isPageLockedSuspend(pageKey, skipRemote)) return emptyList()
+
+        // Use a backend's optional query capability when it has one. Exact
+        // persistence backends are not required to implement semantic queries.
+        queryBackendOrNull(pageKey, skipRemote)?.let { backend ->
+            return backend.queryLorebook(pageKey, query, minWeight, requiredKeys, aliasKeys, extractRegex)
         }
 
-        val window = ContextBank.getContextFromBankSuspend(pageKey)
+        val window = ContextBank.getContextFromBankSuspend(pageKey, skipRemote = skipRemote)
         val regex = if(extractRegex.isNotEmpty()) Regex(extractRegex) else null
 
         return window.loreBookKeys.filter { (key, entry) ->
-            if(ContextLock.isKeyLocked(key)) return@filter false
+            if(ContextLock.isKeyLocked(key, skipRemote)) return@filter false
 
             val matchesQuery = query.isEmpty() ||
                               key.contains(query, ignoreCase = true) ||
@@ -108,27 +184,91 @@ object MemoryIntrospectionTools
     /**
      * Simulates what lorebook entries would be triggered by a specific input text.
      * Respects MemoryIntrospection leash and ContextLock.
+     *
+     * @param pageKey Page whose lorebook should be inspected.
+     * @param text Input text to evaluate.
+     * @return Lorebook keys that would be triggered.
      */
     suspend fun simulateLorebookTrigger(pageKey: String, text: String): List<String>
     {
-        if(!MemoryIntrospection.canRead(pageKey) || ContextLock.isPageLockedSuspend(pageKey)) return emptyList()
+        return simulateLorebookTriggerInternal(pageKey, text, skipRemote = false)
+    }
 
-        // Optimize for remote memory if configured
-        val mode = ContextBank.getStorageMode(pageKey)
-        if(mode == StorageMode.REMOTE || TPipeConfig.useRemoteMemoryGlobally)
-        {
-            return MemoryClient.simulateLorebookTrigger(pageKey, text)
-                .requireValue("simulate remote lorebook trigger '$pageKey'")
+    /**
+     * Simulate local lorebook triggers for the in-process MemoryServer without consulting a remote backend.
+     *
+     * @param pageKey Page key to inspect.
+     * @param text Input text to scan for triggers.
+     * @return Matching lorebook keys.
+     */
+    internal suspend fun simulateLorebookTriggerLocally(pageKey: String, text: String): List<String>
+    {
+        return simulateLorebookTriggerInternal(pageKey, text, skipRemote = true)
+    }
+
+    /**
+     * Execute lorebook trigger simulation with explicit local/remote routing.
+     *
+     * @param pageKey Page key to inspect.
+     * @param text Input text to scan for triggers.
+     * @param skipRemote Whether to force local lookup.
+     * @return Matching lorebook keys.
+     */
+    private suspend fun simulateLorebookTriggerInternal(
+        pageKey: String,
+        text: String,
+        skipRemote: Boolean
+    ): List<String>
+    {
+        if(!hasContextAccess(pageKey, ContextAccessOperation.READ, skipRemote = skipRemote)) return emptyList()
+        if(!MemoryIntrospection.canRead(pageKey) || ContextLock.isPageLockedSuspend(pageKey, skipRemote)) return emptyList()
+
+        queryBackendOrNull(pageKey, skipRemote)?.let { backend ->
+            return backend.simulateLorebookTrigger(pageKey, text)
         }
 
-        val window = ContextBank.getContextFromBankSuspend(pageKey)
+        val window = ContextBank.getContextFromBankSuspend(pageKey, skipRemote = skipRemote)
         // Note: findMatchingLoreBookKeys already filters using canSelectLoreBookKey which respects ContextLock
         return window.findMatchingLoreBookKeys(text)
     }
 
     /**
+     * Resolve the optional query capability for a page without allowing a registered remote backend to hijack local pages.
+     *
+     * @param pageKey The page whose storage mode determines routing.
+     * @param skipRemote Whether to force local lookup.
+     * @return A remote query backend when this page is remote, or null for local/fallback queries.
+     */
+    private fun queryBackendOrNull(pageKey: String, skipRemote: Boolean): ContextQueryBackend?
+    {
+        if(skipRemote)
+        {
+            return null
+        }
+
+        val mode = ContextBank.getStorageMode(pageKey)
+        if(mode != StorageMode.REMOTE && !TPipeConfig.useRemoteMemoryGlobally)
+        {
+            return null
+        }
+
+        val configured = ContextPersistenceRegistry.get()
+        if(configured != null)
+        {
+            return configured as? ContextQueryBackend
+        }
+
+        return TPipeRemotePersistenceBackend()
+    }
+
+    /**
      * Performs a substring search across both lorebook entries and context elements.
      * Respects MemoryIntrospection leash and ContextLock.
+     *
+     * @param pageKey Page whose memory should be searched.
+     * @param query Text to find in memory.
+     * @param extractRegex Optional regular expression used to extract result text.
+     * @return Matching lorebook and context-element results.
      */
     suspend fun searchMemory(
         pageKey: String,
@@ -136,6 +276,10 @@ object MemoryIntrospectionTools
         extractRegex: String = ""
     ): MemorySearchResult
     {
+        if(!hasContextAccess(pageKey, ContextAccessOperation.READ))
+        {
+            return MemorySearchResult(emptyList(), emptyList())
+        }
         if(!MemoryIntrospection.canRead(pageKey) || ContextLock.isPageLockedSuspend(pageKey))
         {
             return MemorySearchResult(emptyList(), emptyList())
@@ -161,13 +305,26 @@ object MemoryIntrospectionTools
     /**
      * Adds or updates a lorebook entry in a page.
      * Respects MemoryIntrospection write leash and ContextLock (cannot modify locked entries).
+     *
+     * @param pageKey Page to update.
+     * @param entry Lorebook entry to add or replace.
+     * @return `true` when the entry was updated.
      */
     suspend fun updateLorebookEntry(pageKey: String, entry: LoreBook): Boolean
     {
-        if(!MemoryIntrospection.canWriteSuspend(pageKey) || ContextLock.isPageLockedSuspend(pageKey)) return false
-        if(ContextLock.isKeyLockedSuspend(entry.key)) return false
+        if(!hasContextAccess(pageKey, ContextAccessOperation.WRITE)) return false
+        val canWrite = try
+        {
+            MemoryIntrospection.canWriteSuspend(pageKey)
+        }
+        catch(_: ContextAccessDeniedException)
+        {
+            false
+        }
+        if(!canWrite || ContextLock.isPageLockedSuspend(pageKey)) return false
+        if(ContextLock.isKeyLockedSuspend(entry.key, pageKey = pageKey)) return false
 
-        ContextBank.mutateContextWindowSuspend(pageKey, mode = StorageMode.MEMORY_AND_DISK) { window ->
+        ContextBank.mutateContextWindowSuspend(pageKey, mode = ContextBank.getStorageMode(pageKey)) { window ->
             window.addLoreBookEntryWithObject(entry)
         }
         return true
@@ -176,14 +333,27 @@ object MemoryIntrospectionTools
     /**
      * Deletes a lorebook entry from a page.
      * Respects MemoryIntrospection write leash and ContextLock.
+     *
+     * @param pageKey Page to update.
+     * @param key Lorebook key to delete.
+     * @return `true` when an entry was deleted.
      */
     suspend fun deleteLorebookEntry(pageKey: String, key: String): Boolean
     {
-        if(!MemoryIntrospection.canWriteSuspend(pageKey) || ContextLock.isPageLockedSuspend(pageKey)) return false
-        if(ContextLock.isKeyLockedSuspend(key)) return false
+        if(!hasContextAccess(pageKey, ContextAccessOperation.WRITE)) return false
+        val canWrite = try
+        {
+            MemoryIntrospection.canWriteSuspend(pageKey)
+        }
+        catch(_: ContextAccessDeniedException)
+        {
+            false
+        }
+        if(!canWrite || ContextLock.isPageLockedSuspend(pageKey)) return false
+        if(ContextLock.isKeyLockedSuspend(key, pageKey = pageKey)) return false
 
         var removed = false
-        ContextBank.mutateContextWindowSuspend(pageKey, mode = StorageMode.MEMORY_AND_DISK) { window ->
+        ContextBank.mutateContextWindowSuspend(pageKey, mode = ContextBank.getStorageMode(pageKey)) { window ->
             removed = window.loreBookKeys.remove(key) != null
         }
         return removed
@@ -192,9 +362,13 @@ object MemoryIntrospectionTools
     /**
      * Retrieves the todo list for a page.
      * Respects MemoryIntrospection leash and ContextLock.
+     *
+     * @param pageKey Todo-list key to retrieve.
+     * @return The todo list, or `null` when it is unavailable.
      */
     suspend fun getTodoList(pageKey: String): TodoList?
     {
+        if(!hasContextAccess(pageKey, ContextAccessOperation.READ, ContextResourceKind.TODO_LIST)) return null
         if(!MemoryIntrospection.canRead(pageKey) || ContextLock.isPageLockedSuspend(pageKey)) return null
         return ContextBank.getPagedTodoListSuspend(pageKey)
     }
@@ -202,16 +376,109 @@ object MemoryIntrospectionTools
     /**
      * Updates the todo list for a page.
      * Respects MemoryIntrospection write leash and ContextLock.
+     *
+     * @param pageKey Todo-list key to update.
+     * @param todoList Replacement todo list.
+     * @return `true` when the list was updated.
      */
     suspend fun updateTodoList(pageKey: String, todoList: TodoList): Boolean
     {
-        if(!MemoryIntrospection.canWriteSuspend(pageKey) || ContextLock.isPageLockedSuspend(pageKey)) return false
-        ContextBank.emplaceTodoListSuspend(pageKey, todoList, StorageMode.MEMORY_AND_DISK)
+        return updateTodoListInternal(pageKey, todoList, propagateAccessDenial = false)
+    }
+
+    /**
+     * Update a todo list while preserving typed ContextBank denials for secure
+     * callers. The public legacy method above keeps its historical Boolean
+     * result contract.
+     *
+     * @param pageKey Todo-list key to update.
+     * @param todoList Replacement todo list.
+     * @return `true` when the list was updated.
+     */
+    internal suspend fun updateTodoListWithTypedAccessDenial(
+        pageKey: String,
+        todoList: TodoList
+    ): Boolean
+    {
+        return updateTodoListInternal(pageKey, todoList, propagateAccessDenial = true)
+    }
+
+    /**
+     * Execute the todo update with an explicit legacy-versus-secure denial policy.
+     *
+     * @param pageKey Todo-list key to update.
+     * @param todoList Replacement todo list.
+     * @param propagateAccessDenial Whether typed access denials should escape.
+     * @return `true` when the list was updated.
+     */
+    private suspend fun updateTodoListInternal(
+        pageKey: String,
+        todoList: TodoList,
+        propagateAccessDenial: Boolean
+    ): Boolean
+    {
+        if(!hasContextAccess(pageKey, ContextAccessOperation.WRITE, ContextResourceKind.TODO_LIST)) return false
+        val canWrite = try
+        {
+            MemoryIntrospection.canWriteSuspend(pageKey)
+        }
+        catch(e: ContextAccessDeniedException)
+        {
+            if(propagateAccessDenial)
+            {
+                throw e
+            }
+            return false
+        }
+        if(!canWrite || ContextLock.isPageLockedSuspend(pageKey)) return false
+        try
+        {
+            ContextBank.emplaceTodoListSuspend(pageKey, todoList, ContextBank.getStorageMode(pageKey))
+        }
+        catch(e: ContextAccessDeniedException)
+        {
+            if(propagateAccessDenial)
+            {
+                throw e
+            }
+            return false
+        }
         return true
     }
 
     /**
+     * Preflight ContextBank authority before optional query backends or local
+     * value reads are invoked. Legacy tools translate a typed denial back to
+     * their historical safe-result contract.
+     *
+     * @param pageKey ContextBank storage key.
+     * @param operation Operation to authorize.
+     * @param kind Resource kind being accessed.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     * @return `true` when access is authorized or no scope is active.
+     */
+    private suspend fun hasContextAccess(
+        pageKey: String,
+        operation: ContextAccessOperation,
+        kind: ContextResourceKind = ContextResourceKind.CONTEXT_WINDOW,
+        skipRemote: Boolean = false
+    ): Boolean
+    {
+        return try
+        {
+            ContextBank.requireAccessSuspend(pageKey, kind, operation, skipRemote)
+            true
+        }
+        catch(_: ContextAccessDeniedException)
+        {
+            false
+        }
+    }
+
+    /**
      * Registers all memory introspection tools in the FunctionRegistry and adds them to a PcpContext.
+     *
+     * @param context PCP context that receives the tool options.
      */
     fun registerAndEnable(context: PcpContext)
     {

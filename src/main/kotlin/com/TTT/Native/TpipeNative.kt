@@ -1,8 +1,14 @@
 package com.TTT.Native
 
 import com.TTT.Pipe.Pipe
+import com.TTT.P2P.P2PRegistry
 import com.TTT.Pipeline.Pipeline
 import com.TTT.Util.ProcessName
+import com.TTT.Config.TPipeConfig
+import com.TTT.Debug.PipeTracer
+import io.ktor.server.engine.EmbeddedServer
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
 
 /**
  * The native-side lifecycle singleton. Holds the init state, the capability manifest,
@@ -13,11 +19,20 @@ import com.TTT.Util.ProcessName
  * (Kotlin) separate lets the Java side stay minimal and lets the Kotlin side use
  * coroutines, value classes, and the rest of the language.
  */
+/**
+ * Deepest cause chain rendered by [TpipeNative.setLastError]. Native mode has no
+ * stack trace to hand a C caller, so a runaway chain would produce an unbounded
+ * error payload; wrapping an error report in more than this many layers is far
+ * more likely to be a cycle than a genuine nesting depth.
+ */
+private const val MAX_FAILURE_SEGMENTS: Int = 12
+
 object TpipeNative {
     @Volatile private var initialized: Boolean = false
+    @Volatile private var runtimeFinalized: Boolean = false
     @Volatile private var initTimestamp: Long = 0L
 
-    /** Cached capability manifest, computed once on first call. */
+    /** Cached capability manifest for the current lifecycle/options state. */
     @Volatile private var cachedCapabilitiesJson: String? = null
 
     /** Cached ABI version string, computed once at init. */
@@ -32,55 +47,346 @@ object TpipeNative {
     /** The most recent init options. Used by the capability manifest. */
     @Volatile private var lastInitOptions: TpipeInitOptions? = null
 
+    /** Loopback-only remote-memory server owned by the native lifecycle. */
+    @Volatile private var remoteMemoryServer: EmbeddedServer<*, *>? = null
+
+    /** Remote-memory flag value observed before the current ABI lifecycle changed it. */
+    @Volatile private var nativeLifecyclePreviousRemoteMemory: Boolean? = null
+
+    /** Provider targets retained after a failed cleanup so shutdown can retry safely. */
+    private val pendingProviderCleanupLock = Any()
+    private val pendingProviderCleanup = java.util.IdentityHashMap<Pipe, Throwable>()
+
+    /** Marks the current call as applying a freshly decoded snapshot from the native ABI. */
+    private val nativeAbiSettingsApplication = ThreadLocal.withInitial { false }
+
+    /** Whether the current thread is in the ABI-only settings application path. */
+    internal fun isNativeAbiSettingsApplication(): Boolean = nativeAbiSettingsApplication.get()
+
+    /**
+     * Marks a native-ABI settings propagation while retaining the JVM copy contract.
+     *
+     * The ABI decoder creates one [com.TTT.Structs.PipeSettings] for a request, but recursive propagation can apply
+     * that object to several leaves. [com.TTT.Pipe.Pipe.applyPipeSettings] therefore uses generated serialization to
+     * detach a copy for each leaf in this scope, avoiding Kotlin reflection while preventing nested mutable state
+     * from being shared. Ordinary JVM callers remain on the original reflection-based deepCopy() implementation.
+     */
+    internal fun <T> withNativeAbiSettingsApplication(block: () -> T): T {
+        val previous = nativeAbiSettingsApplication.get()
+        nativeAbiSettingsApplication.set(true)
+        return try {
+            block()
+        } finally {
+            nativeAbiSettingsApplication.set(previous)
+        }
+    }
+
+    /** Retain a provider target when ABI resource cleanup fails after handle release. */
+    internal fun recordPendingProviderCleanup(pipe: Pipe, failure: Throwable) {
+        synchronized(pendingProviderCleanupLock) {
+            val previous = pendingProviderCleanup[pipe]
+            if (previous == null) {
+                pendingProviderCleanup[pipe] = failure
+            } else if (previous !== failure) {
+                previous.addSuppressed(failure)
+            }
+        }
+    }
+
+    /** Remove a provider target once its ABI-owned resources have been closed successfully. */
+    private fun completePendingProviderCleanup(pipe: Pipe) {
+        synchronized(pendingProviderCleanupLock) {
+            pendingProviderCleanup.remove(pipe)
+        }
+    }
+
+    /** Snapshot pending targets without holding the lock while cleanup runs. */
+    private fun pendingProviderCleanupSnapshot(): List<Pipe> = synchronized(pendingProviderCleanupLock) {
+        pendingProviderCleanup.keys.toList()
+    }
+
+    /** Check whether native finalization or a new lifecycle must remain blocked. */
+    private fun hasPendingProviderCleanup(): Boolean = synchronized(pendingProviderCleanupLock) {
+        pendingProviderCleanup.isNotEmpty()
+    }
+
+    /** Preserve every cleanup error while presenting the first as the ABI last error. */
+    private fun combineProviderCleanupFailures(failures: List<Throwable>): Throwable? {
+        val primary = failures.firstOrNull() ?: return null
+        if (failures.size == 1) return primary
+        val details = failures.joinToString("; ") { failure ->
+            "${failure.javaClass.simpleName}: ${failure.message ?: "<no message>"}"
+        }
+        return RuntimeException("Provider cleanup failed for ${failures.size} pipe(s): $details", primary).apply {
+            failures.drop(1).forEach { failure ->
+                if (failure !== primary) addSuppressed(failure)
+            }
+        }
+    }
+
+    /** Retry resources whose handle was already invalidated after an earlier close timeout. */
+    private fun retryPendingProviderCleanup(): Throwable? {
+        val failures = mutableListOf<Throwable>()
+        pendingProviderCleanupSnapshot().forEach { pipe ->
+            val failure = NativeBridge.releaseProviderPipeResourcesForAbiShutdown(pipe)
+            if (failure == null) {
+                completePendingProviderCleanup(pipe)
+            } else {
+                recordPendingProviderCleanup(pipe, failure)
+                failures += failure
+            }
+        }
+        return combineProviderCleanupFailures(failures)
+    }
+
     /**
      * Called from `TPipe_init`. Idempotent. Returns true on success, false on error.
      * On error, the thread-local last error is set.
      */
     fun init(options: TpipeInitOptions?): Boolean {
+        if (runtimeFinalized) {
+            setLastError(-103, "TPipe runtime has been finalized and cannot be reinitialized")
+            return false
+        }
+        if (CallbackRegistry.isShutdownInProgress()) {
+            setLastError(-103, "TPipe shutdown is still draining native callbacks")
+            return false
+        }
+        if (hasPendingProviderCleanup() ||
+            (!initialized && NativeBridge.hasNativeOwnedCodexManagers())) {
+            setLastError(-103, "TPipe has native provider resources awaiting cleanup; retry TPipe_shutdown before initialization")
+            return false
+        }
         if (initialized) {
             setLastError(-9, "TPipe is already initialized")
             return false
         }
+        val effectiveOptions = options ?: TpipeInitOptions()
+        if (effectiveOptions.structVersion != TpipeInitOptions.STRUCT_VERSION ||
+            effectiveOptions.maxHandles !in 1L..(1L shl TpipeHandle.INDEX_BITS) ||
+            effectiveOptions.maxStringLength <= 0L
+        ) {
+            setLastError(-5, "TPipe_init received invalid options")
+            return false
+        }
+        val previousMaxHandles = HandleRegistry.configuredMaxHandles()
+        val previousProcessName = ProcessName.snapshot()
+        val previousRemoteMemory = TPipeConfig.remoteMemoryEnabled
+        val previousTracing = PipeTracer.isEnabledForNativeRollback()
+        val previousOptions = lastInitOptions
         try {
-            // Apply options.
-            if (options != null) {
-                ProcessName.set(options.processName)
-                HandleRegistry.configure(options.maxHandles)
-            } else {
-                ProcessName.set("TPipe")
-                HandleRegistry.configure(65536L)
+            nativeLifecyclePreviousRemoteMemory = previousRemoteMemory
+            com.TTT.Context.ContextBank.resetNativeAbiRemoteHostingLifecycle()
+            // Validate/configure the handle table before mutating any process-wide option.
+            HandleRegistry.configure(effectiveOptions.maxHandles)
+            ProcessName.set(effectiveOptions.processName)
+            if (effectiveOptions.enableRemoteMemory) {
+                TPipeConfig.remoteMemoryEnabled = true
             }
+            if (effectiveOptions.enableTracing) PipeTracer.enable() else PipeTracer.disable()
+            if (effectiveOptions.enableRemoteMemory) startRemoteMemoryServer()
+            lastInitOptions = effectiveOptions
             initTimestamp = System.currentTimeMillis()
+            cachedCapabilitiesJson = null
             initialized = true
             return true
         } catch (t: Throwable) {
-            setLastError(-1, "TPipe_init failed: ${t.javaClass.simpleName}: ${t.message}")
+            if (remoteMemoryServer == null || !previousRemoteMemory) stopRemoteMemoryServer()
+            HandleRegistry.configure(previousMaxHandles)
+            previousProcessName?.let { ProcessName.set(it) }
+            TPipeConfig.remoteMemoryEnabled = previousRemoteMemory
+            nativeLifecyclePreviousRemoteMemory = null
+            if (previousTracing) PipeTracer.enable() else PipeTracer.disable()
+            lastInitOptions = previousOptions
+            cachedCapabilitiesJson = null
+            setLastError(
+                if (t is IllegalArgumentException) -5 else -1,
+                "TPipe_init failed: ${t.javaClass.simpleName}: ${t.message}"
+            )
             return false
         }
     }
 
+    /** Start the in-process remote-memory HTTP surface for an ABI lifecycle. */
+    private fun startRemoteMemoryServer() {
+        if (remoteMemoryServer != null) return
+        remoteMemoryServer = embeddedServer(
+            Netty,
+            port = remoteMemoryPort(),
+            host = "127.0.0.1",
+            module = com.TTT.module()
+        ).start(wait = false)
+    }
+
+    /** Resolve the loopback remote-memory port from the host environment. */
+    private fun remoteMemoryPort(): Int {
+        val configured = System.getenv("TPIPE_HTTP_PORT")?.trim().orEmpty()
+        if (configured.isEmpty()) return 8080
+        return configured.toIntOrNull()?.takeIf { it in 1..65535 }
+            ?: throw IllegalArgumentException("TPIPE_HTTP_PORT must be an integer between 1 and 65535")
+    }
+
+    /** Stop the in-process remote-memory HTTP surface, if enabled. */
+    private fun stopRemoteMemoryServer() {
+        remoteMemoryServer?.stop(1000, 2000)
+        remoteMemoryServer = null
+    }
+
+    /** Returns whether the process-wide native runtime has entered its terminal state. */
+    fun isRuntimeFinalized(): Boolean = runtimeFinalized
+
     /**
      * Called from `TPipe_shutdown`. Releases every live handle, clears the callback
-     * registry, and resets the handle generation. Idempotent in the sense that calling
-     * it when not initialized is a no-op returning false with a NOT_INITIALIZED error.
+     * registry, and resets the handle generation. If provider cleanup previously
+     * timed out, an uninitialized shutdown retries those retained resources only.
      */
     fun shutdown(): Boolean {
-        if (!initialized) {
+        val lifecycleWasInitialized = initialized
+        if (!lifecycleWasInitialized && !hasPendingProviderCleanup() &&
+            !NativeBridge.hasNativeOwnedCodexManagers()) {
             setLastError(-8, "TPipe is not initialized")
             return false
         }
+        if (CallbackRegistry.isInvokingOnCurrentThread()) {
+            setLastError(-1, "TPipe_shutdown cannot run reentrantly from a native callback")
+            return false
+        }
+        if (!CallbackRegistry.beginShutdown()) {
+            setLastError(-1, "TPipe callback shutdown is already in progress")
+            return false
+        }
         try {
+            if (!lifecycleWasInitialized) {
+                val retryFailures = buildList {
+                    retryPendingProviderCleanup()?.let(::add)
+                    addAll(NativeBridge.closeNativeOwnedCodexManagers())
+                }
+                combineProviderCleanupFailures(retryFailures)?.let {
+                    setLastError(it)
+                    return false
+                }
+                return true
+            }
+
+            val providerCleanupFailures = mutableListOf<Throwable>()
+            // The C callback token is host-owned and becomes invalid when callback
+            // registrations are drained below. Remove only our adapter and retain
+            // any JVM-installed process-wide backend.
+            NativeBridge.clearContextPersistenceBackendCallbackBindings()
+            // Stop only a refresh loop started through this ABI lifecycle. A JVM-owned
+            // process-global refresh loop must survive native shutdown.
+            P2PRegistry.stopTrustedRegistryAutoRefreshForNativeAbi()
+            // Session callbacks are attached to JVM PumpStations and may otherwise
+            // outlive the native handles that are invalidated by shutdown.
+            NativeBridge.clearPumpStationSessionBindings()
+            // Timeout tracking is also process-global and otherwise retains its dispatcher
+            // scope even after each individual pipe timer has been stopped.
+            val nativeOwnedPipes = java.util.Collections.newSetFromMap(
+                java.util.IdentityHashMap<Pipe, Boolean>(),
+            )
+            nativeOwnedPipes.addAll(pendingProviderCleanupSnapshot())
+            HandleRegistry.forEachLive { entry ->
+                when (val target = entry.target) {
+                    is Pipe -> nativeOwnedPipes += target
+                    is Pipeline -> nativeOwnedPipes += target.getPipes()
+                }
+            }
+            com.TTT.Pipe.PipeTimeoutManager.shutdownForPipes(nativeOwnedPipes)
+            // GenericOpenAI owns a Ktor client that must be joined before the
+            // native isolate tears down, even if the host skips explicit release.
+            nativeOwnedPipes.forEach { pipe ->
+                val failure = NativeBridge.releaseProviderPipeResourcesForAbiShutdown(pipe)
+                if (failure == null) {
+                    completePendingProviderCleanup(pipe)
+                } else {
+                    recordPendingProviderCleanup(pipe, failure)
+                    providerCleanupFailures += failure
+                }
+            }
+            // Codex OAuth managers are factory-owned native resources. Close them only after
+            // provider pipes are drained, and never close JVM-created managers.
+            providerCleanupFailures += NativeBridge.closeNativeOwnedCodexManagers()
             // Release every live handle.
             HandleRegistry.forEachLive { entry ->
                 releaseUnderlying(entry.target)
             }
+            NativeBridge.clearPumpStationEventObserverBindings()
+            NativeBridge.clearPathOutputCaptureBindings()
+            NativeBridge.clearPathExecutionFunctionBindings()
+            NativeBridge.clearPipelineCallbackBindings()
+            NativeBridge.clearPipeLambdaCallbackBindings()
+            NativeBridge.clearManifoldCallbackBindings()
+            NativeBridge.clearSplitterCallbackBindings()
+            NativeBridge.clearJunctionMemoryPolicyCallbackBindings()
+            NativeBridge.clearP2PAgentListingCallbackBindings()
+            NativeBridge.clearP2PTrustedRegistrySourceCallbackBindings()
+            NativeBridge.clearP2PRequirementsCallbackBindings()
+            NativeBridge.clearStreamingManagerCallbackBindings()
+            NativeBridge.clearDistributionGridCallbackBindings()
+            NativeBridge.clearDistributionGridMemoryPolicyCallbackBindings()
+            NativeBridge.clearProcessGlobalCallbackBindings()
+            NativeBridge.clearP2PHostedPolicyCallbackBindings()
+            NativeBridge.clearMemoryCallbackBindings()
+            NativeBridge.clearContextBankCallbackBindings()
+            NativeBridge.clearMcpResourceSubscriptionManagerCallbackBindings()
+            NativeBridge.clearMcpServerSessionLifecycleBindings()
+            NativeBridge.clearCallbackFunctionBindings()
+            NativeBridge.clearHandleOwnedState()
             HandleRegistry.reset()
-            CallbackRegistry.clear()
+            NativeBridge.clearStreamingCallbackBindings()
+            NativeBridge.clearP2PAgentListMutexOwners()
+            val nativeContextRemoteMemory = com.TTT.Context.ContextBank.stopNativeAbiRemoteHosting()
+            stopRemoteMemoryServer()
+            com.TTT.Context.ContextBank.restoreNativeAbiRemoteMemory(
+                nativeLifecyclePreviousEnabled = nativeLifecyclePreviousRemoteMemory,
+                nativeContextPreviousEnabled = nativeContextRemoteMemory
+            )
+            nativeLifecyclePreviousRemoteMemory = null
+            PipeTracer.disable()
+            lastInitOptions = null
+            initTimestamp = 0L
+            cachedCapabilitiesJson = null
             initialized = false
+            combineProviderCleanupFailures(providerCleanupFailures)?.let {
+                setLastError(it)
+                return false
+            }
             return true
         } catch (t: Throwable) {
             setLastError(-1, "TPipe_shutdown failed: ${t.javaClass.simpleName}: ${t.message}")
             return false
+        } finally {
+            // Keep registrations blocked until handle/callback bindings and every other
+            // shutdown-owned resource are fully torn down.
+            CallbackRegistry.finishShutdown()
+        }
+    }
+
+    /**
+     * Permanently shuts down Kotlin's shared coroutine dispatchers before the host tears down
+     * the GraalVM isolate. This is intentionally separate from [shutdown]: `shutdown()` is
+     * reversible and must preserve the documented init/shutdown/re-init contract, while this
+     * terminal operation is only valid after TPipe has been shut down and makes the native
+     * process safe to unload or tear down after provider servers have created dispatcher workers.
+     */
+    @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+    fun finalizeNative(): Boolean {
+        if (hasPendingProviderCleanup() || NativeBridge.hasNativeOwnedCodexManagers()) {
+            setLastError(-103, "TPipe provider resources are still awaiting cleanup; retry TPipe_shutdown before finalization")
+            return false
+        }
+        if (initialized) {
+            setLastError(-103, "TPipe_finalize requires TPipe_shutdown first")
+            return false
+        }
+        if (runtimeFinalized) return true
+        return try {
+            kotlinx.coroutines.Dispatchers.shutdown()
+            runtimeFinalized = true
+            true
+        } catch (t: Throwable) {
+            setLastError(-1, "TPipe_finalize failed: ${t.javaClass.simpleName}: ${t.message}")
+            false
         }
     }
 
@@ -128,16 +434,70 @@ object TpipeNative {
     /**
      * Sets the most recent error from a thrown exception. Picks a sensible code
      * based on the exception type.
+     *
+     * A C caller has no stack trace, so the cause chain is the only evidence of
+     * what actually ran that survives the ABI boundary. Reporting only the
+     * outermost exception hides the real failure whenever the outermost is a
+     * wrapper whose own message is empty — `InvocationTargetException` is the
+     * common case, and a failed reflective dispatch through the bridge would
+     * otherwise be reported as a bare `<no message>` with no way to localize
+     * it. The whole chain is therefore rendered, as are suppressed failures,
+     * which no ABI caller can reach at all once the catch block returns.
+     *
+     * @see [describeFailure]
      */
     fun setLastError(t: Throwable) {
         val code = when (t) {
+            is com.TTT.Context.ContextAccessDeniedException -> -105
             is IllegalArgumentException -> -5
             is IllegalStateException -> -103
             is NullPointerException -> -3
             is OutOfMemoryError -> -6
             else -> -1
         }
-        setLastError(code, "${t.javaClass.simpleName}: ${t.message ?: "<no message>"}")
+        setLastError(code, describeFailure(t))
+    }
+
+    /**
+     * Renders [failure] and its causal chain as one diagnostic line, for
+     * example `IllegalStateException: start failed: IOException: no route`.
+     *
+     * Each distinct message is reported once: an exception that merely repeats
+     * the text of something already rendered contributes nothing, which is what
+     * keeps reflective wrappers from double-reporting their targets. Causation
+     * cycles are broken by identity rather than by depth alone, and the walk
+     * stops after [MAX_FAILURE_SEGMENTS] failures.
+     */
+    private fun describeFailure(failure: Throwable): String
+    {
+        val rendered = StringBuilder()
+        val visited = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Throwable, Boolean>())
+        var current: Throwable? = failure
+        while(current != null && visited.size < MAX_FAILURE_SEGMENTS && visited.add(current))
+        {
+            appendFailureSegment(rendered, current.javaClass.simpleName, current.message)
+            current.suppressed.forEach { suppressed ->
+                if(visited.add(suppressed))
+                {
+                    appendFailureSegment(rendered, "suppressed ${suppressed.javaClass.simpleName}", suppressed.message)
+                }
+            }
+            current = current.cause
+        }
+        return rendered.toString()
+    }
+
+    /**
+     * Appends one `Class: detail` segment to [rendered], skipping it when the
+     * same detail has already been reported by an earlier, more specific
+     * failure.
+     */
+    private fun appendFailureSegment(rendered: StringBuilder, className: String, detail: String?)
+    {
+        val text = detail?.takeIf { it.isNotBlank() } ?: "<no message>"
+        if(rendered.contains(text)) return
+        if(rendered.isNotEmpty()) rendered.append(": ")
+        rendered.append(className).append(": ").append(text)
     }
 
     /**
@@ -178,6 +538,7 @@ object TpipeNative {
         -102 -> "TPIPE_ERR_RATE_LIMITED"
         -103 -> "TPIPE_ERR_INVALID_STATE"
         -104 -> "TPIPE_ERR_NOT_SUPPORTED"
+        -105 -> "TPIPE_ERR_ACCESS_DENIED"
         -200 -> "TPIPE_ERR_PIPE_EXECUTION_FAILED"
         -201 -> "TPIPE_ERR_PIPELINE_EXECUTION_FAILED"
         -202 -> "TPIPE_ERR_CONTEXT_OVERFLOW"
@@ -201,6 +562,12 @@ object TpipeNative {
             setLastError(-2, "Invalid or released handle: 0x${handle.raw.toString(16)}")
             return null
         }
+        // Provider-specific handles wrap real Pipe subclasses. Base Pipe ABI
+        // entrypoints must remain usable with those handles, just as the JVM
+        // inherited API is usable on the provider instance; retain exact-kind
+        // validation for every unrelated handle family.
+        if (expected == HandleKind.PIPE && entry.target is Pipe) return entry
+        if (expected == HandleKind.PIPELINE && entry.target is Pipeline) return entry
         if (entry.kind != expected) {
             setLastError(-2, "Wrong handle kind: expected $expected, got ${entry.kind}")
             return null
@@ -238,35 +605,17 @@ object TpipeNative {
         append("\",\"featureGroups\":[")
         append(TpipeAbiFeature.enabledGroups().joinToString(",") { "\"$it\"" })
         append("],\"symbols\":[")
-        // Cycle 1: hand-listed. Cycle 2: introspect the bootstrap class.
-        append("\"TPipe_init\",")
-        append("\"TPipe_shutdown\",")
-        append("\"TPipe_isInitialized\",")
-        append("\"TPipe_getVersion\",")
-        append("\"TPipe_getCapabilities\",")
-        append("\"TPipe_getLastError\",")
-        append("\"TPipe_errorString\",")
-        append("\"TPipe_RegisterLambda\",")
-        append("\"TPipe_ReleaseLambda\",")
-        append("\"TPipe_Pipe_create\",")
-        append("\"TPipe_Pipe_release\",")
-        append("\"TPipe_Pipe_setName\",")
-        append("\"TPipe_Pipe_getName\",")
-        append("\"TPipe_Pipe_setSystemPrompt\",")
-        append("\"TPipe_Pipe_getSystemPrompt\",")
-        append("\"TPipe_Pipe_setUserPrompt\",")
-        append("\"TPipe_Pipe_execute\",")
-        append("\"TPipe_Pipeline_create\",")
-        append("\"TPipe_Pipeline_release\",")
-        append("\"TPipe_Pipeline_setName\",")
-        append("\"TPipe_Pipeline_getName\",")
-        append("\"TPipe_Pipeline_add\",")
-        append("\"TPipe_Pipeline_execute\",")
-        append("\"TPipe_Pipeline_release\"")
+        append(TpipeAbiSymbols.ENABLED_SYMBOLS.joinToString(",") { "\"${jsonEscape(it)}\"" })
         append("],\"limits\":{\"maxHandleCount\":")
-        append(HandleRegistry.size()) // current; the configured max is also exposed in init
-        append(",\"maxStringLength\":16777216,\"maxArrayLength\":1048576}}")
+        append(HandleRegistry.configuredMaxHandles())
+        append(",\"maxStringLength\":")
+        append(configuredMaxStringLength())
+        append(",\"maxArrayLength\":1048576}}")
     }
+
+    /** Maximum UTF-8 byte length returned by one ABI string-output operation. */
+    @JvmName("configuredMaxStringLengthForAbi")
+    internal fun configuredMaxStringLength(): Long = lastInitOptions?.maxStringLength ?: 16L * 1024L * 1024L
 
     private fun hostTriple(): String {
         val os = System.getProperty("os.name") ?: "unknown"

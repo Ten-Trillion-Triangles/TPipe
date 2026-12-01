@@ -7,6 +7,9 @@ import com.TTT.Context.MiniBank
 import com.TTT.Debug.TraceConfig
 import com.TTT.Debug.TraceDetailLevel
 import com.TTT.Debug.TraceFormat
+import com.TTT.Enums.PumpStationGoalHistorySource
+import com.TTT.Enums.PumpStationHistoryTransport
+import com.TTT.Enums.PumpStationLatestContentPosition
 import com.TTT.P2P.KillSwitch
 import com.TTT.P2P.KillSwitchContext
 import com.TTT.P2P.P2PInterface
@@ -86,6 +89,9 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      * time by seeding [PumpStationInterruptService].
      */
     var interruptConfiguration: PumpStationInterruptConfiguration? = null
+
+    /** Optional stable implementation guidance for the station control agents. */
+    var implementationPlan: String? = null
 
 //=========================================Agent Assignments=========================================================
 
@@ -507,6 +513,21 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      */
     var maxRawTurnHistorySize: Int? = null
 
+    /** History representation supplied to PumpStation agents. */
+    var historyTransport: PumpStationHistoryTransport = PumpStationHistoryTransport.TextOnly
+
+    /** History source supplied to the goal-validation agent. */
+    var goalHistorySource: PumpStationGoalHistorySource = PumpStationGoalHistorySource.Curated
+
+    /** Whether latest prior agent output is injected into dispatch text. */
+    var latestContentInjectionEnabled: Boolean = true
+
+    /** Location of latest prior agent output in dispatch text. */
+    var latestContentPosition: PumpStationLatestContentPosition = PumpStationLatestContentPosition.Suffix
+
+    /** Whether exact latest-output duplicates in turn history are suppressed. */
+    var deduplicateLatestContentAgainstHistory: Boolean = true
+
     /**
      * Threshold (0.0-1.0) of context window utilization that triggers
      * blowout detection. Defaults to 0.9 (90%).
@@ -543,6 +564,16 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      * to the next-turn dispatch history (no hard dispatch failure).
      */
     var requirePathSelectionRationale: Boolean = true
+
+    /** Whether raw rejected output appears in future-agent turn-history notices. */
+    var retainRejectedDispatchOutputInTurnHistory: Boolean
+        get() = failurePolicy.retainRejectedDispatchOutputInTurnHistory
+        set(value) { failurePolicy.retainRejectedDispatchOutputInTurnHistory = value }
+
+    /** Whether raw rejected output is included in the immediate repair prompt. */
+    var includeRejectedDispatchOutputInRepairPrompt: Boolean
+        get() = failurePolicy.includeRejectedDispatchOutputInRepairPrompt
+        set(value) { failurePolicy.includeRejectedDispatchOutputInRepairPrompt = value }
 
     /**
      * Failure recovery policy for common failure modes.
@@ -768,6 +799,26 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     {
         val mb = MemoryBlock(this)
         mb.block()
+    }
+
+    /**
+     * Configure history transport and latest-output placement.
+     *
+     * @param block Prompt configuration values to apply.
+     */
+    fun promptConfiguration(block: PromptConfigurationBlock.() -> Unit)
+    {
+        val targetBuilder = resolveActiveBuilder()
+        val promptBlock = PromptConfigurationBlock(targetBuilder)
+        promptBlock.block()
+    }
+
+    /** Configure stable implementation guidance for judge, dispatch, and goal agents. */
+    fun implementationPlan(plan: String?): PumpStationBuilder<S>
+    {
+        val targetBuilder = resolveActiveBuilder()
+        targetBuilder.implementationPlan = com.TTT.Pipe.normalizeImplementationPlan(plan)
+        return this
     }
 
     /**
@@ -1020,6 +1071,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         compactionConfiguration = source.compactionConfiguration
         steeringConfiguration = source.steeringConfiguration
         interruptConfiguration = source.interruptConfiguration
+        implementationPlan = source.implementationPlan
         judgeAgent = source.judgeAgent
         dispatchAgent = source.dispatchAgent
         interventionAgent = source.interventionAgent
@@ -1060,6 +1112,11 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         concurrencyMode = source.concurrencyMode
         maxGoalFailAttempts = source.maxGoalFailAttempts
         maxRawTurnHistorySize = source.maxRawTurnHistorySize
+        historyTransport = source.historyTransport
+        goalHistorySource = source.goalHistorySource
+        latestContentInjectionEnabled = source.latestContentInjectionEnabled
+        latestContentPosition = source.latestContentPosition
+        deduplicateLatestContentAgainstHistory = source.deduplicateLatestContentAgainstHistory
         pathExecutionShape = source.pathExecutionShape
         blowoutThreshold = source.blowoutThreshold
         memoryUpdateTimeoutMs = source.memoryUpdateTimeoutMs
@@ -1146,6 +1203,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         val steeringService = steeringConfiguration?.let { PumpStationSteeringService(it) }
             ?: PumpStationSteeringService()
         val station = PumpStation(steeringService = steeringService)
+            .setSteeringTargetMode(
+                steeringConfiguration?.targetMode ?: PumpStationControlTargetMode.DeepestActive
+            )
+            .setInterruptTargetMode(
+                interruptConfiguration?.targetMode ?: PumpStationControlTargetMode.DeepestActive
+            )
 
         // Seed the interrupt service with the configured initial queue.
         // The service is created in PumpStation's primary constructor as an
@@ -1198,6 +1261,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setHealthSystemPrompt(healthSystemPrompt)
             .setLorebookSystemPrompt(lorebookSystemPrompt)
             .setGoalSystemPrompt(goalSystemPrompt)
+            .setImplementationPlan(implementationPlan)
 
         // Event observer
         eventObserver?.let { station.setEventObserver(it) }
@@ -1246,6 +1310,11 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setMaxTurnHistorySize(maxTurnHistorySize)
             .setMaxGoalFailAttempts(maxGoalFailAttempts)
             .setMaxRawTurnHistorySize(maxRawTurnHistorySize)
+            .setHistoryTransport(historyTransport)
+            .setGoalHistorySource(goalHistorySource)
+            .setLatestContentInjectionEnabled(latestContentInjectionEnabled)
+            .setLatestContentPosition(latestContentPosition)
+            .setDeduplicateLatestContentAgainstHistory(deduplicateLatestContentAgainstHistory)
             .setBlowoutThreshold(blowoutThreshold)
             .setMemoryUpdateTimeoutMs(memoryUpdateTimeoutMs)
             .setMaxBlowoutRecoveries(maxBlowoutRecoveries)
@@ -2181,6 +2250,9 @@ class SteeringPolicyBuilder
     private val persistentOverlays: MutableMap<PumpStationPausePhase, MultimodalContent> = mutableMapOf()
     private val oneShotInstructions: MutableMap<PumpStationPausePhase, MutableList<MultimodalContent>> = mutableMapOf()
 
+    /** Routing mode for phase steering controls issued against this station. */
+    var targetMode: PumpStationControlTargetMode = PumpStationControlTargetMode.DeepestActive
+
     /**
      * Set a persistent overlay for [phase]. The instruction fires on every occurrence
      * of [phase] until replaced by another `persistentOverlay` call or cleared at runtime.
@@ -2225,7 +2297,8 @@ class SteeringPolicyBuilder
     {
         return PumpStationSteeringConfiguration(
             initialPersistentOverlays = persistentOverlays.toMap(),
-            initialOneShotInstructions = oneShotInstructions.mapValues { it.value.toList() }
+            initialOneShotInstructions = oneShotInstructions.mapValues { it.value.toList() },
+            targetMode = targetMode
         )
     }
 }
@@ -2240,6 +2313,19 @@ class SteeringPolicyBuilder
 data class PumpStationInterruptConfiguration(
     val initialQueue: Map<PumpStationPausePhase, List<MultimodalContent>> = emptyMap()
 )
+{
+    /** Routing mode for momentary controls created from this configuration. */
+    var targetMode: PumpStationControlTargetMode = PumpStationControlTargetMode.DeepestActive
+
+    /** Constructor that adds target routing without changing the original data-class ABI. */
+    constructor(
+        initialQueue: Map<PumpStationPausePhase, List<MultimodalContent>>,
+        targetMode: PumpStationControlTargetMode
+    ) : this(initialQueue)
+    {
+        this.targetMode = targetMode
+    }
+}
 
 /**
  * DSL block for seeding [PumpStationInterruptService] at construction time.
@@ -2257,6 +2343,9 @@ data class PumpStationInterruptConfiguration(
 @PumpStationDslMarker
 class PumpStationInterruptPolicyBuilder
 {
+    /** Routing mode for momentary interrupt controls. */
+    var targetMode: PumpStationControlTargetMode = PumpStationControlTargetMode.DeepestActive
+
     /**
      * Initial queue, exposed as a MutableMap so the DSL caller can use both
      * the function-call form (`initialQueue(phase, contents)`) and the
@@ -2276,7 +2365,8 @@ class PumpStationInterruptPolicyBuilder
     internal fun build(): PumpStationInterruptConfiguration
     {
         return PumpStationInterruptConfiguration(
-            initialQueue = initialQueue.toMap()
+            initialQueue = initialQueue.toMap(),
+            targetMode = targetMode
         )
     }
 }
@@ -2431,4 +2521,36 @@ class CompactionBlock
     {
         rolledBackFunction = handler
     }
+}
+
+/**
+ * DSL block for PumpStation prompt transport and latest-output placement.
+ */
+@PumpStationDslMarker
+class PromptConfigurationBlock(private val builder: PumpStationBuilder<*>)
+{
+    /** History transport used by judge, dispatch, and goal content. */
+    var historyTransport: PumpStationHistoryTransport
+        get() = builder.historyTransport
+        set(value) { builder.historyTransport = value }
+
+    /** History source used by goal validation; defaults to curated history. */
+    var goalHistorySource: PumpStationGoalHistorySource
+        get() = builder.goalHistorySource
+        set(value) { builder.goalHistorySource = value }
+
+    /** Whether latest prior agent output is injected into dispatch text. */
+    var latestContentInjectionEnabled: Boolean
+        get() = builder.latestContentInjectionEnabled
+        set(value) { builder.latestContentInjectionEnabled = value }
+
+    /** Position of latest prior agent output in dispatch text. */
+    var latestContentPosition: PumpStationLatestContentPosition
+        get() = builder.latestContentPosition
+        set(value) { builder.latestContentPosition = value }
+
+    /** Whether exact latest-output duplicates in turn history are suppressed. */
+    var deduplicateLatestContentAgainstHistory: Boolean
+        get() = builder.deduplicateLatestContentAgainstHistory
+        set(value) { builder.deduplicateLatestContentAgainstHistory = value }
 }

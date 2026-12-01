@@ -21,5 +21,17 @@ package genericOpenAIPipe.api
  *                    change.
  */
 data class RequestSerializationOptions(
-    val metadata: Map<String, Any?> = emptyMap(),
+    val metadata: Map<String, Any?>,
+    val responsesPolicy: OpenAIResponsesWirePolicy? = null,
 )
+{
+    /** Retains the original no-argument, one-argument, and default-argument JVM constructors. */
+    constructor(metadata: Map<String, Any?> = emptyMap()): this(metadata, null)
+
+    /** Keeps the committed-main named `responsesPolicy` constructor call available. */
+    constructor(responsesPolicy: OpenAIResponsesWirePolicy?): this(emptyMap(), responsesPolicy)
+
+    /** Retains the original `copy(Map)` and `copy$default` ABI while preserving the added policy. */
+    fun copy(metadata: Map<String, Any?> = this.metadata): RequestSerializationOptions =
+        RequestSerializationOptions(metadata, responsesPolicy)
+}

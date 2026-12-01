@@ -8,9 +8,9 @@ A process embedding `libtpipe-abi.so` (or .dll / .dylib) must:
 
 1. **Provide a JVM, OR** be a process where the JVM is loaded alongside the .so. Native-image with `@CEntryPoint` produces a self-contained shared library that bundles the JVM-side state; the host does not need a separate Java installation. The .so is linked as a normal C library.
 
-2. **Call `TPipe_init` before any other TPipe_* symbol** (with the documented exception of `TPipe_getVersion`, `TPipe_getCapabilities`, `TPipe_isInitialized`, and `TPipe_errorString`, which are safe to call pre-init).
+2. **Call `TPipe_init` before any feature TPipe_* symbol** (with the documented exception of `TPipe_getVersion`, `TPipe_getCapabilities`, `TPipe_isInitialized`, and `TPipe_errorString`, which are safe to call pre-init). Some pure factory routes currently permit pre-init allocation because internal initialization enforcement is not uniform; that is unsupported and must not be used as a host contract.
 
-3. **Call `TPipe_shutdown` on process exit** (or on dynamic-reload boundary). This is the host's responsibility; native-image does not register `atexit` handlers because the host may not want them.
+3. **Call `TPipe_shutdown` on process exit** (or on dynamic-reload boundary). For final Graal isolate teardown, call `TPipe_finalize` after `TPipe_shutdown`; this is terminal and must not be followed by `TPipe_init`.
 
 4. **Pass UTF-8 strings.** The ABI assumes all C strings are valid UTF-8. The host's string type is its own concern; the host is responsible for transcoding.
 
@@ -32,12 +32,18 @@ A process embedding `libtpipe-abi.so` (or .dll / .dylib) must:
 - **A `JNIEnv*`.** All JNI calls happen inside the .so, behind the @CEntryPoint boundary. The host calls C functions only.
 - **Thread management for TPipe-internal work.** TPipe manages its own coroutine scope and worker threads. The host calls C functions synchronously; if a TPipe operation would block, the host should call it on a worker thread.
 - **A specific allocator.** All allocations inside the ABI are done by TPipe's internal allocator. The host's `malloc` is not invoked by TPipe.
-- **Configuration of JVM flags.** Native-image's AOT compilation bakes the JVM configuration. The only runtime knob is the `TPipe_InitOptions` struct.
+- **Configuration of JVM flags.** Native-image's AOT compilation bakes the JVM configuration. The runtime lifecycle knob is the UTF-8 JSON object accepted by `TPipe_init`; it is not a retained `TPipe_InitOptions` struct.
+
+## Reflection-sensitive values
+
+The ABI deep-copy entrypoints delegate to TPipe's existing Kotlin `deepCopyInternal`; the JVM implementation itself is unchanged. `TPipe_Util_deepCopyHandle` uses the handle target's runtime class as the root, while `TPipe_Util_deepCopyHandleAs` accepts the caller's declared Java binary class name (for example, `java.lang.Object`) when erased call-site behavior matters. This preserves the JVM copier's actual semantics: data classes and supported collection contents are reconstructed, while non-data-class objects, map keys, and primitive arrays retain the same aliases as the JVM helper. The copier builds new data-class instances and writes mutable body properties on those copies; it does not clear or assign fields on the source object. User-defined constructors and property getters still execute during copying, so their own side effects or exceptions are preserved rather than retried as if the copy had succeeded. When the JVM copier returns the original object, the ABI returns the same raw handle with one additional registry ownership reference; release the returned alias once, then release the original handle once. This makes alias results independently releasable without changing the JVM object's identity or state.
+
+Native Image must retain the Kotlin/Java reflection metadata used by that implementation. TPipe-owned and provider classes are registered automatically during native-image analysis. If an embedding places its own or another third-party data class in a mutable TPipe metadata graph, the class must be on the image build classpath and its package prefix must be supplied at build time with `-J-Dtpipe.abi.reflectionPrefixes=...` (or `TPIPE_ABI_REFLECTION_PREFIXES` through the build wrapper). A class introduced only after the image is built cannot be loaded or reflectively registered in a closed-world native image, so the ABI cannot promise JVM-equivalent detachment for that runtime-only type.
 
 ## What the host gets from TPipe
 
-- The .so is a self-contained shared library. It is statically linked against the GraalVM Substrate VM and the TPipe code. There is no transitive dynamic dependency beyond libc / libstdc++ / the OS C runtime.
-- The .so has no network listeners enabled by default. `TPIPE_INIT_OPTIONS.enable_remote_memory = 1` enables the in-process Ktor memory server on a port the host chooses via env var (`TPIPE_HTTP_PORT`, default 8080).
+- The .so is self-contained with respect to the JVM and TPipe classes, but native-image may retain dynamic system-library dependencies selected by the target toolchain. The current Linux artifact, for example, requires libc and `libz.so.1`; the embedding host must provide the target platform's reported runtime libraries.
+- The .so has no network listeners enabled by default. `{"enableRemoteMemory":true}` enables the in-process Ktor memory server on loopback; the host chooses the port with `TPIPE_HTTP_PORT` (default 8080).
 - The .so does not write to the filesystem except where explicitly requested (e.g. memory persistence with `STORAGE_MODE_DISK_*`).
 - The .so does not fork, exec, or spawn subprocesses. PCP's Python/Kotlin/JS executors do spawn subprocesses, but only when the host opts into a PCP feature and only at the host's request.
 

@@ -375,6 +375,55 @@ class JunctionBuilder<S : JunctionStage> @PublishedApi internal constructor(
         return this
     }
 
+    /** Set a custom moderator system prompt, or null to restore its default. */
+    fun moderatorSystemPrompt(prompt: String?): JunctionBuilder<S>
+    {
+        junction.setModeratorSystemPrompt(prompt)
+        return this
+    }
+
+    /** Set a custom participant system prompt, or null to restore its default. */
+    fun participantSystemPrompt(prompt: String?): JunctionBuilder<S>
+    {
+        junction.setParticipantSystemPrompt(prompt)
+        return this
+    }
+
+    /** Set a custom planner system prompt, or null to restore its default. */
+    fun plannerSystemPrompt(prompt: String?): JunctionBuilder<S>
+    {
+        junction.setPlannerSystemPrompt(prompt)
+        return this
+    }
+
+    /** Set a custom actor system prompt, or null to restore its default. */
+    fun actorSystemPrompt(prompt: String?): JunctionBuilder<S>
+    {
+        junction.setActorSystemPrompt(prompt)
+        return this
+    }
+
+    /** Set a custom verifier system prompt, or null to restore its default. */
+    fun verifierSystemPrompt(prompt: String?): JunctionBuilder<S>
+    {
+        junction.setVerifierSystemPrompt(prompt)
+        return this
+    }
+
+    /** Set a custom adjuster system prompt, or null to restore its default. */
+    fun adjusterSystemPrompt(prompt: String?): JunctionBuilder<S>
+    {
+        junction.setAdjusterSystemPrompt(prompt)
+        return this
+    }
+
+    /** Set a custom output system prompt, or null to restore its default. */
+    fun outputSystemPrompt(prompt: String?): JunctionBuilder<S>
+    {
+        junction.setOutputSystemPrompt(prompt)
+        return this
+    }
+
     /**
      * Configure the planner role for workflow-oriented Junction execution.
      *

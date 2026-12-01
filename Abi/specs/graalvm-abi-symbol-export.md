@@ -112,6 +112,7 @@ Maps are string-keyed for now. The host reads via `TPipe_Map_getValue(map, key) 
 #define TPIPE_ERR_RATE_LIMITED             -102
 #define TPIPE_ERR_INVALID_STATE            -103   // Operation not valid in current state
 #define TPIPE_ERR_NOT_SUPPORTED            -104
+#define TPIPE_ERR_ACCESS_DENIED            -105   // ContextAccess denied the requested operation
 #define TPIPE_ERR_PIPE_EXECUTION_FAILED    -200
 #define TPIPE_ERR_PIPELINE_EXECUTION_FAILED -201
 #define TPIPE_ERR_CONTEXT_OVERFLOW         -202
@@ -140,13 +141,13 @@ public static CInt TPipe_Pipe_execute(IsolateThread thread, TPipeHandle pipe, ..
 }
 ```
 
-The `if (!TpipeAbiFeatures.PIPE)` check is the feature-toggle gate. With native-image's constant folding, the entire method body is dead-code-eliminated when `PIPE` is `false`, so the symbol still exists but the call is a single branch-and-return. (This is the cycle-1 trade-off; full source-level @CEntryPoint filtering is a follow-up improvement.)
+The `if (!TpipeAbiFeatures.PIPE)` check is the defensive feature-toggle gate for an enabled entrypoint. The bootstrap generator removes disabled-group annotations before Java compilation, so excluded groups are physically absent from the native shared library; enabled groups still return `TPIPE_ERR_FEATURE_DISABLED` if a defensive gate is reached in a mismatched build.
 
 ## Reserved names
 
 The following names are reserved and will never be TPipe feature symbols:
 
-- `TPipe_init`, `TPipe_shutdown`, `TPipe_isInitialized`, `TPipe_main` — lifecycle
+- `TPipe_init`, `TPipe_shutdown`, `TPipe_finalize`, `TPipe_isInitialized`, `TPipe_main` — lifecycle
 - `TPipe_getVersion`, `TPipe_getCapabilities` — metadata
 - `TPipe_getLastError`, `TPipe_errorString` — error reporting
 - `TPipe_RegisterLambda`, `TPipe_ReleaseLambda` — callback bridge

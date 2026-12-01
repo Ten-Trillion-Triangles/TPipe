@@ -11,6 +11,9 @@ java {
 }
 
 kotlin {
+    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+    abiValidation { }
+
     jvmToolchain(24)
     
     compilerOptions {
@@ -34,6 +37,7 @@ dependencies {
     implementation(project(":TPipe-Ollama"))
     implementation(project(":TPipe-OpenRouter"))
     implementation(project(":TPipe-GenericOpenAI"))
+    implementation(project(":TPipe-Codex"))
     implementation(libs.ktor.serialization.kotlinx.json)
     
     // Test dependencies

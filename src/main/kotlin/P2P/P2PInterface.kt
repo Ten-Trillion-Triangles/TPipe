@@ -109,6 +109,27 @@ interface P2PInterface
     fun setStreamingCallbackRecursive(callback: suspend (String) -> Unit) {}
 
     /**
+     * Removes one recursively propagated streaming callback from this interface
+     * and any descendants that support callback-specific removal. The default
+     * is intentionally empty so existing P2P implementations remain
+     * source-compatible.
+     */
+    fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit) {}
+
+    /**
+     * Whether this object implements [removeStreamingCallbackRecursive].
+     * Legacy implementations inherit `false` so retained session callbacks
+     * are not installed where they cannot later be detached.
+     */
+    fun supportsStreamingCallbackRemoval(): Boolean = false
+
+    /**
+     * Clears recursively propagated streaming callbacks. Stateful TPipe
+     * containers override this; legacy implementations remain no-op.
+     */
+    fun clearStreamingCallbacksRecursive() {}
+
+    /**
      * Enables stall detection on every leaf pipe in this interface's
      * agent tree. Mirrors the propagation behaviour of
      * [setStreamingCallbackRecursive] and [setConverseRoleRecursive].

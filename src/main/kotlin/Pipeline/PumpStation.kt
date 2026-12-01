@@ -8,6 +8,9 @@ import com.TTT.Context.MetadataBank
 import com.TTT.Context.MiniBank
 import com.TTT.Context.TodoList
 import com.TTT.Context.TodoListTask
+import com.TTT.Enums.PumpStationGoalHistorySource
+import com.TTT.Enums.PumpStationHistoryTransport
+import com.TTT.Enums.PumpStationLatestContentPosition
 import com.TTT.P2P.KillSwitch
 import com.TTT.P2P.P2PInterface
 import com.TTT.P2P.P2PRequest
@@ -20,6 +23,7 @@ import com.TTT.Pipe.TokenBudgetSettings
 import com.TTT.Pipe.TruncationSettings
 import com.TTT.Structs.PipeSettings
 import com.TTT.PipeContextProtocol.FunctionRegistry
+import com.TTT.PipeContextProtocol.PcPRequest
 import com.TTT.PipeContextProtocol.PcpContext
 import com.TTT.PipeContextProtocol.PcpExecutionDispatcher
 import com.TTT.Debug.FailureAnalysis
@@ -29,6 +33,7 @@ import com.TTT.Debug.TraceConfig
 import com.TTT.Debug.TraceEvent
 import com.TTT.Debug.TraceFormat
 import com.TTT.Util.serialize
+import com.TTT.Util.extractJson
 import com.TTT.Util.writeStringToFile
 import com.TTT.Util.deepCopy
 import kotlinx.serialization.json.Json
@@ -38,6 +43,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -267,6 +273,23 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
 
     override fun getParentP2PInterface(): P2PInterface? = parentInterface
 
+    override fun setStreamingCallbackRecursive(callback: suspend (String) -> Unit)
+    {
+        internalAgent?.setStreamingCallbackForSession(callback)
+    }
+
+    override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
+    {
+        internalAgent?.removeStreamingCallbackRecursive(callback)
+    }
+
+    override fun supportsStreamingCallbackRemoval(): Boolean = true
+
+    override fun clearStreamingCallbacksRecursive()
+    {
+        internalAgent?.clearStreamingCallbacksRecursive()
+    }
+
     /**
      * Name of the path. Used by the [PumpStation] harnesses to locate this path when signals are sent to it
      * from the dispatcher agent.
@@ -346,6 +369,46 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
     var outputCaptureFunction: (suspend (content: MultimodalContent) -> Unit)? = null
 
     /**
+     * Optional native-side output observer. It is kept separate from the JVM-owned
+     * [outputCaptureFunction] so clearing an ABI binding restores Kotlin behavior.
+     */
+    @kotlinx.serialization.Transient
+    private var nativeOutputCaptureFunction: (suspend (content: MultimodalContent) -> Unit)? = null
+
+    /**
+     * Installs or clears the ABI output observer without replacing the public JVM
+     * callback configured directly on this path.
+     */
+    internal fun setNativeOutputCaptureFunction(
+        function: (suspend (content: MultimodalContent) -> Unit)?,
+    )
+    {
+        nativeOutputCaptureFunction = function
+    }
+
+    /**
+     * Delivers a successful path result to the active output observer.
+     */
+    private suspend fun captureOutput(content: MultimodalContent)
+    {
+        outputCaptureFunction?.invoke(content)
+        nativeOutputCaptureFunction?.invoke(content)
+    }
+
+    /**
+     * Resolve the PCP request carried by a path input. ABI-Modern callers pass the
+     * typed request through [MultimodalContent.tools]; text-encoded requests remain
+     * supported for parity with the committed JVM implementation.
+     */
+    private fun pcpRequestFrom(content: MultimodalContent): PcPRequest?
+    {
+        val toolsRequest = content.tools.takeIf {
+            it.tPipeContextOptions.functionName.isNotBlank()
+        }
+        return toolsRequest ?: extractJson<PcPRequest>(content.text)
+    }
+
+    /**
      * Optional internal agent. Stored as a P2P interface to allow any possible TPipe agent type to be stored internally
      * this includes embedding another [PumpStation] inside the path object that can be called by an outer PumpStation.
      * When assigned, the agent builder function will be skipped over.
@@ -395,6 +458,15 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
             is Pipeline -> agent.inputTokensSpent to agent.outputTokensSpent
             else -> 0 to 0
         }
+    }
+
+    /** Internal ABI bridge access for the private concurrency hint. */
+    internal fun getMaxConcurrentAgentsForBridge(): Int = maxConcurrentAgents
+
+    /** Internal ABI bridge access for the private concurrency hint. */
+    internal fun setMaxConcurrentAgentsForBridge(value: Int)
+    {
+        maxConcurrentAgents = value
     }
 
     /**
@@ -470,6 +542,35 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
     var revealWhen: (taskState: PumpStationTaskState, externalContext: MutableMap<String, Any>) -> Boolean = { _, _ -> false }
 
     /**
+     * Optional native-side reveal predicate installed by the ABI bridge. Keeping this
+     * separate from [revealWhen] lets clearing the native callback restore the exact
+     * JVM predicate, including a predicate supplied by the Kotlin DSL.
+     */
+    @kotlinx.serialization.Transient
+    private var nativeRevealWhen: ReservePathRevealPredicate? = null
+
+    /**
+     * Installs or clears the ABI reveal predicate without replacing the JVM-owned
+     * [revealWhen] function.
+     */
+    internal fun setNativeRevealWhen(predicate: ReservePathRevealPredicate?)
+    {
+        nativeRevealWhen = predicate
+    }
+
+    /**
+     * Evaluates the active reveal predicate, preferring the native callback only while
+     * it is installed.
+     */
+    internal fun shouldReveal(
+        taskState: PumpStationTaskState,
+        externalContext: MutableMap<String, Any>,
+    ): Boolean
+    {
+        return nativeRevealWhen?.invoke(taskState, externalContext) ?: revealWhen.invoke(taskState, externalContext)
+    }
+
+    /**
      * Initializes this [PathObject], transitioning it from build-time configuration to
      * runtime-ready state. Must be called once before the path is used in a [PumpStation] harness.
      *
@@ -533,6 +634,20 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
         this.internalAgent = agent
     }
 
+    /** Abort a path-owned PumpStation while sharing the caller's cycle guard. */
+    internal suspend fun abortOwnedAgentRecursive(visited: MutableSet<PumpStation>)
+    {
+        val agent = internalAgent ?: return
+        if (agent is PumpStation)
+        {
+            agent.abortRecursiveInternal(visited)
+        }
+        else
+        {
+            agent.abortRecursive()
+        }
+    }
+
     /**
      * Sets the execution function for this path. This is the fallback when no internal agent
      * or agent builder is present.
@@ -542,6 +657,39 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
     fun setExecutionFunction(function: (suspend (content: MultimodalContent, stationRef: PumpStation, turnHistory: ConverseHistory?, turnSummary: String) -> MultimodalContent)?)
     {
         this.executionFunction = function
+    }
+
+    /**
+     * Applies a station-level default execution function without replacing a function explicitly configured on
+     * this path. This is used when a path is attached to a [PumpStation].
+     */
+    internal fun applyDefaultExecutionFunction(
+        function: (suspend (content: MultimodalContent, stationRef: PumpStation, turnHistory: ConverseHistory?, turnSummary: String) -> MultimodalContent)?,
+    )
+    {
+        if (executionFunction == null && function != null)
+        {
+            executionFunction = function
+        }
+    }
+
+    /**
+     * Applies a station-level agent builder without replacing an explicit
+     * path builder. The path invokes the station callback with its owning
+     * PumpStation, retaining the original station-level function signature.
+     */
+    internal fun applyDefaultAgentBuilderFunction(
+        function: (suspend (PumpStation) -> P2PInterface)?,
+    )
+    {
+        if (agentBuilderFunction == null && function != null)
+        {
+            agentBuilderFunction = {
+                val station = parentInterface as? PumpStation
+                    ?: throw IllegalStateException("PathObject has no PumpStation parent")
+                function.invoke(station)
+            }
+        }
     }
 
     /**
@@ -624,21 +772,32 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
         station: PumpStation,
         turnHistory: ConverseHistory?,
         turnSummary: String
+    ): MultimodalContent = execute(content, station, turnHistory, turnSummary, true)
+
+    /** Execute with explicit control-path registration for foreground/background dispatch. */
+    internal suspend fun execute(
+        content: MultimodalContent,
+        station: PumpStation,
+        turnHistory: ConverseHistory?,
+        turnSummary: String,
+        registerAsInteractiveControlPath: Boolean
     ): MultimodalContent
     {
         // Priority 1: PCP function — dispatch to PcpExecutionDispatcher if a function is named
         if (pcpSchema != null && pcpSchema!!.tpipeOptions.isNotEmpty())
         {
-            val functionName = content.tools.tPipeContextOptions.functionName
+            val pcpData = pcpRequestFrom(content)
+            val functionName = pcpData?.tPipeContextOptions?.functionName ?: ""
             if (functionName.isNotBlank())
             {
                 val dispatcher = PcpExecutionDispatcher()
-                val result = dispatcher.executeRequest(content.tools, pcpSchema!!)
+                val result = dispatcher.executeRequest(pcpData!!, pcpSchema!!)
                 if (result.success)
                 {
-                    val pcpResult = MultimodalContent(text = result.output)
+                    val pcpResult = (result.nativeOutput as? MultimodalContent)
+                        ?: MultimodalContent(text = result.output)
                     pcpResult.metadata["pcpOutput"] = result.output
-                    outputCaptureFunction?.invoke(pcpResult)
+                    captureOutput(pcpResult)
                     return pcpResult
                 }
                 else
@@ -654,7 +813,7 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
         if (executionFunction != null)
         {
             val execResult = executionFunction!!.invoke(content, station, turnHistory, turnSummary)
-            outputCaptureFunction?.invoke(execResult)
+            captureOutput(execResult)
             return execResult
         }
 
@@ -662,8 +821,23 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
         if (internalAgent != null)
         {
             internalAgent!!.setParentInterface(station)
-            val internalResult = internalAgent!!.executeLocal(content)
-            outputCaptureFunction?.invoke(internalResult)
+            val child = internalAgent as? PumpStation
+            val internalResult = try
+            {
+                if (child != null && registerAsInteractiveControlPath)
+                {
+                    station.activateForegroundChild(pathName, child)
+                }
+                internalAgent!!.executeLocal(content)
+            }
+            finally
+            {
+                if (child != null && registerAsInteractiveControlPath)
+                {
+                    station.clearForegroundChild(pathName, child)
+                }
+            }
+            captureOutput(internalResult)
             return internalResult
         }
 
@@ -672,9 +846,24 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
         {
             val agent = agentBuilderFunction!!.invoke(null)
             agent.setParentInterface(station)
-            agent.P2PInit()
-            val builderResult = agent.executeLocal(content)
-            outputCaptureFunction?.invoke(builderResult)
+            val child = agent as? PumpStation
+            val builderResult = try
+            {
+                if (child != null && registerAsInteractiveControlPath)
+                {
+                    station.activateForegroundChild(pathName, child)
+                }
+                agent.P2PInit()
+                agent.executeLocal(content)
+            }
+            finally
+            {
+                if (child != null && registerAsInteractiveControlPath)
+                {
+                    station.clearForegroundChild(pathName, child)
+                }
+            }
+            captureOutput(builderResult)
             return builderResult
         }
 
@@ -682,6 +871,60 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
         throw IllegalStateException(
             "PathObject.execute() failed for path '${pathName}': no execution mechanism configured. " +
             "At least one of executionFunction, internalAgent, agentBuilderFunction, or a bound PCP function is required."
+        )
+    }
+
+    /**
+     * Executes standalone-capable path actions without a parent [PumpStation]. PCP
+     * requests use the same typed-tools-first parsing and structured-result preservation
+     * as station-aware execution; station-dependent execution functions remain unavailable.
+     * When no standalone mechanism is configured, retain the pre-ABI-Modern P2P default
+     * that passes the input through unchanged.
+     */
+    override suspend fun executeLocal(content: MultimodalContent): MultimodalContent
+    {
+        if (pcpSchema != null && pcpSchema!!.tpipeOptions.isNotEmpty())
+        {
+            val pcpData = pcpRequestFrom(content)
+            val functionName = pcpData?.tPipeContextOptions?.functionName ?: ""
+            if (functionName.isNotBlank())
+            {
+                val result = PcpExecutionDispatcher().executeRequest(pcpData!!, pcpSchema!!)
+                if (result.success)
+                {
+                    val pcpResult = (result.nativeOutput as? MultimodalContent)
+                        ?: MultimodalContent(text = result.output)
+                    pcpResult.metadata["pcpOutput"] = result.output
+                    captureOutput(pcpResult)
+                    return pcpResult
+                }
+            }
+        }
+
+        if (internalAgent != null)
+        {
+            val internalResult = internalAgent!!.executeLocal(content)
+            captureOutput(internalResult)
+            return internalResult
+        }
+
+        if (agentBuilderFunction != null)
+        {
+            val agent = agentBuilderFunction!!.invoke(null)
+            agent.P2PInit()
+            val builderResult = agent.executeLocal(content)
+            captureOutput(builderResult)
+            return builderResult
+        }
+
+        if (pcpSchema?.tpipeOptions.isNullOrEmpty())
+        {
+            return super<P2PInterface>.executeLocal(content)
+        }
+
+        throw IllegalStateException(
+            "PathObject.executeLocal() failed for path '${pathName}': no standalone execution mechanism configured. " +
+            "A bound PCP function, internalAgent, or agentBuilderFunction is required."
         )
     }
 
@@ -769,6 +1012,23 @@ class PumpStation(
     steeringService: PumpStationSteeringService = PumpStationSteeringService()
 ) : P2PInterface
 {
+    private data class ActiveForegroundChild(
+        val pathName: String,
+        val station: PumpStation
+    )
+
+    private val activeForegroundChild = java.util.concurrent.atomic.AtomicReference<ActiveForegroundChild?>(null)
+    private val activeExecutionJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
+    private val retainedStreamingCallbacks = java.util.concurrent.CopyOnWriteArrayList<suspend (String) -> Unit>()
+    private val streamingCallbackLock = Any()
+    private val activeChildListeners = java.util.concurrent.CopyOnWriteArrayList<
+        (String, PumpStation?) -> Unit
+    >()
+    @Volatile
+    private var steeringTargetMode = PumpStationControlTargetMode.DeepestActive
+    @Volatile
+    private var interruptTargetMode = PumpStationControlTargetMode.DeepestActive
+
     //=====================================KillSwitch (Group O)========================================================
     /**
      * Backing field for the [P2PInterface.killSwitch] override. The custom setter propagates the
@@ -850,6 +1110,121 @@ class PumpStation(
      */
     val interruptService: PumpStationInterruptService = PumpStationInterruptService()
 
+    private data class ResolvedControlTarget(
+        val station: PumpStation,
+        val route: PumpStationControlRoute
+    )
+
+    private fun resolveControlTarget(mode: PumpStationControlTargetMode): ResolvedControlTarget
+    {
+        var target = this
+        val pathChain = mutableListOf<String>()
+        val visited = java.util.Collections.newSetFromMap(
+            java.util.IdentityHashMap<PumpStation, Boolean>()
+        )
+        var cycleDetected = false
+        visited.add(this)
+
+        if (mode == PumpStationControlTargetMode.DeepestActive)
+        {
+            while (true)
+            {
+                val active = target.activeForegroundChild.get() ?: break
+                if (!visited.add(active.station))
+                {
+                    cycleDetected = true
+                    break
+                }
+                pathChain.add(active.pathName)
+                target = active.station
+            }
+        }
+
+        return ResolvedControlTarget(
+            station = target,
+            route = PumpStationControlRoute(
+                targetRunId = target.taskState.runId,
+                depth = pathChain.size,
+                pathChain = pathChain.toList(),
+                cycleDetected = cycleDetected
+            )
+        )
+    }
+
+    /** Return a value-only snapshot of the current foreground control route. */
+    fun getActiveControlRoute(): PumpStationControlRoute =
+        resolveControlTarget(PumpStationControlTargetMode.DeepestActive).route
+
+    /** Set the routing mode for momentary steering controls. */
+    fun setSteeringTargetMode(mode: PumpStationControlTargetMode): PumpStation
+    {
+        steeringTargetMode = mode
+        return this
+    }
+
+    /** Read the routing mode for momentary steering controls. */
+    fun getSteeringTargetMode(): PumpStationControlTargetMode = steeringTargetMode
+
+    /** Set the routing mode for momentary interrupt controls. */
+    fun setInterruptTargetMode(mode: PumpStationControlTargetMode): PumpStation
+    {
+        interruptTargetMode = mode
+        return this
+    }
+
+    /** Read the routing mode for momentary interrupt controls. */
+    fun getInterruptTargetMode(): PumpStationControlTargetMode = interruptTargetMode
+
+    /** Register a foreground child for nested control routing. */
+    internal fun activateForegroundChild(pathName: String, child: PumpStation)
+    {
+        val previous = synchronized(streamingCallbackLock)
+        {
+            val old = activeForegroundChild.getAndSet(ActiveForegroundChild(pathName, child))
+            retainedStreamingCallbacks.forEach { callback -> child.setStreamingCallbackRecursive(callback) }
+            old
+        }
+        if (previous != null && (previous.pathName != pathName || previous.station !== child))
+        {
+            activeChildListeners.forEach { listener -> listener(previous.pathName, null) }
+        }
+        activeChildListeners.forEach { listener -> listener(pathName, child) }
+    }
+
+    /** Clear only the matching foreground child, preserving a newer activation. */
+    internal fun clearForegroundChild(pathName: String, child: PumpStation)
+    {
+        val cleared = synchronized(streamingCallbackLock)
+        {
+            val current = activeForegroundChild.get()
+            current != null && current.pathName == pathName && current.station === child &&
+                activeForegroundChild.compareAndSet(current, null)
+        }
+        if (cleared)
+        {
+            activeChildListeners.forEach { listener -> listener(pathName, null) }
+        }
+    }
+
+    /** Return whether [child] is still the exact active foreground child for [pathName]. */
+    internal fun isActiveForegroundChild(pathName: String, child: PumpStation): Boolean
+    {
+        val current = activeForegroundChild.get()
+        return current != null && current.pathName == pathName && current.station === child
+    }
+
+    /** Subscribe to foreground child activation/deactivation for session aggregation. */
+    internal fun addActiveChildListener(listener: (String, PumpStation?) -> Unit): AutoCloseable
+    {
+        activeChildListeners.add(listener)
+        activeForegroundChild.get()?.let { current -> listener(current.pathName, current.station) }
+        return AutoCloseable { activeChildListeners.remove(listener) }
+    }
+
+    /** Open a retained execution-control and update session for this station. */
+    fun openSession(sessionId: String = java.util.UUID.randomUUID().toString()): PumpStationSession =
+        PumpStationSession(this, sessionId)
+
 //=====================================Steering Runtime API (Group S)=================================================
 
 /**
@@ -865,7 +1240,7 @@ class PumpStation(
  */
 suspend fun steer(phase: PumpStationPausePhase, content: MultimodalContent)
 {
-    steeringService.enqueueOneShot(phase, content)
+    resolveControlTarget(steeringTargetMode).station.steeringService.enqueueOneShot(phase, content)
 }
 
 /**
@@ -875,6 +1250,18 @@ suspend fun steer(phase: PumpStationPausePhase, content: MultimodalContent)
 suspend fun steer(phase: PumpStationPausePhase, text: String)
 {
     steer(phase, MultimodalContent(text = text))
+}
+
+/** Enqueue a one-shot steering instruction for the next boundary reached. */
+suspend fun steerNow(content: MultimodalContent)
+{
+    resolveControlTarget(steeringTargetMode).station.steeringService.enqueueNextBoundary(content)
+}
+
+/** Convenience text overload for [steerNow]. */
+suspend fun steerNow(text: String)
+{
+    steerNow(MultimodalContent(text = text))
 }
 
 /**
@@ -966,6 +1353,28 @@ suspend fun drainSteeringForPhase(phase: PumpStationPausePhase): List<Multimodal
     }
 }
 
+/** Drain and stamp steering for the next reached phase boundary. */
+internal suspend fun drainSteeringForBoundary(phase: PumpStationPausePhase): List<MultimodalContent>
+{
+    val drained = steeringService.drainForBoundary(phase)
+    val persistentPresent = steeringService.hasPersistentOverlay(phase)
+    val now = System.currentTimeMillis()
+    return drained.mapIndexed { index, content ->
+        val steeringMetadata: Map<String, Any> = mapOf(
+            "phase" to phase.name,
+            "persistent" to (persistentPresent && index == 0),
+            "injectionId" to UUID.randomUUID().toString(),
+            "timestamp" to now
+        )
+        val mergedMetadata: MutableMap<Any, Any> = mutableMapOf()
+        content.metadata.forEach { (key, value) -> mergedMetadata[key] = value }
+        mergedMetadata["steering"] = steeringMetadata
+        val updated = content.deepCopy()
+        updated.metadata = mergedMetadata
+        updated
+    }
+}
+
 //=====================================Interrupt Runtime API (Group I)=================================================
 
 /**
@@ -990,7 +1399,7 @@ suspend fun drainSteeringForPhase(phase: PumpStationPausePhase): List<Multimodal
  */
 suspend fun interrupt(phase: PumpStationPausePhase, content: MultimodalContent)
 {
-    interruptService.enqueue(phase, content)
+    resolveControlTarget(interruptTargetMode).station.interruptService.enqueue(phase, content)
 }
 
 /**
@@ -1000,6 +1409,18 @@ suspend fun interrupt(phase: PumpStationPausePhase, content: MultimodalContent)
 suspend fun interrupt(phase: PumpStationPausePhase, text: String)
 {
     interrupt(phase, MultimodalContent(text = text))
+}
+
+/** Enqueue an interrupt for the next boundary reached. */
+suspend fun interruptNow(content: MultimodalContent)
+{
+    resolveControlTarget(interruptTargetMode).station.interruptService.enqueueNextBoundary(content)
+}
+
+/** Convenience text overload for [interruptNow]. */
+suspend fun interruptNow(text: String)
+{
+    interruptNow(MultimodalContent(text = text))
 }
 
 //======================================Properties======================================================================
@@ -1017,6 +1438,13 @@ suspend fun interrupt(phase: PumpStationPausePhase, text: String)
     }
 
     override fun getParentP2PInterface(): P2PInterface? = parentInterface
+
+    /** Optional stable implementation guidance for the judge, dispatch, and Pipeline-shaped goal agents. */
+    private var implementationPlan: String? = null
+
+    /** Guards implementation-plan mutation while this station is executing. */
+    @kotlinx.serialization.Transient
+    private val implementationPlanLifecycleGuard = ImplementationPlanLifecycleGuard()
 
     /**
      * OPTIONAL: This agent judges if the given harness task is considered complete or not. Once completed,
@@ -1416,6 +1844,21 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     private var maxTurnHistorySize = 50
 
+    /** Controls whether turn history is emitted as text, structured context, or both. */
+    private var historyTransport = PumpStationHistoryTransport.TextOnly
+
+    /** Controls which retained history is supplied to goal validation. */
+    private var goalHistorySource = PumpStationGoalHistorySource.Curated
+
+    /** Controls whether the latest prior agent output is injected into dispatch text. */
+    private var latestContentInjectionEnabled = true
+
+    /** Controls where the latest prior agent output is placed in dispatch text. */
+    private var latestContentPosition = PumpStationLatestContentPosition.Suffix
+
+    /** Controls exact duplicate suppression between latest content and turn history. */
+    private var deduplicateLatestContentAgainstHistory = true
+
     /**
      * Generated summary for the harness. This compacts older turn history events with a summary either blocking,
      * or async as turns are stored. Is injected if present, prior to the turn history in the agent's context.
@@ -1775,6 +2218,13 @@ private fun pathKey(name: String): String = name.lowercase()
     @kotlinx.serialization.Transient
     private var eventObserver: ((PumpStationEvent) -> Unit)? = null
 
+    private data class EventObserverRegistration(
+        val callback: (PumpStationEvent) -> Unit
+    )
+
+    @kotlinx.serialization.Transient
+    private val eventObservers = java.util.concurrent.CopyOnWriteArrayList<EventObserverRegistration>()
+
     /**
      * When true, the harness emits events to the global [PipeTracer] (in addition to the in-process
      * event queue and observer hook) so a trace can be exported via [getTraceReport] and visualized
@@ -1798,6 +2248,54 @@ private fun pathKey(name: String): String = name.lowercase()
      * available to reserve path [revealWhen] predicates.
      */
     var externalContextProvider: (() -> MutableMap<String, Any>)? = null
+
+    /**
+     * ABI-provided reserve-path predicate. This is kept on the station so paths
+     * added after the callback is bound receive the same behavior as existing
+     * paths, while each PathObject retains its JVM predicate for restoration.
+     */
+    @kotlinx.serialization.Transient
+    private var nativeRevealWhenCallback: ReservePathRevealPredicate? = null
+
+    /** Station-level ABI output observer inherited by paths attached now or later. */
+    @kotlinx.serialization.Transient
+    private var nativeOutputCaptureFunction: (suspend (content: MultimodalContent) -> Unit)? = null
+
+    /**
+     * Installs or clears the ABI reserve-path predicate and applies it to all
+     * currently attached paths.
+     */
+    internal fun setNativeRevealWhenCallback(predicate: ReservePathRevealPredicate?)
+    {
+        nativeRevealWhenCallback = predicate
+        for (path in pathList.values)
+        {
+            path.setNativeRevealWhen(predicate)
+        }
+        for (path in reservePaths.values)
+        {
+            path.setNativeRevealWhen(predicate)
+        }
+    }
+
+    /**
+     * Installs or clears the ABI output observer and applies it to all currently
+     * attached paths. PathObject keeps its original JVM callback separately.
+     */
+    internal fun setNativeOutputCaptureFunction(
+        function: (suspend (content: MultimodalContent) -> Unit)?,
+    )
+    {
+        nativeOutputCaptureFunction = function
+        for (path in pathList.values)
+        {
+            path.setNativeOutputCaptureFunction(function)
+        }
+        for (path in reservePaths.values)
+        {
+            path.setNativeOutputCaptureFunction(function)
+        }
+    }
 
 
 
@@ -2325,7 +2823,7 @@ private fun pathKey(name: String): String = name.lowercase()
         // Add revealed reserve paths
         for ((_, path) in reservePaths)
         {
-            val shouldReveal = path.revealWhen.invoke(taskState, externalContext)
+            val shouldReveal = path.shouldReveal(taskState, externalContext)
             if (shouldReveal)
             {
                 val firstReveal = pathKey(path.pathName) !in revealedReservePaths
@@ -2387,12 +2885,29 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     override suspend fun executeLocal(content: MultimodalContent): MultimodalContent
     {
-        if (!harnessIsReady) P2PInit()
-        runPreInitPhase(content)
-        val trip = runHarnessLoop()
-        val result = runFinalizationPhase()
-        if (trip != null) throw trip
-        return result
+        val executionJob = currentCoroutineContext()[Job]
+        val previousExecutionJob = activeExecutionJob.getAndSet(executionJob)
+        try
+        {
+            implementationPlanLifecycleGuard.beginExecution()
+            try
+            {
+                if (!harnessIsReady) P2PInit()
+                runPreInitPhase(content)
+                val trip = runHarnessLoop()
+                val result = runFinalizationPhase()
+                if (trip != null) throw trip
+                return result
+            }
+            finally
+            {
+                implementationPlanLifecycleGuard.endExecution()
+            }
+        }
+        finally
+        {
+            activeExecutionJob.compareAndSet(executionJob, previousExecutionJob)
+        }
     }
 
     /**
@@ -2461,19 +2976,82 @@ private fun pathKey(name: String): String = name.lowercase()
 
     override fun setStreamingCallbackRecursive(callback: suspend (String) -> Unit)
     {
-        judgeAgent?.setStreamingCallbackRecursive(callback)
-        dispatchAgent?.setStreamingCallbackRecursive(callback)
-        interventionAgent?.setStreamingCallbackRecursive(callback)
-        healthAgent?.setStreamingCallbackRecursive(callback)
-        lorebookAgent?.setStreamingCallbackRecursive(callback)
-        summaryAgent?.setStreamingCallbackRecursive(callback)
-        goalAgent?.setStreamingCallbackRecursive(callback)
-        preInitAgent?.setStreamingCallbackRecursive(callback)
-        pathSafetyAgent?.setStreamingCallbackRecursive(callback)
+        val activeChild = synchronized(streamingCallbackLock)
+        {
+            if (retainedStreamingCallbacks.none { it === callback })
+            {
+                retainedStreamingCallbacks.add(callback)
+            }
+            judgeAgent?.setStreamingCallbackForSession(callback)
+            dispatchAgent?.setStreamingCallbackForSession(callback)
+            interventionAgent?.setStreamingCallbackForSession(callback)
+            healthAgent?.setStreamingCallbackForSession(callback)
+            lorebookAgent?.setStreamingCallbackForSession(callback)
+            summaryAgent?.setStreamingCallbackForSession(callback)
+            goalAgent?.setStreamingCallbackForSession(callback)
+            preInitAgent?.setStreamingCallbackForSession(callback)
+            pathSafetyAgent?.setStreamingCallbackForSession(callback)
+            for (slot in additionalHarnessAgentSlots)
+            {
+                slot.agent?.setStreamingCallbackForSession(callback)
+            }
+            pathList.values.forEach { it.setStreamingCallbackForSession(callback) }
+            reservePaths.values.forEach { it.setStreamingCallbackForSession(callback) }
+            activeForegroundChild.get()?.station
+        }
+        activeChild?.setStreamingCallbackRecursive(callback)
+    }
+
+    override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
+    {
+        val activeChild = synchronized(streamingCallbackLock)
+        {
+            retainedStreamingCallbacks.removeIf { it === callback }
+            judgeAgent?.removeStreamingCallbackRecursive(callback)
+            dispatchAgent?.removeStreamingCallbackRecursive(callback)
+            interventionAgent?.removeStreamingCallbackRecursive(callback)
+            healthAgent?.removeStreamingCallbackRecursive(callback)
+            lorebookAgent?.removeStreamingCallbackRecursive(callback)
+            summaryAgent?.removeStreamingCallbackRecursive(callback)
+            goalAgent?.removeStreamingCallbackRecursive(callback)
+            preInitAgent?.removeStreamingCallbackRecursive(callback)
+            pathSafetyAgent?.removeStreamingCallbackRecursive(callback)
+            for (slot in additionalHarnessAgentSlots)
+            {
+                slot.agent?.removeStreamingCallbackRecursive(callback)
+            }
+            pathList.values.forEach { it.removeStreamingCallbackRecursive(callback) }
+            reservePaths.values.forEach { it.removeStreamingCallbackRecursive(callback) }
+            activeForegroundChild.get()?.station
+        }
+        activeChild?.removeStreamingCallbackRecursive(callback)
+    }
+
+    override fun supportsStreamingCallbackRemoval(): Boolean = true
+
+    override fun clearStreamingCallbacksRecursive()
+    {
+        val activeChild = synchronized(streamingCallbackLock)
+        {
+            retainedStreamingCallbacks.clear()
+            activeForegroundChild.get()?.station
+        }
+        judgeAgent?.clearStreamingCallbacksRecursive()
+        dispatchAgent?.clearStreamingCallbacksRecursive()
+        interventionAgent?.clearStreamingCallbacksRecursive()
+        healthAgent?.clearStreamingCallbacksRecursive()
+        lorebookAgent?.clearStreamingCallbacksRecursive()
+        summaryAgent?.clearStreamingCallbacksRecursive()
+        goalAgent?.clearStreamingCallbacksRecursive()
+        preInitAgent?.clearStreamingCallbacksRecursive()
+        pathSafetyAgent?.clearStreamingCallbacksRecursive()
         for (slot in additionalHarnessAgentSlots)
         {
-            slot.agent?.setStreamingCallbackRecursive(callback)
+            slot.agent?.clearStreamingCallbacksRecursive()
         }
+        pathList.values.forEach { it.clearStreamingCallbacksRecursive() }
+        reservePaths.values.forEach { it.clearStreamingCallbacksRecursive() }
+        activeChild?.clearStreamingCallbacksRecursive()
     }
 
     override fun enableStallDetectorRecursive(
@@ -2498,19 +3076,41 @@ private fun pathKey(name: String): String = name.lowercase()
 
     override suspend fun abortRecursive()
     {
-        judgeAgent?.abortRecursive()
-        dispatchAgent?.abortRecursive()
-        interventionAgent?.abortRecursive()
-        healthAgent?.abortRecursive()
-        lorebookAgent?.abortRecursive()
-        summaryAgent?.abortRecursive()
-        goalAgent?.abortRecursive()
-        preInitAgent?.abortRecursive()
-        pathSafetyAgent?.abortRecursive()
-        for (slot in additionalHarnessAgentSlots)
+        abortRecursiveInternal(
+            java.util.Collections.newSetFromMap(java.util.IdentityHashMap<PumpStation, Boolean>())
+        )
+    }
+
+    internal suspend fun abortRecursiveInternal(visited: MutableSet<PumpStation>)
+    {
+        if (!visited.add(this)) return
+
+        // Stop this run even when it is suspended in a custom pre-init function or phase callback.
+        activeExecutionJob.get()?.cancel()
+
+        suspend fun abort(agent: P2PInterface?)
         {
-            slot.agent?.abortRecursive()
+            when (agent)
+            {
+                is PumpStation -> agent.abortRecursiveInternal(visited)
+                null -> Unit
+                else -> agent.abortRecursive()
+            }
         }
+
+        abort(judgeAgent)
+        abort(dispatchAgent)
+        abort(interventionAgent)
+        abort(healthAgent)
+        abort(lorebookAgent)
+        abort(summaryAgent)
+        abort(goalAgent)
+        abort(preInitAgent)
+        abort(pathSafetyAgent)
+        for (slot in additionalHarnessAgentSlots) abort(slot.agent)
+        pathList.values.forEach { it.abortOwnedAgentRecursive(visited) }
+        reservePaths.values.forEach { it.abortOwnedAgentRecursive(visited) }
+        activeForegroundChild.get()?.station?.abortRecursiveInternal(visited)
     }
 
     override fun enablePipeTimeoutRecursive(
@@ -2634,6 +3234,7 @@ private fun pathKey(name: String): String = name.lowercase()
     {
         backgroundEventQueue.trySend(event)
         eventObserver?.invoke(event)
+        eventObservers.forEach { it.callback(event) }
         // Mirror to the global PipeTracer when tracing is enabled. The funnel is implemented
         // in PumpStationHelpers.kt and is no-op when tracingEnabled is false, so the cost is a
         // single null check on the hot path.
@@ -2818,6 +3419,11 @@ private fun pathKey(name: String): String = name.lowercase()
 
     internal val maxTurnHistorySizeInternal get() = maxTurnHistorySize
     internal val maxRawTurnHistorySizeInternal get() = maxRawTurnHistorySize
+    internal val historyTransportInternal get() = historyTransport
+    internal val goalHistorySourceInternal get() = goalHistorySource
+    internal val latestContentInjectionEnabledInternal get() = latestContentInjectionEnabled
+    internal val latestContentPositionInternal get() = latestContentPosition
+    internal val deduplicateLatestContentAgainstHistoryInternal get() = deduplicateLatestContentAgainstHistory
 
     //=====================================Group O: KillSwitch Accessors==============================================
     /**
@@ -2883,10 +3489,15 @@ private fun pathKey(name: String): String = name.lowercase()
      * PumpStationLoop.kt extension functions can call it from the runPathFlow
      * phase helper. Preserves the existing private visibility for outside callers.
      */
-    internal suspend fun invokePathInternal(path: PathObject, input: MultimodalContent): MultimodalContent
-    {
-        return invokePath(path, input)
-    }
+    internal suspend fun invokePathInternal(path: PathObject, input: MultimodalContent): MultimodalContent =
+        invokePathInternal(path, input, true)
+
+    /** Invoke a path with explicit foreground control-routing participation. */
+    internal suspend fun invokePathInternal(
+        path: PathObject,
+        input: MultimodalContent,
+        registerAsInteractiveControlPath: Boolean
+    ): MultimodalContent = invokePath(path, input, registerAsInteractiveControlPath)
 
     /**
      * Registers a synchronous observer for every [PumpStationEvent] emitted by the harness.
@@ -2900,6 +3511,18 @@ private fun pathKey(name: String): String = name.lowercase()
     {
         this.eventObserver = observer
         return this
+    }
+
+    /**
+     * Registers an additive event observer without replacing the legacy
+     * [setEventObserver] callback. Closing the returned subscription removes
+     * only this observer.
+     */
+    fun addEventObserver(observer: (PumpStationEvent) -> Unit): AutoCloseable
+    {
+        val registration = EventObserverRegistration(observer)
+        eventObservers.add(registration)
+        return AutoCloseable { eventObservers.removeIf { it === registration } }
     }
     /**
      * Registers a richer [externalContextProvider] that receives the current
@@ -3029,6 +3652,10 @@ private fun pathKey(name: String): String = name.lowercase()
     {
         path.setParentInterface(this)
         path.killSwitch = _killSwitch
+        path.setNativeRevealWhen(nativeRevealWhenCallback)
+        path.setNativeOutputCaptureFunction(nativeOutputCaptureFunction)
+        path.applyDefaultAgentBuilderFunction(agentBuilderFunction)
+        path.applyDefaultExecutionFunction(executionFunction)
         pathList[pathKey(path.pathName)] = path
     }
 
@@ -3249,7 +3876,11 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     internal var pathSafetyLastVerdict: PathSafetyVerdict? = null
 
-    private suspend fun invokePath(path: PathObject, input: MultimodalContent): MultimodalContent
+    private suspend fun invokePath(
+        path: PathObject,
+        input: MultimodalContent,
+        registerAsInteractiveControlPath: Boolean = true
+    ): MultimodalContent
     {
         val pathName = path.pathName
         val riskLevel = path.riskLevel
@@ -3479,7 +4110,7 @@ private fun pathKey(name: String): String = name.lowercase()
         taskState.currentPathName = pathName
         val result = try
         {
-            path.execute(input, this, turnHistory, turnSummary)
+            path.execute(input, this, turnHistory, turnSummary, registerAsInteractiveControlPath)
         }
         catch(e: Exception)
         {
@@ -3588,6 +4219,67 @@ private fun pathKey(name: String): String = name.lowercase()
         dispatcherRules.add(rule)
     }
 
+    /**
+     * Set stable guidance for judge, dispatch, and Pipeline-shaped goal agents.
+     * Blank text and null clear the overlay.
+     *
+     * @param plan Guidance text, or null to clear it.
+     * @return This PumpStation for chaining.
+     * @throws IllegalStateException if this station is executing.
+     */
+    fun setImplementationPlan(plan: String?): PumpStation
+    {
+        implementationPlanLifecycleGuard.mutateBetweenExecutions {
+            val previousPlan = implementationPlan
+            implementationPlan = com.TTT.Pipe.normalizeImplementationPlan(plan)
+            try
+            {
+                applyImplementationPlanToAgents()
+            }
+            catch(error: Throwable)
+            {
+                implementationPlan = previousPlan
+                try
+                {
+                    applyImplementationPlanToAgents()
+                }
+                catch(rollbackError: Throwable)
+                {
+                    error.addSuppressed(rollbackError)
+                }
+                throw error
+            }
+        }
+        return this
+    }
+
+    /**
+     * Return the normalized implementation plan, or null when disabled.
+     *
+     * @return The active plan, or null when no plan is configured.
+     */
+    fun getImplementationPlan(): String? = implementationPlan
+
+    /** Internal access for prompt refreshes in PumpStationLoop.kt. */
+    internal val implementationPlanInternal: String? get() = implementationPlan
+
+    /** Apply the plan to each control agent whose prompt contract is owned by this station. */
+    private fun applyImplementationPlanToAgents()
+    {
+        applyImplementationPlanToPipeline(judgeAgent)
+        applyImplementationPlanToPipeline(dispatchAgent)
+        applyImplementationPlanToPipeline(goalAgent as? Pipeline)
+    }
+
+    /** Apply or clear the current overlay on all pipes in one control pipeline. */
+    private fun applyImplementationPlanToPipeline(agent: Pipeline?)
+    {
+        agent ?: return
+        agent.getPipes().forEach { pipe ->
+            pipe.setImplementationPlanOverlay(implementationPlan).applySystemPrompt()
+        }
+    }
+
 
 //=====================================Fluent Setters================================================================
 
@@ -3603,7 +4295,11 @@ private fun pathKey(name: String): String = name.lowercase()
     fun setJudgeAgent(agent: Pipeline?): PumpStation
     {
         this.judgeAgent = agent
-        if(agent != null) autoInjectDefaultPrompt(agent, customJudgeSystemPrompt, DEFAULT_JUDGE_PROMPT)
+        if(agent != null)
+        {
+            autoInjectDefaultPrompt(agent, customJudgeSystemPrompt, DEFAULT_JUDGE_PROMPT)
+            if(implementationPlan != null) applyImplementationPlanToPipeline(agent)
+        }
         return this
     }
 
@@ -3617,7 +4313,11 @@ private fun pathKey(name: String): String = name.lowercase()
     fun setDispatchAgent(agent: Pipeline?): PumpStation
     {
         this.dispatchAgent = agent
-        if(agent != null) autoInjectDefaultPrompt(agent, customDispatchSystemPrompt, DEFAULT_DISPATCH_PROMPT)
+        if(agent != null)
+        {
+            autoInjectDefaultPrompt(agent, customDispatchSystemPrompt, DEFAULT_DISPATCH_PROMPT)
+            if(implementationPlan != null) applyImplementationPlanToPipeline(agent)
+        }
         return this
     }
 
@@ -3683,6 +4383,7 @@ private fun pathKey(name: String): String = name.lowercase()
     fun setGoalAgent(agent: P2PInterface?): PumpStation
     {
         this.goalAgent = agent
+        if(implementationPlan != null) applyImplementationPlanToPipeline(agent as? Pipeline)
         return this
     }
 
@@ -4514,6 +5215,70 @@ private fun pathKey(name: String): String = name.lowercase()
     }
 
     /**
+     * Sets how PumpStation transports turn history to agents.
+     *
+     * @param transport The selected history transport mode.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setHistoryTransport(transport: PumpStationHistoryTransport): PumpStation
+    {
+        this.historyTransport = transport
+        return this
+    }
+
+    /**
+     * Selects the retained history supplied to the goal-validation agent.
+     *
+     * @param source Curated turn history or the full retained raw history.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setGoalHistorySource(source: PumpStationGoalHistorySource): PumpStation
+    {
+        this.goalHistorySource = source
+        return this
+    }
+
+    /** Returns the history source configured for goal validation. */
+    fun getGoalHistorySource(): PumpStationGoalHistorySource = goalHistorySource
+
+    /**
+     * Sets whether dispatch content includes the latest prior agent output.
+     *
+     * @param enabled True to inject latest output; false to omit it.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setLatestContentInjectionEnabled(enabled: Boolean): PumpStation
+    {
+        this.latestContentInjectionEnabled = enabled
+        return this
+    }
+
+    /**
+     * Sets where the latest prior agent output is placed in dispatch text.
+     *
+     * @param position The selected latest-output position.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setLatestContentPosition(position: PumpStationLatestContentPosition): PumpStation
+    {
+        this.latestContentPosition = position
+        return this
+    }
+
+    /**
+     * Sets whether exact duplicates of the latest output are suppressed when
+     * the same text already appears as a turn-history entry.
+     *
+     * @param enabled True to suppress exact duplicates; false to preserve both copies.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setDeduplicateLatestContentAgainstHistory(enabled: Boolean): PumpStation
+    {
+        this.deduplicateLatestContentAgainstHistory = enabled
+        return this
+    }
+
+    /**
      * Sets whether the harness should immediately stop when the dispatch agent
      * generates invalid JSON for a path request.
      *
@@ -4525,6 +5290,41 @@ private fun pathKey(name: String): String = name.lowercase()
         this.stopHarnessOnInvalidPathRequest = stop
         return this
     }
+
+    /**
+     * Sets whether raw rejected dispatch output is retained in durable,
+     * agent-facing turn-history recovery notices.
+     *
+     * @param retain true to preserve the legacy output visibility; false to
+     *        keep corrective guidance but omit the rejected content.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setRetainRejectedDispatchOutputInTurnHistory(retain: Boolean): PumpStation
+    {
+        this.failurePolicy.retainRejectedDispatchOutputInTurnHistory = retain
+        return this
+    }
+
+    /** Returns whether rejected output is retained in turn-history notices. */
+    fun getRetainRejectedDispatchOutputInTurnHistory(): Boolean =
+        failurePolicy.retainRejectedDispatchOutputInTurnHistory
+
+    /**
+     * Sets whether raw rejected dispatch output is echoed in the immediate
+     * repair prompt sent to the dispatch agent.
+     *
+     * @param include true to include bounded raw output; false to omit it.
+     * @return This PumpStation instance for method chaining.
+     */
+    fun setIncludeRejectedDispatchOutputInRepairPrompt(include: Boolean): PumpStation
+    {
+        this.failurePolicy.includeRejectedDispatchOutputInRepairPrompt = include
+        return this
+    }
+
+    /** Returns whether rejected output is included in immediate repair prompts. */
+    fun getIncludeRejectedDispatchOutputInRepairPrompt(): Boolean =
+        failurePolicy.includeRejectedDispatchOutputInRepairPrompt
 
     /**
      * Sets the [requirePathSelectionRationale] flag on the failure policy,
@@ -4599,6 +5399,7 @@ private fun pathKey(name: String): String = name.lowercase()
         this.customJudgeSystemPrompt = prompt
         this.judgeExpectsJsonContract = (prompt == null)
         applyCustomPromptToAgent(this.judgeAgent, prompt)
+        if(implementationPlan != null) applyImplementationPlanToPipeline(this.judgeAgent)
         return this
     }
 
@@ -4609,6 +5410,7 @@ private fun pathKey(name: String): String = name.lowercase()
     {
         this.customDispatchSystemPrompt = prompt
         applyCustomPromptToAgent(this.dispatchAgent, prompt)
+        if(implementationPlan != null) applyImplementationPlanToPipeline(this.dispatchAgent)
         return this
     }
 
@@ -4650,6 +5452,7 @@ private fun pathKey(name: String): String = name.lowercase()
     {
         this.customGoalSystemPrompt = prompt
         applyCustomPromptToAgent(this.goalAgent, prompt)
+        if(implementationPlan != null) applyImplementationPlanToPipeline(this.goalAgent as? Pipeline)
         return this
     }
 
@@ -5386,6 +6189,10 @@ private fun pathKey(name: String): String = name.lowercase()
         this.failurePolicy.callInterventionOnPathFailure = policy.callInterventionOnPathFailure
         this.failurePolicy.stopHarnessOnInvalidPathRequest = policy.stopHarnessOnInvalidPathRequest
         this.failurePolicy.requirePathSelectionRationale = policy.requirePathSelectionRationale
+        this.failurePolicy.retainRejectedDispatchOutputInTurnHistory =
+            policy.retainRejectedDispatchOutputInTurnHistory
+        this.failurePolicy.includeRejectedDispatchOutputInRepairPrompt =
+            policy.includeRejectedDispatchOutputInRepairPrompt
         this.requirePathSelectionRationale = policy.requirePathSelectionRationale
         return this
     }
@@ -5468,6 +6275,10 @@ private fun pathKey(name: String): String = name.lowercase()
     {
         path.setParentInterface(this)
         path.killSwitch = _killSwitch
+        path.setNativeRevealWhen(nativeRevealWhenCallback)
+        path.setNativeOutputCaptureFunction(nativeOutputCaptureFunction)
+        path.applyDefaultAgentBuilderFunction(agentBuilderFunction)
+        path.applyDefaultExecutionFunction(executionFunction)
         reservePaths[pathKey(path.pathName)] = path
         return this
     }

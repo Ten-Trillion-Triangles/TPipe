@@ -58,7 +58,7 @@ The host never sees a `com.TTT.*` class. It only sees `TPipe_*` symbols plus the
 
 ## Surface categories
 
-The symbol set is grouped into feature groups. Each group is a Gradle DSL toggle; see `graalvm-abi-feature-toggles.md`. The current groups (cycle 1 scope in **bold**, deferred in *italic*):
+The symbol set is grouped into feature groups. Each group is a Gradle DSL toggle; see `graalvm-abi-feature-toggles.md`. The default build enables every group; a selected build may explicitly include or exclude groups.
 
 - **CORE** — lifecycle, version, capabilities, error reporting
 - **HANDLE** — opaque handle types and the handle registry (always on, never disabled)
@@ -66,21 +66,22 @@ The symbol set is grouped into feature groups. Each group is a Gradle DSL toggle
 - **PIPELINE** — `TPipe_Pipeline_*` (~100+ symbols)
 - **CONTENT** — `TPipe_Content_*`, `TPipe_Binary_*` (~50 symbols)
 - **CONTEXT** — `TPipe_Context_*`, `TPipe_ContextWindow_*`, `TPipe_ConverseHistory_*` (~80 symbols)
-- **MANIFOLD** — `TPipe_Manifold_*` (cycle 2+)
-- **JUNCTION** — `TPipe_Junction_*` (cycle 2+)
-- **DISTRIBUTION_GRID** — `TPipe_DistributionGrid_*` (cycle 2+)
-- **SPLITTER** — `TPipe_Splitter_*` (cycle 2+)
-- **CONNECTOR** — `TPipe_Connector_*` (cycle 2+)
-- **P2P** — `TPipe_P2P_*` (cycle 2+)
-- **MEMORY** — `TPipe_MemoryServer_*`, `TPipe_MemoryClient_*` (cycle 2+)
-- **PIPE_CONFIG** — `TPipe_TPipeConfig_*` (cycle 2+)
-- **TRUNCATION** — `TPipe_TruncationPreview_*` (cycle 2+)
-- **TRACING** — `TPipe_Trace_*` (cycle 2+)
-- **REASONING** — `TPipe_ReasoningRound_*` (cycle 2+)
-- **CALLBACKS** — `TPipe_RegisterLambda` / `TPipe_ReleaseLambda` (always on, but only useful if a callback-using feature is enabled)
-- **DISTRIBUTION_GRID_ENVELOPE** — custom serialization for cross-process handoff (cycle 3+)
+- **MANIFOLD** — `TPipe_Manifold_*`
+- **JUNCTION** — `TPipe_Junction_*`
+- **DISTRIBUTION_GRID** — `TPipe_DistributionGrid_*`
+- **SPLITTER** — `TPipe_Splitter_*`
+- **CONNECTOR** — `TPipe_Connector_*`
+- **P2P** — `TPipe_P2P_*`
+- **MEMORY** — `TPipe_MemoryServer_*`, `TPipe_MemoryClient_*`
+- **PIPE_CONFIG** — `TPipe_TPipeConfig_*`
+- **TRUNCATION** — `TPipe_TruncationPreview_*`
+- **TRACING** — `TPipe_Trace_*`
+- **REASONING** — `TPipe_ReasoningRound_*`
+- **CALLBACKS** — `TPipe_RegisterLambda` / `TPipe_ReleaseLambda`
+- **DISTRIBUTION_GRID_ENVELOPE** — custom serialization for cross-process handoff
+- **PCP** — `TPipe_Pcp*`, language-context, executor, registry, and MCP bridge symbols
 
-Cycle 1 ships CORE + HANDLE + the C-side callback bridge + the build infrastructure. Pipe and Pipeline are the first TPipe features. Everything else cycles in.
+The complete build enables all listed groups. Provider, Defaults, TraceServer, MCP, and Tuner entrypoints are included in the relevant core feature groups and are subject to the same explicit symbol inventory and native-image build.
 
 ## Symbol naming
 
@@ -91,6 +92,10 @@ Cycle 1 ships CORE + HANDLE + the C-side callback bridge + the build infrastruct
 Opaque 64-bit values of type `tpipe_handle_t`. A handle is a registry index into a JVM-side map. The map is `HandleRegistry` in `com.TTT.Native`. The map is generational: when a generation fills, the next `TPipe_create` starts a new generation. Each `TPipe_<T>_create` returns a handle; each `TPipe_<T>_release` removes it.
 
 Handles are NOT thread-safe by themselves. The host owns concurrency. Two threads using the same handle simultaneously is the host's bug; TPipe will detect this in debug builds via a `Thread.holdsLock` check and log a warning.
+
+`TPipe_Util_deepCopyHandle` uses the target's concrete runtime class as the copy's root type because an opaque C handle has no reified Kotlin call-site type. This ABI-specific runtime-type contract is explicit; the ordinary JVM `deepCopy()` extension remains unchanged and continues to use its caller's reified type (so a root statically viewed as `Any` or an interface can alias rather than copy).
+
+Callers that need the JVM call site's declared-root behavior can use `TPipe_Util_deepCopyHandleAs(handle, root_class_name)`. The null-terminated `root_class_name` is UTF-8 and uses a Java binary class name (`java.lang.Object` is Kotlin `Any`). The bridge resolves it through the target class loader, requires it to be a supertype of the target, and invokes the same reflection copier with that declared root. If the copier aliases the target, the ABI returns the original raw handle and retains one additional registry ownership reference for the result; the caller must release that returned alias independently before releasing the original handle. A distinct copy receives a new handle with its own ownership reference. The root class must be present in the native image, and data classes still require the configured reflection registration. Null, blank, unloadable, or non-assignable names return a null handle and set the last error. The original `TPipe_Util_deepCopyHandle` signature and runtime-root behavior are unchanged.
 
 ## Error model
 

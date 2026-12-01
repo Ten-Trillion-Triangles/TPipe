@@ -111,7 +111,25 @@ class Connector : P2PInterface
     {
         for (pipeline in branches.values)
         {
-            pipeline.setStreamingCallbackRecursive(callback)
+            pipeline.setStreamingCallbackForSession(callback)
+        }
+    }
+
+    override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
+    {
+        for (pipeline in branches.values)
+        {
+            pipeline.removeStreamingCallbackRecursive(callback)
+        }
+    }
+
+    override fun supportsStreamingCallbackRemoval(): Boolean = true
+
+    override fun clearStreamingCallbacksRecursive()
+    {
+        for (pipeline in branches.values)
+        {
+            pipeline.clearStreamingCallbacksRecursive()
         }
     }
 

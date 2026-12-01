@@ -1,6 +1,8 @@
 package com.TTT.Context
 
 import com.TTT.Config.TPipeConfig
+import com.TTT.Context.Persistence.ContextLockBackend
+import com.TTT.Context.Persistence.TPipeRemotePersistenceBackend
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,6 +43,35 @@ object ContextLock
      * Mutex used for ensuring thread safety in any locking or unlocking operations occurring in coroutines.
      */
     val lockMutex = Mutex()
+
+    /** Resolve the optional backend capability used for remote lock operations. */
+    private fun remoteLockBackendOrNull(
+        pageKeys: Collection<String> = emptyList(),
+        includeKnownRemotePages: Boolean = false
+    ): ContextLockBackend?
+    {
+        val hasRemotePage = pageKeys.any { pageKey ->
+            ContextBank.getStorageMode(pageKey) == StorageMode.REMOTE
+        }
+        if(!TPipeConfig.useRemoteMemoryGlobally && !hasRemotePage &&
+            !(includeKnownRemotePages && ContextBank.hasRemoteStorageMode()))
+        {
+            return null
+        }
+
+        val configured = ContextBank.getRemotePersistenceBackend()
+        if(configured is ContextLockBackend) return configured
+        if(configured != null) return null
+
+        return if(TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally)
+        {
+            TPipeRemotePersistenceBackend()
+        }
+        else
+        {
+            null
+        }
+    }
 
     /**
      * Normalize the externally supplied lock key for storage and lookup.
@@ -111,19 +142,22 @@ object ContextLock
         skipRemote: Boolean = false
     )
     {
-        if(!skipRemote && (TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally))
-        {
-            MemoryClient.addLock(LockRequest(key, pageKeys, isPageKey, lockState))
-                .requireSuccess("add remote lock '$key'")
-        }
-
         val affectedPages = if(pageKeys.isEmpty())
         {
-            ContextBank.getPageKeysSuspend(skipRemote = true)
+            ContextBank.getPageKeysForContextLockSuspend()
         }
         else
         {
             parsePageKeys(pageKeys)
+        }
+
+        if(!skipRemote)
+        {
+            val lockPageKeys = if(isPageKey) listOf(key) else affectedPages
+            remoteLockBackendOrNull(
+                pageKeys = lockPageKeys,
+                includeKnownRemotePages = !isPageKey && pageKeys.isEmpty()
+            )?.addLock(LockRequest(key, pageKeys, isPageKey, lockState))
         }
 
         val newKeyBundle = KeyBundle().apply {
@@ -140,7 +174,7 @@ object ContextLock
 
             for(page in affectedPages)
             {
-                val pageWindow = ContextBank.withContextWindowReferenceSuspend(page, skipRemote = true) { contextWindow ->
+                val pageWindow = ContextBank.withContextWindowReferenceForContextLock(page, skipRemote = true) { contextWindow ->
                     contextWindow.metaData["isLocked"] = lockState
                 }
                 val lorebook = pageWindow.findLoreBookEntry(key)
@@ -204,19 +238,13 @@ object ContextLock
      */
     suspend fun removeLockSuspend(key: String, skipRemote: Boolean = false)
     {
-        if(!skipRemote && (TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally))
+        val localBundle = locks[normalizeKey(key)]
+        if(!skipRemote)
         {
-            when(val removeResult = MemoryClient.removeLock(key))
-            {
-                is MemoryOperationResult.Success -> Unit
-                is MemoryOperationResult.Failure ->
-                {
-                    if(removeResult.error.errorType != MemoryErrorType.notFound)
-                    {
-                        throw MemoryRemoteException("remove remote lock '$key'", removeResult)
-                    }
-                }
-            }
+            remoteLockBackendOrNull(
+                pageKeys = if(localBundle?.isPageKey == true) listOf(key) else localBundle?.pages.orEmpty(),
+                includeKnownRemotePages = localBundle?.isPageKey != true && localBundle?.isGlobal == true
+            )?.removeLock(key)
         }
 
         val bundle = locks.remove(normalizeKey(key)) ?: return
@@ -228,13 +256,13 @@ object ContextLock
         val pagesToClear = when
         {
             bundle.pages.isNotEmpty() -> bundle.pages.toSet()
-            bundle.isGlobal -> ContextBank.getPageKeysSuspend(skipRemote = true).toSet()
+            bundle.isGlobal -> ContextBank.getPageKeysForContextLockSuspend().toSet()
             else -> parsePageKeys(key).toSet()
         }
 
         for(page in pagesToClear)
         {
-            ContextBank.withContextWindowReferenceSuspend(page, skipRemote = true) { pageWindow ->
+            ContextBank.withContextWindowReferenceForContextLock(page, skipRemote = true) { pageWindow ->
                 pageWindow.metaData.remove("isLocked")
             }
         }
@@ -340,30 +368,24 @@ object ContextLock
      */
     private suspend fun applyLockStateSuspend(key: String, lockState: Boolean, skipRemote: Boolean = false)
     {
-        if(!skipRemote && (TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally))
+        val localBundle = locks[normalizeKey(key)]
+        if(!skipRemote)
         {
-            when(val updateResult = MemoryClient.updateLockState(key, lockState))
+            val backend = remoteLockBackendOrNull(
+                pageKeys = if(localBundle?.isPageKey == true) listOf(key) else localBundle?.pages.orEmpty(),
+                includeKnownRemotePages = localBundle?.isPageKey != true && localBundle?.isGlobal == true
+            )
+            if(backend != null && !backend.updateLockState(key, lockState))
             {
-                is MemoryOperationResult.Success -> Unit
-                is MemoryOperationResult.Failure ->
-                {
-                    if(updateResult.error.errorType == MemoryErrorType.notFound)
-                    {
-                        val localBundle = locks[normalizeKey(key)] ?: return
-                        MemoryClient.addLock(
-                            LockRequest(
-                                key = key,
-                                pageKeys = localBundle.pages.joinToString(","),
-                                isPageKey = localBundle.isPageKey,
-                                lockState = lockState
-                            )
-                        ).requireSuccess("recreate remote lock '$key'")
-                    }
-                    else
-                    {
-                        throw MemoryRemoteException("update remote lock '$key'", updateResult)
-                    }
-                }
+                val bundle = localBundle ?: return
+                backend.addLock(
+                    LockRequest(
+                        key = key,
+                        pageKeys = bundle.pages.joinToString(","),
+                        isPageKey = bundle.isPageKey,
+                        lockState = lockState
+                    )
+                )
             }
         }
 
@@ -378,13 +400,13 @@ object ContextLock
         val pagesToUpdate = when
         {
             bundle.pages.isNotEmpty() -> bundle.pages.toSet()
-            bundle.isGlobal -> ContextBank.getPageKeysSuspend(skipRemote = true).toSet()
+            bundle.isGlobal -> ContextBank.getPageKeysForContextLockSuspend().toSet()
             else -> parsePageKeys(key).toSet()
         }
 
         for(page in pagesToUpdate)
         {
-            ContextBank.withContextWindowReferenceSuspend(page, skipRemote = true) { pageWindow ->
+            ContextBank.withContextWindowReferenceForContextLock(page, skipRemote = true) { pageWindow ->
                 pageWindow.metaData["isLocked"] = lockState
             }
         }
@@ -421,7 +443,11 @@ object ContextLock
      * @param skipRemote If true, skip remote lookup even if configured.
      * @return True if the key exists and is locked, false otherwise.
      */
-    suspend fun isKeyLockedSuspend(key: String, skipRemote: Boolean = false): Boolean
+    suspend fun isKeyLockedSuspend(
+        key: String,
+        skipRemote: Boolean = false,
+        pageKey: String? = null
+    ): Boolean
     {
         val localState = isKeyLocked(key, skipRemote)
         if(localState)
@@ -429,9 +455,9 @@ object ContextLock
             return true
         }
 
-        if(!skipRemote && (TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally))
+        if(!skipRemote)
         {
-            return MemoryClient.isKeyLocked(key).requireValue("check remote key lock '$key'")
+            remoteLockBackendOrNull(pageKey?.let { listOf(it) }.orEmpty())?.let { return it.isKeyLocked(key) }
         }
 
         return false
@@ -466,9 +492,9 @@ object ContextLock
             return true
         }
 
-        if(!skipRemote && (TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally))
+        if(!skipRemote)
         {
-            return MemoryClient.isPageLocked(pageKey).requireValue("check remote page lock '$pageKey'")
+            remoteLockBackendOrNull(listOf(pageKey))?.let { return it.isPageLocked(pageKey) }
         }
 
         return false
@@ -514,9 +540,11 @@ object ContextLock
      */
     suspend fun getLockKeysSuspend(skipRemote: Boolean = false): Set<String>
     {
-        if(!skipRemote && (TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally))
+        if(!skipRemote)
         {
-            return locks.keys + MemoryClient.getLockKeys().requireValue("list remote lock keys")
+            remoteLockBackendOrNull(includeKnownRemotePages = true)?.let {
+                return locks.keys + it.getLockKeys()
+            }
         }
 
         return locks.keys
@@ -533,16 +561,11 @@ object ContextLock
     }
 
     /**
-     * C-ABI-only addLock that bypasses the [com.TTT.PipeContextProtocol.MemoryClient]
-     * path. The standard [addLock] / [addLockSuspend] reference MemoryClient
-     * in their bytecode, and MemoryClient's static class init triggers a
-     * Ktor networking init that throws `NoClassDefFoundError` under
-     * native-image AOT. The C ABI is local-only today, so this method
-     * writes the KeyBundle directly into the private `locks` map without
-     * touching the MemoryClient class.
+     * Preserve the legacy public C-ABI lock insertion behavior without consulting remote memory.
      *
-     * Page-key lookups (used by [isKeyLocked] / [isPageLocked] in the C ABI
-     * mirror) read the same `locks` map, so the entries are observable.
+     * @param key The lorebook key or page-key lock identifier.
+     * @param pageKeys Comma-separated affected page keys; empty retains the legacy global-lock marker.
+     * @param isPageKey True when [key] identifies a page rather than a lorebook entry.
      */
     fun addLockForCAbi(
         key: String,

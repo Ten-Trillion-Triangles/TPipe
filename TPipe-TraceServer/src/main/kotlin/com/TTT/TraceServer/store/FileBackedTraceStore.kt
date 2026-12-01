@@ -6,6 +6,7 @@ import com.TTT.TraceServer.TraceSummary
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -397,7 +398,19 @@ class FileBackedTraceStore(
     private fun replayEvents()
     {
         if(!Files.isDirectory(eventsDir)) return
-        val files = Files.list(eventsDir).use { it.filter { p -> p.toString().endsWith(".jsonl") }.toList() }
+        // Listing the event directory is the one replay step that can fail for
+        // reasons the earlier existence check cannot see (permissions, a
+        // sibling process removing the directory, an I/O error). Losing the
+        // event history is recoverable; aborting construction of the whole
+        // store is not, so follow the log-replay policy and skip the events.
+        val files = try
+        {
+            Files.list(eventsDir).use { it.filter { p -> p.toString().endsWith(".jsonl") }.toList() }
+        } catch(failure: IOException)
+        {
+            System.err.println("[FileBackedTraceStore] could not list replayable event logs: ${failure.message}")
+            return
+        }
         for(file in files)
         {
             val pipelineId = file.fileName.toString().removeSuffix(".jsonl")

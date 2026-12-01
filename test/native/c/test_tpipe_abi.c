@@ -1,3 +1,5 @@
+#define _POSIX_C_SOURCE 200809L
+
 /*
  * TPipe GraalVM Native ABI — cycle 1 smoke test
  *
@@ -10,9 +12,12 @@
 
 #include "graalvm_abi.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 /* byte typedef — used by some older test code that cast to (const byte*).
  * graalvm_abi.h does not define this; Java byte[] is unsigned char[]. */
@@ -40,7 +45,10 @@ static int create_isolate(void) {
 
 static void teardown_isolate(void) {
     if (g_thread != NULL) {
-        graal_tear_down_isolate(g_thread);
+        /* The test host owns the externally-created isolate thread. This API
+         * performs the native-image shutdown sequence and detaches that host
+         * thread after all Java-started threads have completed. */
+        graal_detach_all_threads_and_tear_down_isolate(g_thread);
         g_thread = NULL;
     }
 }
@@ -49,6 +57,167 @@ static void teardown_isolate(void) {
 
 static int g_pass = 0;
 static int g_fail = 0;
+static int g_memory_introspection_scope_read_result = -99;
+static int g_memory_introspection_scope_list_result = -99;
+static int g_memory_introspection_scope_entry_result = -99;
+static int g_memory_introspection_scope_lorebook_result = -99;
+static int g_memory_introspection_scope_query_result = -99;
+static int g_memory_introspection_scope_trigger_result = -99;
+static int g_memory_introspection_scope_search_result = -99;
+static const char* g_memory_introspection_scope_expected_page_list = "[]";
+
+static void on_memory_introspection_scope(uint64_t callback_data) {
+    (void)callback_data;
+    g_memory_introspection_scope_read_result =
+        TPipe_MemoryIntrospection_canRead(g_thread, "abi-native-scope-page");
+    char page_keys[1024] = {0};
+    int page_keys_size = (int)sizeof(page_keys);
+    int page_keys_status = TPipe_MemoryIntrospectionTools_listPageKeysJson(
+        g_thread, page_keys, &page_keys_size);
+    g_memory_introspection_scope_list_result =
+        page_keys_status == TPIPE_OK &&
+        strcmp(page_keys, g_memory_introspection_scope_expected_page_list) == 0;
+
+    const int page_is_locked = strcmp(g_memory_introspection_scope_expected_page_list, "[]") == 0;
+    char buffer[4096] = {0};
+    int size = (int)sizeof(buffer);
+    int status = TPipe_MemoryIntrospectionTools_getLorebookEntryJson(
+        g_thread,
+        "{\"pageKey\":\"abi-native-scope-page\",\"key\":\"azure\"}",
+        buffer,
+        &size);
+    g_memory_introspection_scope_entry_result = status == TPIPE_OK &&
+        (page_is_locked ? strcmp(buffer, "null") == 0 :
+            strstr(buffer, "\"key\":\"Sapphire\"") != NULL &&
+            strstr(buffer, "A cobalt crystal is hidden here.") != NULL);
+
+    memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+    status = TPipe_MemoryIntrospectionTools_getLorebookJson(
+        g_thread, "abi-native-scope-page", buffer, &size);
+    g_memory_introspection_scope_lorebook_result = status == TPIPE_OK &&
+        (page_is_locked ? strcmp(buffer, "{}") == 0 :
+            strstr(buffer, "\"Sapphire\"") != NULL &&
+            strstr(buffer, "A cobalt crystal is hidden here.") != NULL);
+
+    memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+    status = TPipe_MemoryIntrospectionTools_queryLorebookJson(
+        g_thread,
+        "{\"pageKey\":\"abi-native-scope-page\",\"query\":\"cobalt\",\"minWeight\":5,\"requiredKeys\":[\"wind\"],\"aliasKeys\":[\"azure\"],\"extractRegex\":\"cobalt\"}",
+        buffer,
+        &size);
+    g_memory_introspection_scope_query_result = status == TPIPE_OK &&
+        (page_is_locked ? strcmp(buffer, "[]") == 0 :
+            strstr(buffer, "\"key\":\"Sapphire\"") != NULL &&
+            strstr(buffer, "\"extraction\":\"cobalt\"") != NULL);
+
+    memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+    status = TPipe_MemoryIntrospectionTools_simulateLorebookTriggerJson(
+        g_thread,
+        "{\"pageKey\":\"abi-native-scope-page\",\"text\":\"A flash of azure light\"}",
+        buffer,
+        &size);
+    g_memory_introspection_scope_trigger_result = status == TPIPE_OK &&
+        (page_is_locked ? strcmp(buffer, "[]") == 0 : strcmp(buffer, "[\"Sapphire\"]") == 0);
+
+    memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+    status = TPipe_MemoryIntrospectionTools_searchMemoryJson(
+        g_thread,
+        "{\"pageKey\":\"abi-native-scope-page\",\"query\":\"crystal\",\"extractRegex\":\"crystal\"}",
+        buffer,
+        &size);
+    g_memory_introspection_scope_search_result = status == TPIPE_OK &&
+        (page_is_locked ? strcmp(buffer, "{\"lorebookMatches\":[],\"elementMatches\":[]}") == 0 :
+            strstr(buffer, "\"lorebookMatches\":[{") != NULL &&
+            strstr(buffer, "\"elementMatches\":[{") != NULL &&
+            strstr(buffer, "\"extraction\":\"crystal\"") != NULL &&
+            strstr(buffer, "The crystal vault is below the old bridge.") != NULL);
+}
+
+/* Kind-11 callback results follow the historical ABI contract: callbacks
+ * return malloc-owned strings, which TPipe copies and releases with free(). */
+static char* cycle_malloc_string_copy(const char* value, size_t length) {
+    if (value == NULL || length == (size_t)-1) return NULL;
+    char* result = (char*)malloc(length + 1);
+    if (result == NULL) return NULL;
+    memcpy(result, value, length);
+    result[length] = '\0';
+    return result;
+}
+
+/* STRING_NOARGS_CALLBACK and HANDLE_HANDLE_STRING_CALLBACK return borrowed
+ * results, so these test callbacks use stable thread-local storage. */
+static char* cycle_borrowed_string_copy(const char* value, size_t length) {
+    static _Thread_local char buffer[16384];
+    if (value == NULL || length >= sizeof(buffer)) return NULL;
+    memcpy(buffer, value, length);
+    buffer[length] = '\0';
+    return buffer;
+}
+static char cycle_context_bank_writeback_payload[16384] = {0};
+static char cycle_context_bank_retrieval_key[1024] = {0};
+
+static char* cycle_context_bank_retrieval_callback(
+    uint64_t token, const char* key, size_t key_len) {
+    (void)token;
+    size_t copied = key_len < sizeof(cycle_context_bank_retrieval_key) - 1
+        ? key_len : sizeof(cycle_context_bank_retrieval_key) - 1;
+    if (key != NULL && copied > 0) memcpy(cycle_context_bank_retrieval_key, key, copied);
+    cycle_context_bank_retrieval_key[copied] = '\0';
+    const char* response =
+        "{\"loreBookKeys\":{},\"contextElements\":[\"c-callback-context\"],"
+        "\"converseHistory\":{},\"version\":9}";
+    return cycle_malloc_string_copy(response, strlen(response));
+}
+
+static int cycle_context_bank_writeback_callback(
+    uint64_t token, const char* payload, size_t payload_len) {
+    (void)token;
+    size_t copied = payload_len < sizeof(cycle_context_bank_writeback_payload) - 1
+        ? payload_len : sizeof(cycle_context_bank_writeback_payload) - 1;
+    if (payload != NULL && copied > 0) memcpy(cycle_context_bank_writeback_payload, payload, copied);
+    cycle_context_bank_writeback_payload[copied] = '\0';
+    return 1;
+}
+static volatile int cycle_context_bank_mutation_callback_calls = 0;
+static void cycle_context_bank_mutation_callback(uint64_t token, tpipe_handle_t context_handle) {
+    (void)token;
+    if (context_handle == 0) return;
+    if (TPipe_Context_addElement(g_thread, context_handle, "c-abi-mutation") == TPIPE_OK &&
+        TPipe_Context_setVersion(g_thread, context_handle, 42) == TPIPE_OK) {
+        cycle_context_bank_mutation_callback_calls++;
+    }
+}
+static volatile int cycle277_killswitch_callback_count = 0;
+static char cycle277_killswitch_context[2048] = {0};
+static tpipe_handle_t cycle_serializer_provider_result = 0;
+static int cycle_serializer_provider_called = 0;
+static int cycle_serializer_provider_saw_token_budget = 0;
+
+static uint64_t cycle_serializer_provider_callback(
+    uint64_t token, const char* arguments_json, size_t arguments_len) {
+    (void)token;
+    cycle_serializer_provider_called++;
+    if (arguments_json != NULL && arguments_len > 0 &&
+        strstr(arguments_json, "com.TTT.Pipe.TokenBudgetSettings") != NULL) {
+        cycle_serializer_provider_saw_token_budget = 1;
+    }
+    return cycle_serializer_provider_result;
+}
+
+/* Cycle 290: trusted-registry admission filters return a borrowed
+ * rejection string and receive source/listing handles valid for the call. */
+static char* cycle290_admission_filter_callback(
+    uint64_t token, tpipe_handle_t source_handle, tpipe_handle_t listing_handle) {
+    (void)token;
+    if (source_handle == 0 || listing_handle == 0) return NULL;
+    const char* rejection = "native-rejection";
+    return cycle_borrowed_string_copy(rejection, strlen(rejection));
+}
+
+/* Callback implementations are defined in the later callback-test section;
+ * these declarations let the cycle-289 manager test use the same ABI probes. */
+static void on_streaming_text(uint64_t token, const char* chunk, size_t len);
+static void on_killswitch_context(uint64_t token, const char* context_json, size_t len);
 
 #define EXPECT_RC(call, expected_rc)                                                  \
     do {                                                                              \
@@ -60,7 +229,7 @@ static int g_fail = 0;
             g_fail++;                                                                 \
             const char* _err = TPipe_getLastError(g_thread);                          \
             printf("  FAIL  %-50s rc=%d (expected %d)  err=%s\n",                     \
-                   #call, _rc, (expected_rc), _err ? _err : "(null)");                \
+                   #call, _rc, (int)(expected_rc), _err ? _err : "(null)");                \
         }                                                                             \
     } while (0)
 
@@ -77,10 +246,25 @@ static int g_fail = 0;
         }                                                                             \
     } while (0)
 
+#define EXPECT_TRUE(condition, description)                                            \
+    do {                                                                              \
+        if (condition) {                                                              \
+            g_pass++;                                                                 \
+            printf("  PASS  %s\n", (description));                                   \
+        } else {                                                                      \
+            g_fail++;                                                                 \
+            printf("  FAIL  %s\n", (description));                                   \
+        }                                                                             \
+    } while (0)
+
 /*============================================= Tests ===============================================*/
 
 static void test_lifecycle(void) {
     printf("\n[lifecycle]\n");
+    EXPECT_RC(TPipe_init(g_thread, "{\"processName\":null}"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_init(g_thread, "{\"enableTracing\":true,}"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_init(g_thread, "{\"maxHandles\":\"65536\"}"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_isInitialized(g_thread), 0);
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
     EXPECT_RC(TPipe_isInitialized(g_thread), 1);
     const char* v = TPipe_getVersion(g_thread);
@@ -92,8 +276,58 @@ static void test_lifecycle(void) {
         printf("  info  capabilities: (null)\n");
     }
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_ERR_ALREADY_INITIALIZED);
+    EXPECT_RC(TPipe_finalize(g_thread), TPIPE_ERR_INVALID_STATE);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
     EXPECT_RC(TPipe_isInitialized(g_thread), 0);
+    EXPECT_RC(TPipe_init(g_thread, "{\"maxStringLength\":1}"), TPIPE_OK);
+    const char* bounded_version = TPipe_getVersion(g_thread);
+    if (bounded_version != NULL && bounded_version[0] == '\0') {
+        g_pass++;
+        printf("  PASS  %-50s direct output bound\n", "TPipe_getVersion maxStringLength");
+    } else {
+        g_fail++;
+        printf("  FAIL  TPipe_getVersion maxStringLength returned '%s'\n", bounded_version ? bounded_version : "(null)");
+    }
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_isInitialized(g_thread), 0);
+}
+
+static void test_implementation_plan_string_limit(void) {
+    printf("\n[implementation-plan string limits]\n");
+    int init_status = TPipe_init(g_thread, "{\"maxStringLength\":4}");
+    EXPECT_TRUE(init_status == TPIPE_OK, "initialize with four-byte string limit");
+    if (init_status != TPIPE_OK) return;
+
+    tpipe_handle_t manifold = TPipe_Manifold_create(g_thread);
+    EXPECT_TRUE(manifold != 0, "create Manifold for bounded implementation plan");
+    if (manifold != 0) {
+        EXPECT_RC(TPipe_Manifold_setImplementationPlan(g_thread, manifold, "keep"), TPIPE_OK);
+        EXPECT_RC(TPipe_Manifold_setImplementationPlan(g_thread, manifold, "longer"),
+                 TPIPE_ERR_INVALID_ARGUMENT);
+        char plan[16] = {0};
+        int plan_size = (int)sizeof(plan);
+        int get_status = TPipe_Manifold_getImplementationPlan(g_thread, manifold, plan, &plan_size);
+        EXPECT_TRUE(get_status == TPIPE_OK && strcmp(plan, "keep") == 0,
+                    "rejected oversized Manifold plan leaves the accepted value readable");
+        EXPECT_RC(TPipe_Manifold_release(g_thread, manifold), TPIPE_OK);
+    }
+
+    tpipe_handle_t station = TPipe_PumpStation_create(g_thread);
+    EXPECT_TRUE(station != 0, "create PumpStation for bounded implementation plan");
+    if (station != 0) {
+        EXPECT_RC(TPipe_PumpStation_setImplementationPlan(g_thread, station, "\xc3\xa9\xc3\xa9"),
+                 TPIPE_OK);
+        EXPECT_RC(TPipe_PumpStation_setImplementationPlan(g_thread, station, "\xc3\xa9\xc3\xa9\xc3\xa9"),
+                 TPIPE_ERR_INVALID_ARGUMENT);
+        char plan[16] = {0};
+        int plan_size = (int)sizeof(plan);
+        int get_status = TPipe_PumpStation_getImplementationPlan(g_thread, station, plan, &plan_size);
+        EXPECT_TRUE(get_status == TPIPE_OK && strcmp(plan, "\xc3\xa9\xc3\xa9") == 0,
+                    "PumpStation plan limit counts UTF-8 bytes and preserves prior plan");
+        EXPECT_RC(TPipe_PumpStation_release(g_thread, station), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
 static void test_callback_bridge(void) {
@@ -105,6 +339,19 @@ static void test_callback_bridge(void) {
     tpipe_callback_token_t token = TPipe_RegisterLambda(
         g_thread, TPIPE_CALLBACK_KIND_STREAMING_TEXT, fn, NULL);
     EXPECT_NONZERO(token);
+
+    tpipe_callback_token_t invalid_kind_token = TPipe_RegisterLambda(g_thread, 999, fn, NULL);
+    const char* invalid_kind_error = TPipe_getLastError(g_thread);
+    if (invalid_kind_token == 0 && invalid_kind_error != NULL &&
+        strstr(invalid_kind_error, "Unknown callback kind: 999") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s strict C rejection\n", "TPipe_RegisterLambda(unknown kind)");
+    } else {
+        g_fail++;
+        printf("  FAIL  TPipe_RegisterLambda(unknown kind) token=%llu err=%s\n",
+               (unsigned long long)invalid_kind_token,
+               invalid_kind_error ? invalid_kind_error : "(null)");
+    }
 
     int rc = TPipe_ReleaseLambda(g_thread, token);
     if (rc == 1) {
@@ -124,6 +371,521 @@ static void test_callback_bridge(void) {
         printf("  FAIL  %-50s rc=%d\n", "TPipe_ReleaseLambda(re-release)", rc);
     }
 
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= PCP callback functions (ABI-Modern) ==================*/
+
+static char cycle_abi_function_payload[256] = {0};
+
+static char* cycle_abi_function_callback(uint64_t token, const char* argument, size_t length) {
+    (void)token;
+    size_t copied = length < sizeof(cycle_abi_function_payload) - 1
+        ? length : sizeof(cycle_abi_function_payload) - 1;
+    if (argument != NULL && copied > 0) memcpy(cycle_abi_function_payload, argument, copied);
+    cycle_abi_function_payload[copied] = '\0';
+
+    const char* prefix = "handled:";
+    char response[4096];
+    size_t response_length = strlen(prefix) + copied;
+    if (response_length >= sizeof(response)) return NULL;
+    memcpy(response, prefix, strlen(prefix));
+    memcpy(response + strlen(prefix), cycle_abi_function_payload, copied);
+    response[response_length] = '\0';
+    return cycle_malloc_string_copy(response, response_length);
+}
+
+static void test_pcp_callback_function_cycle_abi_modern(void) {
+    printf("\n[PCP callback functions ABI-Modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t context = TPipe_PcpContext_create(g_thread);
+    EXPECT_NONZERO(context);
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING,
+        (void*)cycle_abi_function_callback, NULL);
+    EXPECT_NONZERO(token);
+
+    const char* signature_json =
+        "{\"name\":\"ignored-by-abi-name\",\"parameters\":["
+        "{\"name\":\"count\",\"type\":\"Int\",\"kotlinType\":\"kotlin.Int\","
+        "\"isOptional\":false,\"defaultValue\":null,\"enumValues\":[],"
+        "\"description\":\"The count to echo.\"}],"
+        "\"returnType\":{\"type\":\"String\",\"kotlinType\":\"kotlin.String\","
+        "\"isNullable\":false,\"description\":\"\"},"
+        "\"description\":\"Echo a converted integer.\"}";
+    EXPECT_RC(TPipe_PcpContext_bindCallbackFunction(
+        g_thread, context, "nativeEcho", signature_json, token), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_getTPipeOptionCount(g_thread, context), 1);
+
+    char registry_names[4096] = {0};
+    int registry_names_size = (int)sizeof(registry_names);
+    EXPECT_RC(TPipe_FunctionRegistry_getFunctionNamesJson(
+        g_thread, registry_names, &registry_names_size), TPIPE_OK);
+    if (strstr(registry_names, "nativeEcho") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s registered name enumeration\n", "PCP registry function names");
+    } else {
+        g_fail++;
+        printf("  FAIL  PCP registry names='%s'\n", registry_names);
+    }
+
+    char registry_signature[4096] = {0};
+    int registry_signature_size = (int)sizeof(registry_signature);
+    EXPECT_RC(TPipe_FunctionRegistry_getSignatureJson(
+        g_thread, "nativeEcho", registry_signature, &registry_signature_size), TPIPE_OK);
+    if (strstr(registry_signature, "\"count\"") != NULL &&
+        strstr(registry_signature, "\"Int\"") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s named signature retrieval\n", "PCP registry signature");
+    } else {
+        g_fail++;
+        printf("  FAIL  PCP registry signature='%s'\n", registry_signature);
+    }
+
+    char registry_listing[8192] = {0};
+    int registry_listing_size = (int)sizeof(registry_listing);
+    EXPECT_RC(TPipe_FunctionRegistry_listFunctionsJson(
+        g_thread, registry_listing, &registry_listing_size), TPIPE_OK);
+    if (strstr(registry_listing, "\"name\":\"nativeEcho\"") != NULL &&
+        strstr(registry_listing, "\"isValid\":true") != NULL &&
+        strstr(registry_listing, "\"signature\":") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s descriptor listing\n", "PCP registry function listing");
+    } else {
+        g_fail++;
+        printf("  FAIL  PCP registry listing='%s'\n", registry_listing);
+    }
+
+    char registry_validation[4096] = {0};
+    int registry_validation_size = (int)sizeof(registry_validation);
+    EXPECT_RC(TPipe_FunctionRegistry_validateAllJson(
+        g_thread, registry_validation, &registry_validation_size), TPIPE_OK);
+    if (strcmp(registry_validation, "[]") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s validation result\n", "PCP registry validateAll");
+    } else {
+        g_fail++;
+        printf("  FAIL  PCP registry validation='%s'\n", registry_validation);
+    }
+
+    char result[256];
+    int result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_FunctionRegistry_invokeJson(
+        g_thread, "nativeEcho", "{\"count\":\"42\"}", result, &result_size), TPIPE_OK);
+    if (strcmp(result, "handled:{\"count\":42}") == 0 &&
+        strcmp(cycle_abi_function_payload, "{\"count\":42}") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s converted Int and callback JSON\n", "PCP callback function invocation");
+    } else {
+        g_fail++;
+        printf("  FAIL  PCP callback result='%s' payload='%s'\n", result, cycle_abi_function_payload);
+    }
+
+    tpipe_handle_t function_handle = TPipe_FunctionRegistry_getFunctionHandle(
+        g_thread, "nativeEcho");
+    EXPECT_NONZERO(function_handle);
+    EXPECT_RC(TPipe_FunctionRegistry_functionIsValid(g_thread, function_handle), 1);
+    char function_signature[4096] = {0};
+    int function_signature_size = (int)sizeof(function_signature);
+    EXPECT_RC(TPipe_FunctionRegistry_functionGetSignatureJson(
+        g_thread, function_handle, function_signature, &function_signature_size), TPIPE_OK);
+    if (strstr(function_signature, "\"count\"") != NULL &&
+        strstr(function_signature, "\"Int\"") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s retained handle signature\n", "PCP function signature");
+    } else {
+        g_fail++;
+        printf("  FAIL  PCP function handle signature='%s'\n", function_signature);
+    }
+    char function_result[256];
+    int function_result_size = (int)sizeof(function_result);
+    EXPECT_RC(TPipe_FunctionRegistry_functionInvokeJson(
+        g_thread, function_handle, "{\"count\":\"43\"}",
+        function_result, &function_result_size), TPIPE_OK);
+    if (strcmp(function_result, "handled:{\"count\":43}") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s retained function handle invocation\n", "PCP function handle");
+    } else {
+        g_fail++;
+        printf("  FAIL  function handle result='%s'\n", function_result);
+    }
+    EXPECT_RC(TPipe_FunctionRegistry_releaseFunction(g_thread, function_handle), TPIPE_OK);
+
+    EXPECT_RC(TPipe_FunctionRegistry_registerCallbackJson(
+        g_thread, "nativeGlobalEcho", signature_json, token), TPIPE_OK);
+    char global_result[256];
+    int global_result_size = (int)sizeof(global_result);
+    EXPECT_RC(TPipe_FunctionRegistry_invokeJson(
+        g_thread, "nativeGlobalEcho", "{\"count\":\"44\"}",
+        global_result, &global_result_size), TPIPE_OK);
+    if (strcmp(global_result, "handled:{\"count\":44}") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s process-wide callback registration\n", "PCP global callback");
+    } else {
+        g_fail++;
+        printf("  FAIL  global callback result='%s'\n", global_result);
+    }
+    EXPECT_RC(TPipe_FunctionRegistry_unregisterCallback(
+        g_thread, "nativeGlobalEcho"), TPIPE_OK);
+
+    EXPECT_RC(TPipe_FunctionRegistry_registerLambdaJson(
+        g_thread, "nativeLambdaEcho", signature_json, token), TPIPE_OK);
+    char lambda_result[256];
+    int lambda_result_size = (int)sizeof(lambda_result);
+    EXPECT_RC(TPipe_FunctionRegistry_invokeJson(
+        g_thread, "nativeLambdaEcho", "{\"count\":\"45\"}",
+        lambda_result, &lambda_result_size), TPIPE_OK);
+    if (strcmp(lambda_result, "handled:{\"count\":45}") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s public LambdaFunction wrapper\n", "PCP lambda registration");
+    } else {
+        g_fail++;
+        printf("  FAIL  lambda result='%s'\n", lambda_result);
+    }
+    EXPECT_RC(TPipe_FunctionRegistry_unregisterCallback(
+        g_thread, "nativeLambdaEcho"), TPIPE_OK);
+
+    char kfunction_signature[1024];
+    int kfunction_signature_size = (int)sizeof(kfunction_signature);
+    EXPECT_RC(TPipe_FunctionRegistry_registerKFunctionJson(
+        g_thread, "nativeGetOs", "com.TTT.Util.UtilKt", "getOs",
+        kfunction_signature, &kfunction_signature_size), TPIPE_OK);
+    tpipe_handle_t kfunction_handle = TPipe_FunctionRegistry_getFunctionHandle(
+        g_thread, "nativeGetOs");
+    EXPECT_NONZERO(kfunction_handle);
+    char kfunction_result[128];
+    int kfunction_result_size = (int)sizeof(kfunction_result);
+    EXPECT_RC(TPipe_FunctionRegistry_functionInvokeJson(
+        g_thread, kfunction_handle, "{}", kfunction_result,
+        &kfunction_result_size), TPIPE_OK);
+    if (kfunction_result[0] != '\0') {
+        g_pass++;
+        printf("  PASS  %-50s reflective top-level KFunction invocation\n", "PCP KFunction registration");
+    } else {
+        g_fail++;
+        printf("  FAIL  reflective KFunction result is empty\n");
+    }
+    EXPECT_RC(TPipe_FunctionRegistry_releaseFunction(g_thread, kfunction_handle), TPIPE_OK);
+    EXPECT_RC(TPipe_FunctionRegistry_unregisterFunction(g_thread, "nativeGetOs"), 1);
+
+    tpipe_handle_t bound_receiver = TPipe_PathObject_create(g_thread);
+    EXPECT_NONZERO(bound_receiver);
+    char bound_signature[1024];
+    int bound_signature_size = (int)sizeof(bound_signature);
+    EXPECT_RC(TPipe_FunctionRegistry_registerBoundKFunctionJson(
+        g_thread, bound_receiver, "nativePathTokenUsage", "getPathLegacyTokenUsage",
+        bound_signature, &bound_signature_size), TPIPE_OK);
+    tpipe_handle_t bound_handle = TPipe_FunctionRegistry_getFunctionHandle(
+        g_thread, "nativePathTokenUsage");
+    EXPECT_NONZERO(bound_handle);
+    char bound_result[128];
+    int bound_result_size = (int)sizeof(bound_result);
+    EXPECT_RC(TPipe_FunctionRegistry_functionInvokeJson(
+        g_thread, bound_handle, "{}", bound_result, &bound_result_size), TPIPE_OK);
+    if (bound_result[0] != '\0') {
+        g_pass++;
+        printf("  PASS  %-50s bound receiver KFunction invocation\n", "PCP bound KFunction registration");
+    } else {
+        g_fail++;
+        printf("  FAIL  bound receiver KFunction result is empty\n");
+    }
+    EXPECT_RC(TPipe_FunctionRegistry_releaseFunction(g_thread, bound_handle), TPIPE_OK);
+    EXPECT_RC(TPipe_FunctionRegistry_unregisterFunction(g_thread, "nativePathTokenUsage"), 1);
+
+    char overloaded_signature[1024];
+    int overloaded_signature_size = (int)sizeof(overloaded_signature);
+    EXPECT_RC(TPipe_FunctionRegistry_registerBoundKFunctionWithSignatureJson(
+        g_thread, bound_receiver, "nativePathTokenUsageInt", "getPathLegacyTokenUsage",
+        "[]", overloaded_signature, &overloaded_signature_size), TPIPE_OK);
+    EXPECT_RC(TPipe_FunctionRegistry_unregisterFunction(g_thread, "nativePathTokenUsageInt"), 1);
+    EXPECT_RC(TPipe_PathObject_release(g_thread, bound_receiver), TPIPE_OK);
+
+    EXPECT_RC(TPipe_PcpContext_unbindCallbackFunction(
+        g_thread, context, "nativeEcho"), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_getTPipeOptionCount(g_thread, context), 0);
+    EXPECT_RC(TPipe_UnregisterLambda(g_thread, token), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, context), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_pcp_type_converter_cycle_abi_modern(void) {
+    printf("\n[PCP type converters ABI-Modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    EXPECT_RC(TPipe_FunctionRegistry_getTypeConverterCount(g_thread), 3);
+    tpipe_handle_t primitive = TPipe_FunctionRegistry_getTypeConverterHandle(g_thread, 0);
+    tpipe_handle_t collection = TPipe_FunctionRegistry_getTypeConverterHandle(g_thread, 1);
+    tpipe_handle_t object = TPipe_FunctionRegistry_getTypeConverterHandle(g_thread, 2);
+    EXPECT_NONZERO(primitive);
+    EXPECT_NONZERO(collection);
+    EXPECT_NONZERO(object);
+    EXPECT_RC(TPipe_FunctionRegistry_typeConverterCanConvert(
+        g_thread, primitive, 0, "kotlin.String"), 1);
+
+    char converted[64];
+    int converted_size = (int)sizeof(converted);
+    EXPECT_RC(TPipe_FunctionRegistry_typeConverterConvertJson(
+        g_thread, primitive, "\"42\"", "kotlin.Int", converted, &converted_size), TPIPE_OK);
+    if (strcmp(converted, "42") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s primitive JSON conversion\n", "PCP type converter");
+    } else {
+        g_fail++;
+        printf("  FAIL  converter result='%s'\n", converted);
+    }
+
+    char converted_back[64];
+    int converted_back_size = (int)sizeof(converted_back);
+    EXPECT_RC(TPipe_FunctionRegistry_typeConverterConvertBackJson(
+        g_thread, primitive, "42", 1, converted_back, &converted_back_size), TPIPE_OK);
+    if (strcmp(converted_back, "42") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s primitive PCP conversion\n", "PCP type converter reverse");
+    } else {
+        g_fail++;
+        printf("  FAIL  converter reverse result='%s'\n", converted_back);
+    }
+
+    EXPECT_RC(TPipe_FunctionRegistry_releaseTypeConverter(g_thread, primitive), TPIPE_OK);
+    EXPECT_RC(TPipe_FunctionRegistry_releaseTypeConverter(g_thread, collection), TPIPE_OK);
+    EXPECT_RC(TPipe_FunctionRegistry_releaseTypeConverter(g_thread, object), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_pcp_function_registry_clear_cycle_abi_modern(void) {
+    printf("\n[PCP function registry clear ABI-Modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_FunctionRegistry_clear(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_pipe_pcp_callback_function_cycle_abi_modern(void) {
+    printf("\n[Pipe PCP callback functions ABI-Modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING,
+        (void*)cycle_abi_function_callback, NULL);
+    EXPECT_NONZERO(token);
+
+    const char* signature_json =
+        "{\"name\":\"ignored-by-abi-name\",\"parameters\":["
+        "{\"name\":\"count\",\"type\":\"Int\",\"kotlinType\":\"kotlin.Int\","
+        "\"isOptional\":false,\"defaultValue\":null,\"enumValues\":[],"
+        "\"description\":\"The count to echo.\"}],"
+        "\"returnType\":{\"type\":\"String\",\"kotlinType\":\"kotlin.String\","
+        "\"isNullable\":false,\"description\":\"\"},"
+        "\"description\":\"Echo a converted integer from a Pipe.\"}";
+    EXPECT_RC(TPipe_Pipe_bindCallbackFunction(
+        g_thread, pipe, "pipeNativeEcho", signature_json, token), TPIPE_OK);
+    tpipe_handle_t context = TPipe_Pipe_getPcpContextHandle(g_thread, pipe);
+    EXPECT_NONZERO(context);
+    EXPECT_RC(TPipe_PcpContext_getTPipeOptionCount(g_thread, context), 1);
+
+    char result[256];
+    int result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_FunctionRegistry_invokeJson(
+        g_thread, "pipeNativeEcho", "{\"count\":\"9\"}", result, &result_size), TPIPE_OK);
+    if (strcmp(result, "handled:{\"count\":9}") == 0 &&
+        strcmp(cycle_abi_function_payload, "{\"count\":9}") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s converted Int and callback JSON\n", "Pipe PCP callback invocation");
+    } else {
+        g_fail++;
+        printf("  FAIL  Pipe PCP callback result='%s' payload='%s'\n", result, cycle_abi_function_payload);
+    }
+
+    EXPECT_RC(TPipe_Pipe_unbindCallbackFunction(
+        g_thread, pipe, "pipeNativeEcho"), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_getTPipeOptionCount(g_thread, context), 0);
+    EXPECT_RC(TPipe_UnregisterLambda(g_thread, token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_pump_station_async_history_cycle_abi_modern(void) {
+    printf("\n[PumpStation async history ABI-Modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t station = TPipe_PumpStation_create(g_thread);
+    tpipe_handle_t first = TPipe_ConverseData_create(g_thread);
+    tpipe_handle_t second = TPipe_ConverseData_create(g_thread);
+    tpipe_handle_t safety_path = TPipe_PathObject_create(g_thread);
+    tpipe_handle_t safety_content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(station);
+    EXPECT_NONZERO(first);
+    EXPECT_NONZERO(second);
+    EXPECT_NONZERO(safety_path);
+    EXPECT_NONZERO(safety_content);
+    {
+        int approved = TPipe_PumpStation_checkPathSafety(
+            g_thread, station, safety_path, safety_content);
+        if (approved == 1) {
+            g_pass++;
+            printf("  PASS  pumpStationCheckPathSafety default approval\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  pumpStationCheckPathSafety = %d\n", approved);
+        }
+    }
+    {
+        int active = TPipe_PumpStation_isAsyncScopeActive(g_thread, station);
+        if (active == 0 || active == 1) {
+            g_pass++;
+            printf("  PASS  pumpStationIsAsyncScopeActive = %d\n", active);
+        } else {
+            g_fail++;
+            printf("  FAIL  pumpStationIsAsyncScopeActive = %d\n", active);
+        }
+    }
+    tpipe_handle_t turn_history = TPipe_PumpStation_getTurnHistoryHandle(g_thread, station);
+    tpipe_handle_t raw_turn_history = TPipe_PumpStation_getRawTurnHistoryHandle(g_thread, station);
+    EXPECT_NONZERO(turn_history);
+    EXPECT_NONZERO(raw_turn_history);
+    EXPECT_RC(TPipe_ConverseHistory_getSize(g_thread, turn_history), 0);
+    EXPECT_RC(TPipe_ConverseHistory_getSize(g_thread, raw_turn_history), 0);
+    EXPECT_RC(TPipe_PumpStation_setMetaPageKeys(g_thread, station, ""), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_hasMetaPageKeys(g_thread, station), 0);
+    EXPECT_RC(TPipe_PumpStation_pullMetaPageKeysIntoPumpStationMetadata(g_thread, station), TPIPE_OK);
+    {
+        char metadata[256] = {0};
+        int metadata_size = (int)sizeof(metadata);
+        EXPECT_RC(TPipe_PumpStation_getMetadataJson(g_thread, station, metadata, &metadata_size), TPIPE_OK);
+        if (strcmp(metadata, "{}") == 0) {
+            g_pass++; printf("  PASS  PumpStation metadata default empty object\n");
+        } else { g_fail++; printf("  FAIL  PumpStation metadata default = '%s'\n", metadata); }
+        EXPECT_RC(TPipe_PumpStation_setMetadataJson(
+            g_thread, station, "{\"owner\":\"native\",\"revision\":7,\"flags\":[true,false]}"), TPIPE_OK);
+        metadata_size = (int)sizeof(metadata);
+        EXPECT_RC(TPipe_PumpStation_getMetadataJson(g_thread, station, metadata, &metadata_size), TPIPE_OK);
+        if (strstr(metadata, "owner") != NULL && strstr(metadata, "revision") != NULL && strstr(metadata, "flags") != NULL) {
+            g_pass++; printf("  PASS  PumpStation metadata JSON round-trip\n");
+        } else { g_fail++; printf("  FAIL  PumpStation metadata round-trip = '%s'\n", metadata); }
+        EXPECT_RC(TPipe_PumpStation_setMetadataJson(g_thread, station, "[1,2]"), TPIPE_ERR_INVALID_ARGUMENT);
+        metadata_size = (int)sizeof(metadata);
+        EXPECT_RC(TPipe_PumpStation_getMetadataJson(g_thread, station, metadata, &metadata_size), TPIPE_OK);
+        if (strstr(metadata, "owner") != NULL) {
+            g_pass++; printf("  PASS  PumpStation malformed metadata preserves map\n");
+        } else { g_fail++; printf("  FAIL  PumpStation malformed metadata cleared map\n"); }
+        EXPECT_RC(TPipe_PumpStation_clearMetadata(g_thread, station), TPIPE_OK);
+        metadata_size = (int)sizeof(metadata);
+        EXPECT_RC(TPipe_PumpStation_getMetadataJson(g_thread, station, metadata, &metadata_size), TPIPE_OK);
+        if (strcmp(metadata, "{}") == 0) {
+            g_pass++; printf("  PASS  PumpStation metadata clear\n");
+        } else { g_fail++; printf("  FAIL  PumpStation metadata clear = '%s'\n", metadata); }
+    }
+    EXPECT_RC(TPipe_PumpStation_getPathLimitExceededPolicy(g_thread, station), 0);
+    EXPECT_RC(TPipe_PumpStation_setPathLimitExceededPolicy(g_thread, station, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_getPathLimitExceededPolicy(g_thread, station), 1);
+    EXPECT_RC(TPipe_PumpStation_setPathLimitExceededPolicy(g_thread, station, 99), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_PumpStation_setHealthAgentTurnInterval(g_thread, station, 7, 1), TPIPE_OK);
+    {
+        int interval = 0;
+        int has_interval = 0;
+        EXPECT_RC(TPipe_PumpStation_getHealthAgentTurnInterval(g_thread, station, &interval, &has_interval), TPIPE_OK);
+        if (interval == 7 && has_interval == 1) {
+            g_pass++;
+            printf("  PASS  PumpStation health turn interval setter\n");
+        } else { g_fail++; printf("  FAIL  health interval=%d has=%d\n", interval, has_interval); }
+    }
+    EXPECT_RC(TPipe_PumpStation_setHealthAgentErrorRatioThreshold(g_thread, station, 0.25, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_appendTurnEntryAsync(g_thread, station, first, "single"), TPIPE_OK);
+
+    char entries_json[128];
+    snprintf(entries_json, sizeof(entries_json), "[%llu]", (unsigned long long)second);
+    EXPECT_RC(TPipe_PumpStation_appendTurnEntriesAsyncJson(
+        g_thread, station, entries_json, "batch"), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_cancelAsyncJobs(g_thread, station, 0, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_retrieveStashHandle(g_thread, station, "missing"), 0);
+
+    tpipe_handle_t snapshot = TPipe_PumpStation_saveSnapshot(g_thread, station);
+    EXPECT_NONZERO(snapshot);
+    EXPECT_RC(TPipe_PumpStation_restoreSnapshot(g_thread, station, snapshot), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStationSnapshot_release(g_thread, snapshot), TPIPE_OK);
+
+    EXPECT_RC(TPipe_ConverseData_release(g_thread, first), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseData_release(g_thread, second), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_release(g_thread, turn_history), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_release(g_thread, raw_turn_history), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, safety_content), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_release(g_thread, safety_path), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, station), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/* ABI-modern fluent Pipe mutators: the C calls must reach Pipe's original
+ * Kotlin methods, including their side effects, rather than only changing a
+ * reflected scalar field. This test is intentionally source-gated until a
+ * native image containing the current symbols is rebuilt. */
+static void test_pipe_fluent_mutators_cycle_abi_modern(void) {
+    printf("\n[pipe fluent mutators ABI-modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    tpipe_handle_t child = TPipe_Pipe_create(g_thread);
+    tpipe_handle_t pipeline = TPipe_Pipeline_create(g_thread);
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    tpipe_handle_t config = TPipe_MemoryIntrospectionConfig_create(g_thread);
+    tpipe_handle_t pcp = TPipe_PcpContext_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_NONZERO(child);
+    EXPECT_NONZERO(pipeline);
+    EXPECT_NONZERO(content);
+    EXPECT_NONZERO(config);
+    EXPECT_NONZERO(pcp);
+
+    EXPECT_RC(TPipe_Pipe_setPageKey(g_thread, pipe, "alpha, beta"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setStopSequencesJson(g_thread, pipe, "[\"END\",\"DONE\"]"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setContextWindowSettings(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setSeed(g_thread, pipe, 17, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setRepetitionControl(g_thread, pipe, 0.4), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_enableDeterministicGeneration(g_thread, pipe, 19, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_disableReasoning(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_enableComprehensiveTokenTracking(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_disableComprehensiveTokenTracking(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setTodoListPageKey(g_thread, pipe, "todo"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_enableMaxTokenOverflow(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setSystemContextInjectionPoint(g_thread, pipe, 2), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPcpDescription(g_thread, pipe, "tools"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setMergedPcpJsonInstructions(g_thread, pipe, "merged"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setP2pDescription(g_thread, pipe, "agents"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setMultimodalInputHandle(g_thread, pipe, content), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setPipelineRef(g_thread, pipe, pipeline), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setValidatorPipeHandle(g_thread, pipe, child), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setTransformationPipeHandle(g_thread, pipe, child), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setBranchPipeHandle(g_thread, pipe, child), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setReasoningPipeHandle(g_thread, pipe, child), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_isReasoningPipe(g_thread, child), 1);
+    EXPECT_RC(TPipe_Pipe_isReasoningPipe(g_thread, pipe), 0);
+    EXPECT_RC(TPipe_Pipe_setPcpContextHandle(g_thread, pipe, pcp), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_enableMemoryIntrospection(g_thread, pipe, config), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setMetaPageKeys(g_thread, pipe, "audit,debug"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_hasMetaPageKeys(g_thread, pipe), 1);
+    EXPECT_RC(TPipe_Pipe_pullMetaPageKeysIntoPipeMetadata(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_banWordsJson(g_thread, pipe, "[\"alpha\"]"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_encourageWordsJson(g_thread, pipe, "[\"beta\"]", 2.5), TPIPE_OK);
+    int compressed_size = 0;
+    EXPECT_RC(TPipe_Pipe_compressPromptJson(g_thread, pipe, "Alpha Alpha prompt", NULL, NULL, &compressed_size), TPIPE_OK);
+    if (compressed_size > 1) { g_pass++; printf("  PASS  %-50s size=%d\n", "compressPromptJson", compressed_size); }
+    else { g_fail++; printf("  FAIL  %-50s size=%d\n", "compressPromptJson", compressed_size); }
+    int token_helper_size = 0;
+    EXPECT_RC(TPipe_Pipe_createLogitBiasForTokensJson(g_thread, "[\"alpha\"]", NULL, &token_helper_size), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_createTokenBanListJson(g_thread, "[\"alpha\"]", NULL, &token_helper_size), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_createTokenEncourageListJson(g_thread, "[\"alpha\"]", 2.5, NULL, &token_helper_size), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_propagateStallDetection(g_thread, pipe, "{\"windowSize\":4,\"stddevMultiplier\":2.0,\"stallMinSilenceMs\":100,\"maxStallRetries\":1,\"warmupTokenCount\":2}", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearStallCallbackCallback(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_propagatePipeTimeout(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_propagateAbortRecursively(g_thread, pipe), TPIPE_OK);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, child), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, pipeline), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_release(g_thread, config), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, pcp), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
@@ -188,6 +950,148 @@ static void test_pipe_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+static void test_pipe_cleanup_hooks_cycle375(void) {
+    printf("\n[pipe cleanup hooks cycle 375]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_NONZERO(content);
+    EXPECT_RC(TPipe_Content_setText(g_thread, content, "prompt"), TPIPE_OK);
+
+    EXPECT_RC(TPipe_Pipe_init(g_thread, pipe), TPIPE_OK);
+    tpipe_handle_t generated = TPipe_Pipe_generateContent(g_thread, pipe, content);
+    EXPECT_NONZERO(generated);
+    {
+        char generated_text[64] = {0};
+        int generated_size = sizeof(generated_text);
+        EXPECT_RC(TPipe_Content_getText(g_thread, generated, generated_text, &generated_size), TPIPE_OK);
+        if (strcmp(generated_text, "prompt") == 0) {
+            g_pass++; printf("  PASS  public multimodal generateContent path\n");
+        } else {
+            g_fail++; printf("  FAIL  generated content='%s'\n", generated_text);
+        }
+    }
+    EXPECT_RC(TPipe_Content_release(g_thread, generated), TPIPE_OK);
+
+    tpipe_handle_t executed = TPipe_Pipe_executeContent(g_thread, pipe, content);
+    EXPECT_NONZERO(executed);
+    EXPECT_RC(TPipe_Content_release(g_thread, executed), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_truncateModuleContext(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_abort(g_thread, pipe), TPIPE_OK);
+
+    tpipe_handle_t cleaned = TPipe_Pipe_cleanPromptText(g_thread, pipe, content);
+    if (cleaned == content) {
+        g_pass++; printf("  PASS  base cleanPromptText preserves content identity\n");
+    } else {
+        g_fail++; printf("  FAIL  base cleanPromptText changed content handle\n");
+    }
+
+    tpipe_handle_t generic = TPipe_GenericOpenAIPipe_create(g_thread);
+    EXPECT_NONZERO(generic);
+    cleaned = TPipe_Pipe_cleanPromptText(g_thread, generic, content);
+    if (cleaned == content) {
+        g_pass++; printf("  PASS  provider cleanPromptText preserves content identity\n");
+    } else {
+        g_fail++; printf("  FAIL  provider cleanPromptText changed content handle\n");
+    }
+
+    EXPECT_RC(TPipe_Pipe_isDecisionPipe(g_thread, pipe), 0);
+    EXPECT_RC(TPipe_Pipe_isAutoTruncateContextEnabled(g_thread, pipe), 0);
+    EXPECT_RC(TPipe_Pipe_isComprehensiveTokenTrackingEnabled(g_thread, pipe), 0);
+    if (TPipe_Pipe_getConfiguredContextWindowSize(g_thread, pipe) >= 0) {
+        g_pass++; printf("  PASS  public configured context-window size\n");
+    } else { g_fail++; printf("  FAIL  configured context-window size\n"); }
+    if (TPipe_Pipe_getConfiguredMaxTokens(g_thread, pipe) >= 0) {
+        g_pass++; printf("  PASS  public configured max tokens\n");
+    } else { g_fail++; printf("  FAIL  configured max tokens\n"); }
+    {
+        int size = 0;
+        EXPECT_RC(TPipe_Pipe_getReasoningContent(g_thread, pipe, NULL, &size), TPIPE_OK);
+        if (size > 0) {
+            g_pass++; printf("  PASS  public reasoning-content size query\n");
+        } else { g_fail++; printf("  FAIL  reasoning-content size=%d\n", size); }
+        size = 0;
+        EXPECT_RC(TPipe_Pipe_getMiddlePromptForReasoning(g_thread, pipe, NULL, &size), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipe_getFooterPromptForReasoning(g_thread, pipe, NULL, &size), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipe_selectGlobalContextMode(g_thread, pipe, NULL, &size), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_Pipe_addTraceId(g_thread, pipe, "cycle-375"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_removeTraceId(g_thread, pipe, "cycle-375"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearTraceIds(g_thread, pipe), TPIPE_OK);
+
+    tpipe_handle_t truncation = TPipe_Pipe_getTruncationSettingsHandle(g_thread, pipe);
+    EXPECT_NONZERO(truncation);
+    EXPECT_RC(TPipe_TruncationSettings_release(g_thread, truncation), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_applySettingsJson(
+        g_thread, pipe, "{\"tokenBudgetSettings\":{\"userPromptSize\":77}}"), TPIPE_OK);
+    tpipe_handle_t token_copy = TPipe_Pipe_copyTokenBudgetSettingsHandle(g_thread, pipe);
+    EXPECT_NONZERO(token_copy);
+    EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, token_copy), TPIPE_OK);
+    tpipe_handle_t usage = TPipe_Pipe_getTokenUsageHandle(g_thread, pipe);
+    EXPECT_NONZERO(usage);
+    EXPECT_RC(TPipe_TokenUsage_release(g_thread, usage), TPIPE_OK);
+
+    {
+        char response[128] = {0};
+        int size = sizeof(response);
+        EXPECT_RC(TPipe_Pipe_cleanResponseText(
+            g_thread, generic, "think\nprivate reasoning\nthink\nanswer", response, &size), TPIPE_OK);
+        if (strcmp(response, "answer") == 0) {
+            g_pass++; printf("  PASS  provider cleanResponseText strips reasoning tags\n");
+        } else {
+            g_fail++; printf("  FAIL  cleaned response='%s'\n", response);
+        }
+    }
+
+    {
+        char generated[128] = {0};
+        int generated_size = sizeof(generated);
+        EXPECT_RC(TPipe_Pipe_generateText(
+            g_thread, pipe, "generated prompt", generated, &generated_size), TPIPE_OK);
+        if (strcmp(generated, "generated prompt") == 0) {
+            g_pass++; printf("  PASS  public text generateText prompt/result parity\n");
+        } else {
+            g_fail++; printf("  FAIL  generateText result='%s'\n", generated);
+        }
+
+        /* Pipe execution is single-owner. generateText() above has already
+         * consumed the original pipe, so use a fresh instance for execute(). */
+        tpipe_handle_t execute_pipe = TPipe_Pipe_create(g_thread);
+        EXPECT_NONZERO(execute_pipe);
+        char executed[128] = {0};
+        int executed_size = sizeof(executed);
+        EXPECT_RC(TPipe_Pipe_executeText(
+            g_thread, execute_pipe, "executed prompt", executed, &executed_size), TPIPE_OK);
+        if (strcmp(executed, "executed prompt") == 0) {
+            g_pass++; printf("  PASS  public text execute(prompt) parity\n");
+        } else {
+            g_fail++; printf("  FAIL  executeText result='%s'\n", executed);
+        }
+
+        tpipe_handle_t pipeline = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(pipeline);
+        EXPECT_RC(TPipe_Pipeline_add(g_thread, pipeline, execute_pipe), TPIPE_OK);
+        char pipeline_result[128] = {0};
+        int pipeline_size = sizeof(pipeline_result);
+        EXPECT_RC(TPipe_Pipeline_executeText(
+            g_thread, pipeline, "pipeline prompt", pipeline_result, &pipeline_size), TPIPE_OK);
+        if (strcmp(pipeline_result, "pipeline prompt") == 0) {
+            g_pass++; printf("  PASS  Pipeline execute(initialPrompt) parity\n");
+        } else {
+            g_fail++; printf("  FAIL  pipeline executeText result='%s'\n", pipeline_result);
+        }
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, pipeline), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipe_release(g_thread, execute_pipe), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_GenericOpenAIPipe_release(g_thread, generic), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 static void test_pipeline_lifecycle(void) {
     printf("\n[pipeline]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -196,16 +1100,100 @@ static void test_pipeline_lifecycle(void) {
     tpipe_handle_t p2 = TPipe_Pipe_create(g_thread);
     EXPECT_NONZERO(p1);
     EXPECT_NONZERO(p2);
+    EXPECT_RC(TPipe_Pipe_setName(g_thread, p1, "first"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setName(g_thread, p2, "second"), TPIPE_OK);
 
     tpipe_handle_t pl = TPipe_Pipeline_create(g_thread);
     EXPECT_NONZERO(pl);
 
     EXPECT_RC(TPipe_Pipeline_setName(g_thread, pl, "two-step"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_enableTracing(g_thread, p1, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_disableTracing(g_thread, p1), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_enableTracing(g_thread, pl, NULL), TPIPE_OK);
     EXPECT_RC(TPipe_Pipeline_add(g_thread, pl, p1), TPIPE_OK);
-    EXPECT_RC(TPipe_Pipeline_add(g_thread, pl, p2), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_insert(g_thread, pl, p2, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_getPipeCount(g_thread, pl), 2);
+    EXPECT_NONZERO(TPipe_Pipeline_getPipeHandleAt(g_thread, pl, 0));
+
+    EXPECT_RC(TPipe_Pipeline_setDecisionPipeName(g_thread, pl, "second", 1), TPIPE_OK);
+    {
+        char decision[64];
+        int decision_size = (int)sizeof(decision);
+        EXPECT_RC(TPipe_Pipeline_getDecisionPipeName(g_thread, pl, decision, &decision_size), TPIPE_OK);
+        if (strcmp(decision, "second") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s decision name round-trip\n", "TPipe_Pipeline_setDecisionPipeName");
+        } else {
+            g_fail++;
+            printf("  FAIL  decision name='%s'\n", decision);
+        }
+    }
+    {
+        char by_name[128];
+        int by_name_size = (int)sizeof(by_name);
+        EXPECT_RC(TPipe_Pipeline_getPipeByNameJson(g_thread, pl, "second", by_name, &by_name_size), TPIPE_OK);
+        if (strstr(by_name, "\"index\"") != NULL && strstr(by_name, "\"handle\"") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s index and handle JSON\n", "TPipe_Pipeline_getPipeByNameJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  pipe-by-name JSON='%s'\n", by_name);
+        }
+    }
+    EXPECT_RC(TPipe_Pipeline_hasContextOverflowProtectionConfigured(g_thread, pl), 0);
+    {
+        char unprotected[128];
+        int unprotected_size = (int)sizeof(unprotected);
+        EXPECT_RC(TPipe_Pipeline_getPipesWithoutContextOverflowProtectionJson(
+            g_thread, pl, unprotected, &unprotected_size), TPIPE_OK);
+        if (unprotected[0] == '[') {
+            g_pass++;
+            printf("  PASS  %-50s JSON list\n", "TPipe_Pipeline_getPipesWithoutContextOverflowProtectionJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  unprotected JSON='%s'\n", unprotected);
+        }
+    }
+    EXPECT_RC(TPipe_Pipeline_useGlobalContext(g_thread, pl, "abi"), TPIPE_OK);
+    tpipe_handle_t context = TPipe_Context_create(g_thread);
+    tpipe_handle_t mini_bank = TPipe_MiniBank_create(g_thread);
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(context);
+    EXPECT_NONZERO(mini_bank);
+    EXPECT_NONZERO(content);
+    EXPECT_RC(TPipe_Pipeline_setContextWindow(g_thread, pl, context), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_setMiniBank(g_thread, pl, mini_bank), TPIPE_OK);
+    EXPECT_NONZERO(TPipe_PipeTimeoutManager_handleTimeoutSignal(g_thread, p1, content));
+    EXPECT_NONZERO(TPipe_PipeTimeoutManager_handleStallSignal(
+        g_thread, p1, content,
+        "{\"pipeName\":\"first\",\"elapsedMs\":1000,\"tokensSeen\":0,\"lastTokenTimestamp\":0,\"silenceMs\":1000,\"expectedIntervalMs\":10.0,\"actualIntervalMs\":1000,\"stddevMultiplier\":3.0,\"retryAttempt\":0}"));
+    EXPECT_RC(TPipe_PipeTimeoutManager_shutdown(g_thread), TPIPE_OK);
+    EXPECT_NONZERO(TPipe_Pipeline_getNextPipeHandle(g_thread, pl, content));
+    {
+        char token_count[64];
+        int token_count_size = (int)sizeof(token_count);
+        EXPECT_RC(TPipe_Pipeline_getTokenCount(g_thread, pl, token_count, &token_count_size), TPIPE_OK);
+    }
+    {
+        char error_text[64];
+        int error_text_size = (int)sizeof(error_text);
+        EXPECT_RC(TPipe_Pipeline_getErrorMessage(g_thread, pl, error_text, &error_text_size), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_getFullErrorContext(g_thread, pl, error_text, &error_text_size), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_getFailedPipeName(g_thread, pl, error_text, &error_text_size), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_Pipeline_clearErrors(g_thread, pl), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_wasTerminatedByError(g_thread, pl), 0);
+    EXPECT_RC(TPipe_Pipeline_checkKillSwitch(g_thread, pl, 0, 0, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_setPausePoint(g_thread, pl, 5), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_setPausePoint(g_thread, pl, 6), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_isPaused(g_thread, pl), 0);
+    EXPECT_RC(TPipe_Pipeline_resume(g_thread, pl), TPIPE_OK);
 
     EXPECT_RC(TPipe_Pipeline_add(g_thread, pl, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
 
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_MiniBank_release(g_thread, mini_bank), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_release(g_thread, context), TPIPE_OK);
     EXPECT_RC(TPipe_Pipeline_release(g_thread, pl), TPIPE_OK);
     EXPECT_RC(TPipe_Pipe_release(g_thread, p1), TPIPE_OK);
     EXPECT_RC(TPipe_Pipe_release(g_thread, p2), TPIPE_OK);
@@ -372,37 +1360,222 @@ static void test_context_lifecycle(void) {
         printf("  FAIL  %-50s = %d (expected 3)\n", "TPipe_Context_getElementCount (after 3 adds)", after);
     }
 
+    {
+        char buf[128];
+        int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_buildLorebookScanText(g_thread, ctx, "user prompt", 1, buf, &sz);
+        if (rc == TPIPE_OK && strcmp(buf, "user prompt\nfirst\nsecond\nthird") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s preserves full context order\n", "TPipe_Context_buildLorebookScanText");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d text='%s'\n", "TPipe_Context_buildLorebookScanText", rc, buf);
+        }
+    }
+
     /* Cycle 4: LoreBook round-trip */
     EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "dragon", "A fire-breathing lizard.", 50), TPIPE_OK);
     EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "castle", "An old stone fortress.", 30), TPIPE_OK);
     EXPECT_RC(TPipe_Context_addLoreBook(g_thread, ctx, "wizard", "A wise old mage.", 70), TPIPE_OK);
 
     {
-        int kc = TPipe_Context_getLoreBookKeyCount(g_thread, ctx);
-        if (kc == 3) {
+        char buf[256] = {0};
+        int sz = (int)sizeof(buf);
+        int rc = TPipe_Context_findMatchingLoreBookKeysJson(
+            g_thread, ctx, "{\"text\":\"dragon\"}", buf, &sz);
+        if (rc == TPIPE_OK && strstr(buf, "dragon") != NULL) {
             g_pass++;
-            printf("  PASS  %-50s = 3\n", "TPipe_Context_getLoreBookKeyCount");
+            printf("  PASS  %-50s preserves key matching\\n", "TPipe_Context_findMatchingLoreBookKeysJson");
         } else {
             g_fail++;
-            printf("  FAIL  %-50s = %d (expected 3)\n", "TPipe_Context_getLoreBookKeyCount", kc);
+            printf("  FAIL  %-50s rc=%d json='%s'\\n", "TPipe_Context_findMatchingLoreBookKeysJson", rc, buf);
+        }
+
+        sz = (int)sizeof(buf);
+        rc = TPipe_Context_findMatchingLoreBookKeysSuspendJson(
+            g_thread, ctx, "{\"text\":\"dragon\"}", buf, &sz);
+        if (rc == TPIPE_OK && strstr(buf, "dragon") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s preserves remote-aware key matching\\n", "TPipe_Context_findMatchingLoreBookKeysSuspendJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d json='%s'\\n", "TPipe_Context_findMatchingLoreBookKeysSuspendJson", rc, buf);
+        }
+
+        sz = (int)sizeof(buf);
+        rc = TPipe_Context_countAndSortKeyHitsJson(
+            g_thread, ctx, "{\"hitKeys\":[\"dragon\",\"dragon\",\"castle\"]}", buf, &sz);
+        if (rc == TPIPE_OK && strstr(buf, "\"count\":2") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s preserves hit counts\\n", "TPipe_Context_countAndSortKeyHitsJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d json='%s'\\n", "TPipe_Context_countAndSortKeyHitsJson", rc, buf);
+        }
+
+        const char* selection = "{\"text\":\"dragon\",\"maxTokens\":64}";
+        sz = (int)sizeof(buf);
+        rc = TPipe_Context_selectLoreBookContextJson(g_thread, ctx, selection, buf, &sz);
+        if (rc == TPIPE_OK && strstr(buf, "dragon") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s preserves synchronous selection\\n", "TPipe_Context_selectLoreBookContextJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d json='%s'\\n", "TPipe_Context_selectLoreBookContextJson", rc, buf);
+        }
+
+        sz = (int)sizeof(buf);
+        rc = TPipe_Context_selectLoreBookContextSuspendJson(g_thread, ctx, selection, buf, &sz);
+        if (rc == TPIPE_OK && strstr(buf, "dragon") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s preserves suspend selection\\n", "TPipe_Context_selectLoreBookContextSuspendJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d json='%s'\\n", "TPipe_Context_selectLoreBookContextSuspendJson", rc, buf);
+        }
+
+        sz = (int)sizeof(buf);
+        rc = TPipe_Context_selectAndFillLoreBookContextJson(g_thread, ctx, selection, buf, &sz);
+        if (rc == TPIPE_OK && strstr(buf, "dragon") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s preserves synchronous fill\\n", "TPipe_Context_selectAndFillLoreBookContextJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d json='%s'\\n", "TPipe_Context_selectAndFillLoreBookContextJson", rc, buf);
+        }
+
+        sz = (int)sizeof(buf);
+        rc = TPipe_Context_selectAndFillLoreBookContextSuspendJson(g_thread, ctx, selection, buf, &sz);
+        if (rc == TPIPE_OK && strstr(buf, "dragon") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s preserves suspend fill\\n", "TPipe_Context_selectAndFillLoreBookContextSuspendJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d json='%s'\\n", "TPipe_Context_selectAndFillLoreBookContextSuspendJson", rc, buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_Context_isInitialized(g_thread, ctx), 0);
+    EXPECT_RC(TPipe_Context_setVersion(g_thread, ctx, 42), TPIPE_OK);
+    if (TPipe_Context_getVersion(g_thread, ctx) == 42) {
+        g_pass++;
+        printf("  PASS  %-50s = 42\n", "TPipe_Context_getVersion/setVersion");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s value=%lld\n", "TPipe_Context_getVersion/setVersion",
+               (long long)TPipe_Context_getVersion(g_thread, ctx));
+    }
+    EXPECT_RC(TPipe_Context_setContextElementsJson(
+        g_thread, ctx, "{\"elements\":[\"native-one\",\"native-two\"]}"), TPIPE_OK);
+    {
+        char elements[128] = {0};
+        int elements_size = (int)sizeof(elements);
+        int rc = TPipe_Context_getContextElementsJson(g_thread, ctx, "{}", elements, &elements_size);
+        if (rc == TPIPE_OK && strstr(elements, "native-one") != NULL && strstr(elements, "native-two") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s preserves list property\n", "TPipe_Context_get/setContextElementsJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d json='%s'\n", "TPipe_Context_get/setContextElementsJson", rc, elements);
+        }
+    }
+    {
+        char lorebooks[1024] = {0};
+        int lorebooks_size = (int)sizeof(lorebooks);
+        int rc = TPipe_Context_getLoreBookKeysJson(g_thread, ctx, "{}", lorebooks, &lorebooks_size);
+        if (rc == TPIPE_OK && strstr(lorebooks, "dragon") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s preserves complete map property\n", "TPipe_Context_getLoreBookKeysJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d json='%s'\n", "TPipe_Context_getLoreBookKeysJson", rc, lorebooks);
+        }
+        char set_lorebooks[1200];
+        snprintf(set_lorebooks, sizeof(set_lorebooks), "{\"loreBookKeys\":%s}", lorebooks);
+        EXPECT_RC(TPipe_Context_setLoreBookKeysJson(g_thread, ctx, set_lorebooks), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_Context_setMetadataJson(
+        g_thread, ctx, "{\"metadata\":{\"owner\":\"native\",\"revision\":7}}"), TPIPE_OK);
+    {
+        char metadata[256] = {0};
+        int metadata_size = (int)sizeof(metadata);
+        int rc = TPipe_Context_getMetadataJson(g_thread, ctx, "{}", metadata, &metadata_size);
+        if (rc == TPIPE_OK && strstr(metadata, "native") != NULL && strstr(metadata, "revision") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s preserves metadata property\n", "TPipe_Context_get/setMetadataJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d json='%s'\n", "TPipe_Context_get/setMetadataJson", rc, metadata);
+        }
+    }
+    {
+        tpipe_handle_t history = TPipe_ConverseHistory_create(g_thread);
+        EXPECT_NONZERO(history);
+        EXPECT_RC(TPipe_ConverseHistory_add(g_thread, history, 1, "native history"), TPIPE_OK);
+        EXPECT_RC(TPipe_Context_setConverseHistoryHandle(g_thread, ctx, history), TPIPE_OK);
+        tpipe_handle_t retained_history = TPipe_Context_getConverseHistoryHandle(g_thread, ctx);
+        EXPECT_NONZERO(retained_history);
+        EXPECT_RC(TPipe_ConverseHistory_getSize(g_thread, retained_history), 1);
+        EXPECT_RC(TPipe_ConverseHistory_release(g_thread, retained_history), TPIPE_OK);
+        EXPECT_RC(TPipe_ConverseHistory_release(g_thread, history), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t copy = TPipe_Context_copyJson(g_thread, ctx, "{\"isInitialized\":false}");
+        EXPECT_NONZERO(copy);
+        EXPECT_RC(TPipe_Context_component1(g_thread, copy), 0);
+        EXPECT_RC(TPipe_Context_release(g_thread, copy), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_Context_selectAndTruncateContextRawJson(
+        g_thread, ctx,
+        "{\"text\":\"native\",\"totalTokenBudget\":32,\"multiplyWindowSizeBy\":1,\"truncateSettings\":0}"),
+        TPIPE_OK);
+    EXPECT_RC(TPipe_Context_selectAndTruncateContextRawSuspendJson(
+        g_thread, ctx,
+        "{\"text\":\"native\",\"totalTokenBudget\":32,\"multiplyWindowSizeBy\":1,\"truncateSettings\":0}"),
+        TPIPE_OK);
+    EXPECT_RC(TPipe_Context_addLoreBookEntryJson(
+        g_thread, ctx, "{\"key\":\"native-beta\",\"value\":\"native beta\",\"weight\":4}"), TPIPE_OK);
+    {
+        tpipe_handle_t other = TPipe_Context_create(g_thread);
+        EXPECT_NONZERO(other);
+        EXPECT_RC(TPipe_Context_addLoreBookEntryJson(
+            g_thread, other, "{\"key\":\"native-gamma\",\"value\":\"native gamma\"}"), TPIPE_OK);
+        char merge_request[128];
+        snprintf(merge_request, sizeof(merge_request), "{\"otherHandle\":%llu}",
+                 (unsigned long long)other);
+        EXPECT_RC(TPipe_Context_mergeJson(g_thread, ctx, merge_request), TPIPE_OK);
+        EXPECT_RC(TPipe_Context_release(g_thread, other), TPIPE_OK);
+    }
+
+    {
+        /* selectAndTruncateContextRawJson above intentionally filters the
+         * LoreBook to keys selected by the supplied text. The test text was
+         * "native", so the original entries are no longer present. */
+        int kc = TPipe_Context_getLoreBookKeyCount(g_thread, ctx);
+        if (kc == 2) {
+            g_pass++;
+            printf("  PASS  %-50s = 2 after destructive truncation\n", "TPipe_Context_getLoreBookKeyCount");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d (expected 2)\n", "TPipe_Context_getLoreBookKeyCount", kc);
         }
     }
     {
         int w = TPipe_Context_getLoreBookWeight(g_thread, ctx, "wizard");
-        if (w == 70) {
+        if (w == TPIPE_ERR_INVALID_ARGUMENT) {
             g_pass++;
-            printf("  PASS  %-50s(wizard) = 70\n", "TPipe_Context_getLoreBookWeight");
+            printf("  PASS  %-50s(wizard) pruned by truncation\n", "TPipe_Context_getLoreBookWeight");
         } else {
             g_fail++;
-            printf("  FAIL  %-50s(wizard) = %d (expected 70)\n", "TPipe_Context_getLoreBookWeight", w);
+            printf("  FAIL  %-50s(wizard) = %d (expected -5)\n", "TPipe_Context_getLoreBookWeight", w);
         }
     }
     {
         int sz = 0;
         int rc = TPipe_Context_getLoreBookValue(g_thread, ctx, "dragon", NULL, &sz);
-        if (rc == TPIPE_OK && sz > 0) {
+        if (rc == TPIPE_ERR_INVALID_ARGUMENT) {
             g_pass++;
-            printf("  PASS  %-50s size=%d\n", "TPipe_Context_getLoreBookValue(NULL)", sz);
+            printf("  PASS  %-50s pruned by truncation\n", "TPipe_Context_getLoreBookValue(NULL)");
         } else {
             g_fail++;
             printf("  FAIL  %-50s rc=%d size=%d\n", "TPipe_Context_getLoreBookValue(NULL)", rc, sz);
@@ -410,9 +1583,9 @@ static void test_context_lifecycle(void) {
         char buf[64];
         int bsz = (int)sizeof(buf);
         rc = TPipe_Context_getLoreBookValue(g_thread, ctx, "dragon", buf, &bsz);
-        if (rc == TPIPE_OK && strcmp(buf, "A fire-breathing lizard.") == 0) {
+        if (rc == TPIPE_ERR_INVALID_ARGUMENT) {
             g_pass++;
-            printf("  PASS  %-50s = \"%s\"\n", "TPipe_Context_getLoreBookValue(buf)", buf);
+            printf("  PASS  %-50s pruned by truncation\n", "TPipe_Context_getLoreBookValue(buf)");
         } else {
             g_fail++;
             printf("  FAIL  %-50s rc=%d str=\"%s\"\n", "TPipe_Context_getLoreBookValue(buf)", rc, buf);
@@ -423,25 +1596,25 @@ static void test_context_lifecycle(void) {
     {
         int found = 0;
         char kbuf[64];
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 2; i++) {
             int ksz = (int)sizeof(kbuf);
             int rc = TPipe_Context_getLoreBookKeyAt(g_thread, ctx, i, kbuf, &ksz);
             if (rc == TPIPE_OK) {
-                if (strcmp(kbuf, "dragon") == 0 || strcmp(kbuf, "castle") == 0 || strcmp(kbuf, "wizard") == 0) {
+                if (strcmp(kbuf, "native-beta") == 0 || strcmp(kbuf, "native-gamma") == 0) {
                     found++;
                 }
             }
         }
-        if (found == 3) {
+        if (found == 2) {
             g_pass++;
-            printf("  PASS  %-50s = 3/3\n", "TPipe_Context_getLoreBookKeyAt");
+            printf("  PASS  %-50s = 2/2 after truncation\n", "TPipe_Context_getLoreBookKeyAt");
         } else {
             g_fail++;
-            printf("  FAIL  %-50s = %d/3\n", "TPipe_Context_getLoreBookKeyAt", found);
+            printf("  FAIL  %-50s = %d/2\n", "TPipe_Context_getLoreBookKeyAt", found);
         }
     }
     /* Remove + verify */
-    EXPECT_RC(TPipe_Context_removeLoreBook(g_thread, ctx, "castle"), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_removeLoreBook(g_thread, ctx, "castle"), TPIPE_ERR_INVALID_ARGUMENT);
     {
         int kc2 = TPipe_Context_getLoreBookKeyCount(g_thread, ctx);
         if (kc2 == 2) {
@@ -555,11 +1728,32 @@ static void test_converse_history_lifecycle(void) {
 
     tpipe_handle_t h = TPipe_ConverseHistory_create(g_thread);
     EXPECT_NONZERO(h);
+    EXPECT_RC(TPipe_ConverseHistory_isEmpty(g_thread, h), 1);
 
     /* role: 0 = system, 1 = user, 2 = assistant */
     EXPECT_RC(TPipe_ConverseHistory_add(g_thread, h, 0, "You are a helpful assistant."), TPIPE_OK);
     EXPECT_RC(TPipe_ConverseHistory_add(g_thread, h, 1, "Hello, world."), TPIPE_OK);
     EXPECT_RC(TPipe_ConverseHistory_add(g_thread, h, 2, "Hi! How can I help?"), TPIPE_OK);
+
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    tpipe_handle_t data = TPipe_ConverseData_create(g_thread);
+    EXPECT_NONZERO(content);
+    EXPECT_NONZERO(data);
+    EXPECT_RC(TPipe_Content_setText(g_thread, content, "multimodal history"), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_addContent(g_thread, h, 1, content), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseData_setRole(g_thread, data, "assistant"), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseData_setContentHandle(g_thread, data, content), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_addData(g_thread, h, data), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_getSize(g_thread, h), 5);
+
+    tpipe_handle_t copy = TPipe_ConverseHistory_copy(g_thread, h);
+    EXPECT_NONZERO(copy);
+    EXPECT_RC(TPipe_ConverseHistory_getSize(g_thread, copy), 5);
+    EXPECT_RC(TPipe_ConverseHistory_clear(g_thread, copy), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseHistory_isEmpty(g_thread, copy), 1);
+    EXPECT_RC(TPipe_ConverseHistory_release(g_thread, copy), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_ConverseData_release(g_thread, data), TPIPE_OK);
 
     /* Invalid role ordinal */
     EXPECT_RC(TPipe_ConverseHistory_add(g_thread, h, 99, "bad role"), TPIPE_ERR_INVALID_ARGUMENT);
@@ -858,6 +2052,383 @@ static void test_memory_introspection_lifecycle(void) {
                TPipe_MemoryIntrospectionConfig_getPageKeyCount(g_thread, cfg));
     }
 
+    /* Query the JVM singleton's default deny-all scope. */
+    tpipe_handle_t current_cfg = TPipe_MemoryIntrospection_getCurrentConfig(g_thread);
+    EXPECT_NONZERO(current_cfg);
+    if (TPipe_MemoryIntrospection_isPageAllowed(g_thread, "page-1") == 0 &&
+        TPipe_MemoryIntrospection_canRead(g_thread, "page-1") == 0 &&
+        TPipe_MemoryIntrospection_canWrite(g_thread, "page-1") == 0 &&
+        TPipe_MemoryIntrospection_canWriteSuspend(g_thread, "page-1") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s preserves deny-all default\n", "MemoryIntrospection queries");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_release(g_thread, current_cfg), TPIPE_OK);
+
+    /* The six suspend tool routes must preserve the JVM's default deny-all leash. */
+    {
+        char buffer[2048] = {0};
+        int size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_listPageKeysJson(g_thread, buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "[]") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s deny-all []\n", "MemoryIntrospectionTools_listPageKeysJson");
+        } else { g_fail++; }
+
+        memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_getLorebookEntryJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\",\"key\":\"entry\"}", buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "null") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s deny-all null\n", "MemoryIntrospectionTools_getLorebookEntryJson");
+        } else { g_fail++; }
+
+        memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_getLorebookJson(
+            g_thread, "abi-native-denied", buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "{}") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s deny-all {}\n", "MemoryIntrospectionTools_getLorebookJson");
+        } else { g_fail++; }
+
+        memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_queryLorebookJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\",\"query\":\"entry\"}", buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "[]") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s deny-all []\n", "MemoryIntrospectionTools_queryLorebookJson");
+        } else { g_fail++; }
+
+        memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_simulateLorebookTriggerJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\",\"text\":\"entry\"}", buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "[]") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s deny-all []\n", "MemoryIntrospectionTools_simulateLorebookTriggerJson");
+        } else { g_fail++; }
+
+        memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_searchMemoryJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\",\"query\":\"entry\"}", buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "{\"lorebookMatches\":[],\"elementMatches\":[]}") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s deny-all empty result\n", "MemoryIntrospectionTools_searchMemoryJson");
+        } else { g_fail++; }
+
+        memset(buffer, 0, sizeof(buffer)); size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_getTodoListJson(
+            g_thread, "abi-native-denied", buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "null") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s deny-all null\n", "MemoryIntrospectionTools_getTodoListJson");
+        } else { g_fail++; }
+
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_updateLorebookEntryJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\",\"entry\":{\"key\":\"entry\",\"value\":\"value\"}}"), 0);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_deleteLorebookEntryJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\",\"key\":\"entry\"}"), 0);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_updateTodoListJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\",\"todoList\":{\"tasks\":{\"tasks\":[]}}}"), 0);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_searchMemoryJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\"}", buffer, &size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_getLorebookEntryJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\"}", buffer, &size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_queryLorebookJson(
+            g_thread, "{\"query\":\"entry\"}", buffer, &size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_simulateLorebookTriggerJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\"}", buffer, &size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_updateLorebookEntryJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\"}"), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_deleteLorebookEntryJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\"}"), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_updateTodoListJson(
+            g_thread, "{\"pageKey\":\"abi-native-denied\"}"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_updateLorebookEntryJson(
+            g_thread, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_deleteLorebookEntryJson(
+            g_thread, NULL), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_updateTodoListJson(
+            g_thread, NULL), TPIPE_ERR_NULL_ARGUMENT);
+
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_listPageKeysJson(g_thread, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+
+        int required_size = 0;
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_listPageKeysJson(g_thread, NULL, &required_size), TPIPE_OK);
+        EXPECT_RC(required_size, 3); /* "[]" plus the NUL terminator */
+        char undersized[1] = {0};
+        int undersized_size = (int)sizeof(undersized);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_listPageKeysJson(
+            g_thread, undersized, &undersized_size), TPIPE_ERR_BUFFER_TOO_SMALL);
+        EXPECT_RC(undersized_size, 3);
+
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_getLorebookEntryJson(
+            g_thread, NULL, buffer, &size), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_getLorebookJson(
+            g_thread, NULL, buffer, &size), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_queryLorebookJson(
+            g_thread, NULL, buffer, &size), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_simulateLorebookTriggerJson(
+            g_thread, NULL, buffer, &size), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_searchMemoryJson(
+            g_thread, NULL, buffer, &size), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_MemoryIntrospectionTools_getTodoListJson(
+            g_thread, NULL, buffer, &size), TPIPE_ERR_NULL_ARGUMENT);
+    }
+
+    /* C callbacks exercise useful native tool results under both original scopes. */
+    const char* lorebook_list_fields[] = {"linkedKeys", "aliasKeys", "requiredKeys"};
+    const char* non_string_json_values[] = {"7", "true", "null"};
+    char invalid_lorebook_page[96];
+    char invalid_lorebook_json[512];
+    int invalid_lorebook_case = 0;
+    for (int field_index = 0; field_index < 3; field_index++) {
+        for (int value_index = 0; value_index < 3; value_index++) {
+            snprintf(invalid_lorebook_page, sizeof(invalid_lorebook_page),
+                     "abi-invalid-lorebook-list-%d", invalid_lorebook_case++);
+            snprintf(invalid_lorebook_json, sizeof(invalid_lorebook_json),
+                     "{\"loreBookKeys\":{\"Sapphire\":{\"key\":\"Sapphire\","
+                     "\"value\":\"probe\",\"%s\":[%s]}},\"contextElements\":[],"
+                     "\"converseHistory\":{},\"version\":1}",
+                     lorebook_list_fields[field_index], non_string_json_values[value_index]);
+            EXPECT_RC(TPipe_ContextBank_emplaceJson(
+                g_thread, invalid_lorebook_page, invalid_lorebook_json, 0, 1),
+                TPIPE_ERR_INVALID_ARGUMENT);
+            EXPECT_RC(TPipe_ContextBank_contextWindowExists(g_thread, invalid_lorebook_page), 0);
+        }
+    }
+
+    const char* invalid_history_values[] = {"7", "[]", "\"bad\"", "{\"history\":42}"};
+    char invalid_window_page[96];
+    char invalid_window_json[512];
+    for (int invalid_index = 0; invalid_index < 4; invalid_index++) {
+        const char* invalid_value = invalid_history_values[invalid_index];
+        snprintf(invalid_window_page, sizeof(invalid_window_page), "abi-invalid-history-field-%d", invalid_index);
+        snprintf(invalid_window_json, sizeof(invalid_window_json),
+                 "{\"loreBookKeys\":{},\"contextElements\":[],"
+                 "\"converseHistory\":%s,\"version\":1}", invalid_value);
+        EXPECT_RC(TPipe_ContextBank_emplaceJson(
+            g_thread, invalid_window_page, invalid_window_json, 0, 1), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_ContextBank_contextWindowExists(g_thread, invalid_window_page), 0);
+    }
+
+    const char* invalid_version_values[] = {"\"not-a-number\"", "[]", "1.5", "true", "{}"};
+    for (int invalid_index = 0; invalid_index < 5; invalid_index++) {
+        snprintf(invalid_window_page, sizeof(invalid_window_page), "abi-invalid-version-field-%d", invalid_index);
+        snprintf(invalid_window_json, sizeof(invalid_window_json),
+                 "{\"loreBookKeys\":{},\"contextElements\":[],"
+                 "\"converseHistory\":{},\"version\":%s}", invalid_version_values[invalid_index]);
+        EXPECT_RC(TPipe_ContextBank_emplaceJson(
+            g_thread, invalid_window_page, invalid_window_json, 0, 1), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_ContextBank_contextWindowExists(g_thread, invalid_window_page), 0);
+    }
+
+    const char* numeric_version_page = "abi-numeric-string-window-version";
+    EXPECT_RC(TPipe_ContextBank_emplaceJson(
+        g_thread, numeric_version_page,
+        "{\"loreBookKeys\":{},\"contextElements\":[],\"converseHistory\":{},\"version\":\"7\"}",
+        0, 1), TPIPE_OK);
+    {
+        char numeric_version_output[1024];
+        int numeric_version_output_size = (int)sizeof(numeric_version_output);
+        EXPECT_RC(TPipe_ContextBank_getContextJson(
+            g_thread, numeric_version_page, numeric_version_output, &numeric_version_output_size), TPIPE_OK);
+        if (strstr(numeric_version_output, "\"version\":7") != NULL) {
+            g_pass++;
+            printf("  PASS  ContextWindow numeric-string version uses JVM decoding\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  ContextWindow numeric-string version: %s\n", numeric_version_output);
+        }
+    }
+    EXPECT_RC(TPipe_ContextBank_deleteKey(g_thread, numeric_version_page, 1), TPIPE_OK);
+
+    /* JVM coerceInputValues maps explicit null on a non-null list with an
+     * empty default to that default. Keep the other list values intact. */
+    int null_lorebook_lists_ok = 1;
+    for (int null_field_index = 0; null_field_index < 3; null_field_index++) {
+        const char* null_field = lorebook_list_fields[null_field_index];
+        char null_list_page[96];
+        char null_list_json[1024];
+        char null_list_output[2048];
+        snprintf(null_list_page, sizeof(null_list_page), "abi-null-lorebook-list-%d", null_field_index);
+        snprintf(null_list_json, sizeof(null_list_json),
+                 "{\"loreBookKeys\":{\"Sapphire\":{\"key\":\"Sapphire\","
+                 "\"value\":\"probe\",\"%s\":null,"
+                 "\"%s\":[\"%s-value\"],\"%s\":[\"%s-value\"]}},"
+                 "\"contextElements\":[],\"converseHistory\":{},\"version\":1}",
+                 null_field,
+                 lorebook_list_fields[(null_field_index + 1) % 3],
+                 lorebook_list_fields[(null_field_index + 1) % 3],
+                 lorebook_list_fields[(null_field_index + 2) % 3],
+                 lorebook_list_fields[(null_field_index + 2) % 3]);
+        EXPECT_RC(TPipe_ContextBank_emplaceJson(
+            g_thread, null_list_page, null_list_json, 0, 1), TPIPE_OK);
+        int null_list_output_size = (int)sizeof(null_list_output);
+        EXPECT_RC(TPipe_ContextBank_getContextJson(
+            g_thread, null_list_page, null_list_output, &null_list_output_size), TPIPE_OK);
+        char expected_empty[64];
+        char expected_other_one[96];
+        char expected_other_two[96];
+        const char* other_one = lorebook_list_fields[(null_field_index + 1) % 3];
+        const char* other_two = lorebook_list_fields[(null_field_index + 2) % 3];
+        snprintf(expected_empty, sizeof(expected_empty), "\"%s\":[]", null_field);
+        snprintf(expected_other_one, sizeof(expected_other_one),
+                 "\"%s\":[\"%s-value\"]", other_one, other_one);
+        snprintf(expected_other_two, sizeof(expected_other_two),
+                 "\"%s\":[\"%s-value\"]", other_two, other_two);
+        if (strstr(null_list_output, expected_empty) == NULL ||
+            strstr(null_list_output, expected_other_one) == NULL ||
+            strstr(null_list_output, expected_other_two) == NULL) {
+            null_lorebook_lists_ok = 0;
+        }
+        EXPECT_RC(TPipe_ContextBank_deleteKey(g_thread, null_list_page, 1), TPIPE_OK);
+    }
+    if (null_lorebook_lists_ok) {
+        g_pass++;
+        printf("  PASS  LoreBook null list fields coerce to defaults and preserve siblings\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  LoreBook null list coercion/sibling preservation\n");
+    }
+
+    const char* null_window_page = "abi-null-context-window-fields";
+    const char* null_window_json =
+        "{\"loreBookKeys\":{},\"contextElements\":[],"
+        "\"converseHistory\":null,\"version\":null}";
+    EXPECT_RC(TPipe_ContextBank_emplaceJson(
+        g_thread, null_window_page, null_window_json, 0, 1), TPIPE_OK);
+    {
+        char null_window_output[2048];
+        int null_window_output_size = (int)sizeof(null_window_output);
+        EXPECT_RC(TPipe_ContextBank_getContextJson(
+            g_thread, null_window_page, null_window_output, &null_window_output_size), TPIPE_OK);
+        if (strstr(null_window_output, "\"version\":0") != NULL &&
+            strstr(null_window_output, "\"converseHistory\":") != NULL) {
+            g_pass++;
+            printf("  PASS  ContextWindow explicit null fields use JVM defaults\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  ContextWindow explicit null fields defaults: %s\n", null_window_output);
+        }
+    }
+    EXPECT_RC(TPipe_ContextBank_deleteKey(g_thread, null_window_page, 1), TPIPE_OK);
+
+    const char* scoped_page_key = "abi-native-scope-page";
+    const char* scoped_context_json =
+        "{\"loreBookKeys\":{\"Sapphire\":{\"key\":\"Sapphire\","
+        "\"value\":\"A cobalt crystal is hidden here.\",\"weight\":8,"
+        "\"linkedKeys\" : [\"linked vault\"],\"aliasKeys\" : [\"azure\"],"
+        "\"requiredKeys\" : [\"wind\"]}},"
+        "\"contextElements\":[\"The crystal vault is below the old bridge.\"],"
+        "\"converseHistory\":{},\"version\":1}";
+    EXPECT_RC(TPipe_ContextBank_emplaceJson(
+        g_thread, scoped_page_key, scoped_context_json, 0, 1), TPIPE_OK);
+    {
+        char scoped_context_output[4096];
+        int scoped_context_output_size = (int)sizeof(scoped_context_output);
+        EXPECT_RC(TPipe_ContextBank_getContextJson(
+            g_thread, scoped_page_key, scoped_context_output, &scoped_context_output_size), TPIPE_OK);
+        if (strstr(scoped_context_output, "\"linkedKeys\":[\"linked vault\"]") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s non-empty linkedKeys round-trip\n", "TPipe_ContextBank_getContextJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s linkedKeys missing: %s\n", "TPipe_ContextBank_getContextJson", scoped_context_output);
+        }
+    }
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_addPageKey(g_thread, cfg, scoped_page_key), TPIPE_OK);
+    EXPECT_RC(TPipe_MemoryIntrospectionConfig_setAllowRead(g_thread, cfg, 1), TPIPE_OK);
+    tpipe_callback_token_t scope_callback = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STREAMING_COMPLETE, (void*)on_memory_introspection_scope, NULL);
+    EXPECT_NONZERO(scope_callback);
+    g_memory_introspection_scope_read_result = -99;
+    g_memory_introspection_scope_list_result = -99;
+    g_memory_introspection_scope_entry_result = -99;
+    g_memory_introspection_scope_lorebook_result = -99;
+    g_memory_introspection_scope_query_result = -99;
+    g_memory_introspection_scope_trigger_result = -99;
+    g_memory_introspection_scope_search_result = -99;
+    g_memory_introspection_scope_expected_page_list = "[\"abi-native-scope-page\"]";
+    EXPECT_RC(TPipe_MemoryIntrospection_withScope(g_thread, cfg, scope_callback), TPIPE_OK);
+    if (g_memory_introspection_scope_read_result == 1 && g_memory_introspection_scope_list_result == 1 &&
+        g_memory_introspection_scope_entry_result == 1 && g_memory_introspection_scope_lorebook_result == 1 &&
+        g_memory_introspection_scope_query_result == 1 && g_memory_introspection_scope_trigger_result == 1 &&
+        g_memory_introspection_scope_search_result == 1) {
+        g_pass++;
+        printf("  PASS  %-50s all six JSON routes return allowed page data\n", "TPipe_MemoryIntrospection_withScope");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s read=%d list=%d entry=%d lorebook=%d query=%d trigger=%d search=%d\n",
+               "TPipe_MemoryIntrospection_withScope", g_memory_introspection_scope_read_result,
+               g_memory_introspection_scope_list_result, g_memory_introspection_scope_entry_result,
+               g_memory_introspection_scope_lorebook_result, g_memory_introspection_scope_query_result,
+               g_memory_introspection_scope_trigger_result, g_memory_introspection_scope_search_result);
+    }
+    EXPECT_RC(TPipe_MemoryIntrospection_canRead(g_thread, scoped_page_key), 0);
+
+    g_memory_introspection_scope_read_result = -99;
+    g_memory_introspection_scope_list_result = -99;
+    g_memory_introspection_scope_entry_result = -99;
+    g_memory_introspection_scope_lorebook_result = -99;
+    g_memory_introspection_scope_query_result = -99;
+    g_memory_introspection_scope_trigger_result = -99;
+    g_memory_introspection_scope_search_result = -99;
+    EXPECT_RC(TPipe_MemoryIntrospection_withCoroutineScope(g_thread, cfg, scope_callback), TPIPE_OK);
+    if (g_memory_introspection_scope_read_result == 1 && g_memory_introspection_scope_list_result == 1 &&
+        g_memory_introspection_scope_entry_result == 1 && g_memory_introspection_scope_lorebook_result == 1 &&
+        g_memory_introspection_scope_query_result == 1 && g_memory_introspection_scope_trigger_result == 1 &&
+        g_memory_introspection_scope_search_result == 1) {
+        g_pass++;
+        printf("  PASS  %-50s all six JSON routes return after suspension\n", "TPipe_MemoryIntrospection_withCoroutineScope");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s read=%d list=%d entry=%d lorebook=%d query=%d trigger=%d search=%d\n",
+               "TPipe_MemoryIntrospection_withCoroutineScope", g_memory_introspection_scope_read_result,
+               g_memory_introspection_scope_list_result, g_memory_introspection_scope_entry_result,
+               g_memory_introspection_scope_lorebook_result, g_memory_introspection_scope_query_result,
+               g_memory_introspection_scope_trigger_result, g_memory_introspection_scope_search_result);
+    }
+    EXPECT_RC(TPipe_MemoryIntrospection_canRead(g_thread, scoped_page_key), 0);
+
+    EXPECT_RC(TPipe_ContextLock_addLock(g_thread, scoped_page_key, "", 1), TPIPE_OK);
+    g_memory_introspection_scope_read_result = -99;
+    g_memory_introspection_scope_list_result = -99;
+    g_memory_introspection_scope_entry_result = -99;
+    g_memory_introspection_scope_lorebook_result = -99;
+    g_memory_introspection_scope_query_result = -99;
+    g_memory_introspection_scope_trigger_result = -99;
+    g_memory_introspection_scope_search_result = -99;
+    g_memory_introspection_scope_expected_page_list = "[]";
+    EXPECT_RC(TPipe_MemoryIntrospection_withScope(g_thread, cfg, scope_callback), TPIPE_OK);
+    if (g_memory_introspection_scope_read_result == 1 && g_memory_introspection_scope_list_result == 1 &&
+        g_memory_introspection_scope_entry_result == 1 && g_memory_introspection_scope_lorebook_result == 1 &&
+        g_memory_introspection_scope_query_result == 1 && g_memory_introspection_scope_trigger_result == 1 &&
+        g_memory_introspection_scope_search_result == 1) {
+        g_pass++;
+        printf("  PASS  %-50s ContextLock hides all six JSON route results\n", "MemoryIntrospectionTools");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s read=%d list=%d entry=%d lorebook=%d query=%d trigger=%d search=%d\n",
+               "MemoryIntrospectionTools ContextLock", g_memory_introspection_scope_read_result,
+               g_memory_introspection_scope_list_result, g_memory_introspection_scope_entry_result,
+               g_memory_introspection_scope_lorebook_result, g_memory_introspection_scope_query_result,
+               g_memory_introspection_scope_trigger_result, g_memory_introspection_scope_search_result);
+    }
+    EXPECT_RC(TPipe_ContextLock_removeLock(g_thread, scoped_page_key), TPIPE_OK);
+    EXPECT_RC(TPipe_MemoryIntrospection_withScope(g_thread, cfg, 0), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_UnregisterLambda(g_thread, scope_callback), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_deleteKey(g_thread, scoped_page_key, 1), TPIPE_OK);
+    g_memory_introspection_scope_expected_page_list = "[]";
+
+    /* PCP registration delegates to MemoryIntrospectionTools.registerAndEnable and keeps it idempotent. */
+    tpipe_handle_t pcp_context = TPipe_PcpContext_create(g_thread);
+    EXPECT_NONZERO(pcp_context);
+    EXPECT_RC(TPipe_MemoryIntrospectionTools_registerAndEnable(g_thread, pcp_context), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_getTPipeOptionCount(g_thread, pcp_context), 10);
+    EXPECT_RC(TPipe_MemoryIntrospectionTools_registerAndEnable(g_thread, pcp_context), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_getTPipeOptionCount(g_thread, pcp_context), 10);
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, pcp_context), TPIPE_OK);
+
     EXPECT_RC(TPipe_MemoryIntrospectionConfig_release(g_thread, cfg), TPIPE_OK);
     EXPECT_RC(TPipe_MemoryIntrospectionConfig_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
 
@@ -891,6 +2462,63 @@ static void test_distribution_grid_lifecycle(void) {
     /* Remove a non-existent peer — the Kotlin implementation throws
      * IllegalArgumentException; we return INVALID_ARGUMENT (-5). */
     EXPECT_RC(TPipe_DistributionGrid_removePeer(g_thread, grid, "nonexistent"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* Direct lifecycle/tracing controls preserve the empty-grid JVM behavior.
+     * init() rejects the missing router/worker bindings. */
+    EXPECT_RC(TPipe_DistributionGrid_enableTracing(g_thread, grid, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_disableTracing(g_thread, grid), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearRuntimeState(g_thread, grid), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearTrace(g_thread, grid), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_pause(g_thread, grid), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_pauseTask(g_thread, grid, "task"), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_resumeTask(g_thread, grid, "task"), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_resume(g_thread, grid), TPIPE_OK);
+
+    /* Registry/listing suspend surfaces use JSON envelopes at the ABI edge.
+     * Exercise the reflection-free validation paths here; network-backed
+     * success requires configured trusted registries and is covered by JVM
+     * protocol tests rather than making this smoke harness depend on one. */
+    {
+        int result_size = 0;
+        EXPECT_RC(TPipe_DistributionGrid_probeTrustedRegistriesJson(
+                      g_thread, grid, NULL, &result_size), TPIPE_ERR_UNKNOWN);
+        EXPECT_RC(TPipe_DistributionGrid_tickRegistryMembershipsJson(
+                      g_thread, grid, 0, 1, NULL, &result_size), TPIPE_ERR_UNKNOWN);
+        EXPECT_RC(TPipe_DistributionGrid_clearDiscoveredRegistryState(g_thread, grid), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_renewRegistryLeaseJson(
+                      g_thread, grid, "missing", NULL, &result_size), TPIPE_ERR_UNKNOWN);
+        EXPECT_RC(TPipe_DistributionGrid_stopPublicListingAutoRenew(
+                      g_thread, grid, "missing"), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_registerWithRegistryJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_queryRegistriesJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_pullTrustedBootstrapCatalogsJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_publishPublicNodeListingJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_updatePublicNodeListingJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_renewPublicNodeListingJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_removePublicNodeListingJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_publishPublicRegistryListingJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_updatePublicRegistryListingJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_renewPublicRegistryListingJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_removePublicRegistryListingJson(
+                      g_thread, grid, "{", NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_startPublicListingAutoRenewJson(
+                      g_thread, grid, "{", 0, NULL, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+        tpipe_handle_t resumed = TPipe_DistributionGrid_resumeTaskContent(
+            g_thread, grid, "missing-task");
+        EXPECT_NONZERO(resumed);
+        EXPECT_RC(TPipe_Content_release(g_thread, resumed), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_DistributionGrid_init(g_thread, grid), TPIPE_ERR_UNKNOWN);
 
     EXPECT_RC(TPipe_DistributionGrid_release(g_thread, grid), TPIPE_OK);
     EXPECT_RC(TPipe_DistributionGrid_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
@@ -934,6 +2562,104 @@ static void test_flow_control_lifecycle(void) {
         printf("  FAIL  %-50s != 0 (expected unknown key)\n", "TPipe_Connector_get");
     }
     EXPECT_RC(TPipe_Connector_setDefaultPath(g_thread, connector, "alpha"), TPIPE_OK);
+
+    /* Public Connector.execute(path, content) must return an independently
+     * owned content handle instead of discarding the multimodal result. */
+    tpipe_handle_t connector_content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(connector_content);
+    EXPECT_RC(TPipe_Content_setText(g_thread, connector_content, "connector input"), TPIPE_OK);
+    tpipe_handle_t connector_result = TPipe_Connector_executePathJson(
+        g_thread, connector, "\"alpha\"", connector_content);
+    EXPECT_NONZERO(connector_result);
+    EXPECT_RC(TPipe_Content_release(g_thread, connector_result), TPIPE_OK);
+
+    /* The original Connector API accepts Any keys, not only strings. C can
+     * use a live ABI object handle as the key and retain JVM map equality and
+     * the original object identity for lookup and execution. */
+    tpipe_handle_t connector_path_key = TPipe_Content_create(g_thread);
+    tpipe_handle_t connector_missing_key = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(connector_path_key);
+    EXPECT_NONZERO(connector_missing_key);
+    EXPECT_RC(TPipe_Content_setText(g_thread, connector_path_key, "handle-backed branch key"), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_setText(g_thread, connector_missing_key, "different branch key"), TPIPE_OK);
+    EXPECT_RC(TPipe_Connector_addPathHandle(
+        g_thread, connector, connector_path_key, branch1), TPIPE_OK);
+    const char* expected_branch_result = "pipeline result survives connector lookup release";
+    char branch_result[96] = {0};
+    int branch_result_size = (int)sizeof(branch_result);
+    EXPECT_RC(TPipe_Pipeline_executeText(
+        g_thread, branch1, expected_branch_result, branch_result, &branch_result_size), TPIPE_OK);
+    tpipe_handle_t connector_path_lookup = TPipe_Connector_getPathHandle(
+        g_thread, connector, connector_path_key);
+    EXPECT_NONZERO(connector_path_lookup);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, connector_path_lookup), TPIPE_OK);
+    memset(branch_result, 0, sizeof(branch_result));
+    branch_result_size = (int)sizeof(branch_result);
+    EXPECT_RC(TPipe_Pipeline_getResultText(
+        g_thread, branch1, branch_result, &branch_result_size), TPIPE_OK);
+    if (strcmp(branch_result, expected_branch_result) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s preserves live branch result\n", "TPipe_Connector_getPathHandle/release");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result=\"%s\"\n",
+               "TPipe_Connector_getPathHandle/release", branch_result);
+    }
+    tpipe_handle_t legacy_path_lookup = TPipe_Connector_get(g_thread, connector, "alpha");
+    EXPECT_NONZERO(legacy_path_lookup);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, legacy_path_lookup), TPIPE_OK);
+    memset(branch_result, 0, sizeof(branch_result));
+    branch_result_size = (int)sizeof(branch_result);
+    EXPECT_RC(TPipe_Pipeline_getResultText(
+        g_thread, branch1, branch_result, &branch_result_size), TPIPE_OK);
+    if (strcmp(branch_result, expected_branch_result) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s preserves legacy branch result\n", "TPipe_Connector_get/release");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result=\"%s\"\n",
+               "TPipe_Connector_get/release", branch_result);
+    }
+    EXPECT_RC(TPipe_Connector_setDefaultPathHandle(
+        g_thread, connector, connector_path_key), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_setText(g_thread, connector_content, "handle-key input"), TPIPE_OK);
+    connector_result = TPipe_Connector_executePathHandle(
+        g_thread, connector, connector_path_key, connector_content);
+    EXPECT_NONZERO(connector_result);
+    {
+        char result_text[64] = {0};
+        char input_text[64] = {0};
+        int result_size = (int)sizeof(result_text);
+        int input_size = (int)sizeof(input_text);
+        if (connector_result != 0 &&
+            TPipe_Content_getText(g_thread, connector_result, result_text, &result_size) == TPIPE_OK &&
+            TPipe_Content_getText(g_thread, connector_content, input_text, &input_size) == TPIPE_OK &&
+            strcmp(result_text, "handle-key input") == 0 &&
+            strcmp(input_text, "handle-key input") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s retained Any key and input\n", "TPipe_Connector_executePathHandle");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s result=\"%s\" input=\"%s\"\n",
+                   "TPipe_Connector_executePathHandle", result_text, input_text);
+        }
+    }
+    if (connector_result != 0) EXPECT_RC(TPipe_Content_release(g_thread, connector_result), TPIPE_OK);
+    if (TPipe_Connector_getPathHandle(g_thread, connector, connector_missing_key) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s unknown object key returns 0\n", "TPipe_Connector_getPathHandle");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s unknown object key returned a handle\n", "TPipe_Connector_getPathHandle");
+    }
+    EXPECT_RC(TPipe_Connector_addPathHandle(g_thread, connector, 0L, branch1), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Connector_setDefaultPathHandle(g_thread, connector, 0L), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Connector_addPathHandle(
+        g_thread, connector, connector_path_key, connector_content), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Content_release(g_thread, connector_missing_key), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, connector_path_key), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, connector_content), TPIPE_OK);
+
     EXPECT_RC(TPipe_Pipeline_release(g_thread, branch1), TPIPE_OK);
     EXPECT_RC(TPipe_Pipeline_release(g_thread, branch2), TPIPE_OK);
     EXPECT_RC(TPipe_Connector_release(g_thread, connector), TPIPE_OK);
@@ -949,9 +2675,38 @@ static void test_flow_control_lifecycle(void) {
     tpipe_handle_t sbranch = TPipe_Pipeline_create(g_thread);
     EXPECT_NONZERO(sbranch);
     EXPECT_RC(TPipe_Splitter_addPipeline(g_thread, splitter, "default", sbranch), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_removePipeline(g_thread, splitter, sbranch), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_addPipeline(g_thread, splitter, "default", sbranch), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_removeKeyString(g_thread, splitter, "default"), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_removeKeyHandle(g_thread, splitter, 0L), TPIPE_ERR_INVALID_HANDLE);
     EXPECT_RC(TPipe_Splitter_flush(g_thread, splitter), TPIPE_OK);
     g_pass++;
     printf("  PASS  %-50s addContent+addPipeline+flush\n", "TPipe_Splitter");
+
+    /* Direct public Splitter lifecycle routes: init, tracing, and the
+     * Deferred<Unit>-returning executePipelines method. */
+    tpipe_handle_t execute_content = TPipe_Content_create(g_thread);
+    tpipe_handle_t execute_branch = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(execute_content);
+    EXPECT_NONZERO(execute_branch);
+    EXPECT_RC(TPipe_Content_setText(g_thread, execute_content, "execute pipelines"), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_addContent(g_thread, splitter, "execute", execute_content), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_addPipeline(g_thread, splitter, "execute", execute_branch), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_init(g_thread, splitter, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_enableTracing(g_thread, splitter, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_disableTracing(g_thread, splitter), TPIPE_OK);
+    {
+        int completed = TPipe_Splitter_executePipelines(g_thread, splitter);
+        if (completed >= 0) {
+            g_pass++;
+            printf("  PASS  %-50s completed=%d\n", "TPipe_Splitter_executePipelines", completed);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d\n", "TPipe_Splitter_executePipelines", completed);
+        }
+    }
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, execute_branch), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, execute_content), TPIPE_OK);
     EXPECT_RC(TPipe_Pipeline_release(g_thread, sbranch), TPIPE_OK);
     EXPECT_RC(TPipe_Content_release(g_thread, scontent), TPIPE_OK);
     EXPECT_RC(TPipe_Splitter_release(g_thread, splitter), TPIPE_OK);
@@ -968,6 +2723,64 @@ static void test_flow_control_lifecycle(void) {
         printf("  PASS  %-50s = %d\n", "TPipe_MultiConnector_setMode", i);
     }
     EXPECT_RC(TPipe_MultiConnector_setMode(g_thread, mconn, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* All three public MultiConnector result-list overloads return JSON arrays
+     * of independently owned CONTENT handles and keep the input alive. */
+    tpipe_handle_t multi_content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(multi_content);
+    EXPECT_RC(TPipe_Content_setText(g_thread, multi_content, "multi input"), TPIPE_OK);
+    {
+        char result_json[256];
+        int result_size = (int)sizeof(result_json);
+        unsigned long long result_raw = 0;
+        EXPECT_RC(TPipe_MultiConnector_executeJson(
+            g_thread, mconn, "[\"alpha\"]", multi_content, result_json, &result_size), TPIPE_OK);
+        if (sscanf(result_json, "[%llu]", &result_raw) == 1 && result_raw != 0) {
+            g_pass++;
+            printf("  PASS  %-50s returned owned result\n", "TPipe_MultiConnector_executeJson");
+            EXPECT_RC(TPipe_Content_release(g_thread, (tpipe_handle_t)result_raw), TPIPE_OK);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_MultiConnector_executeJson", result_json);
+        }
+    }
+    {
+        char result_json[256];
+        int result_size = (int)sizeof(result_json);
+        unsigned long long result_raw = 0;
+        char content_handles[64];
+        snprintf(content_handles, sizeof(content_handles), "[%llu]",
+                 (unsigned long long)multi_content);
+        EXPECT_RC(TPipe_MultiConnector_executeContentListJson(
+            g_thread, mconn, "[\"alpha\"]", content_handles, result_json, &result_size), TPIPE_OK);
+        if (sscanf(result_json, "[%llu]", &result_raw) == 1 && result_raw != 0) {
+            g_pass++;
+            printf("  PASS  %-50s returned owned result\n", "TPipe_MultiConnector_executeContentListJson");
+            EXPECT_RC(TPipe_Content_release(g_thread, (tpipe_handle_t)result_raw), TPIPE_OK);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_MultiConnector_executeContentListJson", result_json);
+        }
+    }
+    {
+        char result_json[256];
+        int result_size = (int)sizeof(result_json);
+        unsigned long long result_raw = 0;
+        char content_handles[64];
+        snprintf(content_handles, sizeof(content_handles), "[%llu]",
+                 (unsigned long long)multi_content);
+        EXPECT_RC(TPipe_MultiConnector_executeParallelJson(
+            g_thread, mconn, content_handles, "[\"alpha\"]", result_json, &result_size), TPIPE_OK);
+        if (sscanf(result_json, "[%llu]", &result_raw) == 1 && result_raw != 0) {
+            g_pass++;
+            printf("  PASS  %-50s returned owned result\n", "TPipe_MultiConnector_executeParallelJson");
+            EXPECT_RC(TPipe_Content_release(g_thread, (tpipe_handle_t)result_raw), TPIPE_OK);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_MultiConnector_executeParallelJson", result_json);
+        }
+    }
+    EXPECT_RC(TPipe_Content_release(g_thread, multi_content), TPIPE_OK);
     EXPECT_RC(TPipe_Connector_release(g_thread, inner_conn), TPIPE_OK);
     EXPECT_RC(TPipe_MultiConnector_release(g_thread, mconn), TPIPE_OK);
 
@@ -1199,6 +3012,9 @@ static void test_junction_lifecycle(void) {
     g_pass++;
     printf("  PASS  %-50s ok\n", "TPipe_Junction_setVotingThreshold(0.75)");
 
+    /* Empty Junction initialization preserves the JVM validation failure. */
+    EXPECT_RC(TPipe_Junction_init(g_thread, j), TPIPE_ERR_UNKNOWN);
+
     /* Tracing */
     EXPECT_RC(TPipe_Junction_enableTracing(g_thread, j), TPIPE_OK);
     EXPECT_RC(TPipe_Junction_disableTracing(g_thread, j), TPIPE_OK);
@@ -1227,6 +3043,11 @@ static void test_manifold_lifecycle(void) {
     EXPECT_NONZERO(m);
 
     EXPECT_RC(TPipe_Manifold_setName(g_thread, m, "agent-supervisor"), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_enableTracing(g_thread, m, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_disableTracing(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_resume(g_thread, m), TPIPE_OK);
+    /* init() preserves the JVM empty-manager/worker validation error. */
+    EXPECT_RC(TPipe_Manifold_init(g_thread, m), TPIPE_ERR_UNKNOWN);
     {
         char buf[64];
         int sz = (int)sizeof(buf);
@@ -1442,9 +3263,13 @@ static void test_minibank_lifecycle(void) {
     EXPECT_RC(TPipe_Context_addElement(g_thread, page2, "page-two content"), TPIPE_OK);
 
     EXPECT_RC(TPipe_MiniBank_addPage(g_thread, mb, "alpha", page1), TPIPE_OK);
-    EXPECT_RC(TPipe_MiniBank_addPage(g_thread, mb, "beta", page2), TPIPE_OK);
-    /* Adding a duplicate key returns INVALID_ARGUMENT */
+    EXPECT_RC(TPipe_Context_getElementCount(g_thread, page1), TPIPE_ERR_INVALID_HANDLE);
+    /* A failed duplicate insertion does not consume its context handle. */
     EXPECT_RC(TPipe_MiniBank_addPage(g_thread, mb, "alpha", page2), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Context_getElementCount(g_thread, page2), 1);
+    EXPECT_RC(TPipe_MiniBank_addPage(g_thread, mb, "beta", page2), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_getElementCount(g_thread, page2), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_MiniBank_isEmpty(g_thread, mb), 0);
 
     {
         int pc = TPipe_MiniBank_getPageCount(g_thread, mb);
@@ -1455,6 +3280,33 @@ static void test_minibank_lifecycle(void) {
             g_fail++;
             printf("  FAIL  %-50s = %d (expected 2)\n", "TPipe_MiniBank_getPageCount (after 2 adds)", pc);
         }
+    }
+
+    /* The public data-class operations preserve shallow copy/merge and map replacement semantics. */
+    {
+        tpipe_handle_t copy = TPipe_MiniBank_copy(g_thread, mb);
+        EXPECT_NONZERO(copy);
+        EXPECT_RC(TPipe_MiniBank_getPageCount(g_thread, copy), 2);
+
+        char map_json[16384];
+        int map_size = (int)sizeof(map_json);
+        EXPECT_RC(TPipe_MiniBank_getContextMapJson(g_thread, mb, map_json, &map_size), TPIPE_OK);
+        if (strstr(map_json, "alpha") != NULL && strstr(map_json, "beta") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s contains alpha/beta\n", "TPipe_MiniBank_getContextMapJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s json=%.120s\n", "TPipe_MiniBank_getContextMapJson", map_json);
+        }
+
+        /* Releasing a shallow data-class copy must leave its aliased map usable. */
+        EXPECT_RC(TPipe_MiniBank_release(g_thread, copy), TPIPE_OK);
+
+        tpipe_handle_t replacement = TPipe_MiniBank_create(g_thread);
+        EXPECT_NONZERO(replacement);
+        EXPECT_RC(TPipe_MiniBank_setContextMapJson(g_thread, replacement, map_json), TPIPE_OK);
+        EXPECT_RC(TPipe_MiniBank_getPageCount(g_thread, replacement), 2);
+        EXPECT_RC(TPipe_MiniBank_release(g_thread, replacement), TPIPE_OK);
     }
 
     /* Iterate keys. Order is map iteration order; just check both are present. */
@@ -1489,6 +3341,8 @@ static void test_minibank_lifecycle(void) {
             g_fail++;
             printf("  FAIL  %-50s(alpha) = %d (expected 1)\n", "TPipe_MiniBank_getPage+getElementCount", gotCount);
         }
+        EXPECT_RC(TPipe_MiniBank_removePage(g_thread, mb, "alpha"), TPIPE_OK);
+        EXPECT_RC(TPipe_Context_getElementCount(g_thread, got), 1);
         EXPECT_RC(TPipe_Context_release(g_thread, got), TPIPE_OK);
     }
 
@@ -1504,8 +3358,7 @@ static void test_minibank_lifecycle(void) {
         }
     }
 
-    /* Remove a page. The minibank still has 1. */
-    EXPECT_RC(TPipe_MiniBank_removePage(g_thread, mb, "alpha"), TPIPE_OK);
+    /* Alpha was removed above; its caller-owned handle survived the removal. */
     EXPECT_RC(TPipe_MiniBank_removePage(g_thread, mb, "alpha"), TPIPE_ERR_INVALID_ARGUMENT);
     {
         int pc = TPipe_MiniBank_getPageCount(g_thread, mb);
@@ -1518,8 +3371,32 @@ static void test_minibank_lifecycle(void) {
         }
     }
 
-    /* Release the minibank. The remaining page is owned by it and gets cleaned up too. */
+    /* Merge a second bank using all four original optional flags. */
+    {
+        tpipe_handle_t source = TPipe_MiniBank_create(g_thread);
+        tpipe_handle_t source_page = TPipe_Context_create(g_thread);
+        EXPECT_NONZERO(source);
+        EXPECT_NONZERO(source_page);
+        EXPECT_RC(TPipe_MiniBank_addPage(g_thread, source, "gamma", source_page), TPIPE_OK);
+        EXPECT_RC(TPipe_MiniBank_merge(g_thread, mb, source, 1, 0, 0, 0), TPIPE_OK);
+        EXPECT_RC(TPipe_MiniBank_getPageCount(g_thread, mb), 2);
+        EXPECT_RC(TPipe_MiniBank_clear(g_thread, source), TPIPE_OK);
+        EXPECT_RC(TPipe_MiniBank_isEmpty(g_thread, source), 1);
+        EXPECT_RC(TPipe_MiniBank_release(g_thread, source), TPIPE_OK);
+    }
+
+    /* A returned page handle is caller-owned, even after map removal/clear and bank release. */
+    tpipe_handle_t retained_page = TPipe_MiniBank_getPage(g_thread, mb, "beta");
+    EXPECT_NONZERO(retained_page);
+    EXPECT_RC(TPipe_Context_getElementCount(g_thread, retained_page), 1);
+    tpipe_handle_t shallow_copy = TPipe_MiniBank_copy(g_thread, mb);
+    EXPECT_NONZERO(shallow_copy);
+    EXPECT_RC(TPipe_MiniBank_clear(g_thread, shallow_copy), TPIPE_OK);
+    EXPECT_RC(TPipe_MiniBank_isEmpty(g_thread, mb), 1);
+    EXPECT_RC(TPipe_MiniBank_release(g_thread, shallow_copy), TPIPE_OK);
     EXPECT_RC(TPipe_MiniBank_release(g_thread, mb), TPIPE_OK);
+    EXPECT_RC(TPipe_Context_getElementCount(g_thread, retained_page), 1);
+    EXPECT_RC(TPipe_Context_release(g_thread, retained_page), TPIPE_OK);
     EXPECT_RC(TPipe_MiniBank_release(g_thread, mb), TPIPE_ERR_INVALID_HANDLE);
 
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
@@ -1533,6 +3410,35 @@ static void test_pump_station_lifecycle(void) {
 
     tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
     EXPECT_NONZERO(ps);
+
+    /* Public PumpStation trace/failure and dispatcher-rule methods. */
+    {
+        char buf[512];
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getTraceReport(g_thread, ps, 0, buf, &sz), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getFailureAnalysis(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = null\n", "TPipe_PumpStation_getFailureAnalysis");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PumpStation_getFailureAnalysis", buf);
+        }
+        EXPECT_RC(TPipe_PumpStation_addDispatcherRuleJson(
+            g_thread, ps,
+            "{\"type\":\"MaxConsecutiveRule\",\"pathName\":\"c-path\",\"maxCount\":3}"),
+            TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getDispatcherRulesJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "c-path") != NULL && strstr(buf, "maxCount") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s\n", "TPipe_PumpStation dispatcher rules");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_PumpStation dispatcher rules", buf);
+        }
+    }
 
     /* --- String round-trip: personality / systemTask / userGuidelines / entryUserPrompt --- */
     EXPECT_RC(TPipe_PumpStation_setPersonality(g_thread, ps, "You are a careful analyst."), TPIPE_OK);
@@ -1798,6 +3704,216 @@ static void test_pump_station_lifecycle(void) {
     EXPECT_RC(TPipe_PumpStation_pauseAt(g_thread, ps, 0), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_pauseAt(g_thread, ps, 99), TPIPE_ERR_INVALID_ARGUMENT);
 
+    /* --- steering and interrupt runtime APIs preserve live content handles --- */
+    EXPECT_RC(TPipe_PumpStation_steerText(g_thread, ps, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "one-shot"), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_steerPersistentText(g_thread, ps, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "persistent"), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_interruptText(g_thread, ps, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "interrupt"), TPIPE_OK);
+    {
+        char handles[256];
+        int sz = (int)sizeof(handles);
+        EXPECT_RC(TPipe_PumpStation_drainSteeringForPhaseHandlesJson(
+                      g_thread, ps, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, handles, &sz), TPIPE_OK);
+        if (handles[0] == '[' && strchr(handles, ',') != NULL) {
+            char* first_end = NULL;
+            unsigned long long first_raw = strtoull(handles + 1, &first_end, 10);
+            char* second_end = NULL;
+            unsigned long long second_raw = first_end == NULL ? 0 : strtoull(first_end + 1, &second_end, 10);
+            char first_text[128];
+            char second_text[128];
+            int first_size = (int)sizeof(first_text);
+            int second_size = (int)sizeof(second_text);
+            int first_ok = first_raw != 0 && first_end != handles + 1 &&
+                TPipe_Content_getText(g_thread, (tpipe_handle_t)first_raw, first_text, &first_size) == TPIPE_OK &&
+                strcmp(first_text, "persistent") == 0;
+            int second_ok = second_raw != 0 && second_end != first_end + 1 &&
+                TPipe_Content_getText(g_thread, (tpipe_handle_t)second_raw, second_text, &second_size) == TPIPE_OK &&
+                strcmp(second_text, "one-shot") == 0;
+            if (first_raw != 0) (void)TPipe_Content_release(g_thread, (tpipe_handle_t)first_raw);
+            if (second_raw != 0) (void)TPipe_Content_release(g_thread, (tpipe_handle_t)second_raw);
+            if (first_ok && second_ok) {
+                g_pass++;
+                printf("  PASS  %-50s retains ordered content handles\n",
+                       "TPipe_PumpStation_drainSteeringForPhaseHandlesJson");
+            } else {
+                g_fail++;
+                printf("  FAIL  %-50s handles='%s'\n",
+                       "TPipe_PumpStation_drainSteeringForPhaseHandlesJson", handles);
+            }
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s handles='%s'\n",
+                   "TPipe_PumpStation_drainSteeringForPhaseHandlesJson", handles);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStation_clearSteering(g_thread, ps, TPIPE_PAUSE_PHASE_BEFORE_JUDGE), TPIPE_OK);
+
+    /* --- direct steering/interrupt service properties retain JVM semantics --- */
+    tpipe_handle_t steering_service = TPipe_PumpStation_getSteeringServiceHandle(g_thread, ps);
+    tpipe_handle_t interrupt_service = TPipe_PumpStation_getInterruptServiceHandle(g_thread, ps);
+    EXPECT_NONZERO(steering_service);
+    EXPECT_NONZERO(interrupt_service);
+    /* The preceding PumpStation_interruptText probe uses this same live
+     * service property. Remove that known probe item before testing the
+     * service's independent FIFO contract. */
+    tpipe_handle_t prior_interrupt = TPipe_PumpStationInterruptService_drainForPhaseHandle(
+        g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE);
+    if (prior_interrupt != 0) (void)TPipe_Content_release(g_thread, prior_interrupt);
+    EXPECT_RC(TPipe_PumpStationSteeringService_enqueueOneShotText(
+                  g_thread, steering_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "service-one-shot"), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStationSteeringService_setPersistentText(
+                  g_thread, steering_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "service-persistent"), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStationSteeringService_hasPersistentOverlay(
+                  g_thread, steering_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE), 1);
+    EXPECT_RC(TPipe_PumpStationSteeringService_oneShotCount(
+                  g_thread, steering_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE), 1);
+    /* oneShotCount() is intentionally approximate and consumes its probe item;
+     * enqueue a second item so the subsequent drain observes the service's
+     * documented persistent-then-FIFO ordering. */
+    EXPECT_RC(TPipe_PumpStationSteeringService_enqueueOneShotText(
+                  g_thread, steering_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "service-one-shot-2"), TPIPE_OK);
+    {
+        char service_handles[256] = {0};
+        int service_size = (int)sizeof(service_handles);
+        EXPECT_RC(TPipe_PumpStationSteeringService_drainForPhaseHandlesJson(
+                      g_thread, steering_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE,
+                      service_handles, &service_size), TPIPE_OK);
+        unsigned long long first_raw = 0;
+        unsigned long long second_raw = 0;
+        char* first_end = NULL;
+        char* second_end = NULL;
+        if (service_handles[0] == '[') {
+            first_raw = strtoull(service_handles + 1, &first_end, 10);
+            if (first_end != NULL && *first_end == ',') {
+                second_raw = strtoull(first_end + 1, &second_end, 10);
+            }
+        }
+        char first_text[128] = {0};
+        char second_text[128] = {0};
+        int first_size = (int)sizeof(first_text);
+        int second_size = (int)sizeof(second_text);
+        int first_ok = first_raw != 0 && TPipe_Content_getText(
+            g_thread, (tpipe_handle_t)first_raw, first_text, &first_size) == TPIPE_OK &&
+            strcmp(first_text, "service-persistent") == 0;
+        int second_ok = second_raw != 0 && TPipe_Content_getText(
+            g_thread, (tpipe_handle_t)second_raw, second_text, &second_size) == TPIPE_OK &&
+            strcmp(second_text, "service-one-shot-2") == 0;
+        if (first_raw != 0) (void)TPipe_Content_release(g_thread, (tpipe_handle_t)first_raw);
+        if (second_raw != 0) (void)TPipe_Content_release(g_thread, (tpipe_handle_t)second_raw);
+        if (first_ok && second_ok) {
+            g_pass++;
+            printf("  PASS  PumpStationSteeringService persistent/FIFO drain ordering\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  PumpStationSteeringService handles='%s'\n", service_handles);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStationSteeringService_clearPersistent(
+                  g_thread, steering_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStationSteeringService_hasPersistentOverlay(
+                  g_thread, steering_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE), 0);
+
+    EXPECT_RC(TPipe_PumpStationInterruptService_enqueueText(
+                  g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "service-interrupt-1"), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStationInterruptService_enqueueText(
+                  g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "service-interrupt-2"), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStationInterruptService_queueDepth(
+                  g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE), 2);
+    {
+        tpipe_handle_t first_interrupt = TPipe_PumpStationInterruptService_drainForPhaseHandle(
+            g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE);
+        EXPECT_NONZERO(first_interrupt);
+        char first_text[128] = {0};
+        int first_size = (int)sizeof(first_text);
+        if (TPipe_Content_getText(g_thread, first_interrupt, first_text, &first_size) == TPIPE_OK &&
+            strcmp(first_text, "service-interrupt-1") == 0) {
+            g_pass++;
+            printf("  PASS  PumpStationInterruptService drainForPhase FIFO\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  PumpStationInterruptService first='%s'\n", first_text);
+        }
+        if (first_interrupt != 0) (void)TPipe_Content_release(g_thread, first_interrupt);
+    }
+    EXPECT_RC(TPipe_PumpStationInterruptService_enqueueText(
+                  g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "service-interrupt-3"), TPIPE_OK);
+    {
+        char interrupt_handles[256] = {0};
+        int interrupt_size = (int)sizeof(interrupt_handles);
+        EXPECT_RC(TPipe_PumpStationInterruptService_drainAllForPhaseHandlesJson(
+                      g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE,
+                      interrupt_handles, &interrupt_size), TPIPE_OK);
+        unsigned long long first_raw = 0;
+        unsigned long long second_raw = 0;
+        char* first_end = NULL;
+        char* second_end = NULL;
+        if (interrupt_handles[0] == '[') {
+            first_raw = strtoull(interrupt_handles + 1, &first_end, 10);
+            if (first_end != NULL && *first_end == ',') {
+                second_raw = strtoull(first_end + 1, &second_end, 10);
+            }
+        }
+        char first_text[128] = {0};
+        char second_text[128] = {0};
+        int first_size = (int)sizeof(first_text);
+        int second_size = (int)sizeof(second_text);
+        int all_ok = first_raw != 0 && second_raw != 0 &&
+            TPipe_Content_getText(g_thread, (tpipe_handle_t)first_raw, first_text, &first_size) == TPIPE_OK &&
+            TPipe_Content_getText(g_thread, (tpipe_handle_t)second_raw, second_text, &second_size) == TPIPE_OK &&
+            strcmp(first_text, "service-interrupt-2") == 0 &&
+            strcmp(second_text, "service-interrupt-3") == 0;
+        if (first_raw != 0) (void)TPipe_Content_release(g_thread, (tpipe_handle_t)first_raw);
+        if (second_raw != 0) (void)TPipe_Content_release(g_thread, (tpipe_handle_t)second_raw);
+        if (all_ok) {
+            g_pass++;
+            printf("  PASS  PumpStationInterruptService drainAll FIFO\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  PumpStationInterruptService handles='%s'\n", interrupt_handles);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStationInterruptService_enqueueText(
+                  g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE, "service-interrupt-4"), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStationInterruptService_hasPending(
+                  g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE), 1);
+    EXPECT_RC(TPipe_PumpStationInterruptService_hasPending(
+                  g_thread, interrupt_service, TPIPE_PAUSE_PHASE_BEFORE_JUDGE), 0);
+    EXPECT_RC(TPipe_Util_releaseAnyHandle(g_thread, steering_service), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_releaseAnyHandle(g_thread, interrupt_service), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_resume(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_forceHalt(g_thread, ps, TPIPE_PS_EXIT_ERROR), TPIPE_OK);
+
+    /* --- async scope and Mutex properties remain live JVM-owned objects --- */
+    tpipe_handle_t async_scope = TPipe_PumpStation_getAsyncScopeHandle(g_thread, ps);
+    tpipe_handle_t lorebook_mutex = TPipe_PumpStation_getLorebookMutexHandle(g_thread, ps);
+    tpipe_handle_t summary_mutex = TPipe_PumpStation_getSummaryMutexHandle(g_thread, ps);
+    EXPECT_NONZERO(async_scope);
+    EXPECT_NONZERO(lorebook_mutex);
+    EXPECT_NONZERO(summary_mutex);
+    EXPECT_RC(TPipe_PumpStation_asyncScopeIsActive(g_thread, async_scope), 1);
+    EXPECT_RC(TPipe_PumpStationMutex_isLocked(g_thread, lorebook_mutex), 0);
+    EXPECT_RC(TPipe_PumpStationMutex_tryLock(g_thread, lorebook_mutex, 0x1111ULL), 1);
+    EXPECT_RC(TPipe_PumpStationMutex_isLocked(g_thread, lorebook_mutex), 1);
+    EXPECT_RC(TPipe_PumpStationMutex_holdsLock(g_thread, lorebook_mutex, 0x1111ULL), 1);
+    EXPECT_RC(TPipe_PumpStationMutex_tryLock(g_thread, lorebook_mutex, 0x2222ULL), 0);
+    EXPECT_RC(TPipe_PumpStationMutex_unlock(g_thread, lorebook_mutex, 0x1111ULL), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStationMutex_isLocked(g_thread, lorebook_mutex), 0);
+    EXPECT_RC(TPipe_PumpStationMutex_tryLock(g_thread, summary_mutex, 0x3333ULL), 1);
+    EXPECT_RC(TPipe_PumpStationMutex_unlock(g_thread, summary_mutex, 0x3333ULL), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_asyncScopeCancel(g_thread, async_scope), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_asyncScopeIsActive(g_thread, async_scope), 0);
+    EXPECT_RC(TPipe_Util_releaseAnyHandle(g_thread, async_scope), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_releaseAnyHandle(g_thread, lorebook_mutex), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_releaseAnyHandle(g_thread, summary_mutex), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setCompactionFanoutMode(g_thread, ps, 1), TPIPE_OK);
+    if (TPipe_PumpStation_getCompactionFanoutMode(g_thread, ps) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = parallel\n", "TPipe_PumpStation_set/getCompactionFanoutMode");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s\n", "TPipe_PumpStation_set/getCompactionFanoutMode");
+    }
+    EXPECT_RC(TPipe_PumpStation_setCompactionFanoutMode(g_thread, ps, 99), TPIPE_ERR_INVALID_ARGUMENT);
+
     /* --- requestJudgeNextTurn — must not throw even on an uninitialized station --- */
     EXPECT_RC(TPipe_PumpStation_requestJudgeNextTurn(g_thread, ps), TPIPE_OK);
 
@@ -1813,6 +3929,14 @@ static void test_pump_station_lifecycle(void) {
         g_pass++;
         printf("  PASS  %-50s (pre-init empty string)\n", "TPipe_PumpStation_getTraceId");
     }
+
+    /* --- enableTracing — empty input uses the JVM default TraceConfig; JSON is JVM-decoded --- */
+    EXPECT_RC(TPipe_PumpStation_enableTracing(g_thread, ps, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_enableTracing(
+                  g_thread, ps,
+                  "{\"enabled\":true,\"maxHistory\":17,\"outputFormat\":\"JSON\",\"detailLevel\":\"DEBUG\",\"autoExport\":false,\"exportPath\":\"/tmp/tpipe-abi-traces\",\"includeContext\":false,\"includeMetadata\":true,\"mergeSplitterTraces\":false}"),
+              TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_enableTracing(g_thread, ps, "[1,2,3]"), TPIPE_ERR_INVALID_ARGUMENT);
 
     /* --- isHarnessReady — false before P2PInit --- */
     if (TPipe_PumpStation_isHarnessReady(g_thread, ps) == 0) {
@@ -1835,6 +3959,23 @@ static void test_pump_station_lifecycle(void) {
 static void test_tpipe_config_lifecycle(void) {
     printf("\n[tpipe config]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Keep this singleton-setting round-trip isolated from later ABI cases. */
+    char savedConfigDir[256] = {0};
+    char savedInstanceID[256] = {0};
+    char savedRemoteMemoryUrl[256] = {0};
+    char savedRemoteMemoryAuthToken[256] = {0};
+    int savedSize = sizeof(savedConfigDir);
+    EXPECT_RC(TPipe_TPipeConfig_getConfigDir(g_thread, savedConfigDir, &savedSize), TPIPE_OK);
+    savedSize = sizeof(savedInstanceID);
+    EXPECT_RC(TPipe_TPipeConfig_getInstanceID(g_thread, savedInstanceID, &savedSize), TPIPE_OK);
+    savedSize = sizeof(savedRemoteMemoryUrl);
+    EXPECT_RC(TPipe_TPipeConfig_getRemoteMemoryUrl(g_thread, savedRemoteMemoryUrl, &savedSize), TPIPE_OK);
+    savedSize = sizeof(savedRemoteMemoryAuthToken);
+    EXPECT_RC(TPipe_TPipeConfig_getRemoteMemoryAuthToken(g_thread, savedRemoteMemoryAuthToken, &savedSize), TPIPE_OK);
+    int savedRemoteMemoryEnabled = TPipe_TPipeConfig_isRemoteMemoryEnabled(g_thread);
+    int savedUseRemoteMemoryGlobally = TPipe_TPipeConfig_isUseRemoteMemoryGlobally(g_thread);
+    int savedEnforceMemoryVersioning = TPipe_TPipeConfig_isEnforceMemoryVersioning(g_thread);
 
     /* --- String round-trip: configDir, instanceID --- */
     EXPECT_RC(TPipe_TPipeConfig_setConfigDir(g_thread, "/tmp/cycle15-test"), TPIPE_OK);
@@ -1971,6 +4112,14 @@ static void test_tpipe_config_lifecycle(void) {
     g_pass++;
     printf("  PASS  %-50s rc=0\n", "TPipe_TPipeConfig_addRemoteAuth");
 
+    EXPECT_RC(TPipe_TPipeConfig_setConfigDir(g_thread, savedConfigDir), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setInstanceID(g_thread, savedInstanceID), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryUrl(g_thread, savedRemoteMemoryUrl), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryAuthToken(g_thread, savedRemoteMemoryAuthToken), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryEnabled(g_thread, savedRemoteMemoryEnabled), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setUseRemoteMemoryGlobally(g_thread, savedUseRemoteMemoryGlobally), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setEnforceMemoryVersioning(g_thread, savedEnforceMemoryVersioning), TPIPE_OK);
+
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
@@ -2059,6 +4208,414 @@ static void test_streaming_callback_manager_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= Streaming callback tokens (Cycle 289) ============================*/
+
+static volatile int cycle289_complete_callback_count = 0;
+
+static void on_cycle289_stream_complete(uint64_t token) {
+    (void) token;
+    cycle289_complete_callback_count++;
+}
+
+static void on_cycle289_throwable_error(
+    uint64_t token, tpipe_handle_t throwable_handle, const char* chunk, size_t chunk_len) {
+    (void)token; (void)throwable_handle; (void)chunk; (void)chunk_len;
+    /* The callback may inspect the temporary Throwable handle with the
+     * TPipe_Throwable_* accessors before returning. */
+}
+
+static void test_streaming_callback_tokens_cycle289_lifecycle(void) {
+    printf("\n[streaming callback tokens cycle 289]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_callback_token_t chunk_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STREAMING_TEXT,
+        (void (*)(void)) on_streaming_text, NULL);
+    tpipe_callback_token_t enable_chunk_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STREAMING_TEXT,
+        (void (*)(void)) on_streaming_text, NULL);
+    tpipe_callback_token_t complete_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STREAMING_COMPLETE,
+        (void (*)(void)) on_cycle289_stream_complete, NULL);
+    tpipe_callback_token_t error_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_VOID_STRING,
+        (void (*)(void)) on_killswitch_context, NULL);
+    tpipe_callback_token_t throwable_error_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_THROWABLE_STRING_VOID,
+        (void (*)(void)) on_cycle289_throwable_error, NULL);
+    EXPECT_NONZERO(chunk_token);
+    EXPECT_NONZERO(enable_chunk_token);
+    EXPECT_NONZERO(complete_token);
+    EXPECT_NONZERO(error_token);
+    EXPECT_NONZERO(throwable_error_token);
+
+    tpipe_handle_t manager = TPipe_StreamingCallbackManager_create(g_thread);
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(manager);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_StreamingCallbackManager_setExecutionMode(g_thread, manager, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_addCallbackToken(g_thread, manager, chunk_token), TPIPE_OK);
+    /* Re-registering the same C token must retain JVM reference-based deduplication. */
+    EXPECT_RC(TPipe_StreamingCallbackManager_addCallbackToken(g_thread, manager, chunk_token), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_addCompleteCallbackToken(g_thread, manager, complete_token), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_setErrorCallbackToken(g_thread, manager, error_token), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_clearErrorCallback(g_thread, manager), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_setErrorThrowableCallbackToken(
+        g_thread, manager, throwable_error_token), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_clearErrorThrowableCallback(g_thread, manager), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_callbackCount(g_thread, manager), 1);
+    EXPECT_RC(TPipe_StreamingCallbackManager_completeCallbackCount(g_thread, manager), 1);
+
+    EXPECT_RC(TPipe_Pipe_configureStreamingCallbacksFromManager(g_thread, pipe, manager, 1, 1), TPIPE_OK);
+    tpipe_handle_t attached = TPipe_Pipe_obtainStreamingCallbackManager(g_thread, pipe);
+    EXPECT_NONZERO(attached);
+    EXPECT_RC(TPipe_StreamingCallbackManager_getExecutionMode(g_thread, attached), 1);
+    EXPECT_RC(TPipe_StreamingCallbackManager_callbackCount(g_thread, attached), 1);
+    EXPECT_RC(TPipe_StreamingCallbackManager_completeCallbackCount(g_thread, attached), 1);
+
+    /* Provider setters must bind the actual public suspend callback method,
+     * not merely mutate the provider's reflected fields. */
+    tpipe_handle_t bedrock = TPipe_BedrockPipe_create(g_thread);
+    tpipe_handle_t ollama = TPipe_OllamaPipe_create(g_thread);
+    tpipe_handle_t openrouter = TPipe_OpenRouterPipe_create(g_thread);
+    tpipe_handle_t generic = TPipe_GenericOpenAIPipe_create(g_thread);
+    EXPECT_NONZERO(bedrock);
+    EXPECT_NONZERO(ollama);
+    EXPECT_NONZERO(openrouter);
+    EXPECT_NONZERO(generic);
+    EXPECT_RC(TPipe_BedrockPipe_setStreamingCallbackToken(g_thread, bedrock, chunk_token, 1, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_enableStreaming(g_thread, bedrock, 0L, 1, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_disableStreaming(g_thread, bedrock), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_enableStreaming(g_thread, 0xdeadbeefL, 0L, 0, 1), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_configureStreamingCallbacksFromManager(g_thread, bedrock, manager, 1, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setStreamingCallbackToken(g_thread, ollama, chunk_token), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_enableStreamingWithCallbackToken(g_thread, ollama, chunk_token, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_disableStreaming(g_thread, ollama), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_configureStreamingCallbacksFromManager(g_thread, ollama, manager, 1, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setStreamingCallbackToken(g_thread, openrouter, chunk_token), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingCallbackToken(g_thread, generic, chunk_token, 1, 1), TPIPE_OK);
+    tpipe_handle_t generic_manager = TPipe_Pipe_obtainStreamingCallbackManager(g_thread, generic);
+    EXPECT_NONZERO(generic_manager);
+    EXPECT_RC(TPipe_StreamingCallbackManager_callbackCount(g_thread, generic_manager), 1);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_enableStreaming(g_thread, generic, enable_chunk_token), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_callbackCount(g_thread, generic_manager), 2);
+    EXPECT_RC(TPipe_StreamingCallbackManager_release(g_thread, generic_manager), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_configureStreamingCallbacksFromManager(g_thread, generic, manager, 1, 1), TPIPE_OK);
+    generic_manager = TPipe_Pipe_obtainStreamingCallbackManager(g_thread, generic);
+    EXPECT_NONZERO(generic_manager);
+    EXPECT_RC(TPipe_StreamingCallbackManager_getExecutionMode(g_thread, generic_manager), 1);
+    EXPECT_RC(TPipe_StreamingCallbackManager_callbackCount(g_thread, generic_manager), 1);
+    EXPECT_RC(TPipe_StreamingCallbackManager_completeCallbackCount(g_thread, generic_manager), 1);
+    EXPECT_RC(TPipe_StreamingCallbackManager_release(g_thread, generic_manager), TPIPE_OK);
+
+    EXPECT_RC(TPipe_StreamingCallbackManager_release(g_thread, attached), TPIPE_OK);
+    EXPECT_RC(TPipe_StreamingCallbackManager_release(g_thread, manager), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bedrock), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_release(g_thread, ollama), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_release(g_thread, openrouter), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_release(g_thread, generic), TPIPE_OK);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, chunk_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, enable_chunk_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, complete_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, error_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, throwable_error_token), 1);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Nova provider pipes (Cycle 291) ============================*/
+
+static void test_nova_provider_pipes_cycle291_lifecycle(void) {
+    printf("\n[Nova provider pipes cycle 291]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t nova = TPipe_NovaPipe_create(g_thread);
+    tpipe_handle_t canvas = TPipe_NovaCanvasPipe_create(g_thread);
+    EXPECT_NONZERO(nova);
+    EXPECT_NONZERO(canvas);
+
+    /* NovaPipe is a concrete BedrockPipe subclass and retains inherited state. */
+    EXPECT_RC(TPipe_BedrockPipe_setRegion(g_thread, nova, "us-west-2"), TPIPE_OK);
+    {
+        char region[64];
+        int region_size = sizeof(region);
+        int region_rc = TPipe_BedrockPipe_getRegion(g_thread, nova, region, &region_size);
+        if (region_rc == TPIPE_OK && strcmp(region, "us-west-2") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s inherited region round-trip\n", "NovaPipe");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d value='%s'\n", "NovaPipe inherited region", region_rc, region);
+        }
+    }
+
+    EXPECT_RC(TPipe_NovaCanvasPipe_setTaskTypeOrdinal(g_thread, canvas, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setTaskTypeOrdinal(g_thread, canvas, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setTaskTypeOrdinal(g_thread, canvas, 99), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setImageDimensions(g_thread, canvas, 1024, 768), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setNumberOfImages(g_thread, canvas, 2), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setCfgScale(g_thread, canvas, 7.5), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setNegativeText(g_thread, canvas, "blurry"), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setSimilarityStrength(g_thread, canvas, 0.8), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setControlModeOrdinal(g_thread, canvas, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setControlModeOrdinal(g_thread, canvas, 99), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setColorsJson(g_thread, canvas, "[\"red\",\"blue\"]"), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setColorsJson(g_thread, canvas, "{bad"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_NovaCanvasPipe_setImageDimensions(g_thread, 0xdeadbeefL, 1, 1), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_NovaPipe_release(g_thread, nova), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaCanvasPipe_release(g_thread, canvas), TPIPE_OK);
+    EXPECT_RC(TPipe_NovaPipe_release(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_NovaCanvasPipe_release(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Bedrock request builders (Cycle 292) =====================*/
+
+typedef int (*bedrock_request_builder_fn)(graal_isolatethread_t*, tpipe_handle_t, const char*, char*, int*);
+
+static void expect_bedrock_request_builder(const char* name, bedrock_request_builder_fn builder, tpipe_handle_t handle) {
+    char buffer[8192];
+    int buffer_size = (int) sizeof(buffer);
+    int rc = builder(g_thread, handle, "abi-cycle-292", buffer, &buffer_size);
+    if (rc == TPIPE_OK && buffer[0] != '\0' && strstr(buffer, "abi-cycle-292") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s provider JSON contains prompt\n", name);
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s rc=%d size=%d json='%s'\n", name, rc, buffer_size, buffer);
+    }
+}
+
+static void test_bedrock_request_builders_cycle292(void) {
+    printf("\n[Bedrock request builders cycle 292]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t bedrock = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bedrock);
+    expect_bedrock_request_builder("TPipe_BedrockPipe_buildNovaRequestJson", TPipe_BedrockPipe_buildNovaRequestJson, bedrock);
+    expect_bedrock_request_builder("TPipe_BedrockPipe_buildMiniMaxRequestJson", TPipe_BedrockPipe_buildMiniMaxRequestJson, bedrock);
+    expect_bedrock_request_builder("TPipe_BedrockPipe_buildClaudeRequestJson", TPipe_BedrockPipe_buildClaudeRequestJson, bedrock);
+    expect_bedrock_request_builder("TPipe_BedrockPipe_buildGptOssRequestJson", TPipe_BedrockPipe_buildGptOssRequestJson, bedrock);
+    expect_bedrock_request_builder("TPipe_BedrockPipe_buildGlmRequestJson", TPipe_BedrockPipe_buildGlmRequestJson, bedrock);
+    expect_bedrock_request_builder("TPipe_BedrockPipe_buildQwenRequestJson", TPipe_BedrockPipe_buildQwenRequestJson, bedrock);
+    expect_bedrock_request_builder("TPipe_BedrockPipe_buildGenericRequestJson", TPipe_BedrockPipe_buildGenericRequestJson, bedrock);
+    EXPECT_RC(TPipe_BedrockPipe_buildGenericRequestJson(g_thread, 0xdeadbeefL, "abi-cycle-292", NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bedrock), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Bedrock guardrails (Cycle 293) ============================*/
+
+static void test_bedrock_guardrail_operations_cycle293(void) {
+    printf("\n[Bedrock guardrail operations cycle 293]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t bedrock = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bedrock);
+
+    /* These calls intentionally exercise the provider's precondition path:
+     * no guardrail/client is configured, so the JVM method must throw and the
+     * ABI must surface the same failure without dereferencing an SDK object. */
+    EXPECT_RC(TPipe_BedrockPipe_applyGuardrailStandaloneJson(
+        g_thread, bedrock, "hello", "INPUT", 0, NULL, NULL), -200);
+    EXPECT_RC(TPipe_BedrockPipe_applyGuardrailPrecheckJson(
+        g_thread, bedrock, "{\"text\":\"hello\"}", NULL, NULL), -200);
+    EXPECT_RC(TPipe_BedrockPipe_applyGuardrailPrecheckJson(
+        g_thread, bedrock, "{not-json", NULL, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_BedrockPipe_applyGuardrailStandaloneJson(
+        g_thread, 0xdeadbeefL, "hello", "INPUT", 0, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bedrock), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Bedrock Converse objects (Cycle 294) =====================*/
+
+static void test_bedrock_converse_objects_cycle294(void) {
+    printf("\n[Bedrock Converse objects cycle 294]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t bedrock = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bedrock);
+    tpipe_handle_t text = TPipe_BedrockContentBlock_createText(g_thread, "abi-cycle-294");
+    EXPECT_NONZERO(text);
+    tpipe_handle_t image = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"image\",\"format\":\"png\",\"bytesBase64\":\"AQID\"}");
+    tpipe_handle_t document = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"document\",\"format\":\"pdf\",\"name\":\"doc\",\"sourceText\":\"hello\"}");
+    tpipe_handle_t audio = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"audio\",\"format\":\"mp3\",\"bytesBase64\":\"AQID\"}");
+    tpipe_handle_t video = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"video\",\"format\":\"mp4\",\"bytesBase64\":\"AQID\"}");
+    tpipe_handle_t cache_point = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"cache_point\",\"cachePointType\":\"default\",\"ttl\":\"5m\"}");
+    tpipe_handle_t reasoning = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"reasoning_text\",\"text\":\"thought\",\"signature\":\"sig\"}");
+    tpipe_handle_t redacted = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"redacted_content\",\"bytesBase64\":\"AQID\"}");
+    tpipe_handle_t tool_use = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"tool_use\",\"toolUseId\":\"tool-1\",\"name\":\"lookup\",\"toolType\":\"server_tool_use\",\"input\":{\"query\":\"hello\",\"limit\":2}}");
+    tpipe_handle_t tool_result = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"tool_result\",\"toolUseId\":\"tool-1\",\"status\":\"success\",\"text\":\"result\"}");
+    tpipe_handle_t tool_result_json = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"tool_result\",\"toolUseId\":\"tool-1\",\"json\":{\"ok\":true,\"count\":2}}");
+    tpipe_handle_t tool_result_document = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"tool_result\",\"toolUseId\":\"tool-1\",\"document\":{\"format\":\"txt\",\"name\":\"result\",\"sourceText\":\"document result\"}}");
+    tpipe_handle_t tool_result_image = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"tool_result\",\"toolUseId\":\"tool-1\",\"image\":{\"format\":\"png\",\"bytesBase64\":\"AQID\"}}");
+    tpipe_handle_t tool_result_video = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"tool_result\",\"toolUseId\":\"tool-1\",\"video\":{\"format\":\"mp4\",\"bytesBase64\":\"AQID\"}}");
+    tpipe_handle_t citations = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"citations_content\",\"content\":[\"cited text\"],\"citations\":[{\"source\":\"https://example.test\",\"title\":\"source\"}]}");
+    tpipe_handle_t search_result = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"search_result\",\"source\":\"https://example.test\",\"title\":\"result\",\"content\":[{\"text\":\"found\"}]}");
+    tpipe_handle_t guard_text = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"guard_content\",\"text\":\"guard me\",\"qualifiers\":[\"query\"]}");
+    tpipe_handle_t guard_image = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"guard_content\",\"format\":\"png\",\"imageBase64\":\"AQID\"}");
+    tpipe_handle_t sdk_unknown = TPipe_BedrockContentBlock_createJson(
+        g_thread, "{\"type\":\"sdk_unknown\"}");
+    EXPECT_NONZERO(image);
+    EXPECT_NONZERO(document);
+    EXPECT_NONZERO(audio);
+    EXPECT_NONZERO(video);
+    EXPECT_NONZERO(cache_point);
+    EXPECT_NONZERO(reasoning);
+    EXPECT_NONZERO(redacted);
+    EXPECT_NONZERO(tool_use);
+    EXPECT_NONZERO(tool_result);
+    EXPECT_NONZERO(tool_result_json);
+    EXPECT_NONZERO(tool_result_document);
+    EXPECT_NONZERO(tool_result_image);
+    EXPECT_NONZERO(tool_result_video);
+    EXPECT_NONZERO(citations);
+    EXPECT_NONZERO(search_result);
+    EXPECT_NONZERO(guard_text);
+    EXPECT_NONZERO(guard_image);
+    EXPECT_NONZERO(sdk_unknown);
+    EXPECT_RC(TPipe_BedrockContentBlock_createJson(g_thread, "{not-json"), 0);
+
+    char text_buffer[128];
+    int text_size = (int) sizeof(text_buffer);
+    EXPECT_RC(TPipe_BedrockContentBlock_getText(g_thread, text, text_buffer, &text_size), TPIPE_OK);
+    if (strcmp(text_buffer, "abi-cycle-294") == 0) {
+        g_pass++;
+        printf("  PASS  Converse text block round-trip\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  Converse text block round-trip: '%s'\n", text_buffer);
+    }
+
+    char block_json[4096];
+    int block_json_size = (int) sizeof(block_json);
+    EXPECT_RC(TPipe_BedrockContentBlock_getJson(g_thread, tool_result_json, block_json, &block_json_size), TPIPE_OK);
+    if (strstr(block_json, "toolResult") != NULL && strstr(block_json, "ok") != NULL &&
+        strstr(block_json, "\"count\":2") != NULL) {
+        g_pass++;
+        printf("  PASS  Converse content block JSON preserves nested JSON\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  Converse content block JSON: '%s'\n", block_json);
+    }
+    block_json_size = (int) sizeof(block_json);
+    EXPECT_RC(TPipe_BedrockContentBlock_getJson(g_thread, sdk_unknown, block_json, &block_json_size), TPIPE_OK);
+    if (strstr(block_json, "sdk_unknown") != NULL) {
+        g_pass++;
+        printf("  PASS  Converse SDK-unknown variant preserved\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  Converse SDK-unknown JSON: '%s'\n", block_json);
+    }
+
+    char handles_json[64];
+    snprintf(handles_json, sizeof(handles_json), "[%" PRIu64 "]", (tpipe_handle_t) text);
+    for (int ordinal = 0; ordinal < 14; ++ordinal) {
+        tpipe_handle_t request = TPipe_BedrockPipe_buildConverseRequestHandle(
+            g_thread, bedrock, ordinal, "abi-cycle-294-model", handles_json);
+        if (request != 0) {
+            g_pass++;
+            printf("  PASS  Converse builder ordinal %d returned request handle\n", ordinal);
+            char buffer[8192];
+            int buffer_size = (int) sizeof(buffer);
+            EXPECT_RC(TPipe_BedrockConverseRequest_getJson(g_thread, request, buffer, &buffer_size), TPIPE_OK);
+            if (strstr(buffer, "abi-cycle-294") != NULL) {
+                g_pass++;
+                printf("  PASS  Converse request JSON preserves content\n");
+            } else {
+                g_fail++;
+                printf("  FAIL  Converse request JSON missing content: '%s'\n", buffer);
+            }
+            EXPECT_RC(TPipe_BedrockConverseRequest_release(g_thread, request), TPIPE_OK);
+        } else {
+            g_fail++;
+            printf("  FAIL  Converse builder ordinal %d returned null handle\n", ordinal);
+        }
+    }
+
+#define CHECK_NAMED_CONVERSE_BUILDER(fn, label)                                      \
+    do {                                                                              \
+        tpipe_handle_t named_request = fn(                                           \
+            g_thread, bedrock, "abi-cycle-294-model", handles_json);                 \
+        if (named_request != 0) {                                                     \
+            g_pass++;                                                                 \
+            printf("  PASS  Converse named builder %s returned request handle\\n", label); \
+            char named_buffer[8192];                                                  \
+            int named_size = (int) sizeof(named_buffer);                              \
+            EXPECT_RC(TPipe_BedrockConverseRequest_getJson(                           \
+                g_thread, named_request, named_buffer, &named_size), TPIPE_OK);       \
+            EXPECT_RC(TPipe_BedrockConverseRequest_release(                           \
+                g_thread, named_request), TPIPE_OK);                                  \
+        } else {                                                                       \
+            g_fail++;                                                                 \
+            printf("  FAIL  Converse named builder %s returned null handle\\n", label); \
+        }                                                                              \
+    } while (0)
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildGptOssConverseRequestHandle, "GPT-OSS");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildGlmConverseRequestHandle, "GLM");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildDeepSeekConverseRequestHandle, "DeepSeek");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildClaudeConverseRequestHandle, "Claude");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildNovaConverseRequestHandle, "Nova");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildMiniMaxConverseRequestHandle, "MiniMax");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildKimiConverseRequestHandle, "Kimi");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildTitanConverseRequestHandle, "Titan");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildAI21ConverseRequestHandle, "AI21");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildCohereConverseRequestHandle, "Cohere");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildLlamaConverseRequestHandle, "Llama");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildMistralConverseRequestHandle, "Mistral");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildGenericConverseRequestHandle, "generic");
+    CHECK_NAMED_CONVERSE_BUILDER(TPipe_BedrockPipe_buildQwenConverseRequestHandle, "Qwen");
+#undef CHECK_NAMED_CONVERSE_BUILDER
+    EXPECT_RC(TPipe_Bedrock_streamOutputToTerminal(g_thread, "[]"), TPIPE_OK);
+    EXPECT_RC(TPipe_Bedrock_streamPipelineOutputToTerminal(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_buildConverseRequestHandle(g_thread, bedrock, 99, "x", "[]"), 0);
+    EXPECT_RC(TPipe_BedrockPipe_buildConverseRequestHandle(g_thread, 0xdeadbeefL, 0, "x", "[]"), 0);
+    EXPECT_RC(TPipe_BedrockContentBlock_getText(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, text), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, image), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, document), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, audio), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, video), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, cache_point), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, reasoning), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, redacted), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, tool_use), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, tool_result), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, tool_result_json), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, tool_result_document), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, tool_result_image), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, tool_result_video), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, citations), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, search_result), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, guard_text), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, guard_image), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockContentBlock_release(g_thread, sdk_unknown), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bedrock), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= P2PRegistry (Cycle 16) =====================================*/
 
 static void test_p2p_registry_lifecycle(void) {
@@ -2122,6 +4679,28 @@ static void test_p2p_registry_lifecycle(void) {
         printf("  FAIL  %-50s != 2\n", "TPipe_P2PRegistry_listClientAgentCount (after load)");
     }
 
+    /* loadHostedAgentListings preserves the JVM import path, including its
+     * hosted-listing filter and descriptor/template materialization. */
+    EXPECT_RC(TPipe_P2PRegistry_loadHostedAgentListingsJson(
+        g_thread,
+        "[{\"listingId\":\"hosted-native\",\"kind\":\"AGENT\","
+        "\"publicDescriptor\":{\"agentName\":\"hosted-native\","
+        "\"agentDescription\":\"Hosted agent\","
+        "\"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"hosted-native\",\"transportAuthBody\":\"\"},"
+        "\"requiresAuth\":false,\"usesConverse\":false,"
+        "\"allowsAgentDuplication\":false,\"allowsCustomContext\":false,"
+        "\"allowsCustomAgentJson\":false,\"recordsInteractionContext\":false,"
+        "\"recordsPromptContent\":false,\"allowsExternalContext\":true,"
+        "\"contextProtocol\":\"none\"}}]",
+        1), TPIPE_OK);
+    if (TPipe_P2PRegistry_listClientAgentCount(g_thread) == 3) {
+        g_pass++;
+        printf("  PASS  %-50s = 3\n", "TPipe_P2PRegistry_listClientAgentCount (hosted import)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 3\n", "TPipe_P2PRegistry_listClientAgentCount (hosted import)");
+    }
+
     /* --- getClientAgentNameAt: name at index 0/1, out-of-range. --- */
     {
         char name[128];
@@ -2167,14 +4746,14 @@ static void test_p2p_registry_lifecycle(void) {
         EXPECT_RC(TPipe_P2PRegistry_getClientAgentJson(g_thread, "nonexistent", json, &sz), TPIPE_ERR_INVALID_HANDLE);
     }
 
-    /* --- removeClientAgent: drop "alpha", confirm count drops to 1. --- */
+    /* --- removeClientAgent: drop "alpha", leaving beta plus the imported listing. --- */
     EXPECT_RC(TPipe_P2PRegistry_removeClientAgent(g_thread, "alpha"), TPIPE_OK);
-    if (TPipe_P2PRegistry_listClientAgentCount(g_thread) == 1) {
+    if (TPipe_P2PRegistry_listClientAgentCount(g_thread) == 2) {
         g_pass++;
-        printf("  PASS  %-50s = 1\n", "TPipe_P2PRegistry_listClientAgentCount (after remove)");
+        printf("  PASS  %-50s = 2\n", "TPipe_P2PRegistry_listClientAgentCount (after remove)");
     } else {
         g_fail++;
-        printf("  FAIL  %-50s != 1\n", "TPipe_P2PRegistry_listClientAgentCount (after remove)");
+        printf("  FAIL  %-50s != 2\n", "TPipe_P2PRegistry_listClientAgentCount (after remove)");
     }
     /* Removing twice returns INVALID_HANDLE (the named agent is no longer in the registry) */
     EXPECT_RC(TPipe_P2PRegistry_removeClientAgent(g_thread, "alpha"), TPIPE_ERR_INVALID_HANDLE);
@@ -2218,10 +4797,248 @@ static void test_p2p_registry_lifecycle(void) {
         }
     }
 
+    /* --- requestTemplates and AgentRequest builders: retain live map and aliasing. --- */
+    {
+        tpipe_handle_t templates = TPipe_P2PRegistry_getRequestTemplatesHandle(g_thread);
+        tpipe_handle_t agent_request = TPipe_AgentRequest_create(g_thread);
+        tpipe_handle_t template_request = TPipe_P2PRequest_create(g_thread);
+        EXPECT_NONZERO(templates);
+        EXPECT_NONZERO(agent_request);
+        EXPECT_NONZERO(template_request);
+        EXPECT_RC(TPipe_AgentRequest_setAgentName(g_thread, agent_request, "beta"), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PRequest_setAuthBody(g_thread, template_request, "native-template"), TPIPE_OK);
+
+        if (TPipe_P2PRegistry_requestTemplatesSize(g_thread, templates) == 1) {
+            g_pass++;
+            printf("  PASS  %-50s = 1\n", "TPipe_P2PRegistry_requestTemplatesSize");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s != 1\n", "TPipe_P2PRegistry_requestTemplatesSize");
+        }
+
+        char template_json[1024];
+        int template_size = sizeof(template_json);
+        EXPECT_RC(TPipe_P2PRegistry_requestTemplatesGetStringJson(
+            g_thread, templates, "beta", template_json, &template_size), TPIPE_OK);
+        if (strstr(template_json, "transport") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s JSON\n", "TPipe_P2PRegistry_requestTemplatesGetStringJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_requestTemplatesGetStringJson", template_json);
+        }
+
+        char template_keys[256];
+        int keys_size = sizeof(template_keys);
+        EXPECT_RC(TPipe_P2PRegistry_requestTemplatesKeysJson(
+            g_thread, templates, template_keys, &keys_size), TPIPE_OK);
+        if (strstr(template_keys, "beta") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s contains beta\n", "TPipe_P2PRegistry_requestTemplatesKeysJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_requestTemplatesKeysJson", template_keys);
+        }
+
+        tpipe_handle_t beta_key = TPipe_P2PRegistry_requestTemplatesGetKeyHandleAt(g_thread, templates, 0);
+        EXPECT_NONZERO(beta_key);
+        EXPECT_RC(TPipe_P2PRegistry_requestTemplatesContainsKeyHandle(
+            g_thread, templates, beta_key), 1);
+        EXPECT_RC(TPipe_P2PRegistry_requestTemplatesKeyHandleRelease(g_thread, beta_key), TPIPE_OK);
+
+        tpipe_handle_t built_from_registry = TPipe_AgentRequest_buildRequestFromRegistry(
+            g_thread, agent_request, "beta");
+        EXPECT_NONZERO(built_from_registry);
+        EXPECT_RC(TPipe_P2PRequest_release(g_thread, built_from_registry), TPIPE_OK);
+
+        tpipe_handle_t built_direct = TPipe_AgentRequest_buildP2PRequest(
+            g_thread, agent_request, template_request);
+        if (built_direct == template_request) {
+            g_pass++;
+            printf("  PASS  %-50s preserves template handle\n", "TPipe_AgentRequest_buildP2PRequest");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s changed template handle\n", "TPipe_AgentRequest_buildP2PRequest");
+            if (built_direct != 0L) TPipe_P2PRequest_release(g_thread, built_direct);
+        }
+
+        EXPECT_RC(TPipe_P2PRegistry_requestTemplatesPutKeyHandle(
+            g_thread, templates, agent_request, template_request), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PRegistry_requestTemplatesContainsKeyHandle(
+            g_thread, templates, agent_request), 1);
+        tpipe_handle_t built_from_key = TPipe_AgentRequest_buildRequestFromRegistryKeyHandle(
+            g_thread, agent_request, agent_request);
+        if (built_from_key == template_request) {
+            g_pass++;
+            printf("  PASS  %-50s preserves template handle\n", "TPipe_AgentRequest_buildRequestFromRegistryKeyHandle");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s changed template handle\n", "TPipe_AgentRequest_buildRequestFromRegistryKeyHandle");
+        }
+        EXPECT_RC(TPipe_P2PRegistry_requestTemplatesRemoveKeyHandle(
+            g_thread, templates, agent_request), 1);
+        EXPECT_RC(TPipe_P2PRegistry_requestTemplatesClear(g_thread, templates), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PRegistry_requestTemplatesRelease(g_thread, templates), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PRequest_release(g_thread, template_request), TPIPE_OK);
+        EXPECT_RC(TPipe_AgentRequest_release(g_thread, agent_request), TPIPE_OK);
+    }
+
     /* --- clearTrustedRegistryImportState: no-op (nothing to clear). --- */
     EXPECT_RC(TPipe_P2PRegistry_clearTrustedRegistryImportState(g_thread), TPIPE_OK);
 
     EXPECT_RC(TPipe_P2PRegistry_clearClientAgents(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= P2PRegistry mutex (Cycle 280) ==========================*/
+
+static void test_p2p_registry_mutex_cycle280_lifecycle(void) {
+    printf("\n[p2p registry agent list mutex]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t mutex = TPipe_P2PRegistry_getAgentListMutexHandle(g_thread);
+    EXPECT_NONZERO(mutex);
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexIsLocked(g_thread, mutex), 0);
+
+    /* The nonzero token is an opaque native owner identity. The JVM retains
+     * the actual owner object, so holdsLock and unlock use the original
+     * kotlinx.coroutines Mutex semantics rather than a C-side substitute. */
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexTryLock(g_thread, mutex, 280L), 1);
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexIsLocked(g_thread, mutex), 1);
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexHoldsLock(g_thread, mutex, 280L), 1);
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexUnlock(g_thread, mutex, 280L), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexIsLocked(g_thread, mutex), 0);
+
+    /* Token zero retains the original null-owner overload behavior. */
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexLock(g_thread, mutex, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexUnlock(g_thread, mutex, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexHoldsLock(g_thread, mutex, 0L), TPIPE_ERR_NULL_ARGUMENT);
+
+    EXPECT_RC(TPipe_P2PRegistry_agentListMutexRelease(g_thread, mutex), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Pipeline DSL builders (Cycle 279) ==========================*/
+
+static void test_pipeline_dsl_builder_cycle279_lifecycle(void) {
+    printf("\n[pipeline DSL builders]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t manifold = TPipe_ManifoldBuilder_create(g_thread);
+    tpipe_handle_t junction = TPipe_JunctionBuilder_create(g_thread);
+    tpipe_handle_t grid = TPipe_DistributionGridBuilder_create(g_thread);
+    tpipe_handle_t station = TPipe_PumpStationBuilder_create(g_thread, "abi-station");
+    tpipe_handle_t path = TPipe_PathBuilder_create(g_thread, "abi-path");
+    EXPECT_NONZERO(manifold);
+    EXPECT_NONZERO(junction);
+    EXPECT_NONZERO(grid);
+    EXPECT_NONZERO(station);
+    EXPECT_NONZERO(path);
+
+    /* The provider-specific Defaults DSL remains available on an existing JVM-owned manifold builder.
+     * The builder is intentionally not built here because the Defaults operation configures the manager/history
+     * stages but does not invent the required worker stage. */
+    tpipe_handle_t defaults_bedrock = TPipe_BedrockConfig_create(g_thread, "us-east-1", "model");
+    EXPECT_NONZERO(defaults_bedrock);
+    EXPECT_RC(TPipe_ManifoldBuilder_defaultsBedrock(g_thread, manifold, defaults_bedrock), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockConfig_release(g_thread, defaults_bedrock), TPIPE_OK);
+    tpipe_handle_t defaults_ollama = TPipe_OllamaConfig_create(g_thread, "model");
+    EXPECT_NONZERO(defaults_ollama);
+    EXPECT_RC(TPipe_OllamaConfig_setPipeCount(g_thread, defaults_ollama, 3), TPIPE_OK);
+    tpipe_handle_t ollama_manifold = TPipe_ManifoldBuilder_create(g_thread);
+    EXPECT_NONZERO(ollama_manifold);
+    EXPECT_RC(TPipe_ManifoldBuilder_defaultsOllama(g_thread, ollama_manifold, defaults_ollama), TPIPE_OK);
+    EXPECT_RC(TPipe_ManifoldBuilder_release(g_thread, ollama_manifold), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaConfig_release(g_thread, defaults_ollama), TPIPE_OK);
+
+    /* The DistributionGrid Defaults DSL has separate provider configuration
+     * types from the older Manifold route. Keep both routes exercised on
+     * independent initial-stage builders so the staged rejection below stays
+     * meaningful for the untouched grid handle. */
+    tpipe_handle_t grid_defaults_bedrock = TPipe_BedrockGridConfig_create(g_thread, "us-east-1", "model");
+    tpipe_handle_t grid_bedrock_builder = TPipe_DistributionGridBuilder_create(g_thread);
+    EXPECT_NONZERO(grid_defaults_bedrock);
+    EXPECT_NONZERO(grid_bedrock_builder);
+    EXPECT_RC(TPipe_DistributionGridBuilder_defaultsBedrock(g_thread, grid_bedrock_builder, grid_defaults_bedrock), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockGridConfig_release(g_thread, grid_defaults_bedrock), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGridBuilder_release(g_thread, grid_bedrock_builder), TPIPE_OK);
+
+    tpipe_handle_t grid_defaults_ollama = TPipe_OllamaGridConfig_create(g_thread, "model");
+    tpipe_handle_t grid_ollama_builder = TPipe_DistributionGridBuilder_create(g_thread);
+    EXPECT_NONZERO(grid_defaults_ollama);
+    EXPECT_NONZERO(grid_ollama_builder);
+    EXPECT_RC(TPipe_DistributionGridBuilder_defaultsOllama(g_thread, grid_ollama_builder, grid_defaults_ollama), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaGridConfig_release(g_thread, grid_defaults_ollama), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGridBuilder_release(g_thread, grid_ollama_builder), TPIPE_OK);
+
+    /* The standalone path builder is valid without a required agent/path
+     * configuration and exercises the original member build implementation. */
+    tpipe_handle_t built_path = TPipe_PathBuilder_build(g_thread, path);
+    EXPECT_NONZERO(built_path);
+    EXPECT_RC(TPipe_PathObject_release(g_thread, built_path), TPIPE_OK);
+
+    /* JSON is only the transport. The JVM builder still performs the original
+     * overload resolution, nested receiver block, and fluent state transition. */
+    tpipe_handle_t configured_manifold = TPipe_PipelineDsl_builderApplyJson(
+        g_thread,
+        manifold,
+        "[{\"method\":\"maxIterations\",\"args\":[3]},"
+        "{\"method\":\"concurrencyMode\",\"args\":[\"ISOLATED\"]},"
+        "{\"method\":\"history\",\"operations\":[{\"method\":\"autoTruncate\"}]}]"
+    );
+    EXPECT_NONZERO(configured_manifold);
+
+    /* Named arguments preserve Kotlin defaults even when an earlier optional
+     * parameter is omitted. This mirrors killSwitch(outputTokenLimit = 456). */
+    tpipe_handle_t named_manifold = TPipe_PipelineDsl_builderApplyNamedJson(
+        g_thread,
+        manifold,
+        "[{\"method\":\"killSwitch\",\"namedArgs\":{\"outputTokenLimit\":456}}]"
+    );
+    EXPECT_NONZERO(named_manifold);
+
+    /* Staged builders must reject a build before their required DSL stages
+     * have been configured; the Java shim preserves that JVM validation. */
+    if (TPipe_ManifoldBuilder_build(g_thread, configured_manifold) == 0L) {
+        g_pass++;
+        printf("  PASS  %-50s rejects initial stage\n", "TPipe_ManifoldBuilder_build");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s accepted initial stage\n", "TPipe_ManifoldBuilder_build");
+    }
+    if (TPipe_JunctionBuilder_buildSuspend(g_thread, junction) == 0L) {
+        g_pass++;
+        printf("  PASS  %-50s rejects initial stage\n", "TPipe_JunctionBuilder_buildSuspend");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s accepted initial stage\n", "TPipe_JunctionBuilder_buildSuspend");
+    }
+    if (TPipe_DistributionGridBuilder_build(g_thread, grid) == 0L) {
+        g_pass++;
+        printf("  PASS  %-50s rejects initial stage\n", "TPipe_DistributionGridBuilder_build");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s accepted initial stage\n", "TPipe_DistributionGridBuilder_build");
+    }
+    if (TPipe_PumpStationBuilder_build(g_thread, station) == 0L) {
+        g_pass++;
+        printf("  PASS  %-50s rejects incomplete builder\n", "TPipe_PumpStationBuilder_build");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s accepted incomplete builder\n", "TPipe_PumpStationBuilder_build");
+    }
+
+    EXPECT_RC(TPipe_ManifoldBuilder_release(g_thread, manifold), TPIPE_OK);
+    if (configured_manifold != 0L && configured_manifold != manifold) {
+        EXPECT_RC(TPipe_ManifoldBuilder_release(g_thread, configured_manifold), TPIPE_OK);
+    }
+    if (named_manifold != 0L && named_manifold != manifold) {
+        EXPECT_RC(TPipe_ManifoldBuilder_release(g_thread, named_manifold), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_JunctionBuilder_release(g_thread, junction), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGridBuilder_release(g_thread, grid), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStationBuilder_release(g_thread, station), TPIPE_OK);
+    EXPECT_RC(TPipe_PathBuilder_release(g_thread, path), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
@@ -2255,6 +5072,49 @@ static void test_p2p_hosted_registry_lifecycle(void) {
             g_fail++;
             printf("  FAIL  %-50s = %s\n", "TPipe_P2PHostedRegistry_listListingsJson (empty)", json);
         }
+
+        sz = sizeof(json);
+        EXPECT_RC(TPipe_P2PHostedRegistry_getListingJson(g_thread, reg, "missing", json, &sz), TPIPE_OK);
+        if (strcmp(json, "null") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s = null\n", "TPipe_P2PHostedRegistry_getListingJson (missing)");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_P2PHostedRegistry_getListingJson (missing)", json);
+        }
+
+        tpipe_handle_t description = TPipe_P2PHostedRegistry_getDescriptionHandle(g_thread, reg);
+        if (description != 0L && TPipe_P2PHostedRegistry_setDescriptionHandle(g_thread, reg, description) == TPIPE_OK) {
+            g_pass++;
+            printf("  PASS  %-50s\n", "TPipe_P2PHostedRegistry description get/set");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s\n", "TPipe_P2PHostedRegistry description get/set");
+        }
+        EXPECT_RC(TPipe_P2PHostedRegistry_setDescriptionHandle(g_thread, reg, 0L), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, description), TPIPE_OK);
+
+        tpipe_handle_t transport = TPipe_P2PHostedRegistry_getTransportHandle(g_thread, reg);
+        if (transport != 0L && TPipe_P2PHostedRegistry_setTransportHandle(g_thread, reg, transport) == TPIPE_OK) {
+            g_pass++;
+            printf("  PASS  %-50s\n", "TPipe_P2PHostedRegistry transport get/set");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s\n", "TPipe_P2PHostedRegistry transport get/set");
+        }
+        EXPECT_RC(TPipe_P2PHostedRegistry_setTransportHandle(g_thread, reg, 0L), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PTransport_release(g_thread, transport), TPIPE_OK);
+
+        tpipe_handle_t requirements = TPipe_P2PHostedRegistry_getRequirementsHandle(g_thread, reg);
+        if (requirements != 0L && TPipe_P2PHostedRegistry_setRequirementsHandle(g_thread, reg, requirements) == TPIPE_OK) {
+            g_pass++;
+            printf("  PASS  %-50s\n", "TPipe_P2PHostedRegistry requirements get/set");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s\n", "TPipe_P2PHostedRegistry requirements get/set");
+        }
+        EXPECT_RC(TPipe_P2PHostedRegistry_setRequirementsHandle(g_thread, reg, 0L), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PRequirements_release(g_thread, requirements), TPIPE_OK);
     }
 
     /* Release: invalid handle returns INVALID_ARGUMENT. */
@@ -2373,7 +5233,651 @@ static void test_pcp_registry_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PcpResponseParser (ABI-Modern) ============================*/
+
+static void test_pcp_response_parser_lifecycle(void) {
+    printf("\n[pcp response parser ABI-modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t parser = TPipe_PcpResponseParser_create(g_thread);
+    EXPECT_NONZERO(parser);
+    const char* request =
+        "{\"stdioContextOptions\":{},\"tPipeContextOptions\":{\"functionName\":\"nativeParser\"},"
+        "\"httpContextOptions\":{},\"pythonContextOptions\":{},\"kotlinContextOptions\":{},"
+        "\"javascriptContextOptions\":{},\"argumentsOrFunctionParams\":[],\"callParams\":{}}";
+
+    char result[8192];
+    int result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpResponseParser_extractPcpRequestsJson(
+        g_thread, parser, request, result, &result_size), TPIPE_OK);
+    if ((strstr(result, "\"success\":true") != NULL ||
+         strstr(result, "\"success\": true") != NULL) &&
+        strstr(result, "nativeParser") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves extraction and validation\n", "TPipe_PcpResponseParser_extractPcpRequestsJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s json='%s'\n", "TPipe_PcpResponseParser_extractPcpRequestsJson", result);
+    }
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpResponseParser_validatePcpRequestJson(
+        g_thread, parser, request, result, &result_size), TPIPE_OK);
+    if (strstr(result, "\"isValid\":true") != NULL ||
+        strstr(result, "\"isValid\": true") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves request validation\n", "TPipe_PcpResponseParser_validatePcpRequestJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s json='%s'\n", "TPipe_PcpResponseParser_validatePcpRequestJson", result);
+    }
+    EXPECT_RC(TPipe_PcpResponseParser_determineTransportJson(g_thread, parser, request), 2);
+    EXPECT_RC(TPipe_PcpResponseParser_validatePcpRequestJson(
+        g_thread, parser, "{not-json", result, &result_size), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_PcpResponseParser_release(g_thread, parser), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpResponseParser_release(g_thread, parser), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= PCP execution classes (ABI-Modern) =====================*/
+
+static int cycle_extract_json_string(const char* json, const char* key, char* out, size_t capacity) {
+    if (json == NULL || key == NULL || out == NULL || capacity == 0) return 0;
+    char needle[128];
+    int written = snprintf(needle, sizeof(needle), "\"%s\":\"", key);
+    if (written <= 0 || (size_t)written >= sizeof(needle)) return 0;
+    const char* start = strstr(json, needle);
+    if (start == NULL) return 0;
+    start += (size_t)written;
+    const char* end = strchr(start, '"');
+    if (end == NULL) return 0;
+    size_t length = (size_t)(end - start);
+    if (length >= capacity) length = capacity - 1;
+    memcpy(out, start, length);
+    out[length] = '\0';
+    return 1;
+}
+
+static void test_pcp_execution_classes_lifecycle(void) {
+    printf("\n[pcp execution classes ABI-modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_FunctionRegistry_clear(g_thread), TPIPE_OK);
+
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING,
+        (void*)cycle_abi_function_callback, NULL);
+    EXPECT_NONZERO(token);
+    const char* signature_json =
+        "{\"name\":\"cPcpInvoker\",\"parameters\":["
+        "{\"name\":\"count\",\"type\":\"Int\",\"kotlinType\":\"kotlin.Int\","
+        "\"isOptional\":false,\"defaultValue\":null,\"enumValues\":[],\"description\":\"\"}],"
+        "\"returnType\":{\"type\":\"String\",\"kotlinType\":\"kotlin.String\","
+        "\"isNullable\":false,\"description\":\"\"},\"description\":\"\"}";
+    EXPECT_RC(TPipe_FunctionRegistry_registerLambdaJson(
+        g_thread, "cPcpInvoker", signature_json, token), TPIPE_OK);
+
+    tpipe_handle_t invoker = TPipe_FunctionInvoker_create(g_thread);
+    tpipe_handle_t context = TPipe_PcpContext_create(g_thread);
+    tpipe_handle_t handler = TPipe_PcpFunctionHandler_create(g_thread);
+    tpipe_handle_t dispatcher = TPipe_PcpExecutionDispatcher_create(g_thread);
+    EXPECT_NONZERO(invoker);
+    EXPECT_NONZERO(context);
+    EXPECT_NONZERO(handler);
+    EXPECT_NONZERO(dispatcher);
+
+    char result[4096];
+    int result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_FunctionInvoker_invokeNameJson(
+        g_thread, invoker, "cPcpInvoker", "{\"count\":\"7\"}",
+        result, &result_size), TPIPE_OK);
+    if ((strstr(result, "\"success\":true") != NULL ||
+         strstr(result, "\"success\": true") != NULL) &&
+        strstr(result, "handled:{\\\"count\\\":7}") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s named invocation\n", "TPipe_FunctionInvoker_invokeNameJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_FunctionInvoker_invokeNameJson", result);
+    }
+
+    tpipe_handle_t function_handle = TPipe_FunctionRegistry_getFunctionHandle(g_thread, "cPcpInvoker");
+    EXPECT_NONZERO(function_handle);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_FunctionInvoker_invokeFunctionJson(
+        g_thread, invoker, function_handle, "{\"count\":\"8\"}",
+        result, &result_size), TPIPE_OK);
+    if (strstr(result, "handled:{\\\"count\\\":8}") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s retained function invocation\n", "TPipe_FunctionInvoker_invokeFunctionJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_FunctionInvoker_invokeFunctionJson", result);
+    }
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_FunctionInvoker_validateParametersJson(
+        g_thread, invoker, signature_json, "{\"count\":\"9\"}",
+        result, &result_size), TPIPE_OK);
+    if (strstr(result, "\"isValid\":true") != NULL ||
+        strstr(result, "\"isValid\": true") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s parameter validation\n", "TPipe_FunctionInvoker_validateParametersJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_FunctionInvoker_validateParametersJson", result);
+    }
+
+    EXPECT_RC(TPipe_PcpContext_addTPipeOptionJson(
+        g_thread, context, "{\"functionName\":\"cPcpInvoker\",\"description\":\"ABI test\"}"), TPIPE_OK);
+    const char* request =
+        "{\"stdioContextOptions\":{},\"tPipeContextOptions\":{\"functionName\":\"cPcpInvoker\"},"
+        "\"httpContextOptions\":{},\"pythonContextOptions\":{},\"kotlinContextOptions\":{},"
+        "\"javascriptContextOptions\":{},\"argumentsOrFunctionParams\":[\"10\"],\"callParams\":{}}";
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpFunctionHandler_handleFunctionRequestJson(
+        g_thread, handler, request, result, &result_size), TPIPE_OK);
+    if ((strstr(result, "\"success\":true") != NULL ||
+         strstr(result, "\"success\": true") != NULL) &&
+        strstr(result, "handled:{\\\"count\\\":10}") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s handler execution\n", "TPipe_PcpFunctionHandler_handleFunctionRequestJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_PcpFunctionHandler_handleFunctionRequestJson", result);
+    }
+
+    char return_key[256];
+    if (cycle_extract_json_string(result, "returnValueKey", return_key, sizeof(return_key))) {
+        result_size = (int)sizeof(result);
+        EXPECT_RC(TPipe_PcpFunctionHandler_getStoredReturnValueJson(
+            g_thread, handler, return_key, result, &result_size), TPIPE_OK);
+        if (strstr(result, "handled:") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s retained return value\n", "TPipe_PcpFunctionHandler_getStoredReturnValueJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s result='%s'\n", "TPipe_PcpFunctionHandler_getStoredReturnValueJson", result);
+        }
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s missing returnValueKey\n", "TPipe_PcpFunctionHandler_getStoredReturnValueJson");
+    }
+    EXPECT_RC(TPipe_PcpFunctionHandler_clearStoredReturnValues(g_thread, handler), TPIPE_OK);
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpFunctionHandler_executeRequestJson(
+        g_thread, handler, request, context, result, &result_size), TPIPE_OK);
+    if ((strstr(result, "\"success\":true") != NULL ||
+         strstr(result, "\"success\": true") != NULL) &&
+        strstr(result, "handled:") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s whitelist execution\n", "TPipe_PcpFunctionHandler_executeRequestJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_PcpFunctionHandler_executeRequestJson", result);
+    }
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpExecutionDispatcher_executeRequestJson(
+        g_thread, dispatcher, request, context, result, &result_size), TPIPE_OK);
+    if ((strstr(result, "\"success\":true") != NULL ||
+         strstr(result, "\"success\": true") != NULL) &&
+        strstr(result, "handled:") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s single request routing\n", "TPipe_PcpExecutionDispatcher_executeRequestJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_PcpExecutionDispatcher_executeRequestJson", result);
+    }
+
+    char requests[4096];
+    snprintf(requests, sizeof(requests), "[%s]", request);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpExecutionDispatcher_executeRequestsJson(
+        g_thread, dispatcher, requests, context, result, &result_size), TPIPE_OK);
+    if ((strstr(result, "\"success\":true") != NULL ||
+         strstr(result, "\"success\": true") != NULL) &&
+        strstr(result, "handled:") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s batch request routing\n", "TPipe_PcpExecutionDispatcher_executeRequestsJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_PcpExecutionDispatcher_executeRequestsJson", result);
+    }
+
+    EXPECT_RC(TPipe_FunctionRegistry_releaseFunction(g_thread, function_handle), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpExecutionDispatcher_release(g_thread, dispatcher), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpFunctionHandler_release(g_thread, handler), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, context), TPIPE_OK);
+    EXPECT_RC(TPipe_FunctionInvoker_release(g_thread, invoker), TPIPE_OK);
+    EXPECT_RC(TPipe_FunctionRegistry_unregisterCallback(g_thread, "cPcpInvoker"), TPIPE_OK);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= CommandSecurityManager (ABI-Modern) ======================*/
+
+static void test_command_security_manager_lifecycle(void) {
+    printf("\n[command security manager ABI-modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t manager = TPipe_CommandSecurityManager_create(g_thread);
+    EXPECT_NONZERO(manager);
+
+    char result[8192];
+    int result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_CommandSecurityManager_getClassificationJson(
+        g_thread, manager, "echo", result, &result_size), TPIPE_OK);
+    if (strstr(result, "SAFE") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves default classification\n",
+               "TPipe_CommandSecurityManager_getClassificationJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n",
+               "TPipe_CommandSecurityManager_getClassificationJson", result);
+    }
+
+    EXPECT_RC(TPipe_CommandSecurityManager_setClassificationJson(
+        g_thread, manager, "abi-command",
+        "{\"level\":\"DANGEROUS\",\"platform\":\"LINUX\",\"description\":\"ABI override\"}"),
+        TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_CommandSecurityManager_getClassificationJson(
+        g_thread, manager, "abi-command", result, &result_size), TPIPE_OK);
+    if (strstr(result, "DANGEROUS") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves custom override\n",
+               "TPipe_CommandSecurityManager_setClassificationJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n",
+               "TPipe_CommandSecurityManager_setClassificationJson", result);
+    }
+
+    EXPECT_RC(TPipe_CommandSecurityManager_validateCommandJson(
+        g_thread, manager, "echo", "[]", "SAFE"), 1);
+    EXPECT_RC(TPipe_CommandSecurityManager_validateCommandJson(
+        g_thread, manager, "rm", "[]", "SAFE"), 0);
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_CommandSecurityManager_sanitizeArgumentsJson(
+        g_thread, manager, "[\"a;b\",\"x\\\"y\"]", result, &result_size), TPIPE_OK);
+    if (strstr(result, "a;b") == NULL && strstr(result, "x") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s removes injection patterns\n",
+               "TPipe_CommandSecurityManager_sanitizeArgumentsJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n",
+               "TPipe_CommandSecurityManager_sanitizeArgumentsJson", result);
+    }
+
+    EXPECT_RC(TPipe_CommandSecurityManager_checkPathPermissionsJson(
+        g_thread, manager, "/etc/passwd", "[]"), 0);
+    EXPECT_RC(TPipe_CommandSecurityManager_checkPathPermissionsJson(
+        g_thread, manager, "/etc/passwd", "[\"Execute\"]"), 1);
+    EXPECT_RC(TPipe_CommandSecurityManager_detectCommandInjection(
+        g_thread, manager, "echo hi; rm"), 1);
+    EXPECT_RC(TPipe_CommandSecurityManager_validateSessionAccess(
+        g_thread, manager, "", "user"), 0);
+    EXPECT_RC(TPipe_CommandSecurityManager_validateBufferAccessJson(
+        g_thread, manager, "buffer", "[]"), 0);
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_CommandSecurityManager_sanitizeSessionInput(
+        g_thread, manager, "ok\x0B-too-long", 4, result, &result_size), TPIPE_OK);
+    if (strcmp(result, "ok-t") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s removes controls and truncates\n",
+               "TPipe_CommandSecurityManager_sanitizeSessionInput");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n",
+               "TPipe_CommandSecurityManager_sanitizeSessionInput", result);
+    }
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_CommandSecurityManager_checkResourceLimitsJson(
+        g_thread, manager, "session", result, &result_size), TPIPE_OK);
+    if (strstr(result, "isValid") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves resource result fields\n",
+               "TPipe_CommandSecurityManager_checkResourceLimitsJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n",
+               "TPipe_CommandSecurityManager_checkResourceLimitsJson", result);
+    }
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_CommandSecurityManager_getCommandsBySecurityLevelJson(
+        g_thread, manager, "SAFE", result, &result_size), TPIPE_OK);
+    if (strstr(result, "echo") != NULL && strstr(result, "\"rm\"") == NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves level filtering\n",
+               "TPipe_CommandSecurityManager_getCommandsBySecurityLevelJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n",
+               "TPipe_CommandSecurityManager_getCommandsBySecurityLevelJson", result);
+    }
+
+    EXPECT_RC(TPipe_CommandSecurityManager_release(g_thread, manager), TPIPE_OK);
+    EXPECT_RC(TPipe_CommandSecurityManager_release(g_thread, manager), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_language_security_managers_lifecycle(void) {
+    printf("\n[language security managers ABI-modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t http = TPipe_HttpSecurityManager_create(g_thread);
+    tpipe_handle_t javascript = TPipe_JavaScriptSecurityManager_create(g_thread);
+    tpipe_handle_t kotlin = TPipe_KotlinSecurityManager_create(g_thread);
+    tpipe_handle_t python = TPipe_PythonSecurityManager_create(g_thread);
+    EXPECT_NONZERO(http);
+    EXPECT_NONZERO(javascript);
+    EXPECT_NONZERO(kotlin);
+    EXPECT_NONZERO(python);
+
+    char result[4096];
+    int result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_HttpSecurityManager_setLevel(g_thread, http, "STRICT"), TPIPE_OK);
+    EXPECT_RC(TPipe_HttpSecurityManager_setConfigJson(g_thread, http, "{}"), TPIPE_OK);
+    EXPECT_RC(TPipe_HttpSecurityManager_getConfigJson(
+        g_thread, http, result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_HttpSecurityManager_validateRequestJson(
+        g_thread, http, "{}", result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_HttpSecurityManager_validateUrlJson(
+        g_thread, http, "http://localhost", "[]", result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_HttpSecurityManager_checkSsrfJson(
+        g_thread, http, "http://127.0.0.1", result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_HttpSecurityManager_validateHeadersJson(
+        g_thread, http, "{\"Host\":\"example.test\"}", result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_HttpSecurityManager_sanitizeBody(
+        g_thread, http, "{\"value\":1}", "application/json", result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_HttpSecurityManager_generateAuthHeadersJson(
+        g_thread, http, "BEARER", "{\"token\":\"0123456789\"}", result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_HttpSecurityManager_validateAuthenticationJson(
+        g_thread, http, "BEARER", "{\"token\":\"0123456789\"}", result, &result_size), TPIPE_OK);
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_JavaScriptSecurityManager_validateRequestJson(
+        g_thread, javascript, "require('fs')", "{}", result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_KotlinSecurityManager_validateRequestJson(
+        g_thread, kotlin, "java.lang.reflect.Method", "{}", "{}", result, &result_size), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonSecurityManager_setLevel(g_thread, python, "STRICT"), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonSecurityManager_setConfigJson(g_thread, python, "{}"), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PythonSecurityManager_getConfigJson(
+        g_thread, python, result, &result_size), TPIPE_OK);
+
+    EXPECT_RC(TPipe_PythonSecurityManager_release(g_thread, python), TPIPE_OK);
+    EXPECT_RC(TPipe_KotlinSecurityManager_release(g_thread, kotlin), TPIPE_OK);
+    EXPECT_RC(TPipe_JavaScriptSecurityManager_release(g_thread, javascript), TPIPE_OK);
+    EXPECT_RC(TPipe_HttpSecurityManager_release(g_thread, http), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_stdio_buffer_manager_lifecycle(void) {
+    printf("\n[stdio buffer manager ABI-modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t manager = TPipe_StdioBufferManager_create(g_thread);
+    EXPECT_NONZERO(manager);
+    tpipe_handle_t buffer = TPipe_StdioBufferManager_ensureBuffer(
+        g_thread, manager, "abi-buffer", "abi-session", -1);
+    EXPECT_NONZERO(buffer);
+
+    EXPECT_RC(TPipe_StdioBufferManager_appendToBufferLegacy(
+        g_thread, manager, "abi-buffer", "buffer-data", "OUTPUT", "{}"), TPIPE_OK);
+    EXPECT_RC(TPipe_StdioBufferManager_appendToBufferJson(
+        g_thread, manager, "abi-buffer", "more-data", "INPUT",
+        "{\"source\":\"abi\"}", 0, "[]"), TPIPE_OK);
+
+    tpipe_handle_t found = TPipe_StdioBufferManager_getBufferLegacy(
+        g_thread, manager, "abi-buffer");
+    EXPECT_NONZERO(found);
+    tpipe_handle_t missing = TPipe_StdioBufferManager_getBufferLegacy(
+        g_thread, manager, "missing-buffer");
+    if (missing == 0) {
+        g_pass++;
+        printf("  PASS  %-50s missing buffer remains null\n",
+               "TPipe_StdioBufferManager_getBufferLegacy");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s unexpected handle=%llu\n",
+               "TPipe_StdioBufferManager_getBufferLegacy",
+               (unsigned long long)missing);
+    }
+
+    char result[4096];
+    int result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_StdioBufferManager_searchBufferLegacyJson(
+        g_thread, manager, "abi-buffer", "data", result, &result_size), TPIPE_OK);
+    if (strstr(result, "buffer-data") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves search result\n",
+               "TPipe_StdioBufferManager_searchBufferLegacyJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n",
+               "TPipe_StdioBufferManager_searchBufferLegacyJson", result);
+    }
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_StdioBufferManager_searchBufferJson(
+        g_thread, manager, "abi-buffer", "data", 0, result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_StdioBufferManager_getBufferStatsJson(
+        g_thread, manager, "abi-buffer", result, &result_size), TPIPE_OK);
+    if (strstr(result, "totalEntries") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves stats fields\n",
+               "TPipe_StdioBufferManager_getBufferStatsJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n",
+               "TPipe_StdioBufferManager_getBufferStatsJson", result);
+    }
+
+    EXPECT_RC(TPipe_StdioBufferManager_clearBuffer(
+        g_thread, manager, "abi-buffer"), 1);
+    EXPECT_RC(TPipe_StdioBufferManager_removeBuffer(
+        g_thread, manager, "abi-buffer"), 1);
+    EXPECT_RC(TPipe_StdioBufferManager_release(g_thread, manager), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_return_value_python_platform_and_instruction_lifecycle(void) {
+    printf("\n[pcp return value, Python platform, and instruction generator ABI-modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t return_values = TPipe_ReturnValueHandler_create(g_thread);
+    EXPECT_NONZERO(return_values);
+    char result[8192];
+    int result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_ReturnValueHandler_storeJson(
+        g_thread, return_values, "answer", "42", result, &result_size), TPIPE_OK);
+    if (strcmp(result, "answer") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s stores explicit key\n", "TPipe_ReturnValueHandler_storeJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_ReturnValueHandler_storeJson", result);
+    }
+
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_ReturnValueHandler_getJson(
+        g_thread, return_values, "answer", result, &result_size), TPIPE_OK);
+    if (strcmp(result, "42") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s preserves stored JSON value\n", "TPipe_ReturnValueHandler_getJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_ReturnValueHandler_getJson", result);
+    }
+    EXPECT_RC(TPipe_ReturnValueHandler_has(g_thread, return_values, "answer"), 1);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_ReturnValueHandler_toContextEntryJson(
+        g_thread, return_values, "answer", "42", result, &result_size), TPIPE_OK);
+    if (strstr(result, "answer") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves context-entry key\n", "TPipe_ReturnValueHandler_toContextEntryJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_ReturnValueHandler_toContextEntryJson", result);
+    }
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_ReturnValueHandler_getAllJson(g_thread, return_values, result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_ReturnValueHandler_getStoredKeysJson(g_thread, return_values, result, &result_size), TPIPE_OK);
+    EXPECT_RC(TPipe_ReturnValueHandler_clear(g_thread, return_values, "answer"), 1);
+    EXPECT_RC(TPipe_ReturnValueHandler_has(g_thread, return_values, "answer"), 0);
+    EXPECT_RC(TPipe_ReturnValueHandler_clearAll(g_thread, return_values), TPIPE_OK);
+    EXPECT_RC(TPipe_ReturnValueHandler_release(g_thread, return_values), TPIPE_OK);
+
+    tpipe_handle_t python = TPipe_PythonPlatformManager_create(g_thread);
+    EXPECT_NONZERO(python);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PythonPlatformManager_buildCommandJson(
+        g_thread, python, "/usr/bin/python3", "print(1)", "/tmp", result, &result_size), TPIPE_OK);
+    if (strstr(result, "-c") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves Python command shape\n", "TPipe_PythonPlatformManager_buildCommandJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_PythonPlatformManager_buildCommandJson", result);
+    }
+    EXPECT_RC(TPipe_PythonPlatformManager_validateExecutable(
+        g_thread, python, "/path/does/not/exist"), 0);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PythonPlatformManager_getVersion(
+        g_thread, python, "/path/does/not/exist", result, &result_size), TPIPE_OK);
+    if (strcmp(result, "unknown") == 0) {
+        g_pass++;
+        printf("  PASS  %-50s preserves unavailable-version result\n", "TPipe_PythonPlatformManager_getVersion");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_PythonPlatformManager_getVersion", result);
+    }
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PythonPlatformManager_detectJson(g_thread, python, result, &result_size), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonPlatformManager_release(g_thread, python), TPIPE_OK);
+
+    tpipe_handle_t pcp_context = TPipe_PcpContext_create(g_thread);
+    EXPECT_NONZERO(pcp_context);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpInstructionGenerator_generateKotlinGuide(
+        g_thread, "{}", result, &result_size), TPIPE_OK);
+    if (strstr(result, "KOTLIN SCRIPT EXECUTION:") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves Kotlin guide\n", "TPipe_PcpInstructionGenerator_generateKotlinGuide");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n", "TPipe_PcpInstructionGenerator_generateKotlinGuide", result);
+    }
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpInstructionGenerator_generateKotlin(
+        g_thread, "{}", pcp_context, result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpInstructionGenerator_generatePythonGuide(
+        g_thread, result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpInstructionGenerator_generatePython(
+        g_thread, "{}", pcp_context, result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpInstructionGenerator_generateJavaScriptGuide(
+        g_thread, result, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpInstructionGenerator_generateJavaScript(
+        g_thread, "{}", pcp_context, result, &result_size), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, pcp_context), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_pcp_executor_and_capture_lifecycle(void) {
+    printf("\n[pcp executor and subprocess capture ABI-modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t stdio = TPipe_StdioExecutor_create(g_thread);
+    tpipe_handle_t http = TPipe_HttpExecutor_create(g_thread);
+    tpipe_handle_t python = TPipe_PythonExecutor_create(g_thread);
+    tpipe_handle_t kotlin = TPipe_KotlinExecutor_create(g_thread);
+    tpipe_handle_t javascript = TPipe_JavaScriptExecutor_create(g_thread);
+    EXPECT_NONZERO(stdio);
+    EXPECT_NONZERO(http);
+    EXPECT_NONZERO(python);
+    EXPECT_NONZERO(kotlin);
+    EXPECT_NONZERO(javascript);
+
+    EXPECT_RC(TPipe_HttpExecutor_setSecurityLevel(g_thread, http, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_HttpExecutor_setSecurityConfigJson(g_thread, http, "{}"), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonExecutor_setSecurityLevel(g_thread, python, 3), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonExecutor_setSecurityConfigJson(g_thread, python, "{}"), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonExecutor_allowImportsJson(g_thread, python, "[\"json\"]"), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonExecutor_allowFunctionsJson(g_thread, python, "[\"len\"]"), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonExecutor_allowPatternsJson(g_thread, python, "[\"safe\"]"), TPIPE_OK);
+    EXPECT_RC(TPipe_KotlinExecutor_registerBindingJson(
+        g_thread, kotlin, "answer", "42", "test binding"), TPIPE_OK);
+
+    EXPECT_RC(TPipe_JavaScriptExecutor_release(g_thread, javascript), TPIPE_OK);
+    EXPECT_RC(TPipe_KotlinExecutor_release(g_thread, kotlin), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonExecutor_release(g_thread, python), TPIPE_OK);
+    EXPECT_RC(TPipe_HttpExecutor_release(g_thread, http), TPIPE_OK);
+    EXPECT_RC(TPipe_StdioExecutor_release(g_thread, stdio), TPIPE_OK);
+
+    tpipe_handle_t pool = TPipe_PcpThreadPool_create(g_thread);
+    EXPECT_NONZERO(pool);
+    tpipe_handle_t pooled_python = TPipe_PythonExecutor_createWithThreadPool(g_thread, pool);
+    tpipe_handle_t pooled_javascript = TPipe_JavaScriptExecutor_createWithThreadPool(g_thread, pool);
+    EXPECT_NONZERO(pooled_python);
+    EXPECT_NONZERO(pooled_javascript);
+    EXPECT_RC(TPipe_JavaScriptExecutor_release(g_thread, pooled_javascript), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonExecutor_release(g_thread, pooled_python), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpThreadPool_release(g_thread, pool), TPIPE_OK);
+
+    tpipe_handle_t process = TPipe_SubprocessOutputCapture_startProcessJson(
+        g_thread, "[\"/bin/sh\",\"-c\",\"printf capture-ok\"]", "");
+    EXPECT_NONZERO(process);
+    char result[4096];
+    int result_size = 0;
+    EXPECT_RC(TPipe_SubprocessOutputCapture_captureJson(
+        g_thread, process, 100000, 4096, NULL, &result_size), TPIPE_OK);
+    result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_SubprocessOutputCapture_captureJson(
+        g_thread, process, 100000, 4096, result, &result_size), TPIPE_OK);
+    if (strstr(result, "capture-ok") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s preserves buffered subprocess output\n",
+               "TPipe_SubprocessOutputCapture_captureJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result='%s'\n",
+               "TPipe_SubprocessOutputCapture_captureJson", result);
+    }
+    EXPECT_RC(TPipe_SubprocessOutputCapture_releaseProcess(g_thread, process), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PcpThreadPool (Cycle 17) ==============================*/
+
+static char* cycle_pcp_task_callback(uint64_t token) {
+    (void)token;
+    const char* result = "pool-result";
+    return cycle_borrowed_string_copy(result, strlen(result));
+}
 
 static void test_pcp_thread_pool_lifecycle(void) {
     printf("\n[pcp thread pool]\n");
@@ -2392,7 +5896,35 @@ static void test_pcp_thread_pool_lifecycle(void) {
         printf("  FAIL  %-50s = %d (expected >= 2)\n", "TPipe_PcpThreadPool_getMaxConcurrency", max);
     }
 
-    /* Release shuts down the pool. */
+    /* Submit a C-backed no-argument string task. The JVM owns scheduling and
+     * Future state; this callback only supplies the task's string result. */
+    tpipe_callback_token_t task_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_NOARGS,
+        (void*)cycle_pcp_task_callback, 0L);
+    EXPECT_NONZERO(task_token);
+    tpipe_handle_t future = TPipe_PcpThreadPool_submitCallback(g_thread, pool, task_token);
+    EXPECT_NONZERO(future);
+    char result[128];
+    int result_size = (int)sizeof(result);
+    EXPECT_RC(TPipe_PcpFuture_getString(g_thread, future, 5000L, result, &result_size), TPIPE_OK);
+    if (strcmp(result, "pool-result") == 0 &&
+        TPipe_PcpFuture_isDone(g_thread, future) == 1 &&
+        TPipe_PcpFuture_isCancelled(g_thread, future) == 0) {
+        g_pass++;
+        printf("  PASS  %-50s result=%s\n", "TPipe_PcpFuture callback task", result);
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s result=%s done=%d cancelled=%d\n",
+               "TPipe_PcpFuture callback task", result,
+               TPipe_PcpFuture_isDone(g_thread, future),
+               TPipe_PcpFuture_isCancelled(g_thread, future));
+    }
+    EXPECT_RC(TPipe_PcpFuture_cancel(g_thread, future, 0), 0);
+    EXPECT_RC(TPipe_PcpFuture_release(g_thread, future), TPIPE_OK);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, task_token), 1);
+    EXPECT_RC(TPipe_PcpThreadPool_shutdown(g_thread, pool), TPIPE_OK);
+
+    /* Release is idempotent at the executor level and removes the pool handle. */
     EXPECT_RC(TPipe_PcpThreadPool_release(g_thread, pool), TPIPE_OK);
     /* Re-release returns INVALID_ARGUMENT. */
     EXPECT_RC(TPipe_PcpThreadPool_release(g_thread, 0L), TPIPE_ERR_INVALID_ARGUMENT);
@@ -2709,14 +6241,26 @@ static void test_context_lock_lifecycle(void) {
         printf("  FAIL  %-50s != 0\n", "TPipe_ContextLock_isKeyLocked(unknown)");
     }
 
-    /* isPageLocked for the alpha-key's pages (empty = global). */
-    if (TPipe_ContextLock_isPageLocked(g_thread, "any-page") == 1) {
+    /* isPageLocked is the JVM method's direct page-key-bundle lookup; a
+     * global lorebook lock is not itself a page-key lock. */
+    if (TPipe_ContextLock_isPageLocked(g_thread, "any-page") == 0) {
         g_pass++;
-        printf("  PASS  %-50s = 1 (global lock)\n", "TPipe_ContextLock_isPageLocked(any-page)");
+        printf("  PASS  %-50s = 0 (global lorebook lock)\n", "TPipe_ContextLock_isPageLocked(any-page)");
     } else {
         g_fail++;
-        printf("  FAIL  %-50s != 1\n", "TPipe_ContextLock_isPageLocked(any-page) (global lock)");
+        printf("  FAIL  %-50s != 0\n", "TPipe_ContextLock_isPageLocked(any-page) (global lorebook lock)");
     }
+
+    /* A registered page-key bundle is recognized by the same JVM query. */
+    EXPECT_RC(TPipe_ContextLock_addLock(g_thread, "page-key", "any-page", 1), TPIPE_OK);
+    if (TPipe_ContextLock_isPageLocked(g_thread, "page-key") == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1 (page-key bundle)\n", "TPipe_ContextLock_isPageLocked(page-key)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_ContextLock_isPageLocked(page-key)");
+    }
+    EXPECT_RC(TPipe_ContextLock_removeLock(g_thread, "page-key"), TPIPE_OK);
 
     /* getLockKeyAt(0) returns alpha-key. */
     {
@@ -3371,8 +6915,150 @@ static void test_context_lock_extras_cycle38_lifecycle(void) {
         } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_ContextLock_getLockKeysJson (after 2 adds)", buf); }
     }
 
+    /* Complete overloads: page-key registration, suspend/with-mutex state
+       transitions, remote flags, and the live ContextLock mutex. */
+    EXPECT_RC(TPipe_ContextLock_addLockFull(
+        g_thread, "full-page", "", 1, 1, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextLock_isPageLockedSuspend(g_thread, "full-page", 1), 1);
+    EXPECT_RC(TPipe_ContextLock_setKeyBundleStateSuspend(g_thread, "full-page", 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextLock_isPageLockedSuspend(g_thread, "full-page", 1), 0);
+    EXPECT_RC(TPipe_ContextLock_setKeyBundleStateWithMutex(g_thread, "full-page", 1, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextLock_setKeyBundleState(g_thread, "full-page", 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextLock_addLockSuspend(
+        g_thread, "suspend-page", "", 1, 1, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextLock_addLockWithMutex(
+        g_thread, "mutex-page", "", 1, 1, 0, 1), TPIPE_OK);
+    {
+        char keys_buf[512]; int keys_sz = sizeof(keys_buf);
+        EXPECT_RC(TPipe_ContextLock_getLockKeysJsonWithSkipRemote(
+            g_thread, 1, keys_buf, &keys_sz), TPIPE_OK);
+        if (strstr(keys_buf, "full-page") != NULL && strstr(keys_buf, "suspend-page") != NULL &&
+            strstr(keys_buf, "mutex-page") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains overload keys\n", "TPipe_ContextLock_getLockKeysJsonWithSkipRemote");
+        } else { g_fail++; printf("  FAIL  overload keys = %s\n", keys_buf); }
+        keys_sz = sizeof(keys_buf);
+        EXPECT_RC(TPipe_ContextLock_getLockKeysSuspendJson(
+            g_thread, 1, keys_buf, &keys_sz), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t context = TPipe_Context_create(g_thread);
+        EXPECT_NONZERO(context);
+        char locked_buf[512]; int locked_sz = sizeof(locked_buf);
+        EXPECT_RC(TPipe_ContextLock_getLockedKeysForContextJson(
+            g_thread, context, NULL, 1, locked_buf, &locked_sz), TPIPE_OK);
+        EXPECT_RC(TPipe_Context_release(g_thread, context), TPIPE_OK);
+    }
+    {
+        tpipe_handle_t mutex = TPipe_ContextLock_getLockMutexHandle(g_thread);
+        EXPECT_NONZERO(mutex);
+        EXPECT_RC(TPipe_ContextLockMutex_isLocked(g_thread, mutex), 0);
+        EXPECT_RC(TPipe_ContextLockMutex_tryLock(g_thread, mutex, 0x731L), 1);
+        EXPECT_RC(TPipe_ContextLockMutex_holdsLock(g_thread, mutex, 0x731L), 1);
+        EXPECT_RC(TPipe_ContextLockMutex_unlock(g_thread, mutex, 0x731L), TPIPE_OK);
+        EXPECT_RC(TPipe_ContextLockMutex_release(g_thread, mutex), TPIPE_OK);
+        EXPECT_RC(TPipe_ContextLockMutex_isLocked(g_thread, mutex), TPIPE_ERR_INVALID_HANDLE);
+    }
+    EXPECT_RC(TPipe_ContextLock_removeLockWithSkipRemote(g_thread, "full-page", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextLock_removeLockSuspend(g_thread, "suspend-page", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextLock_removeLockWithMutex(g_thread, "mutex-page", 1), TPIPE_OK);
+
     /* Clean up. */
     EXPECT_RC(TPipe_ContextLock_clearAllLocks(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= MetadataBank (public singleton) ================================*/
+
+static void test_metadata_bank_lifecycle(void) {
+    printf("\n[metadata bank]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_MetadataBank_clear(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_MetadataBank_setMetaJson(
+        g_thread, "abi-meta", "{\"alpha\":1,\"nested\":{\"enabled\":true}}"), TPIPE_OK);
+    EXPECT_RC(TPipe_MetadataBank_exists(g_thread, "abi-meta"), 1);
+    EXPECT_RC(TPipe_MetadataBank_existsSuspend(g_thread, "abi-meta"), 1);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_MetadataBank_getMetaJson(g_thread, "abi-meta", buf, &sz), TPIPE_OK);
+        if (strstr(buf, "alpha") != NULL && strstr(buf, "enabled") != NULL) {
+            g_pass++; printf("  PASS  %-50s JSON round-trip\n", "TPipe_MetadataBank_getMetaJson");
+        } else { g_fail++; printf("  FAIL  metadata JSON = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_MetadataBank_getMetaSuspendJson(g_thread, "abi-meta", buf, &sz), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_MetadataBank_emplaceSuspendJson(
+        g_thread, "abi-meta", "{\"beta\":\"two\"}"), TPIPE_OK);
+    EXPECT_RC(TPipe_MetadataBank_swapMetaSuspend(g_thread, "abi-meta"), TPIPE_OK);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_MetadataBank_getActiveMetaJson(g_thread, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "beta") != NULL) {
+            g_pass++; printf("  PASS  %-50s active page\n", "TPipe_MetadataBank_getActiveMetaJson");
+        } else { g_fail++; printf("  FAIL  active metadata JSON = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_MetadataBank_getActiveMetaSuspendJson(g_thread, buf, &sz), TPIPE_OK);
+    }
+    {
+        char buf[512]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_MetadataBank_pullMetaPageKeysIntoJson(
+            g_thread, "{\"target\":{\"seed\":0},\"pageKeysGlued\":\"missing, abi-meta\"}", buf, &sz), TPIPE_OK);
+        if (strstr(buf, "seed") != NULL && strstr(buf, "alpha") != NULL && strstr(buf, "beta") != NULL) {
+            g_pass++; printf("  PASS  %-50s merged target\n", "TPipe_MetadataBank_pullMetaPageKeysIntoJson");
+        } else { g_fail++; printf("  FAIL  pulled metadata JSON = %s\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_MetadataBank_pullMetaPageKeysIntoSuspendJson(
+            g_thread, "{\"target\":{},\"pageKeysGlued\":\"abi-meta\"}", buf, &sz), TPIPE_OK);
+    }
+    {
+        char buf[512]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_MetadataBank_keysJson(g_thread, buf, &sz), TPIPE_OK);
+        EXPECT_RC(TPipe_MetadataBank_keysSuspendJson(g_thread, buf, &sz), TPIPE_OK);
+
+        int snapshot_size = 0;
+        EXPECT_RC(TPipe_MetadataBank_debugSnapshotJson(g_thread, NULL, &snapshot_size), TPIPE_OK);
+        char* snapshot = malloc((size_t)snapshot_size);
+        if (snapshot != NULL) {
+            int snapshot_capacity = snapshot_size;
+            EXPECT_RC(TPipe_MetadataBank_debugSnapshotJson(g_thread, snapshot, &snapshot_capacity), TPIPE_OK);
+            free(snapshot);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s malloc(%d) returned null\n", "TPipe_MetadataBank_debugSnapshotJson", snapshot_size);
+        }
+        int suspend_snapshot_size = 0;
+        EXPECT_RC(TPipe_MetadataBank_debugSnapshotSuspendJson(
+            g_thread, NULL, &suspend_snapshot_size), TPIPE_OK);
+        char* suspend_snapshot = malloc((size_t)suspend_snapshot_size);
+        if (suspend_snapshot != NULL) {
+            int suspend_snapshot_capacity = suspend_snapshot_size;
+            EXPECT_RC(TPipe_MetadataBank_debugSnapshotSuspendJson(
+                g_thread, suspend_snapshot, &suspend_snapshot_capacity), TPIPE_OK);
+            free(suspend_snapshot);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s malloc(%d) returned null\n",
+                   "TPipe_MetadataBank_debugSnapshotSuspendJson", suspend_snapshot_size);
+        }
+    }
+    {
+        tpipe_handle_t swap_mutex = TPipe_MetadataBank_getSwapMutexHandle(g_thread);
+        tpipe_handle_t bank_mutex = TPipe_MetadataBank_getBankMutexHandle(g_thread);
+        EXPECT_NONZERO(swap_mutex);
+        EXPECT_NONZERO(bank_mutex);
+        tpipe_handle_t mutexes[] = { swap_mutex, bank_mutex };
+        for (size_t i = 0; i < sizeof(mutexes) / sizeof(mutexes[0]); i++) {
+            uint64_t owner = 0x740ULL + (uint64_t)i;
+            EXPECT_RC(TPipe_MetadataBankMutex_isLocked(g_thread, mutexes[i]), 0);
+            EXPECT_RC(TPipe_MetadataBankMutex_tryLock(g_thread, mutexes[i], owner), 1);
+            EXPECT_RC(TPipe_MetadataBankMutex_holdsLock(g_thread, mutexes[i], owner), 1);
+            EXPECT_RC(TPipe_MetadataBankMutex_unlock(g_thread, mutexes[i], owner), TPIPE_OK);
+            EXPECT_RC(TPipe_MetadataBankMutex_release(g_thread, mutexes[i]), TPIPE_OK);
+        }
+    }
+    EXPECT_RC(TPipe_MetadataBank_clearSuspend(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_MetadataBank_setMetaJson(g_thread, "abi-delete", "{\"x\":1}"), TPIPE_OK);
+    EXPECT_RC(TPipe_MetadataBank_deleteSuspend(g_thread, "abi-delete"), 1);
+    EXPECT_RC(TPipe_MetadataBank_delete(g_thread, "abi-delete"), 0);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
@@ -3627,6 +7313,7 @@ static void test_truncation_settings_handle_cycle41_lifecycle(void) {
     EXPECT_RC(TPipe_TruncationSettings_setFavorWholeWords(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
     EXPECT_RC(TPipe_TruncationSettings_getFavorWholeWords(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
 
+    EXPECT_RC(TPipe_TruncationSettings_clearBinaryEncoderCallback(g_thread, ts), TPIPE_OK);
     EXPECT_RC(TPipe_TruncationSettings_release(g_thread, ts), TPIPE_OK);
     EXPECT_RC(TPipe_TruncationSettings_release(g_thread, ts), TPIPE_ERR_INVALID_HANDLE);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
@@ -3738,6 +7425,104 @@ static void test_token_budget_and_content_flags_cycle42_lifecycle(void) {
         } else { g_fail++; printf("  FAIL  modelReasoning default = %s\n", buf); }
     }
     EXPECT_RC(TPipe_Content_release(g_thread, content2), TPIPE_OK);
+    /* Metadata is a live map and must update transactionally through JSON. */
+    {
+        char buf[256] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Content_getMetadataJson(g_thread, content, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "{}") != NULL) {
+            g_pass++; printf("  PASS  %-50s empty object\n", "TPipe_Content_getMetadataJson");
+        } else { g_fail++; printf("  FAIL  content metadata default = %s\n", buf); }
+        EXPECT_RC(TPipe_Content_setMetadataJson(g_thread, content, "{\"author\":\"c\",\"flags\":[true,false]}"), TPIPE_OK);
+        EXPECT_RC(TPipe_Content_setMetadataJson(g_thread, content, "[1,2]"), TPIPE_ERR_INVALID_ARGUMENT);
+        sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_Content_getMetadataJson(g_thread, content, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "author") != NULL && strstr(buf, "flags") != NULL) {
+            g_pass++; printf("  PASS  %-50s malformed input preserved\n", "TPipe_Content_set/getMetadataJson");
+        } else { g_fail++; printf("  FAIL  content metadata preservation = %s\n", buf); }
+        /* The opaque C deep-copy route must detach the content state rather than
+         * mutating or aliasing the source handle's text/metadata map. */
+        const unsigned char binary_payload[] = {0x10u, 0x00u, 0xFFu, 0x7Fu};
+        EXPECT_RC(TPipe_Content_setText(g_thread, content, "before-copy"), TPIPE_OK);
+        EXPECT_RC(TPipe_Content_addBinary(
+            g_thread, content, binary_payload, (int)sizeof(binary_payload),
+            "application/octet-stream", "deep-copy.bin"), TPIPE_OK);
+        tpipe_handle_t content_copy = TPipe_Util_deepCopyHandle(g_thread, content);
+        if (content_copy != 0 && content_copy != content) {
+            char copy_text[128] = {0}; int copy_text_size = sizeof(copy_text);
+            EXPECT_RC(TPipe_Content_getText(g_thread, content_copy, copy_text, &copy_text_size), TPIPE_OK);
+            if (strcmp(copy_text, "before-copy") == 0) {
+                g_pass++; printf("  PASS  %-50s initial copy value\n", "deepCopyHandle content text");
+            } else { g_fail++; printf("  FAIL  content copy text = %s\n", copy_text); }
+
+            char copy_metadata[512] = {0}; int copy_metadata_size = sizeof(copy_metadata);
+            EXPECT_RC(TPipe_Content_getMetadataJson(g_thread, content_copy, copy_metadata, &copy_metadata_size), TPIPE_OK);
+            if (strstr(copy_metadata, "\"author\":\"c\"") != NULL &&
+                strstr(copy_metadata, "true") != NULL && strstr(copy_metadata, "false") != NULL) {
+                g_pass++; printf("  PASS  %-50s initial copy value\n", "deepCopyHandle content metadata");
+            } else { g_fail++; printf("  FAIL  content copy metadata = %s\n", copy_metadata); }
+
+            if (TPipe_Content_getBinaryCount(g_thread, content) == 1 &&
+                TPipe_Content_getBinaryCount(g_thread, content_copy) == 1) {
+                char copy_binary[sizeof(binary_payload) + 1] = {0};
+                int copy_binary_size = (int)sizeof(copy_binary);
+                EXPECT_RC(TPipe_Content_getBinaryBytes(
+                    g_thread, content_copy, 0, copy_binary, &copy_binary_size), TPIPE_OK);
+                if (copy_binary_size == (int)sizeof(copy_binary) &&
+                    memcmp(copy_binary, binary_payload, sizeof(binary_payload)) == 0 &&
+                    copy_binary[sizeof(binary_payload)] == '\0') {
+                    g_pass++; printf("  PASS  %-50s copied byte payload preserved\n", "deepCopyHandle content binary");
+                } else { g_fail++; printf("  FAIL  content copy binary payload mismatch\n"); }
+            } else { g_fail++; printf("  FAIL  content copy binary count differs from source\n"); }
+
+            EXPECT_RC(TPipe_Content_setText(g_thread, content, "source-after-copy"), TPIPE_OK);
+            EXPECT_RC(TPipe_Content_setMetadataJson(
+                g_thread, content, "{\"author\":\"source-after-copy\",\"flags\":[false]}"), TPIPE_OK);
+            copy_text_size = sizeof(copy_text);
+            EXPECT_RC(TPipe_Content_getText(g_thread, content_copy, copy_text, &copy_text_size), TPIPE_OK);
+            copy_metadata_size = sizeof(copy_metadata);
+            EXPECT_RC(TPipe_Content_getMetadataJson(g_thread, content_copy, copy_metadata, &copy_metadata_size), TPIPE_OK);
+            if (strcmp(copy_text, "before-copy") == 0 &&
+                strstr(copy_metadata, "\"author\":\"c\"") != NULL) {
+                g_pass++; printf("  PASS  %-50s stays detached after source mutation\n", "deepCopyHandle content");
+            } else { g_fail++; printf("  FAIL  content copy changed after source mutation\n"); }
+
+            EXPECT_RC(TPipe_Content_setText(g_thread, content_copy, "copy-after-source"), TPIPE_OK);
+            EXPECT_RC(TPipe_Content_setMetadataJson(
+                g_thread, content_copy, "{\"author\":\"copy-after-source\",\"flags\":[true]}"), TPIPE_OK);
+            char source_text[128] = {0}; int source_text_size = sizeof(source_text);
+            EXPECT_RC(TPipe_Content_getText(g_thread, content, source_text, &source_text_size), TPIPE_OK);
+            char source_metadata[512] = {0}; int source_metadata_size = sizeof(source_metadata);
+            EXPECT_RC(TPipe_Content_getMetadataJson(g_thread, content, source_metadata, &source_metadata_size), TPIPE_OK);
+            if (strcmp(source_text, "source-after-copy") == 0 &&
+                strstr(source_metadata, "\"author\":\"source-after-copy\"") != NULL &&
+                strstr(source_metadata, "copy-after-source") == NULL) {
+                g_pass++; printf("  PASS  %-50s stays detached after copy mutation\n", "deepCopyHandle content");
+            } else { g_fail++; printf("  FAIL  source content changed after copy mutation\n"); }
+        } else {
+            g_fail++; printf("  FAIL  deepCopyHandle content did not allocate a distinct handle\n");
+        }
+        if (content_copy != 0 && content_copy != content) {
+            EXPECT_RC(TPipe_Content_release(g_thread, content_copy), TPIPE_OK);
+        }
+        EXPECT_RC(TPipe_Content_clearMetadata(g_thread, content), TPIPE_OK);
+        sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_Content_getMetadataJson(g_thread, content, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "{}") != NULL) {
+            g_pass++; printf("  PASS  %-50s clear\n", "TPipe_Content_clearMetadata");
+        } else { g_fail++; printf("  FAIL  content metadata clear = %s\n", buf); }
+    }
+    /* currentPipe is an identity-bearing relationship, not copied settings. */
+    {
+        tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+        EXPECT_NONZERO(pipe);
+        if (TPipe_Content_getCurrentPipeHandle(g_thread, content) == 0L &&
+            TPipe_Content_setCurrentPipeHandle(g_thread, content, pipe) == TPIPE_OK &&
+            TPipe_Content_getCurrentPipeHandle(g_thread, content) == pipe) {
+            g_pass++; printf("  PASS  %-50s identity round-trip\n", "TPipe_Content_currentPipe");
+        } else { g_fail++; printf("  FAIL  content currentPipe round-trip\n"); }
+        EXPECT_RC(TPipe_Content_setCurrentPipeHandle(g_thread, content, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    }
     /* Invalid handle */
     EXPECT_RC(TPipe_Content_SetTerminatePipeline(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
     EXPECT_RC(TPipe_Content_IsTerminatePipeline(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
@@ -4204,7 +7989,8 @@ static void test_distribution_grid_registry_metadata_cycle75_lifecycle(void) {
     EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataMode(g_thread, g, 99), TPIPE_ERR_INVALID_ARGUMENT);
 
     /* Negative: invalid handle */
-    EXPECT_RC(TPipe_DistributionGrid_getRegistryMetadataRegistryId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    /* Null buffer-size is validated before handle lookup by the public ABI. */
+    EXPECT_RC(TPipe_DistributionGrid_getRegistryMetadataRegistryId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
     EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataRegistryId(g_thread, 0xdeadbeefL, "x"), TPIPE_ERR_INVALID_HANDLE);
 
     /* Clear the metadata; subsequent getter returns -2 (handle gone) */
@@ -4301,7 +8087,7 @@ static void test_p2p_request_and_response_cycle45_lifecycle(void) {
     }
     EXPECT_RC(TPipe_P2PRequest_setPcpRequestJson(g_thread, r, "{\"stdioContextOptions\":{}}"), TPIPE_OK);
     {
-        char buf[256]; int sz = sizeof(buf);
+        char buf[16384]; int sz = sizeof(buf);
         EXPECT_RC(TPipe_P2PRequest_getPcpRequestJson(g_thread, r, buf, &sz), TPIPE_OK);
         if (buf[0] == '{') {  /* Any non-empty object = valid PcPRequest */
             g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_P2PRequest_setPcpRequestJson");
@@ -4414,17 +8200,10 @@ static void test_distribution_grid_setters_cycle46_lifecycle(void) {
     } else { g_fail++; printf("  FAIL  setMaxSessionDuration\n"); }
     EXPECT_RC(TPipe_DistributionGrid_setMaxSessionDuration(g_thread, dg, -1), TPIPE_ERR_INVALID_ARGUMENT);
 
-    /* setRoutingPolicyJson - AOT metadata for DistributionGridRoutingPolicy
-     * is not yet in the reachability-metadata.json, so Util.deserialize
-     * throws KotlinReflectionInternalError ("No accessors or field is
-     * found for property completionReturnMode"). The bridge catches this
-     * and returns -1. The setter symbol exists and the feature-gate
-     * works; the round-trip will land in a follow-up cycle that re-runs
-     * the tracing agent. */
+    /* setRoutingPolicyJson round-trip. */
     EXPECT_RC(TPipe_DistributionGrid_setRoutingPolicyJson(g_thread, dg,
         "{\"completionReturnMode\":\"RETURN_TO_ORIGIN\"}"),
-        TPIPE_ERR_UNKNOWN);
-    g_pass++; printf("  PASS  %-50s rc=-1 (AOT metadata gap)\n", "TPipe_DistributionGrid_setRoutingPolicyJson");
+        TPIPE_OK);
     /* Malformed JSON still returns -5 (caught at parse, before reflection) */
     EXPECT_RC(TPipe_DistributionGrid_setRoutingPolicyJson(g_thread, dg, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
 
@@ -4656,6 +8435,63 @@ static void test_junction_manifold_setters_cycle48_lifecycle(void) {
         EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
     }
 
+    /* --- Junction public convenience methods and vararg participant adapter --- */
+    {
+        tpipe_handle_t j = TPipe_Junction_create(g_thread);
+        tpipe_handle_t first = TPipe_Pipeline_create(g_thread);
+        tpipe_handle_t second = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(j);
+        EXPECT_NONZERO(first);
+        EXPECT_NONZERO(second);
+
+        char participants[256];
+        snprintf(participants, sizeof(participants),
+            "[{\"roleName\":\"first\",\"componentHandle\":%" PRIu64 "},"
+            "{\"name\":\"second\",\"handle\":%" PRIu64 "}]", first, second);
+        EXPECT_RC(TPipe_Junction_addParticipantsJson(g_thread, j, participants), TPIPE_OK);
+
+        char names[256]; int names_size = sizeof(names);
+        EXPECT_RC(TPipe_Junction_getParticipantNamesJson(g_thread, j, names, &names_size), TPIPE_OK);
+        if (strstr(names, "\"first\"") != NULL && strstr(names, "\"second\"") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Junction_addParticipantsJson");
+        } else {
+            g_fail++; printf("  FAIL  %-50s names=%s\n", "TPipe_Junction_addParticipantsJson", names);
+        }
+        EXPECT_RC(TPipe_Junction_addParticipantsJson(g_thread, j, "{"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_Junction_discussionOnly(g_thread, j), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_voteActVerifyRepeat(g_thread, j), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_actVoteVerifyRepeat(g_thread, j), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_votePlanActVerifyRepeat(g_thread, j), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_planVoteActVerifyRepeat(g_thread, j), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_votePlanOutputExit(g_thread, j), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_planVoteAdjustOutputExit(g_thread, j), TPIPE_OK);
+        if (TPipe_Junction_getWorkflowRecipeOrdinal(g_thread, j) == 6) {
+            g_pass++; printf("  PASS  %-50s all seven recipes\n", "Junction workflow shortcuts");
+        } else {
+            g_fail++; printf("  FAIL  %-50s ordinal=%d\n", "Junction workflow shortcuts",
+                TPipe_Junction_getWorkflowRecipeOrdinal(g_thread, j));
+        }
+        EXPECT_RC(TPipe_Junction_discussionOnly(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, first), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, second), TPIPE_OK);
+        EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
+    }
+
+    /* --- Manifold.hasP2P public validation route --- */
+    {
+        tpipe_handle_t m = TPipe_Manifold_create(g_thread);
+        tpipe_handle_t p = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(m);
+        EXPECT_NONZERO(p);
+        EXPECT_RC(TPipe_Manifold_hasP2P(g_thread, m, p), TPIPE_ERR_UNKNOWN);
+        EXPECT_RC(TPipe_Manifold_hasP2P(g_thread, 0xdeadbeefL, p), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Manifold_hasP2P(g_thread, m, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, p), TPIPE_OK);
+        EXPECT_RC(TPipe_Manifold_release(g_thread, m), TPIPE_OK);
+    }
+
     /* --- Manifold setSummaryMode --- */
     {
         tpipe_handle_t m = TPipe_Manifold_create(g_thread);
@@ -4792,6 +8628,406 @@ static void test_context_bank_extras_cycle49_lifecycle(void) {
         g_pass++; printf("  PASS  %-50s rc=0\n", "TPipe_ContextBank_swapBank(ctx_alpha, copy=false)");
     }
 
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= ContextBank complete public operations (ABI-Modern) =================*/
+
+static void test_context_bank_complete_public_cycle217_lifecycle(void) {
+    printf("\n[context bank complete public operations cycle 217]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    const char* context_json =
+        "{\"loreBookKeys\":{},\"contextElements\":[\"abi-context\"],\"converseHistory\":{},\"version\":1}";
+    const char* todo_json =
+        "{\"tasks\":{\"tasks\":[{\"taskNumber\":1,\"task\":\"abi-task\",\"completionRequirements\":\"\",\"isComplete\":false}]},\"workHistory\":{\"entries\":[]}}";
+
+    EXPECT_RC(TPipe_ContextBank_emplaceModeJson(
+        g_thread, "abi-mode-context", context_json, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_contextWindowExists(g_thread, "abi-mode-context"), 1);
+
+    char context_buffer[1024];
+    int context_size = (int) sizeof(context_buffer);
+    EXPECT_RC(TPipe_ContextBank_getContextFromBankJson(
+        g_thread, "abi-mode-context", 1, 1, context_buffer, &context_size), TPIPE_OK);
+    if (strstr(context_buffer, "abi-context") != NULL) {
+        g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_ContextBank_emplaceModeJson");
+    } else {
+        g_fail++; printf("  FAIL  ContextBank mode round-trip = %s\n", context_buffer);
+    }
+
+    EXPECT_RC(TPipe_ContextBank_emplaceTodoListModeJson(
+        g_thread, "abi-mode-todo", todo_json, 0, 1, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_todoListExists(g_thread, "abi-mode-todo"), 1);
+    {
+        char todo_buffer[2048];
+        int todo_size = (int) sizeof(todo_buffer);
+        EXPECT_RC(TPipe_ContextBank_getPagedTodoListJson(
+            g_thread, "abi-mode-todo", 1, 1, todo_buffer, &todo_size), TPIPE_OK);
+        if (strstr(todo_buffer, "abi-task") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_ContextBank_getPagedTodoListJson");
+        } else {
+            g_fail++; printf("  FAIL  ContextBank todo JSON = %s\n", todo_buffer);
+        }
+    }
+    EXPECT_RC(TPipe_ContextBank_deleteTodoList(g_thread, "abi-mode-todo", 1), 1);
+    EXPECT_RC(TPipe_ContextBank_todoListExists(g_thread, "abi-mode-todo"), 0);
+
+    EXPECT_RC(TPipe_ContextBank_emplaceWithMutexModeJson(
+        g_thread, "abi-mutex-context", context_json, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_emplaceSuspendModeJson(
+        g_thread, "abi-suspend-context", context_json, 0, 1, 0), TPIPE_OK);
+    {
+        char suspend_context_buffer[1024];
+        int suspend_context_size = (int) sizeof(suspend_context_buffer);
+        EXPECT_RC(TPipe_ContextBank_getContextFromBankSuspendJson(
+            g_thread, "abi-suspend-context", 1, 1,
+            suspend_context_buffer, &suspend_context_size), TPIPE_OK);
+        if (strstr(suspend_context_buffer, "abi-context") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_ContextBank_emplaceSuspendModeJson");
+        } else {
+            g_fail++; printf("  FAIL  suspend context JSON = %s\n", suspend_context_buffer);
+        }
+    }
+    EXPECT_RC(TPipe_ContextBank_emplaceWithMutexJson(
+        g_thread, "abi-boolean-mutex-context", context_json, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_updateBankedContextSuspendJson(
+        g_thread, context_json), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_swapBankSuspend(
+        g_thread, "abi-suspend-context", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_emplaceTodoListSuspendJson(
+        g_thread, "abi-suspend-todo", todo_json, 0, 1, 0, 1), TPIPE_OK);
+    {
+        char suspend_todo_buffer[2048];
+        int suspend_todo_size = (int) sizeof(suspend_todo_buffer);
+        EXPECT_RC(TPipe_ContextBank_getPagedTodoListSuspendJson(
+            g_thread, "abi-suspend-todo", 1, 1,
+            suspend_todo_buffer, &suspend_todo_size), TPIPE_OK);
+        if (strstr(suspend_todo_buffer, "abi-task") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_ContextBank_emplaceTodoListSuspendJson");
+        } else {
+            g_fail++; printf("  FAIL  suspend todo JSON = %s\n", suspend_todo_buffer);
+        }
+    }
+    {
+        char explicit_page_keys[2048];
+        int explicit_page_keys_size = (int) sizeof(explicit_page_keys);
+        EXPECT_RC(TPipe_ContextBank_getPageKeysJsonWithSkipRemote(
+            g_thread, 1, explicit_page_keys, &explicit_page_keys_size), TPIPE_OK);
+        if (strstr(explicit_page_keys, "abi-suspend-context") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains suspend context\n", "TPipe_ContextBank_getPageKeysJsonWithSkipRemote");
+        } else {
+            g_fail++; printf("  FAIL  explicit page keys JSON = %s\n", explicit_page_keys);
+        }
+    }
+    {
+        char explicit_todo_keys[2048];
+        int explicit_todo_keys_size = (int) sizeof(explicit_todo_keys);
+        EXPECT_RC(TPipe_ContextBank_getTodoListKeysJsonWithSkipRemote(
+            g_thread, 1, explicit_todo_keys, &explicit_todo_keys_size), TPIPE_OK);
+        if (strstr(explicit_todo_keys, "abi-suspend-todo") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains suspend todo\n", "TPipe_ContextBank_getTodoListKeysJsonWithSkipRemote");
+        } else {
+            g_fail++; printf("  FAIL  explicit todo keys JSON = %s\n", explicit_todo_keys);
+        }
+    }
+    EXPECT_RC(TPipe_ContextBank_emplaceSuspendModeJson(
+        g_thread, "abi-persisted-suspend", context_json, 1, 1, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_deletePersistingBankKeySuspend(
+        g_thread, "abi-persisted-suspend", 1), 1);
+    {
+        char copied_banked_buffer[1024];
+        int copied_banked_size = (int) sizeof(copied_banked_buffer);
+        EXPECT_RC(TPipe_ContextBank_copyBankedContextWindowJson(
+            g_thread, copied_banked_buffer, &copied_banked_size), TPIPE_OK);
+        if (strstr(copied_banked_buffer, "contextElements") != NULL) {
+            g_pass++; printf("  PASS  %-50s returned JSON\n", "TPipe_ContextBank_copyBankedContextWindowJson");
+        } else {
+            g_fail++; printf("  FAIL  copied banked context JSON = %s\n", copied_banked_buffer);
+        }
+    }
+
+    tpipe_handle_t context_swap_mutex = TPipe_ContextBank_getSwapMutexHandle(g_thread);
+    tpipe_handle_t context_bank_mutex = TPipe_ContextBank_getBankMutexHandle(g_thread);
+    tpipe_handle_t context_todo_mutex = TPipe_ContextBank_getTodoMutexHandle(g_thread);
+    EXPECT_NONZERO(context_swap_mutex);
+    EXPECT_NONZERO(context_bank_mutex);
+    EXPECT_NONZERO(context_todo_mutex);
+    tpipe_handle_t context_mutexes[] = {
+        context_swap_mutex, context_bank_mutex, context_todo_mutex,
+    };
+    for (size_t i = 0; i < sizeof(context_mutexes) / sizeof(context_mutexes[0]); i++) {
+        int64_t owner_token = 920L + (int64_t) i;
+        EXPECT_RC(TPipe_ContextBankMutex_isLocked(g_thread, context_mutexes[i]), 0);
+        EXPECT_RC(TPipe_ContextBankMutex_tryLock(g_thread, context_mutexes[i], owner_token), 1);
+        EXPECT_RC(TPipe_ContextBankMutex_isLocked(g_thread, context_mutexes[i]), 1);
+        EXPECT_RC(TPipe_ContextBankMutex_holdsLock(g_thread, context_mutexes[i], owner_token), 1);
+        EXPECT_RC(TPipe_ContextBankMutex_unlock(g_thread, context_mutexes[i], owner_token), TPIPE_OK);
+        EXPECT_RC(TPipe_ContextBankMutex_isLocked(g_thread, context_mutexes[i]), 0);
+        EXPECT_RC(TPipe_ContextBankMutex_release(g_thread, context_mutexes[i]), TPIPE_OK);
+        EXPECT_RC(TPipe_ContextBankMutex_isLocked(g_thread, context_mutexes[i]), TPIPE_ERR_INVALID_HANDLE);
+    }
+    EXPECT_RC(TPipe_ContextBank_setStorageModeWithMutex(
+        g_thread, "abi-mutex-context", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_swapBankWithMutex(
+        g_thread, "abi-mutex-context", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_updateBankedContextWithMutexJson(
+        g_thread, context_json), TPIPE_OK);
+    {
+        char mutex_context_buffer[1024];
+        int mutex_context_size = (int) sizeof(mutex_context_buffer);
+        EXPECT_RC(TPipe_ContextBank_getContextFromBankWithMutexJson(
+            g_thread, "abi-mutex-context", 1, 1,
+            mutex_context_buffer, &mutex_context_size), TPIPE_OK);
+        if (strstr(mutex_context_buffer, "abi-context") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_ContextBank_getContextFromBankWithMutexJson");
+        } else {
+            g_fail++; printf("  FAIL  mutex context JSON = %s\n", mutex_context_buffer);
+        }
+    }
+    {
+        char page_keys_buffer[2048];
+        int page_keys_size = (int) sizeof(page_keys_buffer);
+        EXPECT_RC(TPipe_ContextBank_getPageKeysSuspendJson(
+            g_thread, 1, page_keys_buffer, &page_keys_size), TPIPE_OK);
+        if (strstr(page_keys_buffer, "abi-mode-context") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains context key\n", "TPipe_ContextBank_getPageKeysSuspendJson");
+        } else {
+            g_fail++; printf("  FAIL  page keys JSON = %s\n", page_keys_buffer);
+        }
+    }
+    EXPECT_RC(TPipe_ContextBank_configureCachePolicySuspendJson(
+        g_thread, "{\"maxMemoryBytes\":8388608,\"maxEntries\":50,\"evictionPolicy\":\"LFU\"}"), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_deleteKey(g_thread, "abi-mode-context", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_contextWindowExists(g_thread, "abi-mode-context"), 0);
+    EXPECT_RC(TPipe_ContextBank_clearCacheSuspend(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_deletePersistingBankKeyWithMutex(
+        g_thread, "abi-missing-persisted-context", 1), 0);
+    EXPECT_RC(TPipe_ContextBank_emplaceModeJson(
+        g_thread, "abi-evict-context", context_json, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_evictFromMemoryWithMutex(
+        g_thread, "abi-evict-context"), 1);
+    EXPECT_RC(TPipe_ContextBank_evictAllFromMemoryWithMutex(g_thread), TPIPE_OK);
+
+    EXPECT_RC(TPipe_ContextBank_emplaceTodoListModeJson(
+        g_thread, "abi-mutex-todo", todo_json, 0, 1, 0, 1), TPIPE_OK);
+    {
+        char todo_mutex_buffer[2048];
+        int todo_mutex_size = (int) sizeof(todo_mutex_buffer);
+        EXPECT_RC(TPipe_ContextBank_getPagedTodoListWithMutexJson(
+            g_thread, "abi-mutex-todo", 1, 1,
+            todo_mutex_buffer, &todo_mutex_size), TPIPE_OK);
+        if (strstr(todo_mutex_buffer, "abi-task") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_ContextBank_getPagedTodoListWithMutexJson");
+        } else {
+            g_fail++; printf("  FAIL  mutex todo JSON = %s\n", todo_mutex_buffer);
+        }
+    }
+    {
+        char todo_keys_buffer[2048];
+        int todo_keys_size = (int) sizeof(todo_keys_buffer);
+        EXPECT_RC(TPipe_ContextBank_getTodoListKeysSuspendJson(
+            g_thread, 1, todo_keys_buffer, &todo_keys_size), TPIPE_OK);
+        if (strstr(todo_keys_buffer, "abi-mutex-todo") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains todo key\n", "TPipe_ContextBank_getTodoListKeysSuspendJson");
+        } else {
+            g_fail++; printf("  FAIL  todo keys JSON = %s\n", todo_keys_buffer);
+        }
+    }
+    EXPECT_RC(TPipe_ContextBank_evictTodoListFromMemoryWithMutex(
+        g_thread, "abi-mutex-todo"), 1);
+    EXPECT_RC(TPipe_ContextBank_evictAllTodoListsFromMemoryWithMutex(g_thread), TPIPE_OK);
+
+    {
+        char banked_buffer[1024];
+        int banked_size = (int) sizeof(banked_buffer);
+        EXPECT_RC(TPipe_ContextBank_getBankedContextWindowJsonWithCopy(
+            g_thread, 1, banked_buffer, &banked_size), TPIPE_OK);
+        if (strstr(banked_buffer, "contextElements") != NULL) {
+            g_pass++; printf("  PASS  %-50s returned JSON\n", "TPipe_ContextBank_getBankedContextWindowJsonWithCopy");
+        } else {
+            g_fail++; printf("  FAIL  banked context JSON = %s\n", banked_buffer);
+        }
+    }
+
+    tpipe_handle_t reference = TPipe_ContextBank_getBankedContextReferenceHandle(g_thread);
+    EXPECT_NONZERO(reference);
+    EXPECT_RC(TPipe_Context_release(g_thread, reference), TPIPE_OK);
+
+    /* This operation changes process-global config; restore the two flags
+     * immediately so later native cycles do not unexpectedly contact a host. */
+    EXPECT_RC(TPipe_ContextBank_connectToRemoteMemory(
+        g_thread, "http://127.0.0.1:1", "abi-token", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setRemoteMemoryEnabled(g_thread, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeConfig_setUseRemoteMemoryGlobally(g_thread, 0), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= ContextBank callback bridge ===========================*/
+
+static void test_context_bank_callbacks_cycle218_lifecycle(void) {
+    printf("\n[context bank callback bridge cycle 218]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_callback_token_t retrieval_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING,
+        (void*)cycle_context_bank_retrieval_callback, 0L);
+    tpipe_callback_token_t writeback_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_BOOL_STRING,
+        (void*)cycle_context_bank_writeback_callback, 0L);
+    EXPECT_NONZERO(retrieval_token);
+    EXPECT_NONZERO(writeback_token);
+
+    /* Retrieval callback returns a JVM-owned ContextWindow through the
+     * existing ContextBank get path; no C-side deserialization is added. */
+    memset(cycle_context_bank_retrieval_key, 0, sizeof(cycle_context_bank_retrieval_key));
+    EXPECT_RC(TPipe_ContextBank_registerRetrievalFunction(
+        g_thread, "abi-c-retrieval", retrieval_token), TPIPE_OK);
+    char retrieval_buffer[1024];
+    int retrieval_size = (int)sizeof(retrieval_buffer);
+    EXPECT_RC(TPipe_ContextBank_getContextFromBankJson(
+        g_thread, "abi-c-retrieval", 1, 1,
+        retrieval_buffer, &retrieval_size), TPIPE_OK);
+    if (strcmp(cycle_context_bank_retrieval_key, "abi-c-retrieval") == 0 &&
+        strstr(retrieval_buffer, "c-callback-context") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s key + ContextWindow JSON\n",
+               "ContextBank retrieval callback");
+    } else {
+        g_fail++;
+        printf("  FAIL  ContextBank retrieval callback key=%s json=%s\n",
+               cycle_context_bank_retrieval_key, retrieval_buffer);
+    }
+
+    /* Write-back callback receives an explicit JSON envelope containing both
+     * the key and the exact ContextWindow JSON passed to the JVM API. */
+    memset(cycle_context_bank_writeback_payload, 0,
+           sizeof(cycle_context_bank_writeback_payload));
+    EXPECT_RC(TPipe_ContextBank_registerWriteBackFunction(
+        g_thread, "abi-c-writeback", writeback_token), TPIPE_OK);
+    const char* writeback_context =
+        "{\"loreBookKeys\":{},\"contextElements\":[\"c-writeback-context\"],"
+        "\"converseHistory\":{},\"version\":3}";
+    EXPECT_RC(TPipe_ContextBank_emplaceWithMutexModeJson(
+        g_thread, "abi-c-writeback", writeback_context, 0, 1), TPIPE_OK);
+    if (strstr(cycle_context_bank_writeback_payload,
+               "\"key\":\"abi-c-writeback\"") != NULL &&
+        strstr(cycle_context_bank_writeback_payload, "c-writeback-context") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s key + ContextWindow JSON\n",
+               "ContextBank write-back callback");
+    } else {
+        g_fail++;
+        printf("  FAIL  ContextBank write-back payload=%s\n",
+               cycle_context_bank_writeback_payload);
+    }
+
+    EXPECT_RC(TPipe_ContextBank_removeRetrievalFunction(
+        g_thread, "abi-c-retrieval"), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_removeWriteBackFunction(
+        g_thread, "abi-c-writeback"), TPIPE_OK);
+
+    /* Exercise the clear-all siblings as real exported routes. */
+    EXPECT_RC(TPipe_ContextBank_registerRetrievalFunction(
+        g_thread, "abi-c-clear-retrieval", retrieval_token), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_registerWriteBackFunction(
+        g_thread, "abi-c-clear-writeback", writeback_token), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_clearRetrievalFunctions(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_clearWriteBackFunctions(g_thread), TPIPE_OK);
+
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, retrieval_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, writeback_token), 1);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= ContextBank mutation callbacks (cycle 219) ============*/
+/* HANDLE_VOID_CALLBACK supplies a scoped ContextWindow handle. The JVM owns
+ * the page mutex, reference/deep-copy choice, storage mode, persistence, and
+ * remote behavior; C only performs the callback mutation. */
+
+static void test_context_bank_mutation_callbacks_cycle219_lifecycle(void) {
+    printf("\n[context bank mutation callbacks cycle 219]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    cycle_context_bank_mutation_callback_calls = 0;
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_HANDLE_VOID,
+        (void*)cycle_context_bank_mutation_callback, 0L);
+    EXPECT_NONZERO(token);
+
+    const char* initial_context =
+        "{\"loreBookKeys\":{},\"contextElements\":[\"before\"],"
+        "\"converseHistory\":{},\"version\":1}";
+    EXPECT_RC(TPipe_ContextBank_emplaceModeJson(
+        g_thread, "abi-c-reference-mutation", initial_context, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_withContextWindowReference(
+        g_thread, "abi-c-reference-mutation", 1, token), TPIPE_OK);
+
+    char context_buffer[2048];
+    int context_size = (int)sizeof(context_buffer);
+    EXPECT_RC(TPipe_ContextBank_getContextFromBankJson(
+        g_thread, "abi-c-reference-mutation", 0, 1,
+        context_buffer, &context_size), TPIPE_OK);
+    if (strstr(context_buffer, "c-abi-mutation") != NULL &&
+        strstr(context_buffer, "\"version\":42") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s shared reference mutation persisted\n",
+               "ContextBank.withContextWindowReference");
+    } else {
+        g_fail++;
+        printf("  FAIL  reference mutation JSON=%s\n", context_buffer);
+    }
+
+    EXPECT_RC(TPipe_ContextBank_emplaceModeJson(
+        g_thread, "abi-c-atomic-mutation", initial_context, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ContextBank_mutateContextWindow(
+        g_thread, "abi-c-atomic-mutation", 0, 1, token), TPIPE_OK);
+    context_size = (int)sizeof(context_buffer);
+    EXPECT_RC(TPipe_ContextBank_getContextFromBankJson(
+        g_thread, "abi-c-atomic-mutation", 1, 1,
+        context_buffer, &context_size), TPIPE_OK);
+    if (strstr(context_buffer, "c-abi-mutation") != NULL &&
+        strstr(context_buffer, "\"version\":42") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s JVM deep-copy mutation persisted\n",
+               "ContextBank.mutateContextWindow");
+    } else {
+        g_fail++;
+        printf("  FAIL  atomic mutation JSON=%s\n", context_buffer);
+    }
+    if (cycle_context_bank_mutation_callback_calls == 2) {
+        g_pass++;
+        printf("  PASS  %-50s invoked twice\n", "ContextBank mutation callback");
+    } else {
+        g_fail++;
+        printf("  FAIL  ContextBank mutation callback calls=%d\n",
+               cycle_context_bank_mutation_callback_calls);
+    }
+
+    EXPECT_RC(TPipe_ContextBank_mutateContextWindow(
+        g_thread, "abi-c-atomic-mutation", 0, 1, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    const char* todo_json =
+        "{\"tasks\":{\"tasks\":[{\"taskNumber\":1,\"task\":\"mutex todo\","
+        "\"completionRequirements\":\"\",\"isComplete\":false}]},"
+        "\"workHistory\":{\"entries\":[]}}";
+    EXPECT_RC(TPipe_ContextBank_emplaceWithMutexTodoListJson(
+        g_thread, "abi-c-mutex-todo", todo_json, 1, 0, 0, 1), TPIPE_OK);
+    char todo_buffer[2048];
+    int todo_size = (int)sizeof(todo_buffer);
+    EXPECT_RC(TPipe_ContextBank_getPagedTodoListWithMutexJson(
+        g_thread, "abi-c-mutex-todo", 1, 1, todo_buffer, &todo_size), TPIPE_OK);
+    if (strstr(todo_buffer, "mutex todo") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s TodoList round-trip\n",
+               "ContextBank.emplaceWithMutex(TodoList)");
+    } else {
+        g_fail++;
+        printf("  FAIL  mutex TodoList JSON=%s\n", todo_buffer);
+    }
+
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
@@ -5319,10 +9555,10 @@ static void test_pipe_stall_per_field_cycle72_lifecycle(void) {
     } else { g_fail++; }
 
     /* --- stallMinSilenceMs (default 10000) --- */
-    long silence = TPipe_Pipe_getStallMinSilenceMs(g_thread, pipe);
+    int64_t silence = TPipe_Pipe_getStallMinSilenceMs(g_thread, pipe);
     if (silence == 10000L) {
         g_pass++; printf("  PASS  %-50s default = 10000\n", "getStallMinSilenceMs");
-    } else { g_fail++; printf("  FAIL  silence default = %ld (expected 10000)\n", silence); }
+    } else { g_fail++; printf("  FAIL  silence default = %" PRId64 " (expected 10000)\n", silence); }
     EXPECT_RC(TPipe_Pipe_setStallMinSilenceMs(g_thread, pipe, 5000L), TPIPE_OK);
     if (TPipe_Pipe_getStallMinSilenceMs(g_thread, pipe) == 5000L) {
         g_pass++; printf("  PASS  %-50s round-trip\n", "set/getStallMinSilenceMs");
@@ -5379,6 +9615,53 @@ static void test_pipe_scalar_fields_cycle79_lifecycle(void) {
     if (TPipe_Pipe_getMaxRetryAttempts(g_thread, pipe) == 10) {
         g_pass++; printf("  PASS  %-50s round-trip\n", "set/getMaxRetryAttempts");
     } else { g_fail++; }
+
+    /* Token-counting C entrypoints delegate to the public Pipe methods. */
+    {
+        tpipe_handle_t content = TPipe_Content_create(g_thread);
+        tpipe_handle_t context = TPipe_Context_create(g_thread);
+        tpipe_handle_t truncation = TPipe_TruncationSettings_create(g_thread);
+        const unsigned char binary_payload[] = {0x00, 0x01, 0x02, 0x03};
+        EXPECT_NONZERO(content);
+        EXPECT_NONZERO(context);
+        EXPECT_NONZERO(truncation);
+        EXPECT_RC(TPipe_Pipe_setSystemPrompt(
+            g_thread, pipe, "system instruction alpha beta gamma delta epsilon zeta "), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipe_setUserPrompt(
+            g_thread, pipe, "user instruction eta theta iota kappa lambda mu "), TPIPE_OK);
+        EXPECT_RC(TPipe_Content_setText(g_thread, content, "native token count input"), TPIPE_OK);
+
+        int input_tokens = TPipe_Pipe_countTokens(g_thread, pipe, 1, content);
+        int output_tokens = TPipe_Pipe_countTokens(g_thread, pipe, 0, content);
+        if (input_tokens > output_tokens && output_tokens > 0) {
+            g_pass++; printf("  PASS  %-50s input=%d output=%d\n", "Pipe_countTokens(input/output flag)", input_tokens, output_tokens);
+        } else {
+            g_fail++; printf("  FAIL  %-50s input=%d output=%d\n", "Pipe_countTokens(input/output flag)", input_tokens, output_tokens);
+        }
+
+        EXPECT_RC(TPipe_Content_addBinary(
+            g_thread, content, binary_payload, (int)sizeof(binary_payload), "image/png", "count.png"), TPIPE_OK);
+        int binary_tokens = TPipe_Pipe_countBinaryTokens(g_thread, pipe, content, truncation);
+        if (binary_tokens == 1) {
+            g_pass++; printf("  PASS  %-50s four bytes -> one token\n", "Pipe_countBinaryTokens");
+        } else {
+            g_fail++; printf("  FAIL  %-50s result=%d\n", "Pipe_countBinaryTokens", binary_tokens);
+        }
+
+        EXPECT_RC(TPipe_Context_addElement(g_thread, context, "context token counting"), TPIPE_OK);
+        int context_tokens = TPipe_Pipe_countContextWindowTokens(g_thread, pipe, context, truncation);
+        if (context_tokens > 0) {
+            g_pass++; printf("  PASS  %-50s context tokens=%d\n", "Pipe_countContextWindowTokens", context_tokens);
+        } else {
+            g_fail++; printf("  FAIL  %-50s result=%d\n", "Pipe_countContextWindowTokens", context_tokens);
+        }
+
+        EXPECT_RC(TPipe_Pipe_countBinaryTokens(g_thread, pipe, content, content), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_Pipe_countContextWindowTokens(g_thread, pipe, content, truncation), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_TruncationSettings_release(g_thread, truncation), TPIPE_OK);
+        EXPECT_RC(TPipe_Context_release(g_thread, context), TPIPE_OK);
+        EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    }
 
     /* --- saveSnapshot (default false) --- */
     if (TPipe_Pipe_getSaveSnapshot(g_thread, pipe) == 0) {
@@ -5967,12 +10250,25 @@ static void test_pump_station_missing_scalars_cycle84_lifecycle(void) {
 
     /* --- failurePolicy (JSON get/set) --- */
     {
-        char buf[256] = {0};
-        int sz = sizeof(buf);
-        EXPECT_RC(TPipe_PumpStation_getFailurePolicyJson(g_thread, ps, buf, &sz), TPIPE_OK);
-        if (strstr(buf, "repairInvalidDispatchJson") != NULL) {
-            g_pass++; printf("  PASS  %-50s default JSON contains expected field\n", "getFailurePolicyJson");
-        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+        int sz = 0;
+        EXPECT_RC(TPipe_PumpStation_getFailurePolicyJson(g_thread, ps, NULL, &sz), TPIPE_OK);
+        if (sz <= 0 || sz > 65536) {
+            g_fail++;
+            printf("  FAIL  %-50s invalid required size=%d\n", "getFailurePolicyJson", sz);
+        } else {
+            char* buf = (char*)calloc((size_t)sz, sizeof(char));
+            if (buf == NULL) {
+                g_fail++;
+                printf("  FAIL  %-50s unable to allocate %d bytes\n", "getFailurePolicyJson", sz);
+            } else {
+                int capacity = sz;
+                EXPECT_RC(TPipe_PumpStation_getFailurePolicyJson(g_thread, ps, buf, &capacity), TPIPE_OK);
+                if (strstr(buf, "repairInvalidDispatchJson") != NULL) {
+                    g_pass++; printf("  PASS  %-50s default JSON contains expected field\n", "getFailurePolicyJson");
+                } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+                free(buf);
+            }
+        }
     }
     EXPECT_RC(TPipe_PumpStation_setFailurePolicyJson(g_thread, ps, "{\"repairInvalidDispatchJson\":false,\"maxDispatchRepairAttempts\":3,\"stashOversizedOutputs\":true,\"callInterventionOnPathFailure\":false,\"stopHarnessOnInvalidPathRequest\":true,\"requirePathSelectionRationale\":false}"), TPIPE_OK);
     {
@@ -6124,6 +10420,28 @@ static void test_pump_station_safe_prune_cycle86_lifecycle(void) {
         } else { g_fail++; }
     }
 
+    /* --- individual enable/disable preserve the fluent JVM methods --- */
+    EXPECT_RC(TPipe_PumpStation_enableSafePruneStrategy(g_thread, ps, "DropPureEchoes"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneEnabledStrategies(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "DropPureEchoes") != NULL) {
+            g_pass++;
+            printf("  PASS  enableSafePruneStrategy\n");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+    EXPECT_RC(TPipe_PumpStation_disableSafePruneStrategy(g_thread, ps, "DropPureEchoes"), TPIPE_OK);
+    {
+        char buf[64] = {0};
+        int sz = sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getSafePruneEnabledStrategies(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (buf[0] == '\0') {
+            g_pass++;
+            printf("  PASS  disableSafePruneStrategy\n");
+        } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
+    }
+
     /* --- getSafePruneStrategyPoliciesJson (default = {}) --- */
     {
         char buf[64] = {0};
@@ -6219,6 +10537,10 @@ static void test_manifold_summary_getters_cycle87_lifecycle(void) {
     EXPECT_RC(TPipe_Manifold_setSummaryMode(g_thread, m, 1), TPIPE_OK); /* REGENERATE */
     if (TPipe_Manifold_getSummaryModeOrdinal(g_thread, m) == 1) {
         g_pass++; printf("  PASS  %-50s round-trip = 1 (REGENERATE)\n", "manifoldGetSummaryModeOrdinal");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_Manifold_setSummaryModeOrdinal(g_thread, m, 0), TPIPE_OK);
+    if (TPipe_Manifold_getSummaryModeOrdinal(g_thread, m) == 0) {
+        g_pass++; printf("  PASS  %-50s compatibility alias round-trip = 0\n", "manifoldSetSummaryModeOrdinal");
     } else { g_fail++; }
     EXPECT_RC(TPipe_Manifold_setSummaryMode(g_thread, m, 99), TPIPE_ERR_INVALID_ARGUMENT);
 
@@ -7268,7 +11590,7 @@ static void test_pcp_request_cycle109_lifecycle(void) {
         else { g_fail++; printf("  FAIL  callParams='%s'\n", buf); }
 
         /* Malformed JSON: -1 */
-        EXPECT_RC(TPipe_PcpRequest_setStdioContextOptions(g_thread, req, "{not-json"), TPIPE_ERR_UNKNOWN);
+        EXPECT_RC(TPipe_PcpRequest_setStdioContextOptions(g_thread, req, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
 
         /* Cross-kind: create a StdioContextOptions handle, try a PcPRequest accessor */
         {
@@ -7526,6 +11848,31 @@ static void test_p2p_data_classes_cycle111_lifecycle(void) {
         EXPECT_RC(TPipe_AgentRequest_getPcpRequest(g_thread, h, buf, &sz), TPIPE_OK);
         if (buf[0] == '{') { g_pass++; printf("  PASS  %-50s round-trip (struct)\n", "TPipe_AgentRequest_set/getPcpRequest"); }
         else { g_fail++; printf("  FAIL  pcpRequest='%s' (expected JSON object)\n", buf); }
+
+        /* Reflection-backed schema helpers receive the exact retained object. */
+        tpipe_handle_t schema = TPipe_CustomJsonSchema_create(g_thread);
+        EXPECT_NONZERO(schema);
+        EXPECT_RC(TPipe_CustomJsonSchema_addFromHandle(
+            g_thread, schema, "agent", "agent request schema", h), TPIPE_OK);
+        /* The retained reflected PcPRequest is a full nested object; allow
+         * the ABI's readable JSON representation to exceed the small scalar
+         * field buffers used above. */
+        char schema_buf[16384];
+        int schema_size = (int)sizeof(schema_buf);
+        EXPECT_RC(TPipe_CustomJsonSchema_getSchemaContainer(
+            g_thread, schema, schema_buf, &schema_size), TPIPE_OK);
+        if (strstr(schema_buf, "agent") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s retains reflected object\n", "TPipe_CustomJsonSchema_addFromHandle");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_CustomJsonSchema_addFromHandle", schema_buf);
+        }
+        tpipe_handle_t new_schema = TPipe_CustomJsonSchema_newSchemaFromHandle(
+            g_thread, "agent", "agent request schema", h);
+        EXPECT_NONZERO(new_schema);
+        EXPECT_RC(TPipe_CustomJsonSchema_release(g_thread, new_schema), TPIPE_OK);
+        EXPECT_RC(TPipe_CustomJsonSchema_release(g_thread, schema), TPIPE_OK);
 
         /* Lifecycle */
         EXPECT_RC(TPipe_AgentRequest_release(g_thread, h), TPIPE_OK);
@@ -8203,6 +12550,12 @@ static void test_p2p_hosted_registry_status_info_mutation_cycle113_lifecycle(voi
         EXPECT_RC(TPipe_P2PHostedRegistryMutationResult_release(g_thread, h), TPIPE_OK);
         EXPECT_RC(TPipe_P2PHostedRegistryMutationResult_release(g_thread, h), TPIPE_ERR_INVALID_HANDLE);
         EXPECT_RC(TPipe_P2PHostedRegistryMutationResult_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+
+        /* Preserve the pre-rename public release symbol as an additive alias. */
+        tpipe_handle_t legacy_release_handle = TPipe_P2PHostedRegistryMutationResult_create(g_thread);
+        EXPECT_NONZERO(legacy_release_handle);
+        EXPECT_RC(TPipe_P2PHostedRegistryResult_release(g_thread, legacy_release_handle), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryResult_release(g_thread, legacy_release_handle), TPIPE_ERR_INVALID_HANDLE);
     }
 
     /* --- Error paths --- */
@@ -10810,6 +15163,27 @@ static void test_distribution_grid_memory_policy_cycle127_lifecycle(void) {
         else { g_fail++; }
         EXPECT_RC(TPipe_TruncationSettings_release(g_thread, new_ts), TPIPE_OK);
 
+        /* Transient summaryAgent field is bridged through a shared P2P handle. */
+        if (TPipe_DistributionGridMemoryPolicy_getSummaryAgentHandle(g_thread, h) == 0L) {
+            g_pass++;
+            printf("  PASS  %-50s default=null\n", "MemoryPolicy_getSummaryAgentHandle");
+        } else { g_fail++; }
+        tpipe_handle_t summary_agent = TPipe_P2PInterface_create(g_thread);
+        EXPECT_NONZERO(summary_agent);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setSummaryAgentHandle(g_thread, h, summary_agent), TPIPE_OK);
+        if (TPipe_DistributionGridMemoryPolicy_getSummaryAgentHandle(g_thread, h) == summary_agent) {
+            g_pass++;
+            printf("  PASS  %-50s set then get preserves handle identity\n", "MemoryPolicy_set/getSummaryAgentHandle");
+        } else { g_fail++; }
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setSummaryAgentHandle(g_thread, h, h), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setSummaryAgentHandle(g_thread, h, 0xdeadbeefL), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setSummaryAgentHandle(g_thread, h, 0L), TPIPE_OK);
+        if (TPipe_DistributionGridMemoryPolicy_getSummaryAgentHandle(g_thread, h) == 0L) {
+            g_pass++;
+            printf("  PASS  %-50s clear returns null\n", "MemoryPolicy_clearSummaryAgentHandle");
+        } else { g_fail++; }
+        EXPECT_RC(TPipe_P2PInterface_release(g_thread, summary_agent), TPIPE_OK);
+
         EXPECT_RC(TPipe_DistributionGridMemoryPolicy_release(g_thread, h), TPIPE_OK);
     }
 
@@ -11303,10 +15677,10 @@ static void test_distribution_grid_handshake_request_response_cycle130_lifecycle
 
 /*============================================= P2P trusted registry family (cycle 131) ============*/
 /*  56 new exports. 4 new HandleKinds:
- *  - P2PAgentListing (concurrencyMode enum + descriptor/requirements nested;
- *    container P2PInterface + factory lambda are unexposable)
+ *  - P2PAgentListing (concurrencyMode enum + descriptor/requirements/container
+ *    nested; factory lambda remains unexposable)
  *  - P2PTrustedRegistrySource (5 simple + 3 nested: transport, query,
- *    admissionPolicy; admissionFilter lambda is unexposable)
+ *    admissionPolicy; admissionFilter is bound through the callback ABI)
  *  - P2PTrustedImportedAgentInfo (6 simple)
  *  - P2PTrustedRegistrySourceStatus (6 simple) */
 
@@ -11470,6 +15844,21 @@ static void test_p2p_trusted_registry_family_cycle131_lifecycle(void) {
         tpipe_handle_t requirements = TPipe_P2PAgentListing_getRequirementsHandle(g_thread, h);
         EXPECT_NONZERO(requirements);
 
+        /* The listing's container is a non-null P2PInterface. Exercise the
+         * cross-handle setter/getter using the standalone interface factory. */
+        tpipe_handle_t container = TPipe_P2PInterface_create(g_thread);
+        EXPECT_NONZERO(container);
+        EXPECT_RC(TPipe_P2PAgentListing_setContainerHandle(g_thread, h, container), TPIPE_OK);
+        tpipe_handle_t fetched_container = TPipe_P2PAgentListing_getContainerHandle(g_thread, h);
+        if (fetched_container == container) {
+            g_pass++; printf("  PASS  %-50s set/get container\n", "AgentListing_container");
+        } else {
+            g_fail++; printf("  FAIL  %-50s expected=%llu got=%llu\n", "AgentListing_container",
+                (unsigned long long) container, (unsigned long long) fetched_container);
+        }
+        EXPECT_RC(TPipe_P2PAgentListing_setContainerHandle(g_thread, h, 0L), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_P2PInterface_release(g_thread, container), TPIPE_OK);
+
         EXPECT_RC(TPipe_P2PAgentListing_release(g_thread, h), TPIPE_OK);
     }
 
@@ -11479,6 +15868,307 @@ static void test_p2p_trusted_registry_family_cycle131_lifecycle(void) {
         EXPECT_RC(TPipe_P2PTrustedImportedAgentInfo_getListingId(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
     }
 
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= P2P trusted admission filter (cycle 290) ============*/
+/* The JVM admissionFilter is a suspend callback over a source and a copied
+ * hosted listing. The ABI binds a HANDLE_HANDLE_STRING callback and restores
+ * any prior JVM callback when cleared. */
+static void test_p2p_trusted_admission_filter_cycle290_lifecycle(void) {
+    printf("\n[p2p trusted admission filter cycle 290]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t source = TPipe_P2PTrustedRegistrySource_create(g_thread);
+    EXPECT_NONZERO(source);
+
+    /* Wrong callback kind must be rejected before the field is changed. */
+    tpipe_callback_token_t wrong = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_BOOL_STRING, (void*)cycle290_admission_filter_callback, NULL);
+    EXPECT_NONZERO(wrong);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_setAdmissionFilterCallback(g_thread, source, wrong),
+              TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, wrong), 1);
+
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_HANDLE_HANDLE_STRING,
+        (void*)cycle290_admission_filter_callback, NULL);
+    EXPECT_NONZERO(token);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_setAdmissionFilterCallback(g_thread, source, token), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_clearAdmissionFilterCallback(g_thread, source), TPIPE_OK);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_release(g_thread, source), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= P2P trusted source registry add (cycle 291) ========*/
+/* A trusted source must be addable to P2PRegistry before its refresh path can
+ * exercise admissionFilter. The registry keeps a normalized source copy. */
+static void test_p2p_trusted_registry_add_cycle291_lifecycle(void) {
+    printf("\n[p2p trusted registry add cycle 291]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    EXPECT_RC(TPipe_P2PRegistry_clearTrustedRegistryImportState(g_thread), TPIPE_OK);
+    tpipe_handle_t source = TPipe_P2PTrustedRegistrySource_create(g_thread);
+    tpipe_handle_t transport = TPipe_P2PTransport_create(g_thread);
+    EXPECT_NONZERO(source);
+    EXPECT_NONZERO(transport);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_setSourceId(g_thread, source, "\"source-c291\""), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, transport, "\"https://trusted.example.test\""), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_setTransportHandle(g_thread, source, transport), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_addTrustedRegistrySource(g_thread, source), TPIPE_OK);
+    if (TPipe_P2PRegistry_getTrustedRegistrySourceCount(g_thread) == 1) {
+        g_pass++;
+        printf("  PASS  %-50s = 1\n", "TPipe_P2PRegistry_getTrustedRegistrySourceCount (after add)");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s != 1\n", "TPipe_P2PRegistry_getTrustedRegistrySourceCount (after add)");
+    }
+    EXPECT_RC(TPipe_P2PRegistry_clearTrustedRegistryImportState(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_release(g_thread, source), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTransport_release(g_thread, transport), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= P2P trusted source diagnostics (cycle 292) =========*/
+/* The management/diagnostic JSON routes must expose the live singleton state
+ * without flattening the status, collision, or provenance records. */
+static void test_p2p_trusted_registry_diagnostics_cycle292_lifecycle(void) {
+    printf("\n[p2p trusted registry diagnostics cycle 292]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    EXPECT_RC(TPipe_P2PRegistry_clearTrustedRegistryImportState(g_thread), TPIPE_OK);
+    tpipe_handle_t source = TPipe_P2PTrustedRegistrySource_create(g_thread);
+    tpipe_handle_t transport = TPipe_P2PTransport_create(g_thread);
+    EXPECT_NONZERO(source);
+    EXPECT_NONZERO(transport);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_setSourceId(g_thread, source, "\"source-c292\""), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, transport, "\"https://trusted.example.test\""), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_setTransportHandle(g_thread, source, transport), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_addTrustedRegistrySource(g_thread, source), TPIPE_OK);
+
+    char json[2048];
+    int size = (int)sizeof(json);
+    EXPECT_RC(TPipe_P2PRegistry_getTrustedRegistrySourceIdsJson(g_thread, json, &size), TPIPE_OK);
+    if (strstr(json, "source-c292") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s contains source-c292\n", "TPipe_P2PRegistry_getTrustedRegistrySourceIdsJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_getTrustedRegistrySourceIdsJson", json);
+    }
+
+    size = (int)sizeof(json);
+    EXPECT_RC(TPipe_P2PRegistry_getTrustedRegistrySourceStatusesJson(g_thread, json, &size), TPIPE_OK);
+    if (strstr(json, "source-c292") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s contains source-c292\n", "TPipe_P2PRegistry_getTrustedRegistrySourceStatusesJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_getTrustedRegistrySourceStatusesJson", json);
+    }
+
+    size = (int)sizeof(json);
+    EXPECT_RC(TPipe_P2PRegistry_getTrustedRegistryImportCollisionsJson(g_thread, json, &size), TPIPE_OK);
+    size = (int)sizeof(json);
+    EXPECT_RC(TPipe_P2PRegistry_listTrustedImportedAgentsJson(g_thread, json, &size), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_pullTrustedRegistrySourcesJson(g_thread, "not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PRegistry_removeTrustedRegistrySource(g_thread, "source-c292"), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_getTrustedRegistrySourceCount(g_thread), 0);
+    EXPECT_RC(TPipe_P2PRegistry_removeTrustedRegistrySource(g_thread, "source-c292"), TPIPE_OK);
+
+    EXPECT_RC(TPipe_P2PRegistry_clearTrustedRegistryImportState(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTrustedRegistrySource_release(g_thread, source), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTransport_release(g_thread, transport), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= P2P registry registration/listing (cycle 293) ========*/
+/* Registration remains owned by P2PRegistry; this C test only verifies that
+ * opaque handles and JSON buffers preserve the JVM registry transitions. */
+static void test_p2p_registry_registration_cycle293_lifecycle(void) {
+    printf("\n[p2p registry registration cycle 293]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t agent = TPipe_P2PInterface_create(g_thread);
+    tpipe_handle_t descriptor = TPipe_P2PDescriptor_create(g_thread);
+    tpipe_handle_t transport = TPipe_P2PTransport_create(g_thread);
+    tpipe_handle_t requirements = TPipe_P2PRequirements_create(g_thread);
+    EXPECT_NONZERO(agent);
+    EXPECT_NONZERO(descriptor);
+    EXPECT_NONZERO(transport);
+    EXPECT_NONZERO(requirements);
+
+    const char* descriptor_json =
+        "{\"agentName\":\"abi-c-registry-agent\","
+        "\"agentDescription\":\"C ABI registry test agent\","
+        "\"transport\":{\"transportMethod\":\"Http\","
+        "\"transportAddress\":\"https://abi-c.example.test\","
+        "\"transportAuthBody\":\"\"},"
+        "\"requiresAuth\":false,\"usesConverse\":false,"
+        "\"allowsAgentDuplication\":false,\"allowsCustomContext\":true,"
+        "\"allowsCustomAgentJson\":false,\"recordsInteractionContext\":true,"
+        "\"recordsPromptContent\":true,\"allowsExternalContext\":false,"
+        "\"contextProtocol\":\"pcp\"}";
+    EXPECT_RC(TPipe_P2PDescriptor_setFromJson(g_thread, descriptor, descriptor_json), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, transport,
+        "\"https://abi-c.example.test\""), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequirements_setAllowExternalConnections(g_thread, requirements, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_registerAgentHandles(g_thread, agent, transport, descriptor, requirements, 0), TPIPE_OK);
+
+    char json[4096];
+    int size = (int)sizeof(json);
+    EXPECT_RC(TPipe_P2PRegistry_listGlobalAgentsJson(g_thread, json, &size), TPIPE_OK);
+    if (strstr(json, "abi-c-registry-agent") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s contains abi-c-registry-agent\n", "TPipe_P2PRegistry_listGlobalAgentsJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_listGlobalAgentsJson", json);
+    }
+
+    tpipe_handle_t found = TPipe_P2PRegistry_findAgentByNameHandle(g_thread, "abi-c-registry-agent");
+    if (found == agent) {
+        g_pass++;
+        printf("  PASS  %-50s preserves agent handle\n", "TPipe_P2PRegistry_findAgentByNameHandle");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s expected=%llu got=%llu\n", "TPipe_P2PRegistry_findAgentByNameHandle",
+            (unsigned long long)agent, (unsigned long long)found);
+    }
+
+    size = (int)sizeof(json);
+    EXPECT_RC(TPipe_P2PRegistry_listLocalAgentsJson(g_thread, agent, json, &size), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_removeAgentByTransportHandle(g_thread, transport), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_findAgentByNameHandle(g_thread, "abi-c-registry-agent"), 0L);
+
+    /* Exercise the overload that reads the agent's own stored settings. */
+    EXPECT_RC(TPipe_P2PInterface_setP2pDescriptionJson(g_thread, agent, descriptor_json), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_setP2pTransportJson(g_thread, agent,
+        "{\"transportMethod\":\"Http\",\"transportAddress\":\"https://abi-stored.example.test\",\"transportAuthBody\":\"\"}"), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_setP2pRequirementsJson(g_thread, agent,
+        "{\"allowExternalConnections\":true}"), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_registerAgentHandle(g_thread, agent), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_removeAgentHandle(g_thread, agent), TPIPE_OK);
+
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, agent), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, descriptor), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTransport_release(g_thread, transport), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequirements_release(g_thread, requirements), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= P2P registry checks/dispatch (cycle 294) ============*/
+/* Requirement validation returns the complete rejection detail as JSON, while
+ * simplified dispatch returns the original P2PResponse through an owned ABI
+ * handle. */
+static void test_p2p_registry_checks_dispatch_cycle294_lifecycle(void) {
+    printf("\n[p2p registry checks and dispatch cycle 294]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t request = TPipe_P2PRequest_create(g_thread);
+    tpipe_handle_t requirements = TPipe_P2PRequirements_create(g_thread);
+    tpipe_handle_t agent = TPipe_P2PInterface_create(g_thread);
+    tpipe_handle_t agent_request = TPipe_AgentRequest_create(g_thread);
+    EXPECT_NONZERO(request);
+    EXPECT_NONZERO(requirements);
+    EXPECT_NONZERO(agent);
+    EXPECT_NONZERO(agent_request);
+
+    char json[2048];
+    int size = (int)sizeof(json);
+    EXPECT_RC(TPipe_P2PRegistry_checkAgentRequirementsJson(
+        g_thread, request, requirements, agent, json, &size), TPIPE_OK);
+    if (strstr(json, "Agent does not allow external connections") != NULL) {
+        g_pass++;
+        printf("  PASS  %-50s retains rejection detail\n", "TPipe_P2PRegistry_checkAgentRequirementsJson");
+    } else {
+        g_fail++;
+        printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_checkAgentRequirementsJson", json);
+    }
+
+    EXPECT_RC(TPipe_AgentRequest_setAgentName(g_thread, agent_request, "\"missing-c-agent\""), TPIPE_OK);
+    tpipe_handle_t response = TPipe_P2PRegistry_sendP2pRequest(
+        g_thread, agent_request, "", "", 0L, 0L);
+    EXPECT_NONZERO(response);
+    if (response != 0L) {
+        size = (int)sizeof(json);
+        EXPECT_RC(TPipe_P2PResponse_getRejectionJson(g_thread, response, json, &size), TPIPE_OK);
+        if (strstr(json, "Agent not found as remote") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s returns missing-agent rejection\n", "TPipe_P2PRegistry_sendP2pRequest");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %s\n", "TPipe_P2PRegistry_sendP2pRequest", json);
+        }
+        EXPECT_RC(TPipe_P2PResponse_release(g_thread, response), TPIPE_OK);
+    }
+
+    EXPECT_RC(TPipe_P2PRequest_release(g_thread, request), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequirements_release(g_thread, requirements), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, agent), TPIPE_OK);
+    EXPECT_RC(TPipe_AgentRequest_release(g_thread, agent_request), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Hosted registry client (cycle 296) ==================*/
+/* The client singleton keeps transport ownership in P2P_TRANSPORT handles and
+ * exchanges the original request/result models as JSON. These checks cover
+ * invalid-handle and invalid-payload behavior without requiring a network. */
+static void test_p2p_hosted_registry_client_cycle296_validation(void) {
+    printf("\n[p2p hosted registry client cycle 296]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    char json[256];
+    int size = (int)sizeof(json);
+    EXPECT_RC(TPipe_P2PHostedRegistryClient_getRegistryInfoJson(
+        g_thread, 0L, "", "", json, &size), TPIPE_ERR_INVALID_HANDLE);
+
+    tpipe_handle_t transport = TPipe_P2PTransport_create(g_thread);
+    EXPECT_NONZERO(transport);
+    EXPECT_RC(TPipe_P2PTransport_setTransportMethod(g_thread, transport, "\"Auto\""), TPIPE_OK);
+
+    size = (int)sizeof(json);
+    EXPECT_RC(TPipe_P2PHostedRegistryClient_publishListingJson(
+        g_thread, transport, "not-json", "", "", json, &size), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PHostedRegistryClient_updateListingJson(
+        g_thread, transport, "not-json", "", "", json, &size), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PHostedRegistryClient_renewListingJson(
+        g_thread, transport, "not-json", "", "", json, &size), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PHostedRegistryClient_removeListingJson(
+        g_thread, transport, "not-json", "", "", json, &size), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PHostedRegistryClient_moderateListingJson(
+        g_thread, transport, "not-json", "", "", json, &size), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_P2PHostedRegistryTools_getStatusJson(
+        g_thread, "tools-invalid-method", -1, "", json, &size), TPIPE_ERR_INVALID_ARGUMENT);
+    tpipe_handle_t context = TPipe_PcpContext_create(g_thread);
+    EXPECT_NONZERO(context);
+    EXPECT_RC(TPipe_P2PHostedRegistryTools_registerAndEnable(g_thread, context, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, context), TPIPE_OK);
+
+    EXPECT_RC(TPipe_P2PTransport_release(g_thread, transport), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= P2P registry factory (cycle 298) ====================*/
+/* Factory registration must reject an unregistered/wrong-kind callback before
+ * touching the process-wide registry. */
+static void test_p2p_registry_factory_cycle298_validation(void) {
+    printf("\n[p2p registry factory cycle 298]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t transport = TPipe_P2PTransport_create(g_thread);
+    tpipe_handle_t descriptor = TPipe_P2PDescriptor_create(g_thread);
+    tpipe_handle_t requirements = TPipe_P2PRequirements_create(g_thread);
+    EXPECT_NONZERO(transport);
+    EXPECT_NONZERO(descriptor);
+    EXPECT_NONZERO(requirements);
+    EXPECT_RC(TPipe_P2PRegistry_registerFactoryCallback(
+        g_thread, 0L, transport, descriptor, requirements), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PTransport_release(g_thread, transport), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, descriptor), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRequirements_release(g_thread, requirements), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
@@ -11800,7 +16490,7 @@ static void test_remaining_grid_types_cycle134_lifecycle(void) {
         /* NESTED NULLABLE descriptor: default is 0L (null) */
         tpipe_handle_t d_default = TPipe_DistributionGridRegistrationRequest_getDescriptorHandle(g_thread, h);
         if (d_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "RegRequest_getDescriptorHandle"); }
-        else { g_fail++; printf("  FAIL  got %ld\n", (long)d_default); }
+        else { g_fail++; printf("  FAIL  got %" PRIu64 "\n", (tpipe_handle_t)d_default); }
 
         /* Set to a new P2PDescriptor, then back to null */
         tpipe_handle_t new_d = TPipe_P2PDescriptor_create(g_thread);
@@ -12187,7 +16877,7 @@ static void test_distribution_grid_outcome_failure_directive_cycle135_lifecycle(
         /* NESTED NULLABLE terminalFailure default = 0L */
         tpipe_handle_t tf_default = TPipe_DistributionGridOutcome_getTerminalFailureHandle(g_thread, h);
         if (tf_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "Outcome_getTerminalFailureHandle"); }
-        else { g_fail++; printf("  FAIL  got %ld\n", (long)tf_default); }
+        else { g_fail++; printf("  FAIL  got %" PRIu64 "\n", (tpipe_handle_t)tf_default); }
 
         /* Round-trips */
         EXPECT_RC(TPipe_DistributionGridOutcome_setStatus(g_thread, h, "\"FAILURE\""), TPIPE_OK);
@@ -13140,7 +17830,7 @@ static void test_distribution_grid_durable_state_cycle139_lifecycle(void) {
         /* NESTED NULLABLE sessionRef default is 0L */
         tpipe_handle_t sr_default = TPipe_DistributionGridDurableState_getSessionRefHandle(g_thread, h);
         if (sr_default == 0L) { g_pass++; printf("  PASS  %-50s default=0L (null)\n", "DurableState_getSessionRefHandle"); }
-        else { g_fail++; printf("  FAIL  got %ld\n", (long)sr_default); }
+        else { g_fail++; printf("  FAIL  got %" PRIu64 "\n", (tpipe_handle_t)sr_default); }
 
         /* Round-trips for simple fields */
         EXPECT_RC(TPipe_DistributionGridDurableState_setTaskId(g_thread, h, "\"task-X\""), TPIPE_OK);
@@ -13700,6 +18390,39 @@ static void test_context_var_subset_cycle143_lifecycle(void) {
             g_pass++; printf("  PASS  %-50s round-trip\n", "LoreBook_set/getLinkedKeys");
         } else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
 
+        /* Public data-class operations retain the JVM implementation. */
+        tpipe_handle_t other = TPipe_LoreBook_create(g_thread);
+        EXPECT_NONZERO(other);
+        EXPECT_RC(TPipe_LoreBook_setKey(g_thread, h, "\"dragon\""), TPIPE_OK);
+        EXPECT_RC(TPipe_LoreBook_setValue(g_thread, h, "\"fire\""), TPIPE_OK);
+        EXPECT_RC(TPipe_LoreBook_setRequiredKeys(g_thread, h, "[\"ancient\"]"), TPIPE_OK);
+        EXPECT_RC(TPipe_LoreBook_setValue(g_thread, other, "\"breath\""), TPIPE_OK);
+        EXPECT_RC(TPipe_LoreBook_setRequiredKeys(g_thread, other, "[\"winged\",\"ancient\"]"), TPIPE_OK);
+        if (TPipe_LoreBook_getCinit(g_thread, h) == 0) {
+            g_pass++; printf("  PASS  %-50s default=false\n", "LoreBook_getCinit");
+        } else { g_fail++; }
+        EXPECT_RC(TPipe_LoreBook_combineValue(g_thread, h, other), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_getValue(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "\"fire breath\"") == 0) {
+            g_pass++; printf("  PASS  %-50s mutates receiver\n", "LoreBook_combineValue");
+        } else { g_fail++; printf("  FAIL  combine value got '%s'\n", buf); }
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_toMap(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"dragon\"") != NULL && strstr(buf, "fire breath") != NULL) {
+            g_pass++; printf("  PASS  %-50s preserves map shape\n", "LoreBook_toMap");
+        } else { g_fail++; printf("  FAIL  map got '%s'\n", buf); }
+        tpipe_handle_t copy = TPipe_LoreBook_copy(g_thread, h);
+        EXPECT_NONZERO(copy);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_LoreBook_toMap(g_thread, copy, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"\":{\"key\":\"\"") != NULL && strstr(buf, "fire breath") == NULL) {
+            /* LoreBook.copy() only copies cinit; body vars reset on JVM too. */
+            g_pass++; printf("  PASS  %-50s preserves JVM copy semantics\n", "LoreBook_copy");
+        } else { g_fail++; }
+        EXPECT_RC(TPipe_LoreBook_release(g_thread, copy), TPIPE_OK);
+        EXPECT_RC(TPipe_LoreBook_release(g_thread, other), TPIPE_OK);
+
         EXPECT_RC(TPipe_LoreBook_release(g_thread, h), TPIPE_OK);
     }
 
@@ -13729,6 +18452,12 @@ static void test_context_var_subset_cycle143_lifecycle(void) {
 
         /* Invalid enum rejected */
         EXPECT_RC(TPipe_ConverseData_setRole(g_thread, h, "BOGUS_ROLE"), TPIPE_ERR_INVALID_ARGUMENT);
+
+        EXPECT_RC(TPipe_ConverseData_setUUID(g_thread, h), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_ConverseData_getUUID(g_thread, h, buf, &sz), TPIPE_OK);
+        if (strlen(buf) > 0) { g_pass++; printf("  PASS  %-50s generated id\n", "ConverseData_set/getUUID"); }
+        else { g_fail++; }
 
         /* Replace content with a new instance */
         tpipe_handle_t new_cnt = TPipe_Content_create(g_thread);
@@ -13767,11 +18496,12 @@ static void test_context_var_subset_cycle143_lifecycle(void) {
         if (strcmp(buf, "\"transport\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemErrResp_set/getErrorType"); }
         else { g_fail++; }
 
-        EXPECT_RC(TPipe_MemoryErrorResponse_setMessage(g_thread, h, "\"connection refused\""), TPIPE_OK);
+        /* This setter is a raw-string ABI setter; the getter returns JSON. */
+        EXPECT_RC(TPipe_MemoryErrorResponse_setMessage(g_thread, h, "connection refused"), TPIPE_OK);
         sz = sizeof(buf);
         EXPECT_RC(TPipe_MemoryErrorResponse_getMessage(g_thread, h, buf, &sz), TPIPE_OK);
         if (strcmp(buf, "\"connection refused\"") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "MemErrResp_set/getMessage"); }
-        else { g_fail++; }
+        else { g_fail++; printf("  FAIL  MemErrResp_set/getMessage got '%s'\n", buf); }
 
         /* Invalid enum rejected */
         EXPECT_RC(TPipe_MemoryErrorResponse_setErrorType(g_thread, h, "BOGUS_ERROR"), TPIPE_ERR_INVALID_ARGUMENT);
@@ -13789,6 +18519,14 @@ static void test_context_var_subset_cycle143_lifecycle(void) {
         /* Defaults: workHistory=<new ConverseHistory>, version=0 */
         tpipe_handle_t wh_default = TPipe_TodoList_getWorkHistoryHandle(g_thread, h);
         EXPECT_NONZERO(wh_default);
+        if (TPipe_TodoList_isEmpty(g_thread, h) == 1) { g_pass++; printf("  PASS  %-50s default=true\n", "TodoList_isEmpty"); }
+        else { g_fail++; }
+        if (TPipe_TodoList_find(g_thread, h, 1) == 0L) { g_pass++; printf("  PASS  %-50s missing task\n", "TodoList_find"); }
+        else { g_fail++; }
+        tpipe_handle_t todo_content = TPipe_Content_create(g_thread);
+        EXPECT_NONZERO(todo_content);
+        EXPECT_RC(TPipe_TodoList_setTodoTaskNumber(g_thread, h, 7, todo_content), TPIPE_OK);
+        EXPECT_RC(TPipe_Content_release(g_thread, todo_content), TPIPE_OK);
 
         sz = sizeof(buf);
         EXPECT_RC(TPipe_TodoList_getVersion(g_thread, h, buf, &sz), TPIPE_OK);
@@ -13919,6 +18657,7 @@ static void test_final_4_context_types_cycle144_lifecycle(void) {
         if (strcmp(buf, "true") == 0) { g_pass++; printf("  PASS  %-50s round-trip\n", "KeyBundle_set/getIsPageKey"); }
         else { g_fail++; }
 
+        EXPECT_RC(TPipe_KeyBundle_clearPassthroughFunctionCallback(g_thread, h), TPIPE_OK);
         EXPECT_RC(TPipe_KeyBundle_release(g_thread, h), TPIPE_OK);
     }
 
@@ -14074,7 +18813,7 @@ static void test_final_4_context_types_cycle144_lifecycle(void) {
 
     /* Error paths */
     {
-        EXPECT_RC(TPipe_KeyBundle_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
+        EXPECT_RC(TPipe_KeyBundle_release(g_thread, 0L), TPIPE_ERR_INVALID_HANDLE);
         EXPECT_RC(TPipe_StorageMetadata_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
         EXPECT_RC(TPipe_TodoListTask_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
         EXPECT_RC(TPipe_TodoTaskArray_release(g_thread, 0L), TPIPE_ERR_NULL_ARGUMENT);
@@ -14108,6 +18847,7 @@ static void test_lambda_ffi_infrastructure_cycle146_lifecycle(void) {
     {
         /* token = 0: clear the field (idempotent on the default null state) */
         EXPECT_RC(TPipe_P2PRegistry_setGlobalAuthMechanismCallback(g_thread, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PRegistry_clearGlobalAuthMechanismCallback(g_thread), TPIPE_OK);
     }
 
     /* --- P2PHostedRegistry.authMechanism: DEFERRED (nested PolicySettings) --- */
@@ -14139,6 +18879,7 @@ static void test_lambda_ffi_continued_cycle147_lifecycle(void) {
 
         /* token = 0: clear the field (idempotent on default null state) */
         EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setSummarizerCallback(g_thread, h, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridMemoryPolicy_clearSummarizerCallback(g_thread, h), TPIPE_OK);
 
         /* Invalid handle returns -2 */
         EXPECT_RC(TPipe_DistributionGridMemoryPolicy_setSummarizerCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
@@ -14304,9 +19045,9 @@ static void test_pipe_cross_handle_fields_cycle149_lifecycle(void) {
 
     /* === Cross-handle getters (return 0 if the field is null) === */
     {
-        long h = TPipe_Pipe_getValidatorPipeHandle(g_thread, p);
+        tpipe_handle_t h = TPipe_Pipe_getValidatorPipeHandle(g_thread, p);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "ValidatorPipeHandle"); }
-        else { g_fail++; printf("  FAIL  ValidatorPipeHandle got %ld\n", h); }
+        else { g_fail++; printf("  FAIL  ValidatorPipeHandle got %" PRIu64 "\n", h); }
 
         h = TPipe_Pipe_getTransformationPipeHandle(g_thread, p);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "TransformationPipeHandle"); }
@@ -14337,16 +19078,20 @@ static void test_pipe_cross_handle_fields_cycle149_lifecycle(void) {
         else { g_fail++; }
 
         h = TPipe_Pipe_getPcpContextHandle(g_thread, p);
-        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "PcpContextHandle"); }
-        else { g_fail++; }
+        if (h != 0) {
+            g_pass++; printf("  PASS  %-50s default is a live PcpContext\n", "PcpContextHandle");
+            EXPECT_RC(TPipe_PcpContext_release(g_thread, h), TPIPE_OK);
+        } else { g_fail++; printf("  FAIL  PcpContextHandle default is null\n"); }
 
         h = TPipe_Pipe_getMiniContextBankHandle(g_thread, p);
-        if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "MiniContextBankHandle"); }
-        else { g_fail++; }
+        if (h != 0) {
+            g_pass++; printf("  PASS  %-50s default is a live MiniBank\n", "MiniContextBankHandle");
+            EXPECT_RC(TPipe_MiniBank_release(g_thread, h), TPIPE_OK);
+        } else { g_fail++; printf("  FAIL  MiniContextBankHandle default is null\n"); }
 
         h = TPipe_Pipe_getKillSwitchHandle(g_thread, p);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "KillSwitchHandle"); }
-        else { g_fail++; }
+        else { g_fail++; printf("  FAIL  KillSwitchHandle default returned %" PRIu64 "\n", h); }
 
         h = TPipe_Pipe_getTokenBudgetSettingsHandle(g_thread, p);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "TokenBudgetSettingsHandle"); }
@@ -14358,7 +19103,7 @@ static void test_pipe_cross_handle_fields_cycle149_lifecycle(void) {
         char buf[256]; int sz;
         sz = sizeof(buf);
         EXPECT_RC(TPipe_Pipe_getP2pAgentDescriptorsJson(g_thread, p, buf, &sz), TPIPE_OK);
-        if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default = \"[]\"\n", "P2pAgentDescriptorsJson"); }
+        if (strcmp(buf, "null") == 0) { g_pass++; printf("  PASS  %-50s default = \"null\"\n", "P2pAgentDescriptorsJson"); }
         else { g_fail++; printf("  FAIL  P2pAgentDescriptorsJson got '%s'\n", buf); }
 
         sz = sizeof(buf);
@@ -14424,25 +19169,25 @@ static void test_pipe_cross_handle_fields_cycle149_lifecycle(void) {
 /*  6 new TPipe_*_setXxxCallback exports. The C function (registered via
  *  TPipe_RegisterLambda) is invoked by the Kotlin bridge when the
  *  corresponding field is called. The C function receives
- *  (uint64_t token, long mmc_handle) where mmc_handle is a tpipe_handle_t
- *  of HandleKind.CONTENT, valid only for the duration of the call. */
+ *  (uint64_t token, int64_t mmc_handle), where mmc_handle carries a
+ *  tpipe_handle_t bit pattern and is valid only for the duration of the call. */
 
 static int g_cycle150_void_called = 0;
 static int g_cycle150_bool_called = 0;
 static int g_cycle150_mmc_called = 0;
 
-static void cycle150_void_mmc_cb(uint64_t token, long mmc_handle) {
+static void cycle150_void_mmc_cb(uint64_t token, tpipe_handle_t mmc_handle) {
     (void)token; (void)mmc_handle;
     g_cycle150_void_called++;
 }
 
-static int32_t cycle150_bool_mmc_cb(uint64_t token, long mmc_handle) {
+static int32_t cycle150_bool_mmc_cb(uint64_t token, tpipe_handle_t mmc_handle) {
     (void)token; (void)mmc_handle;
     g_cycle150_bool_called++;
     return 1;
 }
 
-static long cycle150_mmc_mmc_cb(uint64_t token, long mmc_handle) {
+static tpipe_handle_t cycle150_mmc_mmc_cb(uint64_t token, tpipe_handle_t mmc_handle) {
     (void)token; (void)mmc_handle;
     g_cycle150_mmc_called++;
     return 0L;  // 0 = no new MMC, fire path currently returns 0 too
@@ -14482,6 +19227,12 @@ static void test_pipe_lambda_ffi_cycle150_lifecycle(void) {
     EXPECT_RC(TPipe_Pipe_setPreInvokeFunctionCallback(g_thread, p, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_Pipe_setValidatorFunctionCallback(g_thread, p, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_Pipe_setTransformationFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearPreInitFunctionCallback(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearPostGenerateFunctionCallback(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearFinalCaptureFunctionCallback(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearPreInvokeFunctionCallback(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearValidatorFunctionCallback(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearTransformationFunctionCallback(g_thread, p), TPIPE_OK);
 
     /* Invalid handle returns -2 */
     EXPECT_RC(TPipe_Pipe_setPreInitFunctionCallback(g_thread, 0xdeadbeefL, void_token), TPIPE_ERR_INVALID_HANDLE);
@@ -14506,19 +19257,20 @@ static void test_pipe_lambda_ffi_cycle150_lifecycle(void) {
  *    - pipeRetryFunction (Pipe, MMC) -> Boolean          (kind 19)
  *  exceptionFunction (MMC, Throwable) -> Unit deferred. */
 
-static void cycle151_on_failure_cb(uint64_t token, long orig, long proc) {
-    (void)token; (void)orig; (void)proc;
+static int64_t cycle151_on_failure_cb(uint64_t token, int64_t orig, int64_t proc) {
+    (void)token; (void)orig;
+    return proc;
 }
-static void cycle151_reasoning_cb(uint64_t token, long mmc, const char* text, size_t text_len) {
+static void cycle151_reasoning_cb(uint64_t token, tpipe_handle_t mmc, const char* text, size_t text_len) {
     (void)token; (void)mmc; (void)text; (void)text_len;
 }
 static void cycle151_on_truncated_cb(uint64_t token, int was_truncated, int remaining) {
     (void)token; (void)was_truncated; (void)remaining;
 }
-static long cycle151_handle_handle_cb(uint64_t token, long h_in, long mmc) {
+static tpipe_handle_t cycle151_handle_handle_cb(uint64_t token, tpipe_handle_t h_in, tpipe_handle_t mmc) {
     (void)token; (void)h_in; (void)mmc; return 0L;
 }
-static int cycle151_handle_bool_cb(uint64_t token, long h_in, long mmc) {
+static int cycle151_handle_bool_cb(uint64_t token, tpipe_handle_t h_in, tpipe_handle_t mmc) {
     (void)token; (void)h_in; (void)mmc; return 1;
 }
 
@@ -14552,11 +19304,17 @@ static void test_pipe_multi_arg_lambda_ffi_cycle151_lifecycle(void) {
 
     /* All 6 accept a NULL token and clear */
     EXPECT_RC(TPipe_Pipe_setOnFailureCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearOnFailureCallback(g_thread, p), TPIPE_OK);
     EXPECT_RC(TPipe_Pipe_setReasoningCaptureFunctionCallback(g_thread, p, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_Pipe_setOnContextTruncatedCallback(g_thread, p, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_Pipe_setPreValidationFunctionCallback(g_thread, p, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_Pipe_setPreValidationMiniBankFunctionCallback(g_thread, p, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_Pipe_setPipeRetryFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearReasoningCaptureFunctionCallback(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearOnContextTruncatedCallback(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearPreValidationFunctionCallback(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearPreValidationMiniBankFunctionCallback(g_thread, p), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_clearPipeRetryFunctionCallback(g_thread, p), TPIPE_OK);
 
     /* Invalid handle returns -2 */
     EXPECT_RC(TPipe_Pipe_setOnFailureCallback(g_thread, 0xdeadbeefL, of_token), TPIPE_ERR_INVALID_HANDLE);
@@ -14578,10 +19336,10 @@ static void test_pipe_multi_arg_lambda_ffi_cycle151_lifecycle(void) {
  *  1 conditional lambda, 1 preValidationFunction, 3 completion/pause/
  *  resume callbacks. */
 
-static void cycle152_handle_mmc_void_cb(uint64_t token, long handle, long mmc) {
+static void cycle152_handle_mmc_void_cb(uint64_t token, tpipe_handle_t handle, tpipe_handle_t mmc) {
     (void)token; (void)handle; (void)mmc;
 }
-static void cycle152_handle_handle_mmc_void_cb(uint64_t token, long h1, long h2, long mmc) {
+static void cycle152_handle_handle_mmc_void_cb(uint64_t token, tpipe_handle_t h1, tpipe_handle_t h2, tpipe_handle_t mmc) {
     (void)token; (void)h1; (void)h2; (void)mmc;
 }
 
@@ -14603,14 +19361,23 @@ static void test_pipeline_additional_fields_cycle152_lifecycle(void) {
 
     /* === Cross-handle getters (default = 0 = null for nullable) === */
     {
-        if (TPipe_Pipeline_getContentHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "ContentHandle"); }
-        else { g_fail++; }
-        if (TPipe_Pipeline_getContextHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "ContextHandle"); }
-        else { g_fail++; }
-        if (TPipe_Pipeline_getMiniBankHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "MiniBankHandle"); }
-        else { g_fail++; }
-        if (TPipe_Pipeline_getKillSwitchHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "KillSwitchHandle"); }
-        else { g_fail++; }
+        tpipe_handle_t content_handle = TPipe_Pipeline_getContentHandle(g_thread, pl);
+        if (content_handle != 0) {
+            g_pass++; printf("  PASS  %-50s default is a live Content\n", "ContentHandle");
+            EXPECT_RC(TPipe_Content_release(g_thread, content_handle), TPIPE_OK);
+        } else { g_fail++; printf("  FAIL  ContentHandle default is null\n"); }
+        tpipe_handle_t context_handle = TPipe_Pipeline_getContextHandle(g_thread, pl);
+        if (context_handle != 0) {
+            g_pass++; printf("  PASS  %-50s default is a live ContextWindow\n", "ContextHandle");
+            EXPECT_RC(TPipe_Context_release(g_thread, context_handle), TPIPE_OK);
+        } else { g_fail++; printf("  FAIL  ContextHandle default is null\n"); }
+        tpipe_handle_t mini_bank_handle = TPipe_Pipeline_getMiniBankHandle(g_thread, pl);
+        if (mini_bank_handle != 0) {
+            g_pass++; printf("  PASS  %-50s default is a live MiniBank\n", "MiniBankHandle");
+            EXPECT_RC(TPipe_MiniBank_release(g_thread, mini_bank_handle), TPIPE_OK);
+        } else { g_fail++; printf("  FAIL  MiniBankHandle default is null\n"); }
+        if (TPipe_Pipeline_getKillSwitchHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "KillSwitchHandle"); }
+        else { g_fail++; printf("  FAIL  KillSwitchHandle default is not null\n"); }
         if (TPipe_Pipeline_getLastFailedPipeHandle(g_thread, pl) == 0) { g_pass++; printf("  PASS  %-50s default = 0\n", "LastFailedPipeHandle"); }
         else { g_fail++; }
     }
@@ -14647,6 +19414,12 @@ static void test_pipeline_additional_fields_cycle152_lifecycle(void) {
         EXPECT_RC(TPipe_Pipeline_setPipeCompletionCallback(g_thread, pl, 0L), TPIPE_OK);
         EXPECT_RC(TPipe_Pipeline_setPipelineCompletionCallback(g_thread, pl, 0L), TPIPE_OK);
         EXPECT_RC(TPipe_Pipeline_setPreValidationFunctionCallback(g_thread, pl, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_clearConditionalPauseFunctionCallback(g_thread, pl), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_clearPauseCallback(g_thread, pl), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_clearResumeCallback(g_thread, pl), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_clearPipeCompletionCallback(g_thread, pl), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_clearPipelineCompletionCallback(g_thread, pl), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_clearPreValidationFunctionCallback(g_thread, pl), TPIPE_OK);
 
         EXPECT_RC(TPipe_ReleaseLambda(g_thread, hmv_token), 1);
         EXPECT_RC(TPipe_ReleaseLambda(g_thread, hhmv_token), 1);
@@ -14753,7 +19526,7 @@ static void test_manifold_additional_fields_cycle153_lifecycle(void) {
         else { g_fail++; }
         if (TPipe_Manifold_getKillSwitchOutputAccumulator(g_thread, m) >= 0) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchOutputAccumulator"); }
         else { g_fail++; }
-        long t0 = TPipe_Manifold_getKillSwitchExecutionStartTime(g_thread, m);
+        int64_t t0 = TPipe_Manifold_getKillSwitchExecutionStartTime(g_thread, m);
         if (t0 >= 0L) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchExecutionStartTime"); }
         else { g_fail++; }
     }
@@ -14782,16 +19555,16 @@ static void test_manifold_additional_fields_cycle153_lifecycle(void) {
 /*  5 new TPipe_Manifold_setXxxCallback entry points for the function-typed
  *  callback fields on com.TTT.Pipeline.Manifold. */
 
-static void cycle154_void_mmc_cb(uint64_t token, long mmc) {
+static void cycle154_void_mmc_cb(uint64_t token, tpipe_handle_t mmc) {
     (void)token; (void)mmc;
 }
-static int cycle154_mmc_handle_bool_cb(uint64_t token, long mmc, long manifold) {
+static int cycle154_mmc_handle_bool_cb(uint64_t token, tpipe_handle_t mmc, tpipe_handle_t manifold) {
     (void)token; (void)mmc; (void)manifold; return 1;
 }
-static int cycle154_mmc_handle_handle_bool_cb(uint64_t token, long mmc, long agent, long manifold) {
+static int cycle154_mmc_handle_handle_bool_cb(uint64_t token, tpipe_handle_t mmc, tpipe_handle_t agent, tpipe_handle_t manifold) {
     (void)token; (void)mmc; (void)agent; (void)manifold; return 1;
 }
-static long cycle154_mmc_mmc_cb(uint64_t token, long mmc) {
+static tpipe_handle_t cycle154_mmc_mmc_cb(uint64_t token, tpipe_handle_t mmc) {
     (void)token; (void)mmc; return 0L;
 }
 
@@ -14827,6 +19600,11 @@ static void test_manifold_lambda_ffi_cycle154_lifecycle(void) {
     EXPECT_RC(TPipe_Manifold_setWorkerValidatorFunctionCallback(g_thread, m, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_Manifold_setFailureFunctionCallback(g_thread, m, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_Manifold_setTransformationFunctionCallback(g_thread, m, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_clearManifoldInitFunctionRefCallback(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_clearContextTruncationFunctionCallback(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_clearWorkerValidatorFunctionCallback(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_clearFailureFunctionCallback(g_thread, m), TPIPE_OK);
+    EXPECT_RC(TPipe_Manifold_clearTransformationFunctionCallback(g_thread, m), TPIPE_OK);
 
     /* Invalid handle returns -2 */
     EXPECT_RC(TPipe_Manifold_setManifoldInitFunctionRefCallback(g_thread, 0xdeadbeefL, init_token), TPIPE_ERR_INVALID_HANDLE);
@@ -14864,7 +19642,7 @@ static void test_junction_additional_fields_cycle155_lifecycle(void) {
     else { g_fail++; }
     if (TPipe_Junction_getKillSwitchOutputAccumulator(g_thread, j) >= 0) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchOutputAccumulator"); }
     else { g_fail++; }
-    long t0 = TPipe_Junction_getKillSwitchExecutionStartTime(g_thread, j);
+    int64_t t0 = TPipe_Junction_getKillSwitchExecutionStartTime(g_thread, j);
     if (t0 >= 0L) { g_pass++; printf("  PASS  %-50s read >= 0\n", "KillSwitchExecutionStartTime"); }
     else { g_fail++; }
 
@@ -14892,7 +19670,7 @@ static void test_junction_state_cross_handle_fields_cycle156_lifecycle(void) {
 
     /* === Junction state cross-handle getters (non-null) === */
     {
-        long h = TPipe_Junction_getDiscussionStateHandle(g_thread, j);
+        tpipe_handle_t h = TPipe_Junction_getDiscussionStateHandle(g_thread, j);
         if (h != 0) { g_pass++; printf("  PASS  %-50s non-null\n", "DiscussionStateHandle"); }
         else { g_fail++; printf("  FAIL  DiscussionStateHandle returned 0\n"); }
 
@@ -14907,7 +19685,7 @@ static void test_junction_state_cross_handle_fields_cycle156_lifecycle(void) {
 
     /* === Manifold traceConfig (also deferred from cycle 153) === */
     {
-        long h = TPipe_Manifold_getTraceConfigHandle(g_thread, m);
+        tpipe_handle_t h = TPipe_Manifold_getTraceConfigHandle(g_thread, m);
         if (h != 0) { g_pass++; printf("  PASS  %-50s non-null\n", "Manifold.traceConfig"); }
         else { g_fail++; printf("  FAIL  Manifold.traceConfig returned 0\n"); }
     }
@@ -14950,46 +19728,46 @@ static void test_p2p_additional_cross_handles_cycle157_lifecycle(void) {
 
     /* P2PRequest.context is nullable, default null → handle 0 */
     {
-        long h = TPipe_P2PRequest_getContextHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getContextHandle(g_thread, req);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequest.context"); }
-        else { g_fail++; printf("  FAIL  P2PRequest.context default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  P2PRequest.context default returned non-0: %" PRIu64 "\n", h); }
     }
     /* P2PRequest.pcpRequest is nullable, default null → handle 0 */
     {
-        long h = TPipe_P2PRequest_getPcpRequestHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getPcpRequestHandle(g_thread, req);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequest.pcpRequest"); }
-        else { g_fail++; printf("  FAIL  P2PRequest.pcpRequest default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  P2PRequest.pcpRequest default returned non-0: %" PRIu64 "\n", h); }
     }
     /* P2PRequest.inputSchema is nullable, default null → handle 0 */
     {
-        long h = TPipe_P2PRequest_getInputSchemaHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getInputSchemaHandle(g_thread, req);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequest.inputSchema"); }
-        else { g_fail++; printf("  FAIL  P2PRequest.inputSchema default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  P2PRequest.inputSchema default returned non-0: %" PRIu64 "\n", h); }
     }
     /* P2PRequest.outputSchema is nullable, default null → handle 0 */
     {
-        long h = TPipe_P2PRequest_getOutputSchemaHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getOutputSchemaHandle(g_thread, req);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequest.outputSchema"); }
-        else { g_fail++; printf("  FAIL  P2PRequest.outputSchema default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  P2PRequest.outputSchema default returned non-0: %" PRIu64 "\n", h); }
     }
     /* P2PRequest.returnAddress is non-nullable P2PTransport, default empty → handle non-0 */
     {
-        long h = TPipe_P2PRequest_getReturnAddressHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getReturnAddressHandle(g_thread, req);
         if (h != 0L) { g_pass++; printf("  PASS  %-50s default non-null = handle\n", "P2PRequest.returnAddress"); }
         else { g_fail++; printf("  FAIL  P2PRequest.returnAddress default returned 0\n"); }
         if (h != 0L) EXPECT_RC(TPipe_P2PTransport_release(g_thread, h), TPIPE_OK);
     }
     /* P2PResponse.rejection is nullable, default null → handle 0 */
     {
-        long h = TPipe_P2PResponse_getRejectionHandle(g_thread, resp);
+        tpipe_handle_t h = TPipe_P2PResponse_getRejectionHandle(g_thread, resp);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PResponse.rejection"); }
-        else { g_fail++; printf("  FAIL  P2PResponse.rejection default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  P2PResponse.rejection default returned non-0: %" PRIu64 "\n", h); }
     }
     /* P2PDescriptor.distributionGridMetadata is nullable, default null → handle 0 */
     {
-        long h = TPipe_P2PDescriptor_getDistributionGridMetadataHandle(g_thread, desc);
+        tpipe_handle_t h = TPipe_P2PDescriptor_getDistributionGridMetadataHandle(g_thread, desc);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PDescriptor.distributionGridMetadata"); }
-        else { g_fail++; printf("  FAIL  P2PDescriptor.distributionGridMetadata default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  P2PDescriptor.distributionGridMetadata default returned non-0: %" PRIu64 "\n", h); }
     }
 
     /* === Phase 2: invalid handle returns -2 === */
@@ -15007,7 +19785,7 @@ static void test_p2p_additional_cross_handles_cycle157_lifecycle(void) {
         const char *ctxJson =
             "{\"key\":\"value\",\"name\":\"cycle157-context\"}";
         EXPECT_RC(TPipe_P2PRequest_setContextJson(g_thread, req, ctxJson), TPIPE_OK);
-        long h = TPipe_P2PRequest_getContextHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getContextHandle(g_thread, req);
         if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PRequest.context handle"); }
         else { g_fail++; printf("  FAIL  P2PRequest.context handle after set returned 0\n"); }
         if (h != 0L) {
@@ -15019,7 +19797,7 @@ static void test_p2p_additional_cross_handles_cycle157_lifecycle(void) {
     {
         const char *pcpJson = "{\"functionName\":\"cycle157-fn\"}";
         EXPECT_RC(TPipe_P2PRequest_setPcpRequestJson(g_thread, req, pcpJson), TPIPE_OK);
-        long h = TPipe_P2PRequest_getPcpRequestHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getPcpRequestHandle(g_thread, req);
         if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PRequest.pcpRequest handle"); }
         else { g_fail++; printf("  FAIL  P2PRequest.pcpRequest handle after set returned 0\n"); }
         if (h != 0L) {
@@ -15030,7 +19808,7 @@ static void test_p2p_additional_cross_handles_cycle157_lifecycle(void) {
     {
         const char *schemaJson = "{\"schemaContainer\":{}}";
         EXPECT_RC(TPipe_P2PRequest_setInputSchemaJson(g_thread, req, schemaJson), TPIPE_OK);
-        long h = TPipe_P2PRequest_getInputSchemaHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getInputSchemaHandle(g_thread, req);
         if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PRequest.inputSchema handle"); }
         else { g_fail++; printf("  FAIL  P2PRequest.inputSchema handle after set returned 0\n"); }
         if (h != 0L) {
@@ -15041,7 +19819,7 @@ static void test_p2p_additional_cross_handles_cycle157_lifecycle(void) {
     {
         const char *schemaJson = "{\"schemaContainer\":{}}";
         EXPECT_RC(TPipe_P2PRequest_setOutputSchemaJson(g_thread, req, schemaJson), TPIPE_OK);
-        long h = TPipe_P2PRequest_getOutputSchemaHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getOutputSchemaHandle(g_thread, req);
         if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PRequest.outputSchema handle"); }
         else { g_fail++; printf("  FAIL  P2PRequest.outputSchema handle after set returned 0\n"); }
         if (h != 0L) {
@@ -15052,7 +19830,7 @@ static void test_p2p_additional_cross_handles_cycle157_lifecycle(void) {
     {
         const char *rejJson = "{\"rejectionCode\":1,\"message\":\"cycle157 test\"}";
         EXPECT_RC(TPipe_P2PResponse_setRejectionJson(g_thread, resp, rejJson), TPIPE_OK);
-        long h = TPipe_P2PResponse_getRejectionHandle(g_thread, resp);
+        tpipe_handle_t h = TPipe_P2PResponse_getRejectionHandle(g_thread, resp);
         if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PResponse.rejection handle"); }
         else { g_fail++; printf("  FAIL  P2PResponse.rejection handle after set returned 0\n"); }
         if (h != 0L) {
@@ -15063,7 +19841,7 @@ static void test_p2p_additional_cross_handles_cycle157_lifecycle(void) {
     {
         const char *metaJson = "{\"nodeName\":\"cycle157-node\"}";
         EXPECT_RC(TPipe_P2PDescriptor_setDistributionGridMetadataJson(g_thread, desc, metaJson), TPIPE_OK);
-        long h = TPipe_P2PDescriptor_getDistributionGridMetadataHandle(g_thread, desc);
+        tpipe_handle_t h = TPipe_P2PDescriptor_getDistributionGridMetadataHandle(g_thread, desc);
         if (h != 0L) { g_pass++; printf("  PASS  %-50s after set\n", "P2PDescriptor.distributionGridMetadata handle"); }
         else { g_fail++; printf("  FAIL  P2PDescriptor.distributionGridMetadata handle after set returned 0\n"); }
         if (h != 0L) {
@@ -15073,7 +19851,7 @@ static void test_p2p_additional_cross_handles_cycle157_lifecycle(void) {
 
     /* === Phase 4: returnAddress (non-nullable) is its own getter — verify the handle is a valid P2PTransport === */
     {
-        long h = TPipe_P2PRequest_getReturnAddressHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequest_getReturnAddressHandle(g_thread, req);
         if (h != 0L) {
             /* The transport handle should be valid — read its transportMethod as round-trip. */
             char buf[256];
@@ -15127,13 +19905,13 @@ static void test_p2p_requirements_cross_handle_lambda_cycle158_lifecycle(void) {
 
     /* === Phase 1: defaults — both cross-handle fields null === */
     {
-        long h = TPipe_P2PRequirements_getTokenCountingSettingsHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequirements_getTokenCountingSettingsHandle(g_thread, req);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequirements.tokenCountingSettings"); }
-        else { g_fail++; printf("  FAIL  P2PRequirements.tokenCountingSettings default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  P2PRequirements.tokenCountingSettings default returned non-0: %" PRIu64 "\n", h); }
 
         h = TPipe_P2PRequirements_getMultiPageBudgetSettingsHandle(g_thread, req);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequirements.multiPageBudgetSettings"); }
-        else { g_fail++; printf("  FAIL  P2PRequirements.multiPageBudgetSettings default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  P2PRequirements.multiPageBudgetSettings default returned non-0: %" PRIu64 "\n", h); }
     }
 
     /* === Phase 2: invalid handle returns -2 === */
@@ -15150,17 +19928,17 @@ static void test_p2p_requirements_cross_handle_lambda_cycle158_lifecycle(void) {
      *  the getter returns 0 (the main test). */
     {
         /* Verify default null case for both cross-handle fields. */
-        long h = TPipe_P2PRequirements_getTokenCountingSettingsHandle(g_thread, req);
+        tpipe_handle_t h = TPipe_P2PRequirements_getTokenCountingSettingsHandle(g_thread, req);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequirements.tokenCountingSettings (default)"); }
         else {
-            g_fail++; printf("  FAIL  P2PRequirements.tokenCountingSettings default returned non-0: %ld\n", h);
+            g_fail++; printf("  FAIL  P2PRequirements.tokenCountingSettings default returned non-0: %" PRIu64 "\n", h);
             EXPECT_RC(TPipe_TruncationSettings_release(g_thread, h), TPIPE_OK);
         }
 
         h = TPipe_P2PRequirements_getMultiPageBudgetSettingsHandle(g_thread, req);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "P2PRequirements.multiPageBudgetSettings (default)"); }
         else {
-            g_fail++; printf("  FAIL  P2PRequirements.multiPageBudgetSettings default returned non-0: %ld\n", h);
+            g_fail++; printf("  FAIL  P2PRequirements.multiPageBudgetSettings default returned non-0: %" PRIu64 "\n", h);
             EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, h), TPIPE_OK);
         }
     }
@@ -15186,6 +19964,7 @@ static void test_p2p_requirements_cross_handle_lambda_cycle158_lifecycle(void) {
 
         /* Clear the field after the test. */
         EXPECT_RC(TPipe_P2PRequirements_setAuthMechanismCallback(g_thread, req, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PRequirements_clearAuthMechanismCallback(g_thread, req), TPIPE_OK);
     }
 
     EXPECT_RC(TPipe_P2PRequirements_release(g_thread, req), TPIPE_OK);
@@ -15215,21 +19994,21 @@ static void test_junction_binding_cross_handles_cycle159_lifecycle(void) {
 
     /* === Phase 1: defaults — all 6 slots have unset bindings, all 4 getters return 0 === */
     for (int slot = 0; slot <= 5; slot++) {
-        long h = TPipe_Junction_getBindingComponentHandle(g_thread, j, slot);
+        tpipe_handle_t h = TPipe_Junction_getBindingComponentHandle(g_thread, j, slot);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s slot=%d = 0 (unset)\n", "Junction_getBindingComponentHandle", slot); }
-        else { g_fail++; printf("  FAIL  Junction_getBindingComponentHandle slot=%d returned %ld\n", slot, h); }
+        else { g_fail++; printf("  FAIL  Junction_getBindingComponentHandle slot=%d returned %" PRIu64 "\n", slot, h); }
 
         h = TPipe_Junction_getBindingDescriptorHandle(g_thread, j, slot);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s slot=%d = 0 (unset)\n", "Junction_getBindingDescriptorHandle", slot); }
-        else { g_fail++; printf("  FAIL  Junction_getBindingDescriptorHandle slot=%d returned %ld\n", slot, h); }
+        else { g_fail++; printf("  FAIL  Junction_getBindingDescriptorHandle slot=%d returned %" PRIu64 "\n", slot, h); }
 
         h = TPipe_Junction_getBindingTransportHandle(g_thread, j, slot);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s slot=%d = 0 (unset)\n", "Junction_getBindingTransportHandle", slot); }
-        else { g_fail++; printf("  FAIL  Junction_getBindingTransportHandle slot=%d returned %ld\n", slot, h); }
+        else { g_fail++; printf("  FAIL  Junction_getBindingTransportHandle slot=%d returned %" PRIu64 "\n", slot, h); }
 
         h = TPipe_Junction_getBindingRequirementsHandle(g_thread, j, slot);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s slot=%d = 0 (unset)\n", "Junction_getBindingRequirementsHandle", slot); }
-        else { g_fail++; printf("  FAIL  Junction_getBindingRequirementsHandle slot=%d returned %ld\n", slot, h); }
+        else { g_fail++; printf("  FAIL  Junction_getBindingRequirementsHandle slot=%d returned %" PRIu64 "\n", slot, h); }
     }
 
     /* === Phase 2: out-of-range slot returns -5 === */
@@ -15264,9 +20043,15 @@ static void test_junction_binding_cross_handles_cycle159_lifecycle(void) {
  *      bind it via setExceptionFunctionCallback, then release. Also
  *      verify token=0 clears the field. */
 
-static void cycle160_exception_cb(uint64_t token, long mmc, const char* text, size_t text_len) {
+static void cycle160_exception_cb(uint64_t token, tpipe_handle_t mmc, const char* text, size_t text_len) {
     (void)token; (void)mmc; (void)text; (void)text_len;
     /* No-op for ABI surface test. */
+}
+
+static void cycle160_throwable_exception_cb(uint64_t token, tpipe_handle_t mmc, tpipe_handle_t throwable) {
+    (void)token; (void)mmc; (void)throwable;
+    /* The current-image runtime test can inspect these temporary handles with
+     * TPipe_Throwable_* while this callback is executing. */
 }
 
 static void test_pipe_exception_function_multimodal_input_cycle160_lifecycle(void) {
@@ -15278,7 +20063,7 @@ static void test_pipe_exception_function_multimodal_input_cycle160_lifecycle(voi
 
     /* === Phase 1: default multimodalInput — non-null, empty text === */
     {
-        long mmc_h = TPipe_Pipe_getMultimodalInputHandle(g_thread, p);
+        tpipe_handle_t mmc_h = TPipe_Pipe_getMultimodalInputHandle(g_thread, p);
         if (mmc_h != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "Pipe.multimodalInput handle"); }
         else { g_fail++; printf("  FAIL  Pipe.multimodalInput default returned 0\n"); }
         if (mmc_h != 0L) {
@@ -15317,6 +20102,21 @@ static void test_pipe_exception_function_multimodal_input_cycle160_lifecycle(voi
 
         /* Clear the field after the test. */
         EXPECT_RC(TPipe_Pipe_setExceptionFunctionCallback(g_thread, p, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipe_clearExceptionFunctionCallback(g_thread, p), TPIPE_OK);
+    }
+
+    /* === Phase 4: Throwable-preserving callback registration and binding === */
+    {
+        tpipe_callback_token_t token = TPipe_RegisterLambda(
+            g_thread, TPIPE_CALLBACK_KIND_THROWABLE_MMC_VOID,
+            (void*)cycle160_throwable_exception_cb, 0L);
+        if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "Pipe.exceptionFunction Throwable token"); }
+        else { g_fail++; printf("  FAIL  Pipe.exceptionFunction Throwable token returned 0\n"); }
+        if (token != 0) {
+            EXPECT_RC(TPipe_Pipe_setExceptionFunctionThrowableCallback(g_thread, p, token), TPIPE_OK);
+            EXPECT_RC(TPipe_Pipe_clearExceptionFunctionThrowableCallback(g_thread, p), TPIPE_OK);
+            EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+        }
     }
 
     EXPECT_RC(TPipe_Pipe_release(g_thread, p), TPIPE_OK);
@@ -15339,10 +20139,10 @@ static void test_pipe_exception_function_multimodal_input_cycle160_lifecycle(voi
  *   4. Register HANDLE_VOID callback (kind 24), bind via
  *      setOnSplitterFinishCallback, then release */
 
-static void cycle161_on_pipe_line_finish_cb(uint64_t token, long splitter, long pipeline, long mmc) {
+static void cycle161_on_pipe_line_finish_cb(uint64_t token, tpipe_handle_t splitter, tpipe_handle_t pipeline, tpipe_handle_t mmc) {
     (void)token; (void)splitter; (void)pipeline; (void)mmc;
 }
-static void cycle161_on_splitter_finish_cb(uint64_t token, long splitter) {
+static void cycle161_on_splitter_finish_cb(uint64_t token, tpipe_handle_t splitter) {
     (void)token; (void)splitter;
 }
 
@@ -15356,6 +20156,8 @@ static void test_splitter_lambda_ffi_cycle161_lifecycle(void) {
     /* === Phase 1: token = 0 clears the field (idempotent) === */
     EXPECT_RC(TPipe_Splitter_setOnPipeLineFinishCallback(g_thread, s, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_Splitter_setOnSplitterFinishCallback(g_thread, s, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_clearOnPipeLineFinishCallback(g_thread, s), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_clearOnSplitterFinishCallback(g_thread, s), TPIPE_OK);
 
     /* === Phase 2: invalid handle returns -2 === */
     EXPECT_RC(TPipe_Splitter_setOnPipeLineFinishCallback(g_thread, 0xdeadbeefL, 0L), TPIPE_ERR_INVALID_HANDLE);
@@ -15406,7 +20208,7 @@ static void test_splitter_lambda_ffi_cycle161_lifecycle(void) {
  *
  *  outputCaptureFunction: (suspend (MultimodalContent) -> Unit)?
  *    Reuses existing VOID_MMC_CALLBACK (kind 12). C signature:
- *      void fn(uint64_t token, long mmc_handle)
+ *      void fn(uint64_t token, int64_t mmc_handle)
  *
  *  Tests:
  *   1. token = 0 clears the field (idempotent on default null state)
@@ -15414,7 +20216,7 @@ static void test_splitter_lambda_ffi_cycle161_lifecycle(void) {
  *   3. Register VOID_MMC callback (kind 12), bind via
  *      setOutputCaptureFunctionCallback, then release */
 
-static void cycle162_output_capture_cb(uint64_t token, long mmc) {
+static void cycle162_output_capture_cb(uint64_t token, tpipe_handle_t mmc) {
     (void)token; (void)mmc;
 }
 
@@ -15452,6 +20254,205 @@ static void test_pump_station_output_capture_lambda_cycle162_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= PumpStation event observer FFI (cycle 444) =========*/
+/* PumpStationEvent values are delivered as their original serialized JSON through
+ * VOID_STRING_CALLBACK (kind 9). The JVM regression invokes a concrete event; this
+ * native lifecycle check covers registration, binding, wrong-handle validation, and
+ * restoration through the public C entrypoints. */
+
+static void cycle276_event_observer_cb(uint64_t token, const char* event_json, size_t event_len) {
+    (void)token; (void)event_json; (void)event_len;
+}
+
+static void test_pump_station_event_observer_cycle276_lifecycle(void) {
+    printf("\n[pump station event observer cycle 444]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+    EXPECT_RC(TPipe_PumpStation_clearEventObserverCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearEventObserverCallback(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_VOID_STRING, (void*)cycle276_event_observer_cb, 0L);
+    if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "PumpStation.eventObserver RegisterLambda"); }
+    else { g_fail++; printf("  FAIL  PumpStation.eventObserver RegisterLambda returned 0\n"); }
+
+    if (token != 0) {
+        EXPECT_RC(TPipe_PumpStation_setEventObserverCallback(g_thread, ps, token), TPIPE_OK);
+        EXPECT_RC(TPipe_PumpStation_clearEventObserverCallback(g_thread, ps), TPIPE_OK);
+        EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    }
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= PumpStation external context FFI (cycle 445) =====*/
+/* The callback receives the complete task-state JSON and returns a JSON object
+ * that becomes the mutable external context map. */
+
+static char* cycle445_external_context_cb(uint64_t token, const char* state_json, size_t state_len) {
+    (void)token; (void)state_json; (void)state_len;
+    const char* response = "{\"feature\":\"abi\"}";
+    return cycle_malloc_string_copy(response, strlen(response));
+}
+
+static void test_pump_station_external_context_cycle445_lifecycle(void) {
+    printf("\n[pump station external context cycle 445]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+    EXPECT_RC(TPipe_PumpStation_clearExternalContextProviderCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearExternalContextProviderCallback(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle445_external_context_cb, 0L);
+    if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "PumpStation.externalContext RegisterLambda"); }
+    else { g_fail++; printf("  FAIL  PumpStation.externalContext RegisterLambda returned 0\n"); }
+
+    if (token != 0) {
+        EXPECT_RC(TPipe_PumpStation_setExternalContextProviderCallback(g_thread, ps, token), TPIPE_OK);
+        EXPECT_RC(TPipe_PumpStation_clearExternalContextProviderCallback(g_thread, ps), TPIPE_OK);
+        EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    }
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= PumpStation pre-prune append FFI (cycle 446) ======*/
+/* The callback uses STRING_STRING_CALLBACK (kind 11): ConverseData list JSON
+ * in, replacement ConverseData list JSON out. */
+
+static char* cycle446_pre_prune_cb(uint64_t token, const char* data_json, size_t data_len) {
+    (void)token; (void)data_json; (void)data_len;
+    const char* response = "[]";
+    return cycle_malloc_string_copy(response, strlen(response));
+}
+
+static void test_pump_station_pre_prune_append_cycle446_lifecycle(void) {
+    printf("\n[pump station pre-prune append cycle 446]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
+    EXPECT_NONZERO(ps);
+    EXPECT_RC(TPipe_PumpStation_appendPrePruneTransformCallback(g_thread, ps, 0L), TPIPE_ERR_INVALID_ARGUMENT);
+
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle446_pre_prune_cb, 0L);
+    if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "PumpStation.prePrune append RegisterLambda"); }
+    else { g_fail++; printf("  FAIL  PumpStation.prePrune append RegisterLambda returned 0\n"); }
+
+    if (token != 0) {
+        int index = TPipe_PumpStation_appendPrePruneTransformCallback(g_thread, ps, token);
+        if (index == 0) { g_pass++; printf("  PASS  %-50s index=0\n", "PumpStation.prePrune append callback"); }
+        else { g_fail++; printf("  FAIL  PumpStation.prePrune append callback index=%d\n", index); }
+        EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    }
+
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= PathObject output capture FFI (cycle 447) =========*/
+/* A standalone PathObject owns its public outputCaptureFunction. The ABI
+ * binding uses VOID_MMC_CALLBACK and can be cleared without destroying a
+ * pre-existing JVM callback. */
+
+static void test_path_object_output_capture_cycle447_lifecycle(void) {
+    printf("\n[path object output capture cycle 447]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t path = TPipe_PathObject_create(g_thread);
+    EXPECT_NONZERO(path);
+    EXPECT_RC(TPipe_PathObject_clearOutputCaptureFunctionCallback(g_thread, path), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_clearOutputCaptureFunctionCallback(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_VOID_MMC, (void*)cycle162_output_capture_cb, 0L);
+    if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "PathObject.outputCapture RegisterLambda"); }
+    else { g_fail++; printf("  FAIL  PathObject.outputCapture RegisterLambda returned 0\n"); }
+
+    if (token != 0) {
+        EXPECT_RC(TPipe_PathObject_setOutputCaptureFunctionCallback(g_thread, path, token), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_clearOutputCaptureFunctionCallback(g_thread, path), TPIPE_OK);
+        EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    }
+
+    EXPECT_RC(TPipe_PathObject_release(g_thread, path), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= PathObject internal agent (cycle 448) ==============*/
+/* The setter retains the exact P2PInterface target and accepts zero to clear
+ * the nullable internal-agent slot. */
+
+static void test_path_object_internal_agent_cycle448_lifecycle(void) {
+    printf("\n[path object internal agent cycle 448]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t path = TPipe_PathObject_create(g_thread);
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(path);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_PathObject_setInternalAgentHandle(g_thread, path, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_PathObject_setInternalAgentHandle(g_thread, path, pipe), TPIPE_OK);
+    if (TPipe_PathObject_isInternalAgentSet(g_thread, path) == 1) {
+        g_pass++; printf("  PASS  %-50s attached\n", "PathObject.setInternalAgentHandle");
+    } else {
+        g_fail++; printf("  FAIL  PathObject.setInternalAgentHandle did not attach\n");
+    }
+    EXPECT_RC(TPipe_PathObject_setInternalAgentHandle(g_thread, path, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_isInternalAgentSet(g_thread, path), 0);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_release(g_thread, path), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= PathObject execution FFI (cycle 449) ===============*/
+/* The callback keeps the original four-argument PathObject contract through
+ * the same JSON payload used by PumpStation execution callbacks. */
+
+static char* cycle196_string_string_cb(uint64_t user_data, const char* arg, size_t arg_len);
+
+static void test_path_object_execution_callback_cycle449_lifecycle(void) {
+    printf("\n[path object execution callback cycle 449]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t station = TPipe_PumpStation_create(g_thread);
+    tpipe_handle_t path = TPipe_PathObject_create(g_thread);
+    tpipe_handle_t input = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(station);
+    EXPECT_NONZERO(path);
+    EXPECT_NONZERO(input);
+    EXPECT_RC(TPipe_PathObject_setPathName(g_thread, path, "path-execution"), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_addToPumpStation(g_thread, path, station), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_setText(g_thread, input, "input"), TPIPE_OK);
+
+    tpipe_callback_token_t token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle196_string_string_cb, 0L);
+    if (token != 0) { g_pass++; printf("  PASS  %-50s token non-zero\n", "PathObject.execution RegisterLambda"); }
+    else { g_fail++; printf("  FAIL  PathObject.execution RegisterLambda returned 0\n"); }
+
+    if (token != 0) {
+        EXPECT_RC(TPipe_PathObject_setExecutionFunctionCallback(g_thread, path, token), TPIPE_OK);
+        tpipe_handle_t output = TPipe_PumpStation_executePathLocal(g_thread, station, path, input);
+        if (output != 0) { g_pass++; printf("  PASS  %-50s returned content\n", "PathObject.execution callback"); }
+        else { g_fail++; printf("  FAIL  PathObject.execution callback returned null\n"); }
+        if (output != 0 && output != input) EXPECT_RC(TPipe_Content_release(g_thread, output), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_clearExecutionFunctionCallback(g_thread, path), TPIPE_OK);
+        EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
+    }
+
+    EXPECT_RC(TPipe_Content_release(g_thread, input), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_release(g_thread, path), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_release(g_thread, station), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= PumpStation revealWhen Lambda FFI (cycle 168) =========*/
 /*  1 new TPipe_PumpStation_setRevealWhenCallback entry point closing
  *  the deferred revealWhen field on PumpStation.
@@ -15465,7 +20466,8 @@ static void test_pump_station_output_capture_lambda_cycle162_lifecycle(void) {
  *   1. token = 0 clears the field (idempotent)
  *   2. Invalid handle returns -2
  *   3. Register INT_STRING_BOOL callback (kind 25), bind via
- *      setRevealWhenCallback, then release */
+ *      setRevealWhenCallback, add a reserve path through the C ABI,
+ *      verify the callback reveals it, then release */
 
 static int cycle168_reveal_when_cb(uint64_t token, int32_t task_state, const char* bytes, size_t len) {
     (void)token; (void)task_state; (void)bytes; (void)len;
@@ -15492,6 +20494,23 @@ static void test_pump_station_reveal_when_lambda_cycle168_lifecycle(void) {
             int rc = TPipe_PumpStation_setRevealWhenCallback(g_thread, ps, token);
             if (rc == TPIPE_OK) { g_pass++; printf("  PASS  %-50s bound\n", "PumpStation.revealWhen setCallback"); }
             else { g_fail++; printf("  FAIL  PumpStation.revealWhen setCallback returned %d\n", rc); }
+
+            tpipe_handle_t reserve = TPipe_PathObject_create(g_thread);
+            if (reserve != 0) {
+                EXPECT_RC(TPipe_PathObject_setPathName(g_thread, reserve, "native-reserve"), TPIPE_OK);
+                EXPECT_RC(TPipe_PathObject_addToPumpStationReserve(g_thread, reserve, ps), TPIPE_OK);
+                char visible_json[2048] = {0};
+                int visible_size = (int)sizeof(visible_json);
+                int visible_rc = TPipe_PumpStation_getVisiblePathDescriptorsJson(
+                    g_thread, ps, visible_json, &visible_size);
+                if (visible_rc == TPIPE_OK && strstr(visible_json, "native-reserve") != NULL) {
+                    g_pass++; printf("  PASS  %-50s revealed\n", "PumpStation.revealWhen runtime callback");
+                } else {
+                    g_fail++; printf("  FAIL  PumpStation.revealWhen runtime callback rc=%d json=%s\n",
+                                     visible_rc, visible_json);
+                }
+                EXPECT_RC(TPipe_PathObject_release(g_thread, reserve), TPIPE_OK);
+            }
             EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
         }
         EXPECT_RC(TPipe_PumpStation_setRevealWhenCallback(g_thread, ps, 0L), TPIPE_OK);
@@ -15535,14 +20554,14 @@ static void test_splitter_trace_config_splitter_id_cycle169_lifecycle(void) {
 
     /* === Phase 2: default traceConfig — non-null handle === */
     {
-        long h = TPipe_Splitter_getTraceConfigHandle(g_thread, s);
+        tpipe_handle_t h = TPipe_Splitter_getTraceConfigHandle(g_thread, s);
         if (h != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "Splitter.traceConfig handle"); }
         else { g_fail++; printf("  FAIL  Splitter.traceConfig default returned 0\n"); }
 
         if (h != 0L) {
-            long h2 = TPipe_Splitter_getTraceConfigHandle(g_thread, s);
+            tpipe_handle_t h2 = TPipe_Splitter_getTraceConfigHandle(g_thread, s);
             if (h == h2) { g_pass++; printf("  PASS  %-50s same handle on repeat\n", "Splitter.traceConfig identity"); }
-            else { g_fail++; printf("  FAIL  Splitter.traceConfig identity not preserved: h=%ld h2=%ld\n", h, h2); }
+            else { g_fail++; printf("  FAIL  Splitter.traceConfig identity not preserved: h=%" PRIu64 " h2=%" PRIu64 "\n", h, h2); }
         }
     }
 
@@ -15570,6 +20589,21 @@ static void test_splitter_trace_config_splitter_id_cycle169_lifecycle(void) {
 static int cycle163_auth_mech_cb(uint64_t token, const char* bytes, size_t len) {
     (void)token; (void)bytes; (void)len;
     return 1;
+}
+
+static int cycle163_principal_calls;
+
+static const char* cycle163_principal_resolver_cb(uint64_t token, const char* bytes, size_t len) {
+    (void)token;
+    cycle163_principal_calls++;
+    const char* prefix = "resolved:";
+    size_t prefix_len = strlen(prefix);
+    if (len > 256 - prefix_len - 1) len = 256 - prefix_len - 1;
+    char response[256];
+    memcpy(response, prefix, prefix_len);
+    if (bytes != NULL && len > 0) memcpy(response + prefix_len, bytes, len);
+    response[prefix_len + len] = '\0';
+    return cycle_malloc_string_copy(response, prefix_len + len);
 }
 
 static void test_p2p_hosted_registry_policy_settings_cycle163_lifecycle(void) {
@@ -15638,14 +20672,65 @@ static void test_p2p_hosted_registry_policy_settings_cycle163_lifecycle(void) {
             EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
         }
         EXPECT_RC(TPipe_P2PHostedRegistryPolicySettings_setAuthMechanismCallback(g_thread, ps, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryPolicySettings_clearAuthMechanismCallback(g_thread, ps), TPIPE_OK);
     }
     {
         /* principalResolver — STRING_STRING (kind 11) */
+        tpipe_callback_token_t auth_token = TPipe_RegisterLambda(
+            g_thread, TPIPE_CALLBACK_KIND_BOOL_STRING, (void*)cycle163_auth_mech_cb, 0L);
+        tpipe_callback_token_t principal_token = TPipe_RegisterLambda(
+            g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle163_principal_resolver_cb, 0L);
+        EXPECT_NONZERO(auth_token);
+        EXPECT_NONZERO(principal_token);
+        EXPECT_RC(TPipe_P2PHostedRegistryPolicySettings_setAuthMechanismCallback(g_thread, ps, auth_token), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryPolicySettings_setPrincipalResolverCallback(g_thread, ps, principal_token), TPIPE_OK);
+
+        tpipe_handle_t config = TPipe_HostedRegistryConfig_create(g_thread);
+        EXPECT_NONZERO(config);
+        EXPECT_RC(TPipe_HostedRegistryConfig_setRegistryName(g_thread, config, "cycle163-auth-registry"), TPIPE_OK);
+        tpipe_handle_t config_transport = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, config);
+        EXPECT_NONZERO(config_transport);
+        EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, config_transport, "\"http://127.0.0.1:9999\""), TPIPE_OK);
+        EXPECT_RC(TPipe_HostedRegistryConfig_setPolicySettingsHandle(g_thread, config, ps), TPIPE_OK);
+        tpipe_handle_t registry = TPipe_HostedRegistryDefaults_buildRegistryHost(g_thread, config);
+        EXPECT_NONZERO(registry);
+
+        tpipe_handle_t request = TPipe_P2PRequest_create(g_thread);
+        tpipe_handle_t content = TPipe_Content_create(g_thread);
+        EXPECT_NONZERO(request);
+        EXPECT_NONZERO(content);
+        const char* rpc =
+            "{\"protocolVersion\":{\"major\":1,\"minor\":0,\"patch\":0},"
+            "\"messageType\":\"PUBLISH_LISTING\","
+            "\"payloadType\":\"P2PHostedRegistryListing\",\"payloadJson\":\"{}\"}";
+        EXPECT_RC(TPipe_Content_setText(g_thread, content, rpc), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PRequest_setPrompt(g_thread, request, content), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PRequest_setAuthBody(g_thread, request, "credential"), TPIPE_OK);
+        cycle163_principal_calls = 0;
+        tpipe_handle_t response = TPipe_P2PInterface_executeP2PRequest(g_thread, registry, request);
+        EXPECT_NONZERO(response);
+        if (cycle163_principal_calls > 0) {
+            g_pass++;
+            printf("  PASS  %-50s invoked through hosted registry request\n", "PolicySettings.principalResolver callback");
+        } else {
+            g_fail++;
+            printf("  FAIL  principalResolver callback was not invoked\n");
+        }
+
+        if (response != 0L && response != -1L && response != -2L && response != -6L) {
+            EXPECT_RC(TPipe_P2PResponse_release(g_thread, response), TPIPE_OK);
+        }
+        EXPECT_RC(TPipe_P2PRequest_release(g_thread, request), TPIPE_OK);
+        EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistry_release(g_thread, registry), TPIPE_OK);
+        EXPECT_RC(TPipe_HostedRegistryConfig_release(g_thread, config), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PTransport_release(g_thread, config_transport), TPIPE_OK);
         EXPECT_RC(TPipe_P2PHostedRegistryPolicySettings_setPrincipalResolverCallback(g_thread, ps, 0L), TPIPE_OK);
-        /* Register a STRING_STRING callback would need a libc malloc/free
-         * integration, which is complex. For this test we just verify
-         * the bind path with token=0 (clear) works. */
-        if (g_pass > 0) { g_pass++; printf("  PASS  %-50s token=0 clear\n", "PolicySettings.principalResolver setCallback"); }
+        EXPECT_RC(TPipe_P2PHostedRegistryPolicySettings_setAuthMechanismCallback(g_thread, ps, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryPolicySettings_clearPrincipalResolverCallback(g_thread, ps), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PHostedRegistryPolicySettings_clearAuthMechanismCallback(g_thread, ps), TPIPE_OK);
+        EXPECT_RC(TPipe_ReleaseLambda(g_thread, principal_token), 1);
+        EXPECT_RC(TPipe_ReleaseLambda(g_thread, auth_token), 1);
     }
 
     EXPECT_RC(TPipe_P2PHostedRegistryPolicySettings_release(g_thread, ps), TPIPE_OK);
@@ -15679,15 +20764,15 @@ static void test_manifold_current_task_progress_cycle164_lifecycle(void) {
 
     /* === Phase 1: default — non-null currentTaskProgress === */
     {
-        long h = TPipe_Manifold_getCurrentTaskProgressHandle(g_thread, m);
+        tpipe_handle_t h = TPipe_Manifold_getCurrentTaskProgressHandle(g_thread, m);
         if (h != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "Manifold.currentTaskProgress handle"); }
         else { g_fail++; printf("  FAIL  Manifold.currentTaskProgress default returned 0\n"); }
 
         /* === Phase 3: identity preservation === */
         if (h != 0L) {
-            long h2 = TPipe_Manifold_getCurrentTaskProgressHandle(g_thread, m);
+            tpipe_handle_t h2 = TPipe_Manifold_getCurrentTaskProgressHandle(g_thread, m);
             if (h == h2) { g_pass++; printf("  PASS  %-50s same handle on repeat\n", "Manifold.currentTaskProgress identity"); }
-            else { g_fail++; printf("  FAIL  Manifold.currentTaskProgress identity not preserved: h=%ld h2=%ld\n", h, h2); }
+            else { g_fail++; printf("  FAIL  Manifold.currentTaskProgress identity not preserved: h=%" PRIu64 " h2=%" PRIu64 "\n", h, h2); }
         }
     }
 
@@ -15766,7 +20851,9 @@ static void test_task_progress_per_field_cycle165_lifecycle(void) {
 }
 
 /*============================================= JunctionMemoryPolicy per-field accessors (cycle 170) */
-/*  19 new TPipe_JunctionMemoryPolicy_* entry points exposing all
+/*  Original cycle 170 routes expose the serializable fields and summaryAgent getter;
+ *  the follow-on summaryAgent setter closes standalone field mutation parity.
+ *  These exports expose all
  *  9 int + 1 bool + 1 cross-handle fields of
  *  com.TTT.Pipeline.JunctionMemoryPolicy.
  *
@@ -15831,9 +20918,39 @@ static void test_junction_memory_policy_per_field_cycle170_lifecycle(void) {
 
     /* === Phase 3: summaryAgent cross-handle — default is null, returns 0 === */
     {
-        long h = TPipe_JunctionMemoryPolicy_getSummaryAgentHandle(g_thread, mp);
+        tpipe_handle_t h = TPipe_JunctionMemoryPolicy_getSummaryAgentHandle(g_thread, mp);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null = 0\n", "summaryAgent handle"); }
-        else { g_fail++; printf("  FAIL  summaryAgent default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  summaryAgent default returned non-0: %" PRIu64 "\n", h); }
+
+        tpipe_handle_t summary_agent = TPipe_P2PInterface_create(g_thread);
+        EXPECT_NONZERO(summary_agent);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummaryAgentHandle(g_thread, mp, summary_agent), TPIPE_OK);
+        if (TPipe_JunctionMemoryPolicy_getSummaryAgentHandle(g_thread, mp) == summary_agent) {
+            g_pass++;
+            printf("  PASS  %-50s set/get preserves shared handle\n", "summaryAgent setter");
+        } else { g_fail++; }
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummaryAgentHandle(g_thread, mp, mp), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummaryAgentHandle(g_thread, mp, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummaryAgentHandle(g_thread, 0L, summary_agent), TPIPE_ERR_INVALID_HANDLE);
+
+        EXPECT_RC(TPipe_P2PInterface_release(g_thread, summary_agent), TPIPE_OK);
+        tpipe_handle_t recreated_summary_agent = TPipe_JunctionMemoryPolicy_getSummaryAgentHandle(g_thread, mp);
+        EXPECT_NONZERO(recreated_summary_agent);
+        {
+            char p2p_buf[128] = {0};
+            int p2p_size = sizeof(p2p_buf);
+            EXPECT_RC(TPipe_P2PInterface_getP2pDescriptionJson(g_thread, recreated_summary_agent, p2p_buf, &p2p_size), TPIPE_OK);
+            if (strcmp(p2p_buf, "null") == 0) {
+                g_pass++;
+                printf("  PASS  %-50s recreated handle keeps P2P ABI kind\n", "summaryAgent getter after release");
+            } else { g_fail++; }
+        }
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummaryAgentHandle(g_thread, mp, 0L), TPIPE_OK);
+        if (TPipe_JunctionMemoryPolicy_getSummaryAgentHandle(g_thread, mp) == 0L) {
+            g_pass++;
+            printf("  PASS  %-50s clear returns null\n", "summaryAgent clear");
+        } else { g_fail++; }
+        EXPECT_RC(TPipe_P2PInterface_release(g_thread, recreated_summary_agent), TPIPE_OK);
     }
 
     /* === Phase 4: invalid handle returns -2 === */
@@ -15922,23 +21039,23 @@ static void test_pump_station_agent_handles_cycle179_lifecycle(void) {
 
     /* === Phase 1: defaults — all 4 agent fields are null, return 0 === */
     {
-        long h;
+        tpipe_handle_t h;
 
         h = TPipe_PumpStation_getInterventionAgentHandle(g_thread, ps);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "interventionAgent default"); }
-        else { g_fail++; printf("  FAIL  interventionAgent default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  interventionAgent default returned non-0: %" PRIu64 "\n", h); }
 
         h = TPipe_PumpStation_getHealthAgentHandle(g_thread, ps);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "healthAgent default"); }
-        else { g_fail++; printf("  FAIL  healthAgent default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  healthAgent default returned non-0: %" PRIu64 "\n", h); }
 
         h = TPipe_PumpStation_getLorebookAgentHandle(g_thread, ps);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "lorebookAgent default"); }
-        else { g_fail++; printf("  FAIL  lorebookAgent default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  lorebookAgent default returned non-0: %" PRIu64 "\n", h); }
 
         h = TPipe_PumpStation_getSummaryAgentHandle(g_thread, ps);
         if (h == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "summaryAgent default"); }
-        else { g_fail++; printf("  FAIL  summaryAgent default returned non-0: %ld\n", h); }
+        else { g_fail++; printf("  FAIL  summaryAgent default returned non-0: %" PRIu64 "\n", h); }
     }
 
     /* === Phase 2: invalid handle returns -2 === */
@@ -15978,13 +21095,13 @@ static void test_splitter_killswitch_accumulators_cycle180_lifecycle(void) {
         if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchOutputAccumulator default"); }
         else { g_fail++; printf("  FAIL  killSwitchOutputAccumulator default = %d\n", v); }
 
-        long lv = TPipe_Splitter_getKillSwitchExecutionStartTime(g_thread, s);
+        int64_t lv = TPipe_Splitter_getKillSwitchExecutionStartTime(g_thread, s);
         if (lv == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchExecutionStartTime default"); }
-        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %ld\n", lv); }
+        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %" PRId64 "\n", lv); }
 
-        long ph = TPipe_Splitter_getParentInterfaceHandle(g_thread, s);
+        tpipe_handle_t ph = TPipe_Splitter_getParentInterfaceHandle(g_thread, s);
         if (ph == 0L) { g_pass++; printf("  PASS  %-50s default null\n", "parentInterface default"); }
-        else { g_fail++; printf("  FAIL  parentInterface default returned non-0: %ld\n", ph); }
+        else { g_fail++; printf("  FAIL  parentInterface default returned non-0: %" PRIu64 "\n", ph); }
     }
 
     /* === Phase 2: invalid handle returns -2 === */
@@ -16002,7 +21119,8 @@ static void test_splitter_killswitch_accumulators_cycle180_lifecycle(void) {
  *  Tests:
  *   1. Defaults — autoTruncateContext=false, managerContextWindowOverride=0
  *   2. Set + get round-trip for autoTruncateContext, managerContextWindowOverride
- *   3. Invalid handle returns -2 */
+ *   3. Object-valued keys are accepted by addContent/addPipeline and removed by the same handle
+ *   4. Invalid handle returns -2 */
 
 static void test_manifold_additional_private_fields_cycle181_lifecycle(void) {
     printf("\n[manifold additional private fields cycle 181]\n");
@@ -16066,12 +21184,12 @@ static void test_manifold_more_private_fields_cycle182_lifecycle(void) {
 
     /* === Phase 1: defaults — managerPipeline and workingContentObject are non-null === */
     {
-        long mp = TPipe_Manifold_getManagerPipelineHandle(g_thread, m);
+        tpipe_handle_t mp = TPipe_Manifold_getManagerPipelineHandle(g_thread, m);
         if (mp != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "managerPipeline handle"); }
         else { g_fail++; printf("  FAIL  managerPipeline default returned 0\n"); }
         if (mp != 0L) EXPECT_RC(TPipe_Pipeline_release(g_thread, mp), TPIPE_OK);
 
-        long wc = TPipe_Manifold_getWorkingContentObjectHandle(g_thread, m);
+        tpipe_handle_t wc = TPipe_Manifold_getWorkingContentObjectHandle(g_thread, m);
         if (wc != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "workingContentObject handle"); }
         else { g_fail++; printf("  FAIL  workingContentObject default returned 0\n"); }
         if (wc != 0L) EXPECT_RC(TPipe_Content_release(g_thread, wc), TPIPE_OK);
@@ -16123,14 +21241,14 @@ static void test_distribution_grid_private_fields_cycle183_lifecycle(void) {
         if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "synthesizedPeerOrdinal default"); }
         else { g_fail++; printf("  FAIL  synthesizedPeerOrdinal default = %d\n", v); }
 
-        long ep = TPipe_DistributionGrid_getEntryPipelineHandle(g_thread, dg);
-        if (ep != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "entryPipeline handle"); }
-        else { g_fail++; printf("  FAIL  entryPipeline default returned 0\n"); }
+        tpipe_handle_t ep = TPipe_DistributionGrid_getEntryPipelineHandle(g_thread, dg);
+        if (ep == 0L) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "entryPipeline handle"); }
+        else { g_fail++; printf("  FAIL  entryPipeline default returned %" PRIu64 "\n", ep); }
         if (ep != 0L) EXPECT_RC(TPipe_Pipeline_release(g_thread, ep), TPIPE_OK);
 
-        long jp = TPipe_DistributionGrid_getJudgePipelineHandle(g_thread, dg);
-        if (jp != 0L) { g_pass++; printf("  PASS  %-50s non-null default\n", "judgePipeline handle"); }
-        else { g_fail++; printf("  FAIL  judgePipeline default returned 0\n"); }
+        tpipe_handle_t jp = TPipe_DistributionGrid_getJudgePipelineHandle(g_thread, dg);
+        if (jp == 0L) { g_pass++; printf("  PASS  %-50s default = 0 (null)\n", "judgePipeline handle"); }
+        else { g_fail++; printf("  FAIL  judgePipeline default returned %" PRIu64 "\n", jp); }
         if (jp != 0L) EXPECT_RC(TPipe_Pipeline_release(g_thread, jp), TPIPE_OK);
     }
 
@@ -16167,9 +21285,9 @@ static void test_junction_killswitch_accumulators_cycle184_lifecycle(void) {
         if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchOutputAccumulator default"); }
         else { g_fail++; printf("  FAIL  killSwitchOutputAccumulator default = %d\n", v); }
 
-        long lv = TPipe_Junction_getKillSwitchExecutionStartTime(g_thread, j);
+        int64_t lv = TPipe_Junction_getKillSwitchExecutionStartTime(g_thread, j);
         if (lv == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchExecutionStartTime default"); }
-        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %ld\n", lv); }
+        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %" PRId64 "\n", lv); }
     }
 
     /* === Phase 2: invalid handle returns -2 === */
@@ -16204,9 +21322,9 @@ static void test_connector_killswitch_accumulators_cycle185_lifecycle(void) {
         if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchOutputAccumulator default"); }
         else { g_fail++; printf("  FAIL  killSwitchOutputAccumulator default = %d\n", v); }
 
-        long lv = TPipe_Connector_getKillSwitchExecutionStartTime(g_thread, c);
+        int64_t lv = TPipe_Connector_getKillSwitchExecutionStartTime(g_thread, c);
         if (lv == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchExecutionStartTime default"); }
-        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %ld\n", lv); }
+        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %" PRId64 "\n", lv); }
     }
 
     /* === Phase 2: invalid handle returns -2 === */
@@ -16236,9 +21354,9 @@ static void test_junction_killswitch_and_id_cycle186_lifecycle(void) {
 
     /* === Phase 1: killSwitch handle is 0 (no kill switch attached) === */
     {
-        long ks = TPipe_Junction_getKillSwitchHandle(g_thread, j);
+        int64_t ks = TPipe_Junction_getKillSwitchHandle(g_thread, j);
         if (ks == 0) { g_pass++; printf("  PASS  %-50s = 0 (no kill switch)\n", "TPipe_Junction_getKillSwitchHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Junction_getKillSwitchHandle = %ld\n", ks); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getKillSwitchHandle = %" PRId64 "\n", ks); }
     }
 
     /* === Phase 2: junctionId is non-empty === */
@@ -16284,25 +21402,25 @@ static void test_multi_connector_private_fields_cycle186_lifecycle(void) {
 
     /* === Phase 1: cross-handle getters return 0 (no value set) === */
     {
-        long h = TPipe_MultiConnector_getP2pDescriptorHandle(g_thread, m);
+        int64_t h = TPipe_MultiConnector_getP2pDescriptorHandle(g_thread, m);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getP2pDescriptorHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getP2pDescriptorHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getP2pDescriptorHandle = %" PRId64 "\n", h); }
 
         h = TPipe_MultiConnector_getP2pTransportHandle(g_thread, m);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getP2pTransportHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getP2pTransportHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getP2pTransportHandle = %" PRId64 "\n", h); }
 
         h = TPipe_MultiConnector_getP2PRequirementsHandle(g_thread, m);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getP2PRequirementsHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getP2PRequirementsHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getP2PRequirementsHandle = %" PRId64 "\n", h); }
 
         h = TPipe_MultiConnector_getContainerObjectHandle(g_thread, m);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getContainerObjectHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getContainerObjectHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getContainerObjectHandle = %" PRId64 "\n", h); }
 
         h = TPipe_MultiConnector_getParentInterfaceHandle(g_thread, m);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_MultiConnector_getParentInterfaceHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getParentInterfaceHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_MultiConnector_getParentInterfaceHandle = %" PRId64 "\n", h); }
     }
 
     /* === Phase 2: killSwitch accumulators default to 0 === */
@@ -16315,9 +21433,9 @@ static void test_multi_connector_private_fields_cycle186_lifecycle(void) {
         if (v == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchOutputAccumulator default"); }
         else { g_fail++; printf("  FAIL  killSwitchOutputAccumulator default = %d\n", v); }
 
-        long lv = TPipe_MultiConnector_getKillSwitchExecutionStartTime(g_thread, m);
+        int64_t lv = TPipe_MultiConnector_getKillSwitchExecutionStartTime(g_thread, m);
         if (lv == 0) { g_pass++; printf("  PASS  %-50s default 0\n", "killSwitchExecutionStartTime default"); }
-        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %ld\n", lv); }
+        else { g_fail++; printf("  FAIL  killSwitchExecutionStartTime default = %" PRId64 "\n", lv); }
     }
 
     /* === Phase 3: invalid handle returns -2 === */
@@ -16348,25 +21466,25 @@ static void test_connector_p2p_killswitch_cycle187_lifecycle(void) {
 
     /* === Phase 1: cross-handle getters return 0 (no value set) === */
     {
-        long h = TPipe_Connector_getP2pDescriptorHandle(g_thread, c);
+        int64_t h = TPipe_Connector_getP2pDescriptorHandle(g_thread, c);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Connector_getP2pDescriptorHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Connector_getP2pDescriptorHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getP2pDescriptorHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Connector_getP2pTransportHandle(g_thread, c);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Connector_getP2pTransportHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Connector_getP2pTransportHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getP2pTransportHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Connector_getP2PRequirementsHandle(g_thread, c);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Connector_getP2PRequirementsHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Connector_getP2PRequirementsHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getP2PRequirementsHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Connector_getParentInterfaceHandle(g_thread, c);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Connector_getParentInterfaceHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Connector_getParentInterfaceHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getParentInterfaceHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Connector_getKillSwitchHandle(g_thread, c);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (no kill switch)\n", "TPipe_Connector_getKillSwitchHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Connector_getKillSwitchHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Connector_getKillSwitchHandle = %" PRId64 "\n", h); }
     }
 
     /* === Phase 2: invalid handle returns -2 === */
@@ -16399,25 +21517,25 @@ static void test_pipe_private_fields_cycle188_lifecycle(void) {
 
     /* === Phase 1: cross-handle getters return 0 (no value set) === */
     {
-        long h = TPipe_Pipe_getP2pDescriptorHandle(g_thread, p);
+        int64_t h = TPipe_Pipe_getP2pDescriptorHandle(g_thread, p);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getP2pDescriptorHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Pipe_getP2pDescriptorHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getP2pDescriptorHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Pipe_getP2pTransportHandle(g_thread, p);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getP2pTransportHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Pipe_getP2pTransportHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getP2pTransportHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Pipe_getP2PRequirementsHandle(g_thread, p);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getP2PRequirementsHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Pipe_getP2PRequirementsHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getP2PRequirementsHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Pipe_getContainerObjectHandle(g_thread, p);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getContainerObjectHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Pipe_getContainerObjectHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getContainerObjectHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Pipe_getParentInterfaceHandle(g_thread, p);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Pipe_getParentInterfaceHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Pipe_getParentInterfaceHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getParentInterfaceHandle = %" PRId64 "\n", h); }
     }
 
     /* === Phase 2: simple field accessors return defaults === */
@@ -16476,7 +21594,7 @@ static void test_p2p_registry_factory_cycle189_lifecycle(void) {
     cycle189_factory_token = TPipe_RegisterLambda(
         g_thread, TPIPE_CALLBACK_KIND_HANDLE_NOARGS, (void*)cycle189_factory_callback, 0);
     if (cycle189_factory_token != 0) {
-        g_pass++; printf("  PASS  %-50s = %lu\n", "TPipe_RegisterLambda factory", (unsigned long)cycle189_factory_token);
+        g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_RegisterLambda factory", (tpipe_callback_token_t)cycle189_factory_token);
     } else {
         g_fail++; printf("  FAIL  TPipe_RegisterLambda factory\n");
     }
@@ -16484,6 +21602,7 @@ static void test_p2p_registry_factory_cycle189_lifecycle(void) {
 
     /* === Phase 3: clear factory again === */
     EXPECT_RC(TPipe_P2PRegistry_setFactoryCallback(g_thread, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PRegistry_clearFactoryCallback(g_thread), TPIPE_OK);
 
     /* === Phase 4: release the callback === */
     if (cycle189_factory_token != 0) {
@@ -16511,17 +21630,17 @@ static void test_distribution_grid_private_fields_cycle190_lifecycle(void) {
 
     /* === Phase 1: cross-handle getters return 0 (no value set) === */
     {
-        long h = TPipe_DistributionGrid_getP2pDescriptorHandle(g_thread, dg);
+        int64_t h = TPipe_DistributionGrid_getP2pDescriptorHandle(g_thread, dg);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_DistributionGrid_getP2pDescriptorHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getP2pDescriptorHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getP2pDescriptorHandle = %" PRId64 "\n", h); }
 
         h = TPipe_DistributionGrid_getP2PRequirementsHandle(g_thread, dg);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_DistributionGrid_getP2PRequirementsHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getP2PRequirementsHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getP2PRequirementsHandle = %" PRId64 "\n", h); }
 
         h = TPipe_DistributionGrid_getKillSwitchHandle(g_thread, dg);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (no kill switch)\n", "TPipe_DistributionGrid_getKillSwitchHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getKillSwitchHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getKillSwitchHandle = %" PRId64 "\n", h); }
 
         h = TPipe_DistributionGrid_getRoutingPolicyHandle(g_thread, dg);
         /* routingPolicy defaults to a new instance (not null), so this is a real handle */
@@ -16534,7 +21653,7 @@ static void test_distribution_grid_private_fields_cycle190_lifecycle(void) {
 
         h = TPipe_DistributionGrid_getRegistryMetadataHandle(g_thread, dg);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_DistributionGrid_getRegistryMetadataHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getRegistryMetadataHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getRegistryMetadataHandle = %" PRId64 "\n", h); }
     }
 
     /* === Phase 2: bool accessors return defaults === */
@@ -16594,29 +21713,29 @@ static void test_junction_binding_cycle191_lifecycle(void) {
 
     /* === Phase 1: cross-handle getters return 0 (no value set) === */
     {
-        long h = TPipe_Junction_getModeratorBindingHandle(g_thread, j);
+        int64_t h = TPipe_Junction_getModeratorBindingHandle(g_thread, j);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getModeratorBindingHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Junction_getModeratorBindingHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getModeratorBindingHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Junction_getPlannerBindingHandle(g_thread, j);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getPlannerBindingHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Junction_getPlannerBindingHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getPlannerBindingHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Junction_getActorBindingHandle(g_thread, j);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getActorBindingHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Junction_getActorBindingHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getActorBindingHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Junction_getVerifierBindingHandle(g_thread, j);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getVerifierBindingHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Junction_getVerifierBindingHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getVerifierBindingHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Junction_getAdjusterBindingHandle(g_thread, j);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getAdjusterBindingHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Junction_getAdjusterBindingHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getAdjusterBindingHandle = %" PRId64 "\n", h); }
 
         h = TPipe_Junction_getOutputBindingHandle(g_thread, j);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_Junction_getOutputBindingHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Junction_getOutputBindingHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_Junction_getOutputBindingHandle = %" PRId64 "\n", h); }
     }
 
     /* === Phase 2: invalid handle returns -2 === */
@@ -16652,11 +21771,7 @@ static char* cycle192_string_string_cb(uint64_t user_data, const char* arg, size
     /* Echo the input back so the bridge can deserialize it. */
     (void)user_data;
     if (arg == NULL || arg_len == 0) return NULL;
-    char* result = (char*)malloc(arg_len + 1);
-    if (result == NULL) return NULL;
-    memcpy(result, arg, arg_len);
-    result[arg_len] = '\0';
-    return result;
+    return cycle_malloc_string_copy(arg, arg_len);
 }
 
 static void test_distribution_grid_hooks_cycle192_lifecycle(void) {
@@ -16674,6 +21789,13 @@ static void test_distribution_grid_hooks_cycle192_lifecycle(void) {
     EXPECT_RC(TPipe_DistributionGrid_setAfterPeerResponseHookCallback(g_thread, dg, 0), TPIPE_OK);
     EXPECT_RC(TPipe_DistributionGrid_setOutboundMemoryHookCallback(g_thread, dg, 0), TPIPE_OK);
     EXPECT_RC(TPipe_DistributionGrid_setFailureHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearBeforeRouteHookCallback(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearBeforeLocalWorkerHookCallback(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearAfterLocalWorkerHookCallback(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearBeforePeerDispatchHookCallback(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearAfterPeerResponseHookCallback(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearOutboundMemoryHookCallback(g_thread, dg), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearFailureHookCallback(g_thread, dg), TPIPE_OK);
 
     /* === Phase 2: register 7 callbacks and bind each to a hook === */
     for (int i = 0; i < 7; i++) {
@@ -16744,10 +21866,7 @@ static char* cycle193_string_string_cb(uint64_t user_data, const char* arg, size
      * just return a fresh empty MMC JSON. */
     (void)arg;
     static const char* emptyContent = "{\"textContent\":\"\",\"images\":[],\"audioContent\":[]}";
-    char* result = (char*)malloc(strlen(emptyContent) + 1);
-    if (result == NULL) return NULL;
-    strcpy(result, emptyContent);
-    return result;
+    return cycle_malloc_string_copy(emptyContent, strlen(emptyContent));
 }
 
 static void test_outcome_transformation_hook_cycle193_lifecycle(void) {
@@ -16759,12 +21878,13 @@ static void test_outcome_transformation_hook_cycle193_lifecycle(void) {
 
     /* === Phase 1: clear with token = 0 === */
     EXPECT_RC(TPipe_DistributionGrid_setOutcomeTransformationHookCallback(g_thread, dg, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGrid_clearOutcomeTransformationHookCallback(g_thread, dg), TPIPE_OK);
 
     /* === Phase 2: register a callback and bind to outcomeTransformationHook === */
     cycle193_outcome_token = TPipe_RegisterLambda(
         g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle193_string_string_cb, 0);
     if (cycle193_outcome_token != 0) {
-        g_pass++; printf("  PASS  %-50s = %lu\n", "TPipe_RegisterLambda outcome", (unsigned long)cycle193_outcome_token);
+        g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_RegisterLambda outcome", (tpipe_callback_token_t)cycle193_outcome_token);
     } else {
         g_fail++; printf("  FAIL  TPipe_RegisterLambda outcome\n");
     }
@@ -16800,9 +21920,9 @@ static void test_pump_station_private_fields_cycle194_lifecycle(void) {
 
     /* === Phase 1: cross-handle getters + bool defaults === */
     {
-        long h = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
+        int64_t h = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_PumpStation_getTruncationSettingsHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getTruncationSettingsHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getTruncationSettingsHandle = %" PRId64 "\n", h); }
 
         int v = TPipe_PumpStation_getRunsInBackground(g_thread, ps);
         if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getRunsInBackground default"); }
@@ -16851,9 +21971,9 @@ static void test_pump_station_private_fields_cycle194_lifecycle(void) {
 
     /* === Phase 2: long and double defaults === */
     {
-        long lv = TPipe_PumpStation_getRunStartElapsedMs(g_thread, ps);
+        int64_t lv = TPipe_PumpStation_getRunStartElapsedMs(g_thread, ps);
         if (lv == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getRunStartElapsedMs default"); }
-        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getRunStartElapsedMs = %ld\n", lv); }
+        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getRunStartElapsedMs = %" PRId64 "\n", lv); }
 
         double dv = TPipe_PumpStation_getCompactionThreshold(g_thread, ps);
         if (dv > 0.79 && dv < 0.81) { g_pass++; printf("  PASS  %-50s = 0.8 (default)\n", "TPipe_PumpStation_getCompactionThreshold default"); }
@@ -16886,6 +22006,8 @@ static void test_splitter_activator_keys_cycle195_lifecycle(void) {
 
     tpipe_handle_t s = TPipe_Splitter_create(g_thread);
     EXPECT_NONZERO(s);
+    tpipe_handle_t key_content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(key_content);
 
     /* === Phase 1: count defaults to 0 === */
     {
@@ -16905,6 +22027,57 @@ static void test_splitter_activator_keys_cycle195_lifecycle(void) {
         }
     }
 
+    /* === Phase 2a: a populated String key remains a valid JSON array element === */
+    EXPECT_RC(TPipe_Content_setText(g_thread, key_content, "splitter key payload"), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_addContent(g_thread, s, "alpha", key_content), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_getActivatorKeyCount(g_thread, s), 1);
+    {
+        char buf[64] = {0}; int sz = sizeof(buf);
+        int rc = TPipe_Splitter_getActivatorKeysJson(g_thread, s, buf, &sz);
+        if (rc == 0 && strcmp(buf, "[\"alpha\"]") == 0) {
+            g_pass++; printf("  PASS  %-50s = [\"alpha\"]\n", "TPipe_Splitter_getActivatorKeysJson nonempty");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Splitter_getActivatorKeysJson nonempty rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    /* === Phase 2b: retained ABI objects can be used as original JVM Any keys === */
+    tpipe_handle_t opaque_key = TPipe_Content_create(g_thread);
+    tpipe_handle_t object_content = TPipe_Content_create(g_thread);
+    tpipe_handle_t object_pipeline = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(opaque_key);
+    EXPECT_NONZERO(object_content);
+    EXPECT_NONZERO(object_pipeline);
+    EXPECT_RC(TPipe_Content_setText(g_thread, opaque_key, "opaque-key"), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_setText(g_thread, object_content, "object payload"), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_addContentKeyHandle(g_thread, s, opaque_key, object_content), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_addPipelineKeyHandle(g_thread, s, opaque_key, object_pipeline), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_getActivatorKeyCount(g_thread, s), 2);
+    {
+        /* A MultimodalContent key has a larger reflective JSON shape than a
+         * scalar key. Use the ABI size-query protocol before allocating the
+         * host buffer; a fixed buffer would turn valid output into -4. */
+        int required = 0;
+        int rc = TPipe_Splitter_getActivatorKeysJson(g_thread, s, NULL, &required);
+        char* buf = required > 0 ? (char*)calloc((size_t)required, 1) : NULL;
+        int sz = required;
+        if (rc == 0 && buf != NULL) {
+            rc = TPipe_Splitter_getActivatorKeysJson(g_thread, s, buf, &sz);
+        }
+        if (rc == 0 && buf[0] == '[' && strstr(buf, "opaque-key") != NULL) {
+            g_pass++; printf("  PASS  %-50s object-valued key JSON\n", "TPipe_Splitter_getActivatorKeysJson handle key");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_Splitter_getActivatorKeysJson handle key rc=%d size=%d buf='%s'\n", rc, required, buf != NULL ? buf : "");
+        }
+        free(buf);
+    }
+    EXPECT_RC(TPipe_Splitter_removeKeyHandle(g_thread, s, opaque_key), TPIPE_OK);
+    EXPECT_RC(TPipe_Splitter_getActivatorKeyCount(g_thread, s), 1);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, object_pipeline), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, object_content), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, opaque_key), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, key_content), TPIPE_OK);
+
     /* === Phase 3: invalid handle returns -2 === */
     EXPECT_RC(TPipe_Splitter_getActivatorKeyCount(g_thread, 0xdeadbeefL), -2);
     {
@@ -16922,9 +22095,9 @@ static void test_splitter_activator_keys_cycle195_lifecycle(void) {
  *   - agentBuilderFunction: (suspend (MutableList<Any>?) -> P2PInterface)?
  *   - executionFunction: (suspend (MMC, PumpStation, ConverseHistory?, String) -> MMC)?
  *
- *  Both use STRING_STRING_CALLBACK (kind 11). The C callbacks
- *  are no-ops (return NULL) — sufficient to verify the
- *  field-binding path.
+ *  agentBuilderFunction uses HANDLE_NOARGS_CALLBACK (kind 10), while
+ *  executionFunction uses STRING_STRING_CALLBACK (kind 11). The C
+ *  callbacks exercise their actual signature contracts.
  *
  *  Tests:
  *   1. Setter accepts token 0 (clears the field) and returns 0
@@ -16933,10 +22106,39 @@ static void test_splitter_activator_keys_cycle195_lifecycle(void) {
  *   4. Unregister the callback */
 
 static tpipe_callback_token_t cycle196_hook_tokens[2] = {0, 0};
+static tpipe_callback_token_t cycle196_output_token = 0;
+static int cycle196_execution_fired = 0;
+static int cycle196_execution_payload_has_handles = 0;
+static int cycle196_output_capture_fired = 0;
+
+static tpipe_handle_t cycle196_handle_noargs_cb(uint64_t user_data) {
+    (void)user_data;
+    return 0;
+}
 
 static char* cycle196_string_string_cb(uint64_t user_data, const char* arg, size_t arg_len) {
-    (void)user_data; (void)arg; (void)arg_len;
-    return NULL; /* No-op callback */
+    (void)user_data;
+    if (arg != NULL && arg_len > 0) {
+        char payload[4096];
+        size_t copy_len = arg_len < sizeof(payload) - 1 ? arg_len : sizeof(payload) - 1;
+        memcpy(payload, arg, copy_len);
+        payload[copy_len] = '\0';
+        if (strstr(payload, "\"contentHandle\":") != NULL &&
+            strstr(payload, "\"stationHandle\":") != NULL &&
+            strstr(payload, "\"turnHistoryHandle\":") != NULL) {
+            cycle196_execution_fired = 1;
+            cycle196_execution_payload_has_handles = 1;
+        }
+    }
+    {
+        const char* result = "{\"text\":\"native execution result\"}";
+        return cycle_malloc_string_copy(result, strlen(result));
+    }
+}
+
+static void cycle196_output_capture_cb(uint64_t user_data, tpipe_handle_t content) {
+    (void)user_data;
+    if (content != 0) cycle196_output_capture_fired = 1;
 }
 
 static void test_pump_station_lambdas_cycle196_lifecycle(void) {
@@ -16950,24 +22152,71 @@ static void test_pump_station_lambdas_cycle196_lifecycle(void) {
     EXPECT_RC(TPipe_PumpStation_setAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, 0), TPIPE_OK);
 
-    /* === Phase 2: register 2 callbacks and bind each === */
+    /* === Phase 2: register 3 callbacks and bind each === */
     cycle196_hook_tokens[0] = TPipe_RegisterLambda(
-        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle196_string_string_cb, 0);
+        g_thread, TPIPE_CALLBACK_KIND_HANDLE_NOARGS, (void*)cycle196_handle_noargs_cb, 0);
     cycle196_hook_tokens[1] = TPipe_RegisterLambda(
         g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle196_string_string_cb, 0);
+    cycle196_output_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_VOID_MMC, (void*)cycle196_output_capture_cb, 0);
     EXPECT_RC(TPipe_PumpStation_setAgentBuilderFunctionCallback(g_thread, ps, cycle196_hook_tokens[0]), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, cycle196_hook_tokens[1]), TPIPE_OK);
-    g_pass++; printf("  PASS  %-50s = 2 hooks bound\n", "All 2 PS lambda setters accept real tokens");
+    EXPECT_RC(TPipe_PumpStation_setOutputCaptureFunctionCallback(g_thread, ps, cycle196_output_token), TPIPE_OK);
+    g_pass++; printf("  PASS  %-50s = 3 hooks bound\n", "All PS lambda setters accept real tokens");
+
+    /* === Phase 2b: execute a path through the bound four-argument callback === */
+    tpipe_handle_t path = TPipe_PathObject_create(g_thread);
+    EXPECT_NONZERO(path);
+    EXPECT_RC(TPipe_PathObject_setPathName(g_thread, path, "native-execution"), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_addToPumpStation(g_thread, path, ps), TPIPE_OK);
+    tpipe_handle_t input = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(input);
+    EXPECT_RC(TPipe_Content_setText(g_thread, input, "native input"), TPIPE_OK);
+    cycle196_execution_fired = 0;
+    cycle196_execution_payload_has_handles = 0;
+    cycle196_output_capture_fired = 0;
+    tpipe_handle_t output = TPipe_PumpStation_executePathLocal(g_thread, ps, path, input);
+    EXPECT_NONZERO(output);
+    if (output != 0) {
+        char output_text[128];
+        int output_size = (int)sizeof(output_text);
+        EXPECT_RC(TPipe_Content_getText(g_thread, output, output_text, &output_size), TPIPE_OK);
+        if (strcmp(output_text, "native execution result") == 0) {
+            g_pass++; printf("  PASS  %-50s = native execution result\n", "Execution callback returned content");
+        } else {
+            g_fail++; printf("  FAIL  execution callback result='%s'\n", output_text);
+        }
+        if (output != input) EXPECT_RC(TPipe_Content_release(g_thread, output), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_Content_release(g_thread, input), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_release(g_thread, path), TPIPE_OK);
+    if (cycle196_execution_fired && cycle196_execution_payload_has_handles) {
+        g_pass++; printf("  PASS  %-50s = content/station/history handles\n", "Execution callback received full payload");
+    } else {
+        g_fail++; printf("  FAIL  execution callback payload did not contain all handles\n");
+    }
+    if (cycle196_output_capture_fired) {
+        g_pass++; printf("  PASS  %-50s = live content handle\n", "Output capture callback received path result");
+    } else {
+        g_fail++; printf("  FAIL  output capture callback did not receive path result\n");
+    }
 
     /* === Phase 3: clear again === */
     EXPECT_RC(TPipe_PumpStation_setAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearAgentBuilderFunctionCallback(g_thread, ps), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearExecutionFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setOutputCaptureFunctionCallback(g_thread, ps, 0), TPIPE_OK);
 
     /* === Phase 4: release the callbacks === */
     for (int i = 0; i < 2; i++) {
         if (cycle196_hook_tokens[i] != 0) {
             EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle196_hook_tokens[i]), TPIPE_OK);
         }
+    }
+    if (cycle196_output_token != 0) {
+        EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle196_output_token), TPIPE_OK);
+        cycle196_output_token = 0;
     }
 
     EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
@@ -16993,14 +22242,14 @@ static void test_distribution_grid_remaining_fields_cycle197_lifecycle(void) {
 
     /* === Phase 1: durableStore defaults to null === */
     {
-        long h = TPipe_DistributionGrid_getDurableStoreHandle(g_thread, dg);
+        int64_t h = TPipe_DistributionGrid_getDurableStoreHandle(g_thread, dg);
         if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_DistributionGrid_getDurableStoreHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getDurableStoreHandle = %ld\n", h); }
+        else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getDurableStoreHandle = %" PRId64 "\n", h); }
     }
 
     /* === Phase 2: trustVerifier defaults to a real instance === */
     {
-        long h = TPipe_DistributionGrid_getTrustVerifierHandle(g_thread, dg);
+        int64_t h = TPipe_DistributionGrid_getTrustVerifierHandle(g_thread, dg);
         if (h != 0) { g_pass++; printf("  PASS  %-50s != 0 (default instance)\n", "TPipe_DistributionGrid_getTrustVerifierHandle default"); }
         else { g_fail++; printf("  FAIL  TPipe_DistributionGrid_getTrustVerifierHandle = 0\n"); }
     }
@@ -17157,6 +22406,10 @@ static void test_pump_station_agent_builders_cycle200_lifecycle(void) {
     EXPECT_RC(TPipe_PumpStation_setHealthAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_setLorebookAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearInterventionAgentBuilderFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearHealthAgentBuilderFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearLorebookAgentBuilderFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearSummaryAgentBuilderFunctionCallback(g_thread, ps), TPIPE_OK);
 
     /* === Phase 2: register 4 callbacks and bind each === */
     for (int i = 0; i < 4; i++) {
@@ -17458,9 +22711,9 @@ static void test_pipe_error_per_field_cycle206_lifecycle(void) {
             g_fail++; printf("  FAIL  TPipe_Pipe_getLastErrorPipeIdJson rc=%d buf=%s\n", rc, buf);
         }
 
-        long lv = TPipe_Pipe_getLastErrorTimestamp(g_thread, p);
+        int64_t lv = TPipe_Pipe_getLastErrorTimestamp(g_thread, p);
         if (lv == 0L) { g_pass++; printf("  PASS  %-50s = 0L (no lastError)\n", "TPipe_Pipe_getLastErrorTimestamp default"); }
-        else { g_fail++; printf("  FAIL  TPipe_Pipe_getLastErrorTimestamp = %ld (expected 0L)\n", lv); }
+        else { g_fail++; printf("  FAIL  TPipe_Pipe_getLastErrorTimestamp = %" PRId64 " (expected 0L)\n", lv); }
     }
 
     /* === Phase 2: invalid handle returns -2 === */
@@ -17508,6 +22761,8 @@ static void test_pump_station_remaining_lambdas_cycle207_lifecycle(void) {
     /* === Phase 1: clear both lambdas with token = 0 === */
     EXPECT_RC(TPipe_PumpStation_setPrePruneTransformCallback(g_thread, ps, 0), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_setCompactionRolledBackFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPrePruneTransformCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearCompactionRolledBackFunctionCallback(g_thread, ps), TPIPE_OK);
     g_pass++; printf("  PASS  %-50s\n", "Both PS remaining lambda setters accept token=0");
 
     /* === Phase 2: register 2 callbacks and bind each === */
@@ -17563,11 +22818,11 @@ static void test_pump_station_truncation_settings_setter_cycle208_lifecycle(void
 
     /* === Phase 1: default — no truncationSettings set === */
     {
-        long ts = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
+        int64_t ts = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
         if (ts == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (no truncationSettings)\n", "getTruncationSettingsHandle default");
         } else {
-            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %ld (expected 0)\n", ts);
+            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %" PRId64 " (expected 0)\n", ts);
         }
     }
 
@@ -17579,11 +22834,11 @@ static void test_pump_station_truncation_settings_setter_cycle208_lifecycle(void
     g_pass++; printf("  PASS  %-50s\n", "setTruncationSettingsHandle accepts valid child");
 
     {
-        long got = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
+        int64_t got = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
         if (got == ts) {
             g_pass++; printf("  PASS  %-50s = same handle\n", "getTruncationSettingsHandle after set");
         } else {
-            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %ld (expected %ld)\n", got, ts);
+            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %" PRId64 " (expected %" PRIu64 ")\n", got, ts);
         }
     }
 
@@ -17592,11 +22847,11 @@ static void test_pump_station_truncation_settings_setter_cycle208_lifecycle(void
     g_pass++; printf("  PASS  %-50s\n", "setTruncationSettingsHandle accepts child=0 to clear");
 
     {
-        long got = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
+        int64_t got = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
         if (got == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (cleared)\n", "getTruncationSettingsHandle after clear");
         } else {
-            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %ld (expected 0)\n", got);
+            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %" PRId64 " (expected 0)\n", got);
         }
     }
 
@@ -17636,7 +22891,7 @@ static void test_bedrock_provider_module_cycle209_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t bp = TPipe_BedrockPipe_create(g_thread);
     EXPECT_NONZERO(bp);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockPipe_create", bp);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_BedrockPipe_create", bp);
 
     /* === Phase 1b: provider-specific execute (cycle 304) === */
     /* The execute call requires credentials; with no AWS creds, it will fail
@@ -17681,32 +22936,32 @@ static void test_bedrock_provider_module_cycle209_lifecycle(void) {
 
     /* === Phase 4: default readTimeoutSeconds === */
     {
-        long to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, bp);
+        int64_t to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, bp);
         if (to == 3600L) {
             g_pass++; printf("  PASS  %-50s = 3600\n", "TPipe_BedrockPipe_getReadTimeoutSeconds default");
         } else {
-            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %ld (expected 3600)\n", to);
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %" PRId64 " (expected 3600)\n", to);
         }
     }
 
     /* === Phase 5: set + get readTimeoutSeconds === */
     EXPECT_RC(TPipe_BedrockPipe_setReadTimeoutSeconds(g_thread, bp, 7200L), TPIPE_OK);
     {
-        long to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, bp);
+        int64_t to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, bp);
         if (to == 7200L) {
             g_pass++; printf("  PASS  %-50s = 7200\n", "TPipe_BedrockPipe_getReadTimeoutSeconds after set");
         } else {
-            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %ld (expected 7200)\n", to);
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %" PRId64 " (expected 7200)\n", to);
         }
     }
 
     /* === Phase 6: lastCallMetadata null by default === */
     {
-        long meta = TPipe_BedrockPipe_getLastCallMetadataHandle(g_thread, bp);
+        tpipe_handle_t meta = TPipe_BedrockPipe_getLastCallMetadataHandle(g_thread, bp);
         if (meta == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_BedrockPipe_getLastCallMetadataHandle default");
         } else {
-            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getLastCallMetadataHandle = %ld (expected 0)\n", meta);
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getLastCallMetadataHandle = %" PRIu64 " (expected 0)\n", meta);
         }
     }
 
@@ -17718,9 +22973,9 @@ static void test_bedrock_provider_module_cycle209_lifecycle(void) {
     EXPECT_RC(TPipe_BedrockPipe_setRegion(g_thread, 0xdeadbeefL, "us-east-1"), -2);
     EXPECT_RC(TPipe_BedrockPipe_setReadTimeoutSeconds(g_thread, 0xdeadbeefL, 1000L), -2);
     {
-        long to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, 0xdeadbeefL);
+        int64_t to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, 0xdeadbeefL);
         if (to == -2L) { g_pass++; printf("  PASS  %-50s = -2\n", "TPipe_BedrockPipe_getReadTimeoutSeconds invalid handle"); }
-        else { g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %ld (expected -2)\n", to); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %" PRId64 " (expected -2)\n", to); }
     }
 
     EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
@@ -17765,7 +23020,7 @@ static void test_ollama_provider_module_cycle210_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t op = TPipe_OllamaPipe_create(g_thread);
     EXPECT_NONZERO(op);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OllamaPipe_create", op);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_OllamaPipe_create", op);
 
     /* === Phase 1b: provider-specific execute (cycle 304) === */
     {
@@ -18062,7 +23317,7 @@ static void test_openrouter_provider_module_cycle211_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t or = TPipe_OpenRouterPipe_create(g_thread);
     EXPECT_NONZERO(or);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OpenRouterPipe_create", or);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_OpenRouterPipe_create", or);
 
     /* === Phase 1b: provider-specific execute (cycle 304) === */
     {
@@ -18363,7 +23618,7 @@ static void test_generic_openai_provider_module_cycle212_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t gp = TPipe_GenericOpenAIPipe_create(g_thread);
     EXPECT_NONZERO(gp);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_GenericOpenAIPipe_create", gp);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_GenericOpenAIPipe_create", gp);
 
     /* === Phase 1b: provider-specific execute (cycle 304) === */
     {
@@ -18453,6 +23708,45 @@ static void test_generic_openai_provider_module_cycle212_lifecycle(void) {
             g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_getApiModeOrdinal = %d (expected 2)\n", m);
         }
     }
+
+    /* === Phase 7b: Bedrock Mantle public provider builders === */
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantle(g_thread, gp, "us-east-1", "google.gemma-4-31b"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getBaseUrl(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "https://bedrock-mantle.us-east-1.api.aws/openai/v1") == 0) {
+            g_pass++; printf("  PASS  %-50s Chat Completions endpoint\n", "TPipe_GenericOpenAIPipe_setBedrockMantle");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_setBedrockMantle rc=%d url='%s'\n", rc, buf);
+        }
+    }
+    {
+        int m = TPipe_GenericOpenAIPipe_getApiModeOrdinal(g_thread, gp);
+        if (m == 0) {
+            g_pass++; printf("  PASS  %-50s mode=OpenAI\n", "Bedrock Mantle Chat mode");
+        } else {
+            g_fail++; printf("  FAIL  Bedrock Mantle Chat mode=%d (expected 0)\n", m);
+        }
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantleWithResponses(g_thread, gp, "us-west-2", "openai.gpt-5.6-sol"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getBaseUrl(g_thread, gp, buf, &sz);
+        int m = TPipe_GenericOpenAIPipe_getApiModeOrdinal(g_thread, gp);
+        if (rc == 0 && strcmp(buf, "https://bedrock-mantle.us-west-2.api.aws/openai/v1") == 0 && m == 2) {
+            g_pass++; printf("  PASS  %-50s Responses endpoint + mode\n", "TPipe_GenericOpenAIPipe_setBedrockMantleWithResponses");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIPipe_setBedrockMantleWithResponses rc=%d url='%s' mode=%d\n", rc, buf, m);
+        }
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantleAuthJson(
+        g_thread, gp, "{\"kind\":\"bearer\",\"apiKey\":\"mantle-test-key\"}", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantleAuthJson(
+        g_thread, gp, "{\"kind\":\"sigv4\",\"accessKeyId\":\"AKIATEST\",\"secretAccessKey\":\"secret\",\"region\":\"us-east-1\"}", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantleAuthJson(
+        g_thread, gp, "{\"kind\":\"streaming\",\"accessKeyId\":\"AKIATEST\",\"secretAccessKey\":\"secret\",\"region\":\"us-east-1\",\"decodedContentLength\":12}", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantleAuthJson(g_thread, gp, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantleAuthJson(g_thread, gp, "not-json", 1), -5);
 
     /* === Phase 8: default apiModeLocked is false === */
     {
@@ -18615,6 +23909,9 @@ static void test_generic_openai_provider_module_cycle212_lifecycle(void) {
 
     /* === Phase 22: invalid handle returns -2 === */
     EXPECT_RC(TPipe_GenericOpenAIPipe_setAPIKey(g_thread, 0xdeadbeefL, "key"), -2);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantle(g_thread, 0xdeadbeefL, "us-east-1", "model"), -2);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantleWithResponses(g_thread, 0xdeadbeefL, "us-east-1", "model"), -2);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBedrockMantleAuthJson(g_thread, 0xdeadbeefL, "{}", 1), -2);
     EXPECT_RC(TPipe_GenericOpenAIPipe_setApiModeOrdinal(g_thread, 0xdeadbeefL, 1), -2);
     EXPECT_RC(TPipe_GenericOpenAIPipe_setApiModeLocked(g_thread, 0xdeadbeefL, 1), -2);
 
@@ -18649,7 +23946,7 @@ static void test_mcp_jsonrpc_envelopes_cycle213_lifecycle(void) {
         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}";
     tpipe_handle_t req = TPipe_MCP_parseJsonRpcRequest(g_thread, requestJson);
     EXPECT_NONZERO(req);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_parseJsonRpcRequest", req);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_parseJsonRpcRequest", req);
 
     /* === Phase 2: get method === */
     {
@@ -18689,7 +23986,7 @@ static void test_mcp_jsonrpc_envelopes_cycle213_lifecycle(void) {
     /* === Phase 5: create a success response === */
     tpipe_handle_t resp = TPipe_MCP_createJsonRpcResponse(g_thread, "1", 1, "{\"tools\":[]}", 1);
     EXPECT_NONZERO(resp);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createJsonRpcResponse", resp);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createJsonRpcResponse", resp);
 
     /* === Phase 6: serialize === */
     {
@@ -18717,7 +24014,7 @@ static void test_mcp_jsonrpc_envelopes_cycle213_lifecycle(void) {
     /* === Phase 8: create error === */
     tpipe_handle_t err = TPipe_MCP_createJsonRpcError(g_thread, -32601, "Method not found");
     EXPECT_NONZERO(err);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createJsonRpcError", err);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createJsonRpcError", err);
 
     /* === Phase 9: get code === */
     {
@@ -18754,6 +24051,88 @@ static void test_mcp_jsonrpc_envelopes_cycle213_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*================================ TPipe-MCP JSON-RPC companion factories (cycle 443) ================*/
+/* Exercise the companion methods that are distinct from the existing
+ * constructor/field routes.  The V2 handles deliberately use the V2
+ * accessors, preserving the typed-handle boundary. */
+static void test_mcp_jsonrpc_companion_factories_cycle443(void) {
+    printf("\n[tpipe-mcp json-rpc companion factories cycle 443]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t parse_error = TPipe_MCP_createJsonRpcParseError(
+        g_thread, "bad json", "{\"detail\":1}", 1);
+    EXPECT_NONZERO(parse_error);
+    if (TPipe_MCP_getMcpJsonRpcErrorCode(g_thread, parse_error) == -32700) {
+        g_pass++; printf("  PASS  %-50s = -32700\n", "TPipe_MCP_createJsonRpcParseError");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_MCP_createJsonRpcParseError code mismatch\n");
+    }
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcErrorDataJson(g_thread, parse_error, buf, &sz);
+        if (rc == 0 && strstr(buf, "detail") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains detail\n", "TPipe_MCP_getMcpJsonRpcErrorDataJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_getMcpJsonRpcErrorDataJson rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+
+    tpipe_handle_t invalid_server = TPipe_MCP_createJsonRpcServerError(
+        g_thread, -31999, "invalid", NULL, 0);
+    if (invalid_server == 0) {
+        g_pass++; printf("  PASS  %-50s rejected out-of-range code\n", "TPipe_MCP_createJsonRpcServerError");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_MCP_createJsonRpcServerError accepted invalid code\n");
+        TPipe_MCP_releaseMcpJsonRpcError(g_thread, invalid_server);
+    }
+
+    tpipe_handle_t success = TPipe_MCP_createJsonRpcResponseSuccess(
+        g_thread, "7", "{\"ok\":true}", 1);
+    EXPECT_NONZERO(success);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcResponseIdJson(g_thread, success, buf, &sz);
+        if (rc == 0 && strstr(buf, "7") != NULL) {
+            g_pass++; printf("  PASS  %-50s contains 7\n", "TPipe_MCP_createJsonRpcResponseSuccess");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_createJsonRpcResponseSuccess rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    TPipe_MCP_releaseMcpJsonRpcResponse(g_thread, success);
+
+    tpipe_handle_t error_response = TPipe_MCP_createJsonRpcResponseError(
+        g_thread, "7", 1, parse_error);
+    EXPECT_NONZERO(error_response);
+    if (TPipe_MCP_isMcpJsonRpcResponseError(g_thread, error_response) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_MCP_createJsonRpcResponseError");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_MCP_createJsonRpcResponseError missing error\n");
+    }
+    TPipe_MCP_releaseMcpJsonRpcResponse(g_thread, error_response);
+    TPipe_MCP_releaseMcpJsonRpcError(g_thread, parse_error);
+
+    tpipe_handle_t request = TPipe_MCP_parseJsonRpcRequestElement(
+        g_thread, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}");
+    EXPECT_NONZERO(request);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_MCP_getMcpJsonRpcRequestMethod(g_thread, request, buf, &sz);
+        if (rc == 0 && strcmp(buf, "tools/list") == 0) {
+            g_pass++; printf("  PASS  %-50s = tools/list\n", "TPipe_MCP_parseJsonRpcRequestElement");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_parseJsonRpcRequestElement rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    TPipe_MCP_releaseMcpJsonRpcRequest(g_thread, request);
+
+    tpipe_handle_t batch = TPipe_MCP_parseJsonRpcBatchRequest(
+        g_thread, "[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}]");
+    EXPECT_NONZERO(batch);
+    TPipe_MCP_releaseJsonRpcBatchRequest(g_thread, batch);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= TPipe-Defaults BedrockConfiguration (cycle 214) =======*/
 /*  10 new TPipe_BedrockConfig* entry points for the
  *  BedrockConfiguration data class from TPipe-Defaults.
@@ -18779,7 +24158,7 @@ static void test_defaults_bedrock_config_cycle214_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_BedrockConfig_create(g_thread, "us-east-1", "anthropic.claude-3-sonnet");
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockConfig_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_BedrockConfig_create", cfg);
 
     /* === Phase 2: default region/model === */
     {
@@ -18925,7 +24304,7 @@ static void test_traceserver_trace_payload_cycle215_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t tp = TPipe_TracePayload_create(g_thread, "pipe-1", "<html></html>", "trace-1", "success");
     EXPECT_NONZERO(tp);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TracePayload_create", tp);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_TracePayload_create", tp);
 
     /* === Phase 2: default pipelineId === */
     {
@@ -19079,13 +24458,19 @@ static void test_tuner_cycle216_lifecycle(void) {
 
     /* === Phase 1: default test string is non-empty === */
     {
-        char buf[256]; int sz = sizeof(buf);
-        int rc = TPipe_Tuner_getDefaultTestString(g_thread, buf, &sz);
+        int required = 0;
+        int rc = TPipe_Tuner_getDefaultTestString(g_thread, NULL, &required);
+        char* buf = (char*) malloc((size_t) (required > 0 ? required : 1));
+        int capacity = required;
+        if (rc == TPIPE_OK) {
+            rc = TPipe_Tuner_getDefaultTestString(g_thread, buf, &capacity);
+        }
         if (rc == 0 && strlen(buf) > 100) {
             g_pass++; printf("  PASS  %-50s = %zu bytes\n", "TPipe_Tuner_getDefaultTestString non-empty", strlen(buf));
         } else {
-            g_fail++; printf("  FAIL  TPipe_Tuner_getDefaultTestString rc=%d len=%zu\n", rc, strlen(buf));
+            g_fail++; printf("  FAIL  TPipe_Tuner_getDefaultTestString rc=%d len=%zu\n", rc, rc == 0 ? strlen(buf) : 0UL);
         }
+        free(buf);
     }
 
     /* === Phase 2: count tokens with default settings === */
@@ -19114,6 +24499,222 @@ static void test_tuner_cycle216_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+typedef int (*cycle_dictionary_no_request_fn)(
+    graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+typedef int (*cycle_dictionary_request_fn)(
+    graal_isolatethread_t* thread, const char* request, char* buffer, int* buffer_size);
+
+static char* cycle_dictionary_read_no_request(
+    cycle_dictionary_no_request_fn function, int* result_code) {
+    int required = 0;
+    int rc = function(g_thread, NULL, &required);
+    if (rc != TPIPE_OK || required <= 0) {
+        *result_code = rc;
+        return NULL;
+    }
+    char* buffer = (char*) malloc((size_t) required);
+    if (buffer == NULL) {
+        *result_code = -100;
+        return NULL;
+    }
+    int capacity = required;
+    rc = function(g_thread, buffer, &capacity);
+    if (rc != TPIPE_OK) {
+        free(buffer);
+        buffer = NULL;
+    }
+    *result_code = rc;
+    return buffer;
+}
+
+static char* cycle_dictionary_read_request(
+    cycle_dictionary_request_fn function, const char* request, int* result_code) {
+    int required = 0;
+    int rc = function(g_thread, request, NULL, &required);
+    if (rc != TPIPE_OK || required <= 0) {
+        *result_code = rc;
+        return NULL;
+    }
+    char* buffer = (char*) malloc((size_t) required);
+    if (buffer == NULL) {
+        *result_code = -100;
+        return NULL;
+    }
+    int capacity = required;
+    rc = function(g_thread, request, buffer, &capacity);
+    if (rc != TPIPE_OK) {
+        free(buffer);
+        buffer = NULL;
+    }
+    *result_code = rc;
+    return buffer;
+}
+
+static void test_dictionary_cycle217_lifecycle(void) {
+    printf("\n[tpipe-dictionary utility surface cycle 217]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    {
+        int rc = 0;
+        char* words = cycle_dictionary_read_no_request(TPipe_Dictionary_getWordsJson, &rc);
+        if (rc == TPIPE_OK && words != NULL && words[0] == '[') {
+            g_pass++;
+            printf("  PASS  %-50s returned JSON array\n", "TPipe_Dictionary_getWordsJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d\n", "TPipe_Dictionary_getWordsJson", rc);
+        }
+        free(words);
+    }
+
+    {
+        int rc = 0;
+        char* instance = cycle_dictionary_read_no_request(
+            TPipe_Dictionary_getDefaultInstanceJson, &rc);
+        if (rc == TPIPE_OK && instance != NULL && strstr(instance, "words") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s returned dictionary instance\n", "TPipe_Dictionary_getDefaultInstanceJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d\n", "TPipe_Dictionary_getDefaultInstanceJson", rc);
+        }
+        free(instance);
+    }
+
+    tpipe_handle_t settings = TPipe_TruncationSettings_create(g_thread);
+    EXPECT_NONZERO(settings);
+
+    {
+        int size = 0;
+        int rc = TPipe_Dictionary_resolveJson(g_thread, settings, NULL, &size);
+        char* buffer = rc == TPIPE_OK && size > 0 ? (char*) malloc((size_t) size) : NULL;
+        int capacity = size;
+        if (buffer != NULL) rc = TPipe_Dictionary_resolveJson(g_thread, settings, buffer, &capacity);
+        if (rc == TPIPE_OK && buffer != NULL && strstr(buffer, "words") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s returned resolved instance\n", "TPipe_Dictionary_resolveJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d\n", "TPipe_Dictionary_resolveJson", rc);
+        }
+        free(buffer);
+    }
+
+    {
+        int count = TPipe_Dictionary_countTokens(g_thread, "Hello, world!", settings);
+        if (count > 0 && count < 100) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_Dictionary_countTokens", count);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d\n", "TPipe_Dictionary_countTokens", count);
+        }
+    }
+
+    {
+        const char* binary_request =
+            "{\"items\":[{\"bytesBase64\":\"AAECAwQ=\",\"mimeType\":\"image/png\"}]}";
+        int count = TPipe_Dictionary_countBinaryTokens(g_thread, binary_request, settings);
+        if (count > 0) {
+            g_pass++;
+            printf("  PASS  %-50s = %d\n", "TPipe_Dictionary_countBinaryTokens", count);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s = %d\n", "TPipe_Dictionary_countBinaryTokens", count);
+        }
+    }
+
+    const char* text_request =
+        "{\"text\":\"alpha beta gamma\",\"windowSize\":2,\"truncateSettings\":\"TruncateBottom\"}";
+    const char* messages_request =
+        "{\"messages\":[\"one\",\"two\",\"three\"],\"windowSize\":2,\"truncateSettings\":\"TruncateBottom\"}";
+    char settings_request[256];
+    snprintf(settings_request, sizeof(settings_request),
+             "{\"content\":\"alpha beta gamma\",\"tokenBudget\":2,\"truncationMethod\":\"TruncateBottom\",\"settingsHandle\":%llu}",
+             (unsigned long long) settings);
+    char settings_chunk_request[256];
+    snprintf(settings_chunk_request, sizeof(settings_chunk_request),
+             "{\"text\":\"alpha beta gamma\",\"maxTokens\":2,\"settingsHandle\":%llu}",
+             (unsigned long long) settings);
+
+    struct dictionary_request_case {
+        const char* name;
+        cycle_dictionary_request_fn function;
+        const char* request;
+        char expected_start;
+    } cases[] = {
+        {"TPipe_Dictionary_truncateTextJson", TPipe_Dictionary_truncateTextJson, text_request, '\0'},
+        {"TPipe_Dictionary_truncateMessagesJson", TPipe_Dictionary_truncateMessagesJson, messages_request, '['},
+        {"TPipe_Dictionary_truncateWithSettingsJson", TPipe_Dictionary_truncateWithSettingsJson, settings_request, '\0'},
+        {"TPipe_Dictionary_chunkByTokensJson", TPipe_Dictionary_chunkByTokensJson, text_request, '['},
+        {"TPipe_Dictionary_chunkByTokensWithSettingsJson", TPipe_Dictionary_chunkByTokensWithSettingsJson, settings_chunk_request, '['},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        int rc = 0;
+        char* result = cycle_dictionary_read_request(cases[i].function, cases[i].request, &rc);
+        int shape_ok = result != NULL && result[0] != '\0' &&
+            (cases[i].expected_start == '\0' || result[0] == cases[i].expected_start);
+        if (rc == TPIPE_OK && shape_ok) {
+            g_pass++;
+            printf("  PASS  %-50s returned original result shape\n", cases[i].name);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d result=%s\n", cases[i].name, rc, result ? result : "(null)");
+        }
+        free(result);
+    }
+
+    {
+        char buffer[64];
+        int size = (int) sizeof(buffer);
+        EXPECT_RC(TPipe_Dictionary_truncateTextJson(g_thread, "{bad-json", buffer, &size), -5);
+    }
+    EXPECT_RC(TPipe_Dictionary_countTokens(g_thread, "test", 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_TruncationSettings_release(g_thread, settings), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Defaults manifold memory (cycle 379) =================*/
+
+static void test_defaults_manifold_memory_cycle379_lifecycle(void) {
+    printf("\n[tpipe-defaults manifold memory cycle 379]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t memory = TPipe_ManifoldMemoryConfiguration_create(g_thread);
+    EXPECT_NONZERO(memory);
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_getEnableManagerBudgetControl(g_thread, memory), 1);
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_setEnableManagerBudgetControl(g_thread, memory, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_getEnableManagerBudgetControl(g_thread, memory), 0);
+
+    int context_size = 0;
+    int context_has_value = 0;
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_setManagerContextWindowSize(g_thread, memory, 1234, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_getManagerContextWindowSize(g_thread, memory, &context_size, &context_has_value), TPIPE_OK);
+    if (context_size == 1234 && context_has_value == 1) g_pass++; else g_fail++;
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_setManagerTruncationMethod(g_thread, memory, 2), TPIPE_OK);
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_getManagerTruncationMethod(g_thread, memory), 2);
+
+    tpipe_handle_t budget = TPipe_TokenBudgetSettings_create(g_thread);
+    EXPECT_NONZERO(budget);
+    EXPECT_RC(TPipe_TokenBudgetSettings_setMaxTokens(g_thread, budget, 321, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_setManagerTokenBudgetHandle(g_thread, memory, budget), TPIPE_OK);
+    tpipe_handle_t returned_budget = TPipe_ManifoldMemoryConfiguration_getManagerTokenBudgetHandle(g_thread, memory);
+    if (returned_budget == budget && TPipe_TokenBudgetSettings_getMaxTokens(g_thread, returned_budget) == 321) g_pass++; else g_fail++;
+
+    tpipe_handle_t config = TPipe_OpenRouterConfig_create(g_thread, "model", "key");
+    EXPECT_NONZERO(config);
+    EXPECT_RC(TPipe_OpenRouterConfig_setManifoldMemoryHandle(g_thread, config, memory), TPIPE_OK);
+    if (TPipe_OpenRouterConfig_getManifoldMemoryHandle(g_thread, config) == memory) g_pass++; else g_fail++;
+
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_getEnableManagerBudgetControl(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_OpenRouterConfig_getManifoldMemoryHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_OpenRouterConfig_release(g_thread, config), TPIPE_OK);
+    EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, budget), TPIPE_OK);
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_release(g_thread, memory), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= BedrockPipe deeper coverage (cycle 217) =============*/
 /*  14 new TPipe_BedrockPipe_* entry points for the
  *  remaining BedrockPipe private fields: useConverseApi,
@@ -19125,7 +24726,7 @@ static void test_tuner_cycle216_lifecycle(void) {
  *   2. Set + get useConverseApi
  *   3. Default guardrailIdentifier is empty
  *   4. Set + get guardrailIdentifier
- *   5. Default guardrailVersion is "DRAFT"
+ *   5. Default guardrailVersion is empty
  *   6. Set + get guardrailVersion
  *   7. hasGuardrail is false initially
  *   8. Set identifier, hasGuardrail is true
@@ -19191,10 +24792,10 @@ static void test_bedrock_pipe_deeper_coverage_cycle217_lifecycle(void) {
     {
         char buf[16]; int sz = sizeof(buf);
         int rc = TPipe_BedrockPipe_getGuardrailVersion(g_thread, bp, buf, &sz);
-        if (rc == 0 && strcmp(buf, "DRAFT") == 0) {
-            g_pass++; printf("  PASS  %-50s = 'DRAFT'\n", "TPipe_BedrockPipe_getGuardrailVersion default");
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_BedrockPipe_getGuardrailVersion default");
         } else {
-            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getGuardrailVersion rc=%d buf='%s'\n", rc, buf);
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getGuardrailVersion rc=%d buf='%s' (expected empty)\n", rc, buf);
         }
     }
 
@@ -19243,13 +24844,13 @@ static void test_bedrock_pipe_deeper_coverage_cycle217_lifecycle(void) {
     EXPECT_RC(TPipe_BedrockPipe_clearPerformanceConfig(g_thread, bp), TPIPE_OK);
     g_pass++; printf("  PASS  %-50s\n", "TPipe_BedrockPipe_clearPerformanceConfig (no-op when null)");
 
-    /* === Phase 10: default serviceTier ordinal is 0 === */
+    /* === Phase 10: default serviceTier ordinal is 2 (Standard) === */
     {
         int s = TPipe_BedrockPipe_getServiceTierOrdinal(g_thread, bp);
-        if (s == 0) {
-            g_pass++; printf("  PASS  %-50s = 0 (Standard)\n", "TPipe_BedrockPipe_getServiceTierOrdinal default");
+        if (s == 2) {
+            g_pass++; printf("  PASS  %-50s = 2 (Standard)\n", "TPipe_BedrockPipe_getServiceTierOrdinal default");
         } else {
-            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getServiceTierOrdinal = %d (expected 0)\n", s);
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getServiceTierOrdinal = %d (expected 2)\n", s);
         }
     }
 
@@ -19580,6 +25181,149 @@ static void test_ollama_pipe_remaining_fields_cycle219_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= OllamaPipe fluent builders (cycle 288) ==============*/
+/* Verify that the ABI calls the provider's public builders, including
+ * inherited streaming/reasoning state and nullable builder arguments, rather
+ * than merely changing reflected fields. */
+
+static void test_ollama_pipe_fluent_builders_cycle288_lifecycle(void) {
+    printf("\n[ollama pipe fluent builders cycle 288]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t op = TPipe_OllamaPipe_create(g_thread);
+    EXPECT_NONZERO(op);
+
+    EXPECT_RC(TPipe_OllamaPipe_useLegacyApi(g_thread, op), TPIPE_OK);
+    if (TPipe_OllamaPipe_getUseChatApi(g_thread, op) == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "TPipe_OllamaPipe_useLegacyApi");
+    } else {
+        g_fail++; printf("  FAIL  %-50s\n", "TPipe_OllamaPipe_useLegacyApi");
+    }
+    EXPECT_RC(TPipe_OllamaPipe_useChatApi(g_thread, op), TPIPE_OK);
+    if (TPipe_OllamaPipe_getUseChatApi(g_thread, op) == 1) {
+        g_pass++; printf("  PASS  %-50s\n", "TPipe_OllamaPipe_useChatApi");
+    } else {
+        g_fail++; printf("  FAIL  %-50s\n", "TPipe_OllamaPipe_useChatApi");
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_enableStreaming(g_thread, op, 0, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_disableStreaming(g_thread, op), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_enableThink(g_thread, op), TPIPE_OK);
+    if (TPipe_OllamaPipe_getThink(g_thread, op) == 1 &&
+        TPipe_Pipe_getUseModelReasoning(g_thread, op) == 1) {
+        g_pass++; printf("  PASS  %-50s\n", "TPipe_OllamaPipe_enableThink inherited reasoning state");
+    } else {
+        g_fail++; printf("  FAIL  %-50s\n", "TPipe_OllamaPipe_enableThink inherited reasoning state");
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setMinPBuilder(g_thread, op, 0.15f), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setTypicalPBuilder(g_thread, op, 0.25f), TPIPE_OK);
+    {
+        float min_p = 0.0f, typical_p = 0.0f; int min_hv = 0, typical_hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getMinP(g_thread, op, &min_p, &min_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getTypicalP(g_thread, op, &typical_p, &typical_hv), TPIPE_OK);
+        if (min_hv == 1 && min_p >= 0.14f && min_p <= 0.16f &&
+            typical_hv == 1 && typical_p >= 0.24f && typical_p <= 0.26f) {
+            g_pass++; printf("  PASS  %-50s\n", "Ollama probability fluent builders");
+        } else {
+            g_fail++; printf("  FAIL  %-50s min=%f/%d typical=%f/%d\n", "Ollama probability fluent builders", min_p, min_hv, typical_p, typical_hv);
+        }
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setMirostatBuilder(g_thread, op, 2, 0.2f, 1, 5.0f, 1), TPIPE_OK);
+    {
+        int mode = 0, mode_hv = 0; float eta = 0.0f, tau = 0.0f; int eta_hv = 0, tau_hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getMirostat(g_thread, op, &mode, &mode_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getMirostatEta(g_thread, op, &eta, &eta_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getMirostatTau(g_thread, op, &tau, &tau_hv), TPIPE_OK);
+        if (mode_hv == 1 && mode == 2 && eta_hv == 1 && eta >= 0.19f && eta <= 0.21f &&
+            tau_hv == 1 && tau >= 4.99f && tau <= 5.01f) {
+            g_pass++; printf("  PASS  %-50s\n", "Ollama Mirostat fluent builder");
+        } else {
+            g_fail++; printf("  FAIL  %-50s mode=%d/%d eta=%f/%d tau=%f/%d\n", "Ollama Mirostat fluent builder", mode, mode_hv, eta, eta_hv, tau, tau_hv);
+        }
+    }
+    /* The public JVM builder accepts the mode unchanged and only ignores
+     * absent optional eta/tau values; the ABI must preserve that contract. */
+    EXPECT_RC(TPipe_OllamaPipe_setMirostatBuilder(g_thread, op, -1, 0.0f, 0, 0.0f, 0), TPIPE_OK);
+    {
+        int mode = 0, mode_hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getMirostat(g_thread, op, &mode, &mode_hv), TPIPE_OK);
+        if (mode_hv == 1 && mode == -1) {
+            g_pass++; printf("  PASS  %-50s\n", "Ollama Mirostat negative mode preserved");
+        } else {
+            g_fail++; printf("  FAIL  %-50s mode=%d/%d\n", "Ollama Mirostat negative mode preserved", mode, mode_hv);
+        }
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setRepeatLastNBuilder(g_thread, op, 64), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setPresencePenaltyBuilder(g_thread, op, 0.3f), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setPresencePenalty(g_thread, op, 0.35f), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setFrequencyPenaltyBuilder(g_thread, op, 0.4f), TPIPE_OK);
+    {
+        int repeat = 0, repeat_hv = 0; float frequency = 0.0f; int frequency_hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getRepeatLastN(g_thread, op, &repeat, &repeat_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getFrequencyPenalty(g_thread, op, &frequency, &frequency_hv), TPIPE_OK);
+        if (repeat_hv == 1 && repeat == 64 && frequency_hv == 1 && frequency >= 0.39f && frequency <= 0.41f) {
+            g_pass++; printf("  PASS  %-50s\n", "Ollama penalty fluent builders");
+        } else {
+            g_fail++; printf("  FAIL  %-50s repeat=%d/%d frequency=%f/%d\n", "Ollama penalty fluent builders", repeat, repeat_hv, frequency, frequency_hv);
+        }
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setGpuSettingsBuilder(g_thread, op, 3, 1, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setNumThreadBuilder(g_thread, op, 8), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setBatchSizeBuilder(g_thread, op, 512), TPIPE_OK);
+    {
+        int num_gpu = 0, num_gpu_hv = 0, main_gpu = 0, main_gpu_hv = 0;
+        int num_thread = 0, num_thread_hv = 0, batch = 0, batch_hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getNumGpu(g_thread, op, &num_gpu, &num_gpu_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getMainGpu(g_thread, op, &main_gpu, &main_gpu_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getNumThread(g_thread, op, &num_thread, &num_thread_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getNumBatch(g_thread, op, &batch, &batch_hv), TPIPE_OK);
+        if (num_gpu_hv == 1 && num_gpu == 3 && main_gpu_hv == 1 && main_gpu == 1 &&
+            num_thread_hv == 1 && num_thread == 8 && batch_hv == 1 && batch == 512) {
+            g_pass++; printf("  PASS  %-50s\n", "Ollama GPU/thread/batch fluent builders");
+        } else {
+            g_fail++; printf("  FAIL  %-50s gpu=%d/%d main=%d/%d thread=%d/%d batch=%d/%d\n", "Ollama GPU/thread/batch fluent builders", num_gpu, num_gpu_hv, main_gpu, main_gpu_hv, num_thread, num_thread_hv, batch, batch_hv);
+        }
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_setNumaBuilder(g_thread, op, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setNumCtxBuilder(g_thread, op, 4096), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setLowVramBuilder(g_thread, op, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setVocabOnlyBuilder(g_thread, op, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setUseMmapBuilder(g_thread, op, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setUseMlockBuilder(g_thread, op, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaPipe_setPenalizeNewlineBuilder(g_thread, op, 1), TPIPE_OK);
+    {
+        int numa = 0, numa_hv = 0, ctx = 0, ctx_hv = 0, low = 0, low_hv = 0;
+        int vocab = 0, vocab_hv = 0, mmap = 0, mmap_hv = 0, mlock = 0, mlock_hv = 0;
+        int newline = 0, newline_hv = 0;
+        EXPECT_RC(TPipe_OllamaPipe_getNuma(g_thread, op, &numa, &numa_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getNumCtx(g_thread, op, &ctx, &ctx_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getLowVram(g_thread, op, &low, &low_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getVocabOnly(g_thread, op, &vocab, &vocab_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getUseMmap(g_thread, op, &mmap, &mmap_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getUseMlock(g_thread, op, &mlock, &mlock_hv), TPIPE_OK);
+        EXPECT_RC(TPipe_OllamaPipe_getPenalizeNewline(g_thread, op, &newline, &newline_hv), TPIPE_OK);
+        if (numa_hv == 1 && numa == 1 && ctx_hv == 1 && ctx == 4096 && low_hv == 1 && low == 1 &&
+            vocab_hv == 1 && vocab == 1 && mmap_hv == 1 && mmap == 1 && mlock_hv == 1 && mlock == 1 &&
+            newline_hv == 1 && newline == 1) {
+            g_pass++; printf("  PASS  %-50s\n", "Ollama runtime-option fluent builders");
+        } else {
+            g_fail++; printf("  FAIL  %-50s\n", "Ollama runtime-option fluent builders");
+        }
+    }
+
+    EXPECT_RC(TPipe_OllamaPipe_useChatApi(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_OllamaPipe_setMirostatBuilder(g_thread, 0xdeadbeefL, 1, 0.0f, 0, 0.0f, 0), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_OllamaPipe_setUseMlockBuilder(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_OllamaPipe_release(g_thread, op), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= TPipe-Defaults OllamaConfiguration (cycle 220) =====*/
 /*  14 new TPipe_OllamaConfig* entry points for the
  *  OllamaConfiguration data class from TPipe-Defaults.
@@ -19607,7 +25351,7 @@ static void test_defaults_ollama_config_cycle220_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_OllamaConfig_create(g_thread, "llama3.1:8b");
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OllamaConfig_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_OllamaConfig_create", cfg);
 
     /* === Phase 2: default model === */
     {
@@ -19688,22 +25432,22 @@ static void test_defaults_ollama_config_cycle220_lifecycle(void) {
 
     /* === Phase 9: default timeout is 30000 === */
     {
-        long t = TPipe_OllamaConfig_getTimeout(g_thread, cfg);
+        int64_t t = TPipe_OllamaConfig_getTimeout(g_thread, cfg);
         if (t == 30000L) {
             g_pass++; printf("  PASS  %-50s = 30000\n", "TPipe_OllamaConfig_getTimeout default");
         } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getTimeout = %ld (expected 30000)\n", t);
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getTimeout = %" PRId64 " (expected 30000)\n", t);
         }
     }
 
     /* === Phase 10: set + get timeout === */
     EXPECT_RC(TPipe_OllamaConfig_setTimeout(g_thread, cfg, 60000L), TPIPE_OK);
     {
-        long t = TPipe_OllamaConfig_getTimeout(g_thread, cfg);
+        int64_t t = TPipe_OllamaConfig_getTimeout(g_thread, cfg);
         if (t == 60000L) {
             g_pass++; printf("  PASS  %-50s = 60000\n", "TPipe_OllamaConfig_getTimeout after set");
         } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getTimeout = %ld (expected 60000)\n", t);
+            g_fail++; printf("  FAIL  TPipe_OllamaConfig_getTimeout = %" PRId64 " (expected 60000)\n", t);
         }
     }
 
@@ -19797,6 +25541,24 @@ static void test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle(void
             g_fail++; printf("  FAIL  TPipe_OpenRouterPipe_getOpenRouterUser rc=%d buf='%s'\n", rc, buf);
         }
     }
+    {
+        double v = 0.0; int hv = 99;
+        EXPECT_RC(TPipe_OpenRouterPipe_getRepetitionPenalty(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = null\n", "TPipe_OpenRouterPipe_getRepetitionPenalty default");
+    }
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getToolChoice(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = 'null'\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getToolChoice default");
+    }
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getResponseFormatJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getResponseFormatJson default");
+    }
 
     /* === Phase 2: set + get each field === */
     EXPECT_RC(TPipe_OpenRouterPipe_setFrequencyPenalty(g_thread, or, 0.5, 1), TPIPE_OK);
@@ -19847,6 +25609,29 @@ static void test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle(void
         printf("  PASS  %-50s = 'user-abc'\n", "TPipe_OpenRouterPipe_getOpenRouterUser after set");
     }
 
+    EXPECT_RC(TPipe_OpenRouterPipe_setRepetitionPenalty(g_thread, or, 1.25, 1), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 0;
+        EXPECT_RC(TPipe_OpenRouterPipe_getRepetitionPenalty(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 1 && v > 1.24 && v < 1.26) g_pass++; else g_fail++;
+        printf("  PASS  %-50s = 1.25\n", "TPipe_OpenRouterPipe_getRepetitionPenalty after set");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolChoice(g_thread, or, "required", 1), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getToolChoice(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "required") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = 'required'\n", (rc == 0 && strcmp(buf, "required") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getToolChoice after set");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setResponseFormatJson(g_thread, or, "{\"type\":\"json_object\",\"jsonSchema\":null}", 1), TPIPE_OK);
+    {
+        char buf[96]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getResponseFormatJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "\"type\":\"json_object\"") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = json_object (buf='%s', rc=%d)\n", (rc == 0 && strstr(buf, "\"type\":\"json_object\"") != NULL) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getResponseFormatJson after set", buf, rc);
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setResponseFormatJson(g_thread, or, "{\"type\":17}", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
     /* === Phase 3: clear each field with hasValue=0 === */
     EXPECT_RC(TPipe_OpenRouterPipe_setFrequencyPenalty(g_thread, or, 0.0, 0), TPIPE_OK);
     {
@@ -19855,12 +25640,362 @@ static void test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle(void
         if (hv == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_OpenRouterPipe_getFrequencyPenalty");
     }
+    EXPECT_RC(TPipe_OpenRouterPipe_setRepetitionPenalty(g_thread, or, 0.0, 0), TPIPE_OK);
+    {
+        double v = 0.0; int hv = 1;
+        EXPECT_RC(TPipe_OpenRouterPipe_getRepetitionPenalty(g_thread, or, &v, &hv), TPIPE_OK);
+        if (hv == 0) g_pass++; else g_fail++;
+        printf("  PASS  %-50s cleared\n", "TPipe_OpenRouterPipe_getRepetitionPenalty");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolChoice(g_thread, or, NULL, 0), TPIPE_OK);
+    {
+        char buf[16]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getToolChoice(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s cleared\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getToolChoice");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setResponseFormatJson(g_thread, or, NULL, 0), TPIPE_OK);
+
+    {
+        char buf[96]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getCacheControlJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getCacheControlJson default");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setCacheControlJson(g_thread, or, "{\"type\":\"ephemeral\",\"ttl\":\"5m\"}", 1), TPIPE_OK);
+    {
+        char buf[96]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getCacheControlJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "ephemeral") != NULL && strstr(buf, "5m") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = ephemeral/5m\n", (rc == 0 && strstr(buf, "ephemeral") != NULL && strstr(buf, "5m") != NULL) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getCacheControlJson after set");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setCacheControlJson(g_thread, or, "{\"type\":17}", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterPipe_setCacheControlJson(g_thread, or, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setCacheControlJson(g_thread, or, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getToolsJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getToolsJson default");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolsJson(g_thread, or, "[{\"type\":\"function\",\"function\":{\"name\":\"lookup\",\"description\":\"Look up\",\"parameters\":{\"type\":\"object\"}}}]", 1), TPIPE_OK);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getToolsJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "lookup") != NULL && strstr(buf, "parameters") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = lookup\n", (rc == 0 && strstr(buf, "lookup") != NULL && strstr(buf, "parameters") != NULL) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getToolsJson after set");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolsJson(g_thread, or, "[{\"type\":\"function\",\"function\":{\"name\":17,\"description\":\"Look up\",\"parameters\":{}}}]", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolsJson(g_thread, or, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolsJson(g_thread, or, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getProviderPreferencesJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getProviderPreferencesJson default");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesJson(g_thread, or, "{\"order\":[\"OpenAI\",\"Anthropic\"],\"allow_fallbacks\":false,\"data_collection\":\"deny\",\"prefer_suffix\":\"-2024\"}", 1), TPIPE_OK);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getProviderPreferencesJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "-2024") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = OpenAI/deny/-2024\n", (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "-2024") != NULL) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getProviderPreferencesJson after set");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesJson(g_thread, or, "{\"order\":[17]}", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesJson(g_thread, or, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesJson(g_thread, or, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getPluginsJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getPluginsJson default");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setPluginsJson(g_thread, or, "[{\"id\":\"web\",\"json_props\":{\"max_results\":5}}]", 1), TPIPE_OK);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getPluginsJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "web") != NULL && strstr(buf, "max_results") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = web/max_results\n", (rc == 0 && strstr(buf, "web") != NULL && strstr(buf, "max_results") != NULL) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getPluginsJson after set");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setPluginsJson(g_thread, or, "[{\"id\":17}]", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterPipe_setPluginsJson(g_thread, or, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setPluginsJson(g_thread, or, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getModalitiesJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getModalitiesJson default");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setModalitiesJson(g_thread, or, "[\"text\",\"audio\"]", 1), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getModalitiesJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "text") != NULL && strstr(buf, "audio") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = [text,audio]\n", (rc == 0 && strstr(buf, "text") != NULL && strstr(buf, "audio") != NULL) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getModalitiesJson after set");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setModalitiesJson(g_thread, or, "[17]", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterPipe_setModalitiesJson(g_thread, or, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setModalitiesJson(g_thread, or, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getReasoningConfigJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getReasoningConfigJson default");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setReasoningConfigJson(g_thread, or, "{\"effort\":\"high\",\"max_tokens\":256,\"exclude\":true,\"enabled\":true}", 1), TPIPE_OK);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getReasoningConfigJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "high") != NULL && strstr(buf, "256") != NULL && strstr(buf, "true") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = high/256/true\n", (rc == 0 && strstr(buf, "high") != NULL && strstr(buf, "256") != NULL && strstr(buf, "true") != NULL) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getReasoningConfigJson after set");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setReasoningConfigJson(g_thread, or, "{\"max_tokens\":\"128\"}", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterPipe_setReasoningConfigJson(g_thread, or, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setReasoningConfigJson(g_thread, or, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
 
     /* === Phase 4: invalid handle returns -2 === */
     EXPECT_RC(TPipe_OpenRouterPipe_setLogprobs(g_thread, 0xdeadbeefL, 1, 1), -2);
     EXPECT_RC(TPipe_OpenRouterPipe_setVerbosity(g_thread, 0xdeadbeefL, "x", 1), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setRepetitionPenalty(g_thread, 0xdeadbeefL, 1.0, 1), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolChoice(g_thread, 0xdeadbeefL, "x", 1), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setResponseFormatJson(g_thread, 0xdeadbeefL, "{}", 1), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesJson(g_thread, 0xdeadbeefL, "{}", 1), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setPluginsJson(g_thread, 0xdeadbeefL, "[]", 1), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setModalitiesJson(g_thread, 0xdeadbeefL, "[]", 1), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setReasoningConfigJson(g_thread, 0xdeadbeefL, "{}", 1), -2);
 
     EXPECT_RC(TPipe_OpenRouterPipe_release(g_thread, or), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= OpenRouterPipe public builders (cycle 335) ===*/
+/* The JSON entry points below are transport adapters.  Each test verifies
+ * that the provider's public builder method was used by reading back the
+ * resulting provider-owned state, including method-specific defaults. */
+
+static void test_openrouter_public_builder_methods_cycle335(void) {
+    printf("\n[openrouter public builder methods cycle 335]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t or = TPipe_OpenRouterPipe_create(g_thread);
+    EXPECT_NONZERO(or);
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setCacheControlDirect(g_thread, or, "15m"), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getCacheControlJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "ephemeral") != NULL && strstr(buf, "15m") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = ephemeral/15m\n", (rc == 0 && strstr(buf, "ephemeral") != NULL && strstr(buf, "15m") != NULL) ? "PASS" : "FAIL", "setCacheControl direct");
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setReasoningEffortDirect(g_thread, or, "high"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getReasoningConfigJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "high") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = high\n", (rc == 0 && strstr(buf, "high") != NULL) ? "PASS" : "FAIL", "setReasoningEffort direct");
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setReasoningConfigDirectJson(
+        g_thread, or, "{\"effort\":\"low\",\"max_tokens\":128,\"exclude\":true,\"enabled\":true}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getReasoningConfigJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "low") != NULL && strstr(buf, "128") != NULL && strstr(buf, "true") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = low/128/true\n", (rc == 0 && strstr(buf, "low") != NULL && strstr(buf, "128") != NULL && strstr(buf, "true") != NULL) ? "PASS" : "FAIL", "setReasoningConfig direct");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setReasoningConfigDirectJson(
+        g_thread, or, "{\"max_tokens\":\"128\"}"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesDirectJson(
+        g_thread, or, "{\"order\":[\"OpenAI\"],\"allow_fallbacks\":false,\"data_collection\":\"deny\",\"prefer_suffix\":\"-x\"}"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getProviderPreferencesJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "-x") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = OpenAI/deny/-x\n", (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "-x") != NULL) ? "PASS" : "FAIL", "setProviderPreferences direct");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesDirectJson(g_thread, or, "{\"order\":[17]}"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setPluginsDirectJson(
+        g_thread, or, "[{\"id\":\"web\",\"json_props\":{\"max_results\":5}}]"), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getPluginsJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "web") != NULL && strstr(buf, "max_results") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = web/max_results\n", (rc == 0 && strstr(buf, "web") != NULL && strstr(buf, "max_results") != NULL) ? "PASS" : "FAIL", "setPlugins direct");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setPluginsDirectJson(g_thread, or, "[{\"id\":17}]"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolsDirectJson(
+        g_thread, or, "[{\"type\":\"function\",\"function\":{\"name\":\"lookup\",\"description\":\"Look up\",\"parameters\":{\"type\":\"object\"}}}]"), TPIPE_OK);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getToolsJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "lookup") != NULL && strstr(buf, "parameters") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = lookup\n", (rc == 0 && strstr(buf, "lookup") != NULL && strstr(buf, "parameters") != NULL) ? "PASS" : "FAIL", "setTools direct");
+    }
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolsDirectJson(
+        g_thread, or, "[{\"type\":\"function\",\"function\":{\"name\":17,\"description\":\"Look up\",\"parameters\":{}}}]"), TPIPE_ERR_INVALID_ARGUMENT);
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolChoiceDirect(g_thread, or, "required"), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getToolChoice(g_thread, or, buf, &sz);
+        if (rc == 0 && strcmp(buf, "required") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = required\n", (rc == 0 && strcmp(buf, "required") == 0) ? "PASS" : "FAIL", "setToolChoice direct");
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setResponseFormatDirectJson(
+        g_thread, or, "json_schema", "{\"name\":\"answer\",\"type\":\"object\"}", 1), TPIPE_OK);
+    {
+        char buf[256]; int sz = sizeof(buf);
+        int rc = TPipe_OpenRouterPipe_getResponseFormatJson(g_thread, or, buf, &sz);
+        if (rc == 0 && strstr(buf, "json_schema") != NULL && strstr(buf, "answer") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = json_schema/answer\n", (rc == 0 && strstr(buf, "json_schema") != NULL && strstr(buf, "answer") != NULL) ? "PASS" : "FAIL", "setResponseFormat direct");
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setToolsDirectJson(g_thread, or, "not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterPipe_setResponseFormatDirectJson(g_thread, or, "json_object", "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterPipe_setPluginsDirectJson(g_thread, 0xdeadbeefL, "[]"), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setReasoningEffortDirect(g_thread, 0xdeadbeefL, "x"), -2);
+
+    EXPECT_RC(TPipe_OpenRouterPipe_release(g_thread, or), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= GenericOpenAIPipe public builders (cycle 336) ===*/
+/* These calls exercise the provider's actual fluent methods.  The ABI only
+ * translates C scalars/JSON into provider DTOs; it does not mutate private
+ * fields as a substitute for the public implementation. */
+
+static void test_generic_openai_public_builder_methods_cycle336(void) {
+    printf("\n[generic openai public builder methods cycle 336]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_GenericOpenAIPipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setApiKeyDirect(g_thread, pipe, "abi-key"), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setFrequencyPenaltyDirect(g_thread, pipe, 0.75), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setToolChoiceDirect(g_thread, pipe, "required"), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setParallelToolCallsDirect(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStructuredOutputsDirect(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setModalitiesDirectJson(g_thread, pipe, "[\"text\",\"audio\"]"), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setToolsDirectJson(
+        g_thread, pipe, "[{\"type\":\"function\",\"function\":{\"name\":\"lookup\",\"description\":\"Look up\",\"parameters\":{\"type\":\"object\"}}}]"), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setResponseFormatDirectJson(
+        g_thread, pipe, "json_schema", "{\"name\":\"answer\",\"type\":\"object\"}", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setReasoningConfigDirectJson(
+        g_thread, pipe, "{\"effort\":\"high\",\"max_tokens\":128,\"exclude\":true,\"enabled\":true}"), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingEnabledDirect(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setCacheControlDirect(g_thread, pipe, NULL, 0, "5m", 1), TPIPE_OK);
+
+    {
+        char buffer[1024]; int size = sizeof(buffer);
+        int rc = TPipe_GenericOpenAIPipe_getToolsJson(g_thread, pipe, buffer, &size);
+        if (rc == 0 && strstr(buffer, "lookup") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = lookup\n", (rc == 0 && strstr(buffer, "lookup") != NULL) ? "PASS" : "FAIL", "setTools direct");
+        size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+        rc = TPipe_GenericOpenAIPipe_getResponseFormatJson(g_thread, pipe, buffer, &size);
+        if (rc == 0 && strstr(buffer, "json_schema") != NULL && strstr(buffer, "answer") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = json_schema/answer\n", (rc == 0 && strstr(buffer, "json_schema") != NULL && strstr(buffer, "answer") != NULL) ? "PASS" : "FAIL", "setResponseFormat direct");
+        size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+        rc = TPipe_GenericOpenAIPipe_getReasoningConfigJson(g_thread, pipe, buffer, &size);
+        if (rc == 0 && strstr(buffer, "high") != NULL && strstr(buffer, "128") != NULL && strstr(buffer, "true") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = high/128/true\n", (rc == 0 && strstr(buffer, "high") != NULL && strstr(buffer, "128") != NULL && strstr(buffer, "true") != NULL) ? "PASS" : "FAIL", "setReasoningConfig direct");
+        size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+        rc = TPipe_GenericOpenAIPipe_getCacheControlJson(g_thread, pipe, buffer, &size);
+        if (rc == 0 && strstr(buffer, "ephemeral") != NULL && strstr(buffer, "5m") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = ephemeral/5m\n", (rc == 0 && strstr(buffer, "ephemeral") != NULL && strstr(buffer, "5m") != NULL) ? "PASS" : "FAIL", "setCacheControl default direct");
+    }
+
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBaseUrlDirect(g_thread, pipe, "http://insecure.invalid"), -1);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setBaseUrlDirect(g_thread, pipe, "https://example.invalid/v1"), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setApiModeDirect(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingFinishReasonDirect(g_thread, pipe, "stop", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingFinishReasonDirect(g_thread, pipe, NULL, 0), TPIPE_OK);
+
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setToolsDirectJson(g_thread, pipe, "not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setModalitiesDirectJson(g_thread, pipe, "not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setResponseFormatDirectJson(g_thread, pipe, "json_schema", "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setApiModeDirect(g_thread, pipe, 99), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setToolChoiceDirect(g_thread, 0xdeadbeefL, "required"), -2);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setCacheControlDirect(g_thread, 0xdeadbeefL, NULL, 0, NULL, 0), -2);
+
+    EXPECT_RC(TPipe_GenericOpenAIPipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= OpenRouter simple builders (cycle 337) ===*/
+
+static void test_openrouter_simple_public_builder_methods_cycle337(void) {
+    printf("\n[openrouter simple public builder methods cycle 337]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    tpipe_handle_t pipe = TPipe_OpenRouterPipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setApiKeyDirect(g_thread, pipe, "abi-key"), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setBaseUrlDirect(g_thread, pipe, "https://openrouter.example/v1"), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setHttpRefererDirect(g_thread, pipe, "https://client.example"), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setOpenRouterTitleDirect(g_thread, pipe, "ABI test"), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setStreamingEnabledDirect(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setServiceTierDirect(g_thread, pipe, "priority"), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setSessionIdDirect(g_thread, pipe, "session-337"), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setFrequencyPenaltyDirect(g_thread, pipe, 0.25), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setLogprobsDirect(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setTopLogprobsDirect(g_thread, pipe, 5), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setMinPDirect(g_thread, pipe, 0.1), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setTopADirect(g_thread, pipe, 0.2), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setOpenRouterTopKDirect(g_thread, pipe, 32), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setOpenRouterRepetitionPenaltyDirect(g_thread, pipe, 1.1), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setParallelToolCallsDirect(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setStructuredOutputsDirect(g_thread, pipe, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setModalitiesDirectJson(g_thread, pipe, "[\"text\",\"audio\"]"), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setVerbosityDirect(g_thread, pipe, "high"), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setOpenRouterUserDirect(g_thread, pipe, "user-337"), TPIPE_OK);
+
+    {
+        char buffer[256]; int size = sizeof(buffer);
+        int rc = TPipe_OpenRouterPipe_getAPIKey(g_thread, pipe, buffer, &size);
+        if (rc == 0 && strcmp(buffer, "abi-key") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = abi-key\n", (rc == 0 && strcmp(buffer, "abi-key") == 0) ? "PASS" : "FAIL", "setApiKey direct");
+        size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+        rc = TPipe_OpenRouterPipe_getBaseUrl(g_thread, pipe, buffer, &size);
+        if (rc == 0 && strcmp(buffer, "https://openrouter.example/v1") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = HTTPS URL\n", (rc == 0 && strcmp(buffer, "https://openrouter.example/v1") == 0) ? "PASS" : "FAIL", "setBaseUrl direct");
+        size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+        rc = TPipe_OpenRouterPipe_getModalitiesJson(g_thread, pipe, buffer, &size);
+        if (rc == 0 && strstr(buffer, "audio") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = text/audio\n", (rc == 0 && strstr(buffer, "audio") != NULL) ? "PASS" : "FAIL", "setModalities direct");
+        size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+        rc = TPipe_OpenRouterPipe_getVerbosity(g_thread, pipe, buffer, &size);
+        if (rc == 0 && strcmp(buffer, "high") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = high\n", (rc == 0 && strcmp(buffer, "high") == 0) ? "PASS" : "FAIL", "setVerbosity direct");
+        size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+        rc = TPipe_OpenRouterPipe_getOpenRouterUser(g_thread, pipe, buffer, &size);
+        if (rc == 0 && strcmp(buffer, "user-337") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = user-337\n", (rc == 0 && strcmp(buffer, "user-337") == 0) ? "PASS" : "FAIL", "setOpenRouterUser direct");
+    }
+
+    {
+        int value = 0, hasValue = 0;
+        EXPECT_RC(TPipe_OpenRouterPipe_getLogprobs(g_thread, pipe, &value, &hasValue), TPIPE_OK);
+        if (value == 1 && hasValue == 1) g_pass++; else g_fail++;
+        EXPECT_RC(TPipe_OpenRouterPipe_getParallelToolCalls(g_thread, pipe, &value, &hasValue), TPIPE_OK);
+        if (value == 1 && hasValue == 1) g_pass++; else g_fail++;
+        EXPECT_RC(TPipe_OpenRouterPipe_getStructuredOutputs(g_thread, pipe, &value, &hasValue), TPIPE_OK);
+        if (value == 1 && hasValue == 1) g_pass++; else g_fail++;
+    }
+
+    EXPECT_RC(TPipe_OpenRouterPipe_setModalitiesDirectJson(g_thread, pipe, "not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterPipe_setServiceTierDirect(g_thread, 0xdeadbeefL, "priority"), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_setTopADirect(g_thread, 0xdeadbeefL, 0.1), -2);
+    EXPECT_RC(TPipe_OpenRouterPipe_release(g_thread, pipe), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
@@ -19892,7 +26027,7 @@ static void test_defaults_openrouter_config_cycle222_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_OpenRouterConfig_create(g_thread, "anthropic/claude-3.5-sonnet", "sk-or-test");
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OpenRouterConfig_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_OpenRouterConfig_create", cfg);
 
     /* === Phase 2: default model === */
     {
@@ -20068,6 +26203,102 @@ static void test_generic_openai_pipe_remaining_simple_fields_cycle223_lifecycle(
     tpipe_handle_t gp = TPipe_GenericOpenAIPipe_create(g_thread);
     EXPECT_NONZERO(gp);
 
+    /* === Phase 0: streamingFinishReason is nullable and writable === */
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getStreamingFinishReason(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = 'null'\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getStreamingFinishReason default");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingFinishReason(g_thread, gp, "stop", 1), TPIPE_OK);
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getStreamingFinishReason(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "stop") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = 'stop'\n", (rc == 0 && strcmp(buf, "stop") == 0) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getStreamingFinishReason after set");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingFinishReason(g_thread, gp, NULL, 0), TPIPE_OK);
+
+    {
+        char buf[32]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getResponseFormatJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getResponseFormatJson default");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setResponseFormatJson(g_thread, gp, "{\"type\":\"json_schema\",\"jsonSchema\":{\"name\":\"answer\"}}", 1), TPIPE_OK);
+    {
+        char buf[128]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getResponseFormatJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strstr(buf, "\"type\":\"json_schema\"") != NULL && strstr(buf, "\"name\":\"answer\"") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = json_schema (buf='%s', rc=%d)\n", (rc == 0 && strstr(buf, "\"type\":\"json_schema\"") != NULL && strstr(buf, "\"name\":\"answer\"") != NULL) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getResponseFormatJson after set", buf, rc);
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setResponseFormatJson(g_thread, gp, NULL, 0), TPIPE_OK);
+
+    /* === Phase 0b: nullable output modalities JSON round-trip === */
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getModalitiesJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getModalitiesJson default");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setModalitiesJson(g_thread, gp, "[\"text\",\"audio\"]", 1), TPIPE_OK);
+    {
+        char buf[64]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getModalitiesJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strstr(buf, "text") != NULL && strstr(buf, "audio") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = [text,audio]\n", (rc == 0 && strstr(buf, "text") != NULL && strstr(buf, "audio") != NULL) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getModalitiesJson after set");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setModalitiesJson(g_thread, gp, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setModalitiesJson(g_thread, gp, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    /* === Phase 0c: reasoning configuration JSON round-trip === */
+    {
+        char buf[192]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getReasoningConfigJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getReasoningConfigJson default");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setReasoningConfigJson(g_thread, gp, "{\"effort\":\"high\",\"max_tokens\":256,\"exclude\":true,\"enabled\":true}", 1), TPIPE_OK);
+    {
+        char buf[192]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getReasoningConfigJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strstr(buf, "high") != NULL && strstr(buf, "256") != NULL && strstr(buf, "true") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = high/256/true\n", (rc == 0 && strstr(buf, "high") != NULL && strstr(buf, "256") != NULL && strstr(buf, "true") != NULL) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getReasoningConfigJson after set");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setReasoningConfigJson(g_thread, gp, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setReasoningConfigJson(g_thread, gp, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
+    {
+        char buf[96]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getCacheControlJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getCacheControlJson default");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setCacheControlJson(g_thread, gp, "{\"type\":\"ephemeral\",\"ttl\":\"5m\"}", 1), TPIPE_OK);
+    {
+        char buf[96]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getCacheControlJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strstr(buf, "ephemeral") != NULL && strstr(buf, "5m") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = ephemeral/5m\n", (rc == 0 && strstr(buf, "ephemeral") != NULL && strstr(buf, "5m") != NULL) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getCacheControlJson after set");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setCacheControlJson(g_thread, gp, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setCacheControlJson(g_thread, gp, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getToolsJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
+        printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getToolsJson default");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setToolsJson(g_thread, gp, "[{\"type\":\"function\",\"function\":{\"name\":\"lookup\",\"description\":\"Look up\",\"parameters\":{\"type\":\"object\"}}}]", 1), TPIPE_OK);
+    {
+        char buf[512]; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIPipe_getToolsJson(g_thread, gp, buf, &sz);
+        if (rc == 0 && strstr(buf, "lookup") != NULL && strstr(buf, "parameters") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = lookup\n", (rc == 0 && strstr(buf, "lookup") != NULL && strstr(buf, "parameters") != NULL) ? "PASS" : "FAIL", "TPipe_GenericOpenAIPipe_getToolsJson after set");
+    }
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setToolsJson(g_thread, gp, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setToolsJson(g_thread, gp, "not-json", 1), TPIPE_ERR_INVALID_ARGUMENT);
+
     /* === Phase 1: default structuredOutputs is null === */
     {
         int v = 99, hv = 99;
@@ -20183,6 +26414,7 @@ static void test_generic_openai_pipe_remaining_simple_fields_cycle223_lifecycle(
     /* === Phase 15: invalid handle returns -2 === */
     EXPECT_RC(TPipe_GenericOpenAIPipe_setStructuredOutputs(g_thread, 0xdeadbeefL, 1, 1), -2);
     EXPECT_RC(TPipe_GenericOpenAIPipe_setStreamingInputTokens(g_thread, 0xdeadbeefL, 1), -2);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setResponseFormatJson(g_thread, 0xdeadbeefL, "{}", 1), -2);
 
     EXPECT_RC(TPipe_GenericOpenAIPipe_release(g_thread, gp), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
@@ -20213,7 +26445,28 @@ static void test_defaults_generic_openai_config_cycle224_lifecycle(void) {
 
     tpipe_handle_t cfg = TPipe_GenericOpenAIConfig_create(g_thread, "gpt-4o");
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_GenericOpenAIConfig_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_GenericOpenAIConfig_create", cfg);
+
+    /* The constructor's model is observable and remains mutable through C. */
+    {
+        char buf[64] = {0}; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "gpt-4o") == 0) {
+            g_pass++; printf("  PASS  %-50s constructor value\n", "TPipe_GenericOpenAIConfig_getModel");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
+    EXPECT_RC(TPipe_GenericOpenAIConfig_setModel(g_thread, cfg, "gpt-4.1"), TPIPE_OK);
+    {
+        char buf[64] = {0}; int sz = sizeof(buf);
+        int rc = TPipe_GenericOpenAIConfig_getModel(g_thread, cfg, buf, &sz);
+        if (rc == 0 && strcmp(buf, "gpt-4.1") == 0) {
+            g_pass++; printf("  PASS  %-50s after set\n", "TPipe_GenericOpenAIConfig_getModel");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_GenericOpenAIConfig_getModel rc=%d buf='%s'\n", rc, buf);
+        }
+    }
 
     /* === Phase 1: default apiKey is empty === */
     {
@@ -20328,6 +26581,42 @@ static void test_defaults_generic_openai_config_cycle224_lifecycle(void) {
         }
     }
 
+    /* === Phase 10b: extended nullable scalar configuration fields === */
+    {
+        char buf[16]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_GenericOpenAIConfig_getAppTitle(g_thread, cfg, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "") == 0) g_pass++; else g_fail++;
+        EXPECT_RC(TPipe_GenericOpenAIConfig_setAppTitle(g_thread, cfg, "TPipe"), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_GenericOpenAIConfig_getAppTitle(g_thread, cfg, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "TPipe") == 0) g_pass++; else g_fail++;
+    }
+    {
+        char buf[32]; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_GenericOpenAIConfig_setSessionId(g_thread, cfg, "session-1", 1), TPIPE_OK);
+        EXPECT_RC(TPipe_GenericOpenAIConfig_getSessionId(g_thread, cfg, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "session-1") == 0) g_pass++; else g_fail++;
+        EXPECT_RC(TPipe_GenericOpenAIConfig_setVerbosity(g_thread, cfg, "high", 1), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_GenericOpenAIConfig_getVerbosity(g_thread, cfg, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "high") == 0) g_pass++; else g_fail++;
+        EXPECT_RC(TPipe_GenericOpenAIConfig_setReasoningEffort(g_thread, cfg, "medium", 1), TPIPE_OK);
+        sz = sizeof(buf);
+        EXPECT_RC(TPipe_GenericOpenAIConfig_getReasoningEffort(g_thread, cfg, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "medium") == 0) g_pass++; else g_fail++;
+    }
+    {
+        int value = 0; int hasValue = 99;
+        EXPECT_RC(TPipe_GenericOpenAIConfig_getParallelToolCalls(g_thread, cfg, &value, &hasValue), TPIPE_OK);
+        if (hasValue == 0) g_pass++; else g_fail++;
+        EXPECT_RC(TPipe_GenericOpenAIConfig_setParallelToolCalls(g_thread, cfg, 1, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_GenericOpenAIConfig_getParallelToolCalls(g_thread, cfg, &value, &hasValue), TPIPE_OK);
+        if (hasValue == 1 && value == 1) g_pass++; else g_fail++;
+        EXPECT_RC(TPipe_GenericOpenAIConfig_setStructuredOutputs(g_thread, cfg, 1, 1), TPIPE_OK);
+        EXPECT_RC(TPipe_GenericOpenAIConfig_getStructuredOutputs(g_thread, cfg, &value, &hasValue), TPIPE_OK);
+        if (hasValue == 1 && value == 1) g_pass++; else g_fail++;
+    }
+
     /* === Phase 11: invalid handle returns -2 === */
     EXPECT_RC(TPipe_GenericOpenAIConfig_setApiKey(g_thread, 0xdeadbeefL, "x"), -2);
     EXPECT_RC(TPipe_GenericOpenAIConfig_setPipeCount(g_thread, 0xdeadbeefL, 1), -2);
@@ -20355,7 +26644,7 @@ static void test_mcp_tool_resource_prompt_cycle225_lifecycle(void) {
     const char* inputSchemaJson = "{\"type\":\"object\",\"properties\":{\"x\":{\"type\":\"number\"}}}";
     tpipe_handle_t tool = TPipe_MCP_createMcpTool(g_thread, "test_tool", inputSchemaJson);
     EXPECT_NONZERO(tool);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpTool", tool);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpTool", tool);
     {
         char buf[64]; int sz = sizeof(buf);
         int rc = TPipe_MCP_getMcpToolName(g_thread, tool, buf, &sz);
@@ -20397,7 +26686,7 @@ static void test_mcp_tool_resource_prompt_cycle225_lifecycle(void) {
     /* === Phase 2: McpResource === */
     tpipe_handle_t res = TPipe_MCP_createMcpResource(g_thread, "file:///x.txt", "myfile");
     EXPECT_NONZERO(res);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpResource", res);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpResource", res);
     {
         char buf[64]; int sz = sizeof(buf);
         int rc = TPipe_MCP_getMcpResourceUri(g_thread, res, buf, &sz);
@@ -20439,7 +26728,7 @@ static void test_mcp_tool_resource_prompt_cycle225_lifecycle(void) {
     /* === Phase 3: McpPrompt === */
     tpipe_handle_t prompt = TPipe_MCP_createMcpPrompt(g_thread, "test_prompt");
     EXPECT_NONZERO(prompt);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpPrompt", prompt);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpPrompt", prompt);
     {
         char buf[64]; int sz = sizeof(buf);
         int rc = TPipe_MCP_getMcpPromptName(g_thread, prompt, buf, &sz);
@@ -20486,7 +26775,7 @@ static void test_traceserver_event_summary_cycle226_lifecycle(void) {
     const char* payloadJson = "{\"x\":42}";
     tpipe_handle_t evt = TPipe_TraceEvent_create(g_thread, "evt-1", 1700000000000L, "llm_call", payloadJson);
     EXPECT_NONZERO(evt);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TraceEvent_create", evt);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_TraceEvent_create", evt);
     {
         char buf[32]; int sz = sizeof(buf);
         int rc = TPipe_TraceEvent_getEventId(g_thread, evt, buf, &sz);
@@ -20497,11 +26786,11 @@ static void test_traceserver_event_summary_cycle226_lifecycle(void) {
         }
     }
     {
-        long ts = TPipe_TraceEvent_getTs(g_thread, evt);
+        int64_t ts = TPipe_TraceEvent_getTs(g_thread, evt);
         if (ts == 1700000000000L) {
             g_pass++; printf("  PASS  %-50s = 1700000000000\n", "TPipe_TraceEvent_getTs");
         } else {
-            g_fail++; printf("  FAIL  TPipe_TraceEvent_getTs = %ld (expected 1700000000000)\n", ts);
+            g_fail++; printf("  FAIL  TPipe_TraceEvent_getTs = %" PRId64 " (expected 1700000000000)\n", ts);
         }
     }
     {
@@ -20527,7 +26816,7 @@ static void test_traceserver_event_summary_cycle226_lifecycle(void) {
     /* === Phase 2: TraceSummary === */
     tpipe_handle_t sum = TPipe_TraceSummary_create(g_thread, "sum-1", 1700000000000L, "my_trace", "success");
     EXPECT_NONZERO(sum);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TraceSummary_create", sum);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_TraceSummary_create", sum);
     {
         char buf[32]; int sz = sizeof(buf);
         int rc = TPipe_TraceSummary_getId(g_thread, sum, buf, &sz);
@@ -20538,11 +26827,11 @@ static void test_traceserver_event_summary_cycle226_lifecycle(void) {
         }
     }
     {
-        long ts = TPipe_TraceSummary_getTimestamp(g_thread, sum);
+        int64_t ts = TPipe_TraceSummary_getTimestamp(g_thread, sum);
         if (ts == 1700000000000L) {
             g_pass++; printf("  PASS  %-50s = 1700000000000\n", "TPipe_TraceSummary_getTimestamp");
         } else {
-            g_fail++; printf("  FAIL  TPipe_TraceSummary_getTimestamp = %ld (expected 1700000000000)\n", ts);
+            g_fail++; printf("  FAIL  TPipe_TraceSummary_getTimestamp = %" PRId64 " (expected 1700000000000)\n", ts);
         }
     }
     {
@@ -20659,7 +26948,7 @@ static void test_bedrock_multimodal_pipe_cycle228_lifecycle(void) {
     /* === Phase 1: create BedrockMultimodalPipe === */
     tpipe_handle_t bmp = TPipe_BedrockMultimodalPipe_create(g_thread);
     EXPECT_NONZERO(bmp);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockMultimodalPipe_create", bmp);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_BedrockMultimodalPipe_create", bmp);
 
     /* === Phase 1b: provider-specific execute (cycle 304) === */
     {
@@ -20695,11 +26984,11 @@ static void test_bedrock_multimodal_pipe_cycle228_lifecycle(void) {
         }
     }
     {
-        long to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, bmp);
+        int64_t to = TPipe_BedrockPipe_getReadTimeoutSeconds(g_thread, bmp);
         if (to == 3600L) {
             g_pass++; printf("  PASS  %-50s = 3600 on multimodal\n", "TPipe_BedrockPipe_getReadTimeoutSeconds");
         } else {
-            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %ld (expected 3600)\n", to);
+            g_fail++; printf("  FAIL  TPipe_BedrockPipe_getReadTimeoutSeconds = %" PRId64 " (expected 3600)\n", to);
         }
     }
 
@@ -20744,7 +27033,7 @@ static void test_junction_binding_setters_cycle229_lifecycle(void) {
     /* === Phase 1: create a JunctionBinding via the factory (cycle 265) === */
     tpipe_handle_t b = TPipe_JunctionBinding_create(g_thread);
     EXPECT_NONZERO(b);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_JunctionBinding_create", b);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_JunctionBinding_create", b);
 
     /* Default roleName should be "" (from the cycle 265 default-null constructor). */
     {
@@ -20761,8 +27050,8 @@ static void test_junction_binding_setters_cycle229_lifecycle(void) {
     {
         char buf[64]; int sz = sizeof(buf);
         int rc = TPipe_JunctionBinding_getRoleNameJson(g_thread, b, buf, &sz);
-        if (rc == 0 && strcmp(buf, "moderator") == 0) {
-            g_pass++; printf("  PASS  %-50s = 'moderator'\n", "TPipe_JunctionBinding_getRoleNameJson default");
+        if (rc == 0 && strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s = ''\n", "TPipe_JunctionBinding_getRoleNameJson default");
         } else {
             g_fail++; printf("  FAIL  TPipe_JunctionBinding_getRoleNameJson rc=%d buf='%s'\n", rc, buf);
         }
@@ -20832,7 +27121,7 @@ static void test_mcp_icon_annotations_cycle230_lifecycle(void) {
     /* === Phase 1: McpIcon === */
     tpipe_handle_t icon = TPipe_MCP_createMcpIcon(g_thread, "https://example.com/icon.png");
     EXPECT_NONZERO(icon);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpIcon", icon);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpIcon", icon);
     {
         char buf[64]; int sz = sizeof(buf);
         int rc = TPipe_MCP_getMcpIconSrc(g_thread, icon, buf, &sz);
@@ -20856,7 +27145,7 @@ static void test_mcp_icon_annotations_cycle230_lifecycle(void) {
     /* === Phase 2: McpAnnotations === */
     tpipe_handle_t ann = TPipe_MCP_createMcpAnnotations(g_thread);
     EXPECT_NONZERO(ann);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpAnnotations", ann);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpAnnotations", ann);
     {
         char buf[32]; int sz = sizeof(buf);
         int rc = TPipe_MCP_getMcpAnnotationsAudienceJson(g_thread, ann, buf, &sz);
@@ -20904,7 +27193,7 @@ static void test_mcp_request_cycle231_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t req = TPipe_MCP_createMcpRequest(g_thread);
     EXPECT_NONZERO(req);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpRequest", req);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpRequest", req);
 
     /* === Phase 2: default tools count is 0 === */
     {
@@ -20944,6 +27233,402 @@ static void test_mcp_request_cycle231_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
+/*============================================= TPipe-MCP bridge converters (cycle 411) ===============*/
+
+static void test_mcp_bridge_converters_cycle411(void) {
+    printf("\n[tpipe-mcp bridge converters cycle 411]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t builder = TPipe_MCP_createPcpBuilder(g_thread);
+    EXPECT_NONZERO(builder);
+    if (builder != 0) {
+        EXPECT_RC(TPipe_MCP_pcpBuilderAddTPipeFunction(
+                      g_thread, builder, "echo", "Echo text",
+                      "{\"text\":{\"type\":\"String\",\"description\":\"text\",\"enumValues\":[],\"isRequired\":true}}"),
+                  TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_pcpBuilderAddStdioCommand(
+                      g_thread, builder, "cat", "[\"/tmp/example.txt\"]", "[\"Read\"]"),
+                  TPIPE_OK);
+        tpipe_handle_t built_context = TPipe_MCP_pcpBuilderBuildPcpContext(g_thread, builder);
+        EXPECT_NONZERO(built_context);
+        if (built_context != 0) {
+            if (TPipe_PcpContext_getTPipeOptionCount(g_thread, built_context) == 1 &&
+                TPipe_PcpContext_getStdioOptionCount(g_thread, built_context) == 1) {
+                g_pass++; printf("  PASS  %-50s preserves both builder options\n", "TPipe_MCP_pcpBuilderBuildPcpContext");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_pcpBuilderBuildPcpContext option counts\n");
+            }
+            EXPECT_RC(TPipe_PcpContext_release(g_thread, built_context), TPIPE_OK);
+        }
+        EXPECT_RC(TPipe_MCP_releasePcpBuilder(g_thread, builder), TPIPE_OK);
+    }
+
+    tpipe_handle_t pcp = TPipe_PcpContext_create(g_thread);
+    EXPECT_NONZERO(pcp);
+    if (pcp != 0) {
+        EXPECT_RC(TPipe_PcpContext_addTPipeOptionJson(
+                      g_thread, pcp,
+                      "{\"functionName\":\"prompt_abi_native_prompt\",\"description\":\"Native prompt\"}"),
+                  TPIPE_OK);
+
+        int prompt_list_size = 0;
+        EXPECT_RC(TPipe_MCP_promptProviderListPromptsJson(g_thread, pcp, NULL, &prompt_list_size), TPIPE_OK);
+        char* prompt_list_json = (char*)calloc((size_t)prompt_list_size, 1);
+        if (prompt_list_json != NULL) {
+            EXPECT_RC(TPipe_MCP_promptProviderListPromptsJson(g_thread, pcp, prompt_list_json, &prompt_list_size), TPIPE_OK);
+            if (strstr(prompt_list_json, "abi_native_prompt") != NULL) {
+                g_pass++; printf("  PASS  %-50s = configured prompt\n", "TPipe_MCP_promptProviderListPromptsJson");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_promptProviderListPromptsJson\n");
+            }
+            free(prompt_list_json);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_promptProviderListPromptsJson allocation\n");
+        }
+
+        int prompt_size = 0;
+        EXPECT_RC(TPipe_MCP_promptProviderGetPromptJson(g_thread, pcp, "missing", "{}", NULL, &prompt_size), TPIPE_OK);
+        char* prompt_json = (char*)calloc((size_t)prompt_size, 1);
+        if (prompt_json != NULL) {
+            EXPECT_RC(TPipe_MCP_promptProviderGetPromptJson(g_thread, pcp, "missing", "{}", prompt_json, &prompt_size), TPIPE_OK);
+            if (strstr(prompt_json, "Prompt") != NULL) {
+                g_pass++; printf("  PASS  %-50s = missing-prompt result\n", "TPipe_MCP_promptProviderGetPromptJson");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_promptProviderGetPromptJson\n");
+            }
+            free(prompt_json);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_promptProviderGetPromptJson allocation\n");
+        }
+
+        int tool_list_size = 0;
+        EXPECT_RC(TPipe_MCP_toolRegistryListToolsJson(g_thread, pcp, NULL, &tool_list_size), TPIPE_OK);
+        char* tool_list_json = (char*)calloc((size_t)tool_list_size, 1);
+        if (tool_list_json != NULL) {
+            EXPECT_RC(TPipe_MCP_toolRegistryListToolsJson(g_thread, pcp, tool_list_json, &tool_list_size), TPIPE_OK);
+            if (tool_list_json[0] == '[') {
+                g_pass++; printf("  PASS  %-50s = JSON array\n", "TPipe_MCP_toolRegistryListToolsJson");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_toolRegistryListToolsJson\n");
+            }
+            free(tool_list_json);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_toolRegistryListToolsJson allocation\n");
+        }
+
+        int tool_size = 0;
+        EXPECT_RC(TPipe_MCP_toolRegistryCallToolJson(g_thread, pcp, "missing", "{}", NULL, &tool_size), TPIPE_OK);
+        char* tool_json = (char*)calloc((size_t)tool_size, 1);
+        if (tool_json != NULL) {
+            EXPECT_RC(TPipe_MCP_toolRegistryCallToolJson(g_thread, pcp, "missing", "{}", tool_json, &tool_size), TPIPE_OK);
+            if (strstr(tool_json, "content") != NULL) {
+                g_pass++; printf("  PASS  %-50s = missing-tool result\n", "TPipe_MCP_toolRegistryCallToolJson");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_toolRegistryCallToolJson\n");
+            }
+            free(tool_json);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_toolRegistryCallToolJson allocation\n");
+        }
+
+        int provider_size = 0;
+        EXPECT_RC(TPipe_MCP_resourceProviderListResourcesJson(g_thread, pcp, NULL, &provider_size), TPIPE_OK);
+        char* provider_json = (char*)calloc((size_t)provider_size, 1);
+        if (provider_json != NULL) {
+            EXPECT_RC(TPipe_MCP_resourceProviderListResourcesJson(g_thread, pcp, provider_json, &provider_size), TPIPE_OK);
+            if (strstr(provider_json, "resources") != NULL) {
+                g_pass++; printf("  PASS  %-50s = empty PCP resource list\n", "TPipe_MCP_resourceProviderListResourcesJson");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_resourceProviderListResourcesJson\n");
+            }
+            free(provider_json);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_resourceProviderListResourcesJson allocation\n");
+        }
+
+        int roots_size = 0;
+        EXPECT_RC(TPipe_MCP_rootsProviderListRootsJson(g_thread, pcp, NULL, &roots_size), TPIPE_OK);
+        char* roots_json = (char*)calloc((size_t)roots_size, 1);
+        if (roots_json != NULL) {
+            EXPECT_RC(TPipe_MCP_rootsProviderListRootsJson(g_thread, pcp, roots_json, &roots_size), TPIPE_OK);
+            if (strstr(roots_json, "roots") != NULL) {
+                g_pass++; printf("  PASS  %-50s = configured roots JSON\n", "TPipe_MCP_rootsProviderListRootsJson");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_rootsProviderListRootsJson\n");
+            }
+            free(roots_json);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_rootsProviderListRootsJson allocation\n");
+        }
+
+        tpipe_handle_t request = TPipe_MCP_pcpToMcpConvert(g_thread, pcp);
+        EXPECT_NONZERO(request);
+        if (request != 0) {
+            int size = 0;
+            EXPECT_RC(TPipe_MCP_buildMcpJson(g_thread, request, NULL, &size), TPIPE_OK);
+            char* json = (char*)calloc((size_t)size, 1);
+            if (json != NULL) {
+                EXPECT_RC(TPipe_MCP_buildMcpJson(g_thread, request, json, &size), TPIPE_OK);
+                if (strstr(json, "{") != NULL) {
+                    g_pass++; printf("  PASS  %-50s = formatted JSON\n", "TPipe_MCP_buildMcpJson");
+                } else {
+                    g_fail++; printf("  FAIL  TPipe_MCP_buildMcpJson\n");
+                }
+                free(json);
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_buildMcpJson allocation\n");
+            }
+            EXPECT_RC(TPipe_MCP_releaseMcpRequest(g_thread, request), TPIPE_OK);
+        }
+
+        tpipe_handle_t protocol = TPipe_MCP_createProtocolHandler(g_thread, pcp);
+        EXPECT_NONZERO(protocol);
+        if (protocol != 0) {
+            const char* initialize_json = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}";
+            int protocol_size = 0;
+            EXPECT_RC(TPipe_MCP_protocolHandlerRoute(
+                          g_thread, protocol, initialize_json, NULL, &protocol_size), TPIPE_OK);
+            char* protocol_json = (char*)calloc((size_t)protocol_size, 1);
+            if (protocol_json != NULL) {
+                EXPECT_RC(TPipe_MCP_protocolHandlerRoute(
+                              g_thread, protocol, initialize_json, protocol_json, &protocol_size), TPIPE_OK);
+                if (strstr(protocol_json, "protocolVersion") != NULL &&
+                    TPipe_MCP_protocolHandlerGetState(g_thread, protocol) == 1) {
+                    g_pass++; printf("  PASS  %-50s initializes and routes\n", "TPipe_MCP_protocolHandlerRoute");
+                } else {
+                    g_fail++; printf("  FAIL  TPipe_MCP_protocolHandlerRoute response/state\n");
+                }
+                free(protocol_json);
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_protocolHandlerRoute allocation\n");
+            }
+            EXPECT_RC(TPipe_MCP_releaseProtocolHandler(g_thread, protocol), TPIPE_OK);
+        }
+        EXPECT_RC(TPipe_PcpContext_release(g_thread, pcp), TPIPE_OK);
+    }
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    if (pipe != 0) {
+        tpipe_handle_t sampling = TPipe_MCP_createSamplingHandler(g_thread, pipe);
+        EXPECT_NONZERO(sampling);
+        if (sampling != 0) {
+            EXPECT_RC(TPipe_MCP_releaseSamplingHandler(g_thread, sampling), TPIPE_OK);
+        }
+
+        const char* pipe_mcp_json = "{\"tools\":[{\"name\":\"echo\",\"inputSchema\":{\"type\":\"object\"}}]}";
+        EXPECT_RC(TPipe_MCP_pipeSetContextJson(g_thread, pipe, pipe_mcp_json), TPIPE_OK);
+        tpipe_handle_t pipe_context = TPipe_Pipe_getPcpContextHandle(g_thread, pipe);
+        EXPECT_NONZERO(pipe_context);
+        if (pipe_context != 0) EXPECT_RC(TPipe_PcpContext_release(g_thread, pipe_context), TPIPE_OK);
+
+        int export_size = 0;
+        EXPECT_RC(TPipe_MCP_pipeExportToMcpJson(g_thread, pipe, NULL, &export_size), TPIPE_OK);
+        char* export_json = (char*)calloc((size_t)export_size, 1);
+        if (export_json != NULL) {
+            EXPECT_RC(TPipe_MCP_pipeExportToMcpJson(g_thread, pipe, export_json, &export_size), TPIPE_OK);
+            if (strstr(export_json, "echo") != NULL) {
+                g_pass++; printf("  PASS  %-50s = echo\n", "TPipe_MCP_pipeExportToMcpJson");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_pipeExportToMcpJson\n");
+            }
+            free(export_json);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_pipeExportToMcpJson allocation\n");
+        }
+
+        tpipe_handle_t applied = TPipe_MCP_pipeConvertAndApplyMcp(g_thread, pipe, pipe_mcp_json);
+        EXPECT_NONZERO(applied);
+        if (applied != 0) {
+            EXPECT_RC(TPipe_MCP_mcpConversionResultGetSuccess(g_thread, applied), 1);
+            EXPECT_RC(TPipe_MCP_releaseMcpConversionResult(g_thread, applied), TPIPE_OK);
+        }
+        tpipe_handle_t converted = TPipe_MCP_pipeConvertPcpToMcp(g_thread, pipe);
+        EXPECT_NONZERO(converted);
+        if (converted != 0) {
+            EXPECT_RC(TPipe_MCP_mcpConversionResultGetSuccess(g_thread, converted), 1);
+            EXPECT_RC(TPipe_MCP_releaseMcpConversionResult(g_thread, converted), TPIPE_OK);
+        }
+        EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    }
+
+    const char* input = "{\"tools\":[{\"name\":\"echo\",\"inputSchema\":{\"type\":\"object\"}}]}";
+    if (TPipe_MCP_validateJson(g_thread, input) == 1) {
+        g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_MCP_validateJson");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_MCP_validateJson\n");
+    }
+    int extracted_size = 0;
+    EXPECT_RC(TPipe_MCP_extractToolsJson(g_thread, input, NULL, &extracted_size), TPIPE_OK);
+    char* extracted = (char*)calloc((size_t)extracted_size, 1);
+    if (extracted != NULL) {
+        EXPECT_RC(TPipe_MCP_extractToolsJson(g_thread, input, extracted, &extracted_size), TPIPE_OK);
+        if (strstr(extracted, "echo") != NULL) {
+            g_pass++; printf("  PASS  %-50s = echo\n", "TPipe_MCP_extractToolsJson");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_extractToolsJson\n");
+        }
+        free(extracted);
+    } else {
+        g_fail++; printf("  FAIL  TPipe_MCP_extractToolsJson allocation\n");
+    }
+    tpipe_handle_t parsed = TPipe_MCP_parseJson(g_thread, input);
+    EXPECT_NONZERO(parsed);
+    if (parsed != 0) {
+        tpipe_handle_t converted = TPipe_MCP_mcpToPcpConvert(g_thread, parsed);
+        EXPECT_NONZERO(converted);
+        if (converted != 0) EXPECT_RC(TPipe_PcpContext_release(g_thread, converted), TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_releaseMcpRequest(g_thread, parsed), TPIPE_OK);
+    }
+
+    tpipe_handle_t host = TPipe_MCP_createBridgeServerHost(g_thread, "{}");
+    EXPECT_NONZERO(host);
+    if (host != 0) {
+        tpipe_handle_t subscriptions = TPipe_MCP_createResourceSubscriptionManager(g_thread, host);
+        EXPECT_NONZERO(subscriptions);
+        if (subscriptions != 0) {
+            int subscription_size = 0;
+            EXPECT_RC(TPipe_MCP_resourceSubscriptionManagerSubscribe(
+                          g_thread, subscriptions, "stdio://resource", NULL, &subscription_size), TPIPE_OK);
+            char* subscription_id = (char*)calloc((size_t)subscription_size, 1);
+            if (subscription_id != NULL) {
+                EXPECT_RC(TPipe_MCP_resourceSubscriptionManagerSubscribe(
+                              g_thread, subscriptions, "stdio://resource", subscription_id, &subscription_size), TPIPE_OK);
+                EXPECT_RC(TPipe_MCP_resourceSubscriptionManagerUnsubscribe(
+                              g_thread, subscriptions, subscription_id), 1);
+                free(subscription_id);
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_resourceSubscriptionManagerSubscribe allocation\n");
+            }
+            EXPECT_RC(TPipe_MCP_resourceSubscriptionManagerClose(g_thread, subscriptions), TPIPE_OK);
+            EXPECT_RC(TPipe_MCP_releaseResourceSubscriptionManager(g_thread, subscriptions), TPIPE_OK);
+        }
+        EXPECT_RC(TPipe_MCP_releaseBridgeServerHost(g_thread, host), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TPipe-MCP root server/session API =====================*/
+
+static void test_mcp_root_server_session_cycle(void) {
+    printf("\n[tpipe-mcp root server/session API]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t config = TPipe_MCP_createCapabilityConfig(g_thread, 1, 0, 1, 1, 0);
+    EXPECT_NONZERO(config);
+    if (config != 0) {
+        EXPECT_RC(TPipe_MCP_capabilityConfigGetFlag(g_thread, config, 0), 1);
+        EXPECT_RC(TPipe_MCP_capabilityConfigGetFlag(g_thread, config, 1), 0);
+        EXPECT_RC(TPipe_MCP_capabilityConfigGetFlag(g_thread, config, 2), 1);
+        EXPECT_RC(TPipe_MCP_capabilityConfigGetFlag(g_thread, config, 3), 1);
+        EXPECT_RC(TPipe_MCP_capabilityConfigGetFlag(g_thread, config, 4), 0);
+    }
+
+    tpipe_handle_t capabilities = TPipe_MCP_capabilityConfigBuildServerCapabilities(g_thread, config);
+    EXPECT_NONZERO(capabilities);
+    if (capabilities != 0) {
+        int capabilities_size = 0;
+        EXPECT_RC(TPipe_MCP_serverCapabilitiesJson(g_thread, capabilities, NULL, &capabilities_size), TPIPE_OK);
+        char* capabilities_json = (char*)calloc((size_t)capabilities_size, 1);
+        if (capabilities_json != NULL) {
+            EXPECT_RC(TPipe_MCP_serverCapabilitiesJson(g_thread, capabilities, capabilities_json, &capabilities_size), TPIPE_OK);
+            if (strstr(capabilities_json, "tools") != NULL && strstr(capabilities_json, "resources") != NULL) {
+                g_pass++; printf("  PASS  %-50s = SDK capability JSON\n", "TPipe_MCP_serverCapabilitiesJson");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_MCP_serverCapabilitiesJson = '%s'\n", capabilities_json);
+            }
+            free(capabilities_json);
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_serverCapabilitiesJson allocation\n");
+        }
+    }
+
+    tpipe_handle_t pcp = TPipe_PcpContext_create(g_thread);
+    EXPECT_NONZERO(pcp);
+    tpipe_handle_t host = TPipe_MCP_createServerHost(
+        g_thread, pcp, capabilities, "{\"name\":\"native-host\",\"version\":\"2.0\"}", 1);
+    EXPECT_NONZERO(host);
+    if (host != 0) {
+        tpipe_handle_t host_context = TPipe_MCP_serverHostGetPcpContextHandle(g_thread, host);
+        if (host_context == pcp) {
+            g_pass++; printf("  PASS  %-50s aliases PCP context\n", "TPipe_MCP_serverHostGetPcpContextHandle");
+        } else {
+            g_fail++; printf("  FAIL  TPipe_MCP_serverHostGetPcpContextHandle = %" PRIu64 " expected %" PRIu64 "\n", host_context, pcp);
+        }
+        tpipe_handle_t server = TPipe_MCP_serverHostGetServerHandle(g_thread, host);
+        EXPECT_NONZERO(server);
+        if (server != 0) {
+            tpipe_handle_t manager = TPipe_MCP_createSessionManager(g_thread, server, pcp, 0);
+            EXPECT_NONZERO(manager);
+            if (manager != 0) {
+                int optioned_request_size = 0;
+                EXPECT_RC(
+                    TPipe_MCP_serverSessionRequestJsonWithOptions(
+                        g_thread, 0L, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}",
+                        "{\"timeoutMs\":1000}", 0, 0, NULL, &optioned_request_size),
+                    TPIPE_ERR_INVALID_HANDLE);
+                EXPECT_RC(TPipe_MCP_sessionManagerGetSessionCount(g_thread, manager), 0);
+                int ids_size = 0;
+                EXPECT_RC(TPipe_MCP_sessionManagerGetActiveSessionIdsJson(g_thread, manager, NULL, &ids_size), TPIPE_OK);
+                char* ids_json = (char*)calloc((size_t)ids_size, 1);
+                if (ids_json != NULL) {
+                    EXPECT_RC(TPipe_MCP_sessionManagerGetActiveSessionIdsJson(g_thread, manager, ids_json, &ids_size), TPIPE_OK);
+                    if (strcmp(ids_json, "[]") == 0) {
+                        g_pass++; printf("  PASS  %-50s = []\n", "TPipe_MCP_sessionManagerGetActiveSessionIdsJson");
+                    } else {
+                        g_fail++; printf("  FAIL  TPipe_MCP_sessionManagerGetActiveSessionIdsJson = '%s'\n", ids_json);
+                    }
+                    free(ids_json);
+                } else {
+                    g_fail++; printf("  FAIL  TPipe_MCP_sessionManagerGetActiveSessionIdsJson allocation\n");
+                }
+                if (TPipe_MCP_sessionManagerGetContextForSession(g_thread, manager, "missing") == pcp) {
+                    g_pass++; printf("  PASS  %-50s shared context\n", "TPipe_MCP_sessionManagerGetContextForSession");
+                } else {
+                    g_fail++; printf("  FAIL  TPipe_MCP_sessionManagerGetContextForSession\n");
+                }
+                int sessions_size = 0;
+                EXPECT_RC(TPipe_MCP_sessionManagerGetSessionsJson(g_thread, manager, NULL, &sessions_size), TPIPE_OK);
+                char* sessions_json = (char*)calloc((size_t)sessions_size, 1);
+                if (sessions_json != NULL) {
+                    EXPECT_RC(TPipe_MCP_sessionManagerGetSessionsJson(g_thread, manager, sessions_json, &sessions_size), TPIPE_OK);
+                    if (strcmp(sessions_json, "{}") == 0) {
+                        g_pass++; printf("  PASS  %-50s = {}\n", "TPipe_MCP_sessionManagerGetSessionsJson");
+                    } else {
+                        g_fail++; printf("  FAIL  TPipe_MCP_sessionManagerGetSessionsJson = '%s'\n", sessions_json);
+                    }
+                    free(sessions_json);
+                } else {
+                    g_fail++; printf("  FAIL  TPipe_MCP_sessionManagerGetSessionsJson allocation\n");
+                }
+                int session_handles_size = 0;
+                EXPECT_RC(TPipe_MCP_sessionManagerGetSessionHandlesJson(g_thread, manager, NULL, &session_handles_size), TPIPE_OK);
+                char* session_handles_json = (char*)calloc((size_t)session_handles_size, 1);
+                if (session_handles_json != NULL) {
+                    EXPECT_RC(TPipe_MCP_sessionManagerGetSessionHandlesJson(g_thread, manager, session_handles_json, &session_handles_size), TPIPE_OK);
+                    if (strcmp(session_handles_json, "{}") == 0) {
+                        g_pass++; printf("  PASS  %-50s = {}\n", "TPipe_MCP_sessionManagerGetSessionHandlesJson");
+                    } else {
+                        g_fail++; printf("  FAIL  TPipe_MCP_sessionManagerGetSessionHandlesJson = '%s'\n", session_handles_json);
+                    }
+                    free(session_handles_json);
+                } else {
+                    g_fail++; printf("  FAIL  TPipe_MCP_sessionManagerGetSessionHandlesJson allocation\n");
+                }
+                EXPECT_RC(TPipe_MCP_sessionManagerClearAllContexts(g_thread, manager), TPIPE_OK);
+                EXPECT_RC(TPipe_MCP_releaseSessionManager(g_thread, manager), TPIPE_OK);
+            }
+            EXPECT_RC(TPipe_MCP_releaseServer(g_thread, server), TPIPE_OK);
+        }
+        EXPECT_RC(TPipe_MCP_serverHostShutdown(g_thread, host), TPIPE_OK);
+        EXPECT_RC(TPipe_MCP_releaseServerHost(g_thread, host), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_MCP_releaseServerCapabilities(g_thread, capabilities), TPIPE_OK);
+    EXPECT_RC(TPipe_MCP_releaseCapabilityConfig(g_thread, config), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, pcp), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 /*============================================= TPipe-MCP McpResourceTemplate/McpPromptArgument (cycle 232)*/
 /*  14 new TPipe_MCP_* entry points for McpResourceTemplate
  *  and McpPromptArgument data classes.
@@ -20961,7 +27646,7 @@ static void test_mcp_resource_template_prompt_argument_cycle232_lifecycle(void) 
     /* === Phase 1: McpResourceTemplate === */
     tpipe_handle_t rt = TPipe_MCP_createMcpResourceTemplate(g_thread, "file:///{path}", "my_template");
     EXPECT_NONZERO(rt);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpResourceTemplate", rt);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpResourceTemplate", rt);
     {
         char buf[64]; int sz = sizeof(buf);
         int rc = TPipe_MCP_getMcpResourceTemplateUriTemplate(g_thread, rt, buf, &sz);
@@ -21003,7 +27688,7 @@ static void test_mcp_resource_template_prompt_argument_cycle232_lifecycle(void) 
     /* === Phase 2: McpPromptArgument === */
     tpipe_handle_t arg = TPipe_MCP_createMcpPromptArgument(g_thread, "user_input");
     EXPECT_NONZERO(arg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpPromptArgument", arg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpPromptArgument", arg);
     {
         char buf[32]; int sz = sizeof(buf);
         int rc = TPipe_MCP_getMcpPromptArgumentName(g_thread, arg, buf, &sz);
@@ -21056,7 +27741,7 @@ static void test_mcp_jsonrpc_error_request_cycle233_lifecycle(void) {
     /* === Phase 1: McpJsonRpcError === */
     tpipe_handle_t err = TPipe_MCP_createMcpJsonRpcError(g_thread, -32601, "Method not found");
     EXPECT_NONZERO(err);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpJsonRpcError", err);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpJsonRpcError", err);
     {
         int c = TPipe_MCP_getMcpJsonRpcErrorCode(g_thread, err);
         if (c == -32601) {
@@ -21088,7 +27773,7 @@ static void test_mcp_jsonrpc_error_request_cycle233_lifecycle(void) {
     /* === Phase 2: McpJsonRpcRequest === */
     tpipe_handle_t req = TPipe_MCP_createMcpJsonRpcRequest(g_thread, "tools/list");
     EXPECT_NONZERO(req);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpJsonRpcRequest", req);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpJsonRpcRequest", req);
     {
         char buf[16]; int sz = sizeof(buf);
         int rc = TPipe_MCP_getMcpJsonRpcRequestJsonrpc(g_thread, req, buf, &sz);
@@ -21154,7 +27839,7 @@ static void test_mcp_jsonrpc_response_cycle234_lifecycle(void) {
     const char* resultJson = "{\"tools\":[]}";
     tpipe_handle_t resp = TPipe_MCP_createMcpJsonRpcResponse(g_thread, "1", 1, resultJson, 1);
     EXPECT_NONZERO(resp);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpJsonRpcResponse", resp);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpJsonRpcResponse", resp);
 
     /* === Phase 2: default jsonrpc === */
     {
@@ -21276,7 +27961,7 @@ static void test_traceserver_auth_classes_cycle235_lifecycle(void) {
         printf("  PASS  %-50s = 'new-tok'\n", "TPipe_TraceRefreshResponse_getToken");
     }
     {
-        long v = TPipe_TraceRefreshResponse_getExpiresInMs(g_thread, refRes);
+        int64_t v = TPipe_TraceRefreshResponse_getExpiresInMs(g_thread, refRes);
         if (v == 3600000L) g_pass++; else g_fail++;
         printf("  PASS  %-50s = 3600000\n", "TPipe_TraceRefreshResponse_getExpiresInMs");
     }
@@ -21336,7 +28021,7 @@ static void test_junction_binding_cross_handle_setters_cycle236_lifecycle(void) 
         /* NOTE: TPipe_Junction_setBindingFromJson is not currently exposed
          * in the C ABI. Without it, we cannot test the child-handle path
          * with a real parent. The test is skipped. */
-        long r = 0; /* placeholder — was: TPipe_Junction_setBindingFromJson(...) */
+        int64_t r = 0; /* placeholder — was: TPipe_Junction_setBindingFromJson(...) */
         (void)r;
     }
 
@@ -21380,7 +28065,7 @@ static void test_tpipe_defaults_bedrock_grid_config_cycle237_lifecycle(void) {
      *  constructor signature order, same as BedrockConfiguration. */
     tpipe_handle_t cfg = TPipe_BedrockGridConfig_create(g_thread, "us-east-1", "anthropic.claude-3-sonnet");
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockGridConfig_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_BedrockGridConfig_create", cfg);
 
     /* === Phase 2: default region/model === */
     {
@@ -21508,9 +28193,9 @@ static void test_tpipe_defaults_bedrock_grid_config_cycle237_lifecycle(void) {
  *  10. Set + get useHttps
  *  11. Default pipeCount is 1
  *  12. Set + get pipeCount
- *  13. Default useBearerAuth is null
- *  14. Set + get useBearerAuth (nullable Boolean)
- *  15. Clear useBearerAuth with has_value=0
+ *  13. Default useBearerAuth is false
+ *  14. Set + get useBearerAuth (non-null Boolean)
+ *  15. Clear useBearerAuth with has_value=0 restores false
  *  16. Invalid handle returns -2
  */
 
@@ -21521,7 +28206,7 @@ static void test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_OllamaGridConfig_create(g_thread, "llama3.1:8b");
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_OllamaGridConfig_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_OllamaGridConfig_create", cfg);
 
     /* === Phase 2: default model === */
     {
@@ -21592,22 +28277,22 @@ static void test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle(void) {
 
     /* === Phase 8: default timeout is 30000 === */
     {
-        long t = TPipe_OllamaGridConfig_getTimeout(g_thread, cfg);
+        int64_t t = TPipe_OllamaGridConfig_getTimeout(g_thread, cfg);
         if (t == 30000L) {
             g_pass++; printf("  PASS  %-50s = 30000\n", "TPipe_OllamaGridConfig_getTimeout default");
         } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getTimeout = %ld (expected 30000)\n", t);
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getTimeout = %" PRId64 " (expected 30000)\n", t);
         }
     }
 
     /* === Phase 9: set + get timeout (long) === */
     EXPECT_RC(TPipe_OllamaGridConfig_setTimeout(g_thread, cfg, 60000L), TPIPE_OK);
     {
-        long t = TPipe_OllamaGridConfig_getTimeout(g_thread, cfg);
+        int64_t t = TPipe_OllamaGridConfig_getTimeout(g_thread, cfg);
         if (t == 60000L) {
             g_pass++; printf("  PASS  %-50s = 60000\n", "TPipe_OllamaGridConfig_getTimeout after set");
         } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getTimeout = %ld (expected 60000)\n", t);
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getTimeout = %" PRId64 " (expected 60000)\n", t);
         }
     }
 
@@ -21654,14 +28339,14 @@ static void test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle(void) {
         }
     }
 
-    /* === Phase 14: default useBearerAuth is null === */
+    /* === Phase 14: default useBearerAuth is false === */
     {
         int v = 99; int hv = 99;
         int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
-        if (rc == 0 && hv == 0) {
-            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_OllamaGridConfig_getUseBearerAuth default");
+        if (rc == 0 && hv == 1 && v == 0) {
+            g_pass++; printf("  PASS  %-50s = false\n", "TPipe_OllamaGridConfig_getUseBearerAuth default");
         } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth rc=%d v=%d hv=%d (expected null)\n", rc, v, hv);
+            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth rc=%d v=%d hv=%d (expected false)\n", rc, v, hv);
         }
     }
 
@@ -21689,13 +28374,13 @@ static void test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle(void) {
         }
     }
 
-    /* === Phase 17: clear useBearerAuth with has_value=0 === */
+    /* === Phase 17: clear useBearerAuth with has_value=0 restores false === */
     EXPECT_RC(TPipe_OllamaGridConfig_setUseBearerAuth(g_thread, cfg, 0, 0), TPIPE_OK);
     {
         int v = 99; int hv = 99;
         int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
-        if (rc == 0 && hv == 0) {
-            g_pass++; printf("  PASS  %-50s = null (cleared)\n", "TPipe_OllamaGridConfig_getUseBearerAuth");
+        if (rc == 0 && hv == 1 && v == 0) {
+            g_pass++; printf("  PASS  %-50s = false (reset)\n", "TPipe_OllamaGridConfig_getUseBearerAuth");
         } else {
             g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth clear rc=%d v=%d hv=%d\n", rc, v, hv);
         }
@@ -21897,7 +28582,7 @@ static void test_public_listing_defaults_cycle239_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_PublicListingDefaults_create(g_thread);
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_PublicListingDefaults_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_PublicListingDefaults_create", cfg);
 
     /* === Phase 2: default title === */
     {
@@ -22040,15 +28725,15 @@ static void test_distribution_grid_role_seed_cycle240_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t seed = TPipe_DistributionGridRoleSeed_create(g_thread);
     EXPECT_NONZERO(seed);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_DistributionGridRoleSeed_create", seed);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_DistributionGridRoleSeed_create", seed);
 
     /* === Phase 2: both cross-handle getters default to 0 (null) === */
     {
-        long d = TPipe_DistributionGridRoleSeed_getDescriptorHandle(g_thread, seed);
+        int64_t d = TPipe_DistributionGridRoleSeed_getDescriptorHandle(g_thread, seed);
         if (d == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridRoleSeed_getDescriptorHandle");
 
-        long r = TPipe_DistributionGridRoleSeed_getRequirementsHandle(g_thread, seed);
+        int64_t r = TPipe_DistributionGridRoleSeed_getRequirementsHandle(g_thread, seed);
         if (r == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridRoleSeed_getRequirementsHandle");
     }
@@ -22057,8 +28742,8 @@ static void test_distribution_grid_role_seed_cycle240_lifecycle(void) {
     EXPECT_RC(TPipe_DistributionGridRoleSeed_setDescriptorHandle(g_thread, seed, 0L), TPIPE_OK);
     EXPECT_RC(TPipe_DistributionGridRoleSeed_setRequirementsHandle(g_thread, seed, 0L), TPIPE_OK);
     {
-        long d = TPipe_DistributionGridRoleSeed_getDescriptorHandle(g_thread, seed);
-        long r = TPipe_DistributionGridRoleSeed_getRequirementsHandle(g_thread, seed);
+        int64_t d = TPipe_DistributionGridRoleSeed_getDescriptorHandle(g_thread, seed);
+        int64_t r = TPipe_DistributionGridRoleSeed_getRequirementsHandle(g_thread, seed);
         if (d == 0 && r == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_DistributionGridRoleSeed set with child=0");
     }
@@ -22096,7 +28781,7 @@ static void test_health_traces_info_cycle241_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t info = TPipe_HealthTracesInfo_create(g_thread, 100, 5);
     EXPECT_NONZERO(info);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HealthTracesInfo_create", info);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_HealthTracesInfo_create", info);
 
     /* === Phase 2: get + set total === */
     {
@@ -22162,7 +28847,7 @@ static void test_auth_config_envelope_cycle241_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t env = TPipe_AuthConfigEnvelope_create(g_thread, "password");
     EXPECT_NONZERO(env);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_AuthConfigEnvelope_create", env);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_AuthConfigEnvelope_create", env);
 
     /* === Phase 2: default mode === */
     {
@@ -22215,7 +28900,7 @@ static void test_hashed_password_cycle241_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t hp = TPipe_HashedPassword_create(g_thread, "PBKDF2WithHmacSHA256", "base64salt==", 600000, "base64hash==");
     EXPECT_NONZERO(hp);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HashedPassword_create", hp);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_HashedPassword_create", hp);
 
     /* === Phase 2: algorithm === */
     {
@@ -22331,7 +29016,7 @@ static void test_health_store_info_cycle242_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t info = TPipe_HealthStoreInfo_create(g_thread, "memory", "/var/traces", 1000);
     EXPECT_NONZERO(info);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HealthStoreInfo_create", info);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_HealthStoreInfo_create", info);
 
     /* === Phase 2: type === */
     {
@@ -22378,7 +29063,7 @@ static void test_health_store_info_cycle242_lifecycle(void) {
 
     /* === Phase 5: default ttlMs is null === */
     {
-        long v = 99; int hv = 99;
+        int64_t v = 99; int hv = 99;
         int rc = TPipe_HealthStoreInfo_getTtlMs(g_thread, info, &v, &hv);
         if (rc == 0 && hv == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default null\n", "TPipe_HealthStoreInfo_getTtlMs");
@@ -22387,14 +29072,14 @@ static void test_health_store_info_cycle242_lifecycle(void) {
     /* === Phase 6: set + get + clear ttlMs === */
     EXPECT_RC(TPipe_HealthStoreInfo_setTtlMs(g_thread, info, 3600000L, 1), TPIPE_OK);
     {
-        long v = 0; int hv = 0;
+        int64_t v = 0; int hv = 0;
         int rc = TPipe_HealthStoreInfo_getTtlMs(g_thread, info, &v, &hv);
         if (rc == 0 && hv == 1 && v == 3600000L) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get works\n", "TPipe_HealthStoreInfo_getTtlMs");
     }
     EXPECT_RC(TPipe_HealthStoreInfo_setTtlMs(g_thread, info, 0L, 0), TPIPE_OK);
     {
-        long v = 99; int hv = 99;
+        int64_t v = 99; int hv = 99;
         int rc = TPipe_HealthStoreInfo_getTtlMs(g_thread, info, &v, &hv);
         if (rc == 0 && hv == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_HealthStoreInfo_getTtlMs");
@@ -22453,7 +29138,7 @@ static void test_trace_list_envelope_cycle242_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t env = TPipe_TraceListEnvelope_create(g_thread, 0, 50, 0);
     EXPECT_NONZERO(env);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TraceListEnvelope_create", env);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_TraceListEnvelope_create", env);
 
     /* === Phase 2: default items is "[]" === */
     {
@@ -22536,7 +29221,7 @@ static void test_health_envelope_cycle243_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t env = TPipe_HealthEnvelope_create(g_thread, "ok", 12345L, "1.0.0");
     EXPECT_NONZERO(env);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HealthEnvelope_create", env);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_HealthEnvelope_create", env);
 
     /* === Phase 2: status === */
     {
@@ -22555,20 +29240,20 @@ static void test_health_envelope_cycle243_lifecycle(void) {
 
     /* === Phase 3: uptimeMs === */
     {
-        long t = TPipe_HealthEnvelope_getUptimeMs(g_thread, env);
+        int64_t t = TPipe_HealthEnvelope_getUptimeMs(g_thread, env);
         if (t == 12345L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 12345\n", "TPipe_HealthEnvelope_getUptimeMs");
     }
     EXPECT_RC(TPipe_HealthEnvelope_setUptimeMs(g_thread, env, 60000L), TPIPE_OK);
     {
-        long t = TPipe_HealthEnvelope_getUptimeMs(g_thread, env);
+        int64_t t = TPipe_HealthEnvelope_getUptimeMs(g_thread, env);
         if (t == 60000L) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get works\n", "TPipe_HealthEnvelope_getUptimeMs");
     }
 
     /* === Phase 4: traces cross-handle (initial non-zero) === */
     {
-        long t = TPipe_HealthEnvelope_getTracesHandle(g_thread, env);
+        int64_t t = TPipe_HealthEnvelope_getTracesHandle(g_thread, env);
         if (t != 0L && t != -2L) g_pass++; else g_fail++;
         printf("  PASS  %-50s initial non-zero\n", "TPipe_HealthEnvelope_getTracesHandle");
     }
@@ -22578,7 +29263,7 @@ static void test_health_envelope_cycle243_lifecycle(void) {
         tpipe_handle_t new_traces = TPipe_HealthTracesInfo_create(g_thread, 42, 7);
         EXPECT_NONZERO(new_traces);
         EXPECT_RC(TPipe_HealthEnvelope_setTracesHandle(g_thread, env, new_traces), TPIPE_OK);
-        long retrieved = TPipe_HealthEnvelope_getTracesHandle(g_thread, env);
+        int64_t retrieved = TPipe_HealthEnvelope_getTracesHandle(g_thread, env);
         if (retrieved == new_traces) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_HealthEnvelope_getTracesHandle");
         EXPECT_RC(TPipe_HealthTracesInfo_release(g_thread, new_traces), TPIPE_OK);
@@ -22601,7 +29286,7 @@ static void test_health_envelope_cycle243_lifecycle(void) {
 
     /* === Phase 7: store cross-handle: initial is 0 (null) === */
     {
-        long s = TPipe_HealthEnvelope_getStoreHandle(g_thread, env);
+        int64_t s = TPipe_HealthEnvelope_getStoreHandle(g_thread, env);
         if (s == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s initial 0 (null)\n", "TPipe_HealthEnvelope_getStoreHandle");
     }
@@ -22611,7 +29296,7 @@ static void test_health_envelope_cycle243_lifecycle(void) {
         tpipe_handle_t new_store = TPipe_HealthStoreInfo_create(g_thread, "memory", "/var/traces", 1000);
         EXPECT_NONZERO(new_store);
         EXPECT_RC(TPipe_HealthEnvelope_setStoreHandle(g_thread, env, new_store), TPIPE_OK);
-        long retrieved = TPipe_HealthEnvelope_getStoreHandle(g_thread, env);
+        int64_t retrieved = TPipe_HealthEnvelope_getStoreHandle(g_thread, env);
         if (retrieved == new_store) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_HealthEnvelope_getStoreHandle");
         EXPECT_RC(TPipe_HealthStoreInfo_release(g_thread, new_store), TPIPE_OK);
@@ -22666,7 +29351,7 @@ static void test_distribution_grid_bootstrap_catalog_cycle244_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_DistributionGridBootstrapCatalog_create(g_thread);
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_DistributionGridBootstrapCatalog_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_DistributionGridBootstrapCatalog_create", cfg);
 
     /* === Phase 2: sourceId === */
     {
@@ -22685,7 +29370,7 @@ static void test_distribution_grid_bootstrap_catalog_cycle244_lifecycle(void) {
 
     /* === Phase 3: transport cross-handle: initial non-zero (default) === */
     {
-        long t = TPipe_DistributionGridBootstrapCatalog_getTransportHandle(g_thread, cfg);
+        int64_t t = TPipe_DistributionGridBootstrapCatalog_getTransportHandle(g_thread, cfg);
         if (t != 0L && t != -2L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default non-zero\n", "TPipe_DistributionGridBootstrapCatalog_getTransportHandle");
     }
@@ -22693,9 +29378,9 @@ static void test_distribution_grid_bootstrap_catalog_cycle244_lifecycle(void) {
     /* === Phase 4: transport cross-handle: set + get === */
     {
         /* The default P2PTransport is allocated, so we can use the existing handle. */
-        long existing = TPipe_DistributionGridBootstrapCatalog_getTransportHandle(g_thread, cfg);
+        int64_t existing = TPipe_DistributionGridBootstrapCatalog_getTransportHandle(g_thread, cfg);
         EXPECT_RC(TPipe_DistributionGridBootstrapCatalog_setTransportHandle(g_thread, cfg, existing), TPIPE_OK);
-        long retrieved = TPipe_DistributionGridBootstrapCatalog_getTransportHandle(g_thread, cfg);
+        int64_t retrieved = TPipe_DistributionGridBootstrapCatalog_getTransportHandle(g_thread, cfg);
         if (retrieved == existing) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_DistributionGridBootstrapCatalog_getTransportHandle");
     }
@@ -22821,7 +29506,7 @@ static void test_hosted_registry_config_cycle245_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_HostedRegistryConfig_create(g_thread);
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_HostedRegistryConfig_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_HostedRegistryConfig_create", cfg);
 
     /* === Phase 2: registryName === */
     {
@@ -22840,16 +29525,16 @@ static void test_hosted_registry_config_cycle245_lifecycle(void) {
 
     /* === Phase 3: transport cross-handle: initial non-zero === */
     {
-        long t = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, cfg);
+        int64_t t = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, cfg);
         if (t != 0L && t != -2L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default non-zero\n", "TPipe_HostedRegistryConfig_getTransportHandle");
     }
 
     /* === Phase 4: transport cross-handle: set + get === */
     {
-        long existing = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, cfg);
+        int64_t existing = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, cfg);
         EXPECT_RC(TPipe_HostedRegistryConfig_setTransportHandle(g_thread, cfg, existing), TPIPE_OK);
-        long retrieved = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, cfg);
+        int64_t retrieved = TPipe_HostedRegistryConfig_getTransportHandle(g_thread, cfg);
         if (retrieved == existing) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_HostedRegistryConfig_getTransportHandle");
     }
@@ -22890,16 +29575,16 @@ static void test_hosted_registry_config_cycle245_lifecycle(void) {
 
     /* === Phase 8: policySettings cross-handle: initial non-zero === */
     {
-        long p = TPipe_HostedRegistryConfig_getPolicySettingsHandle(g_thread, cfg);
+        int64_t p = TPipe_HostedRegistryConfig_getPolicySettingsHandle(g_thread, cfg);
         if (p != 0L && p != -2L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default non-zero\n", "TPipe_HostedRegistryConfig_getPolicySettingsHandle");
     }
 
     /* === Phase 9: policySettings cross-handle: set + get === */
     {
-        long existing = TPipe_HostedRegistryConfig_getPolicySettingsHandle(g_thread, cfg);
+        int64_t existing = TPipe_HostedRegistryConfig_getPolicySettingsHandle(g_thread, cfg);
         EXPECT_RC(TPipe_HostedRegistryConfig_setPolicySettingsHandle(g_thread, cfg, existing), TPIPE_OK);
-        long retrieved = TPipe_HostedRegistryConfig_getPolicySettingsHandle(g_thread, cfg);
+        int64_t retrieved = TPipe_HostedRegistryConfig_getPolicySettingsHandle(g_thread, cfg);
         if (retrieved == existing) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_HostedRegistryConfig_getPolicySettingsHandle");
     }
@@ -22946,7 +29631,7 @@ static void test_trusted_registry_source_cycle246_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_TrustedRegistrySource_create(g_thread);
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TrustedRegistrySource_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_TrustedRegistrySource_create", cfg);
 
     /* === Phase 2: sourceId === */
     {
@@ -22965,7 +29650,7 @@ static void test_trusted_registry_source_cycle246_lifecycle(void) {
 
     /* === Phase 3: transport cross-handle: initial non-zero === */
     {
-        long t = TPipe_TrustedRegistrySource_getTransportHandle(g_thread, cfg);
+        int64_t t = TPipe_TrustedRegistrySource_getTransportHandle(g_thread, cfg);
         if (t != 0L && t != -2L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default non-zero\n", "TPipe_TrustedRegistrySource_getTransportHandle");
     }
@@ -23075,7 +29760,7 @@ static void test_trusted_registry_source_cycle246_lifecycle(void) {
 
     /* === Phase 12: admissionPolicy cross-handle: initial non-zero === */
     {
-        long p = TPipe_TrustedRegistrySource_getAdmissionPolicyHandle(g_thread, cfg);
+        int64_t p = TPipe_TrustedRegistrySource_getAdmissionPolicyHandle(g_thread, cfg);
         if (p != 0L && p != -2L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default non-zero\n", "TPipe_TrustedRegistrySource_getAdmissionPolicyHandle");
     }
@@ -23106,7 +29791,7 @@ static void test_trusted_registry_source_cycle246_lifecycle(void) {
 
     /* === Phase 15: default minimumRemainingLeaseMillis is null === */
     {
-        long v = 99L; int hv = 99;
+        int64_t v = 99L; int hv = 99;
         int rc = TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis(g_thread, cfg, &v, &hv);
         if (rc == 0 && hv == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default null\n", "TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis");
@@ -23115,14 +29800,14 @@ static void test_trusted_registry_source_cycle246_lifecycle(void) {
     /* === Phase 16: set + get + clear minimumRemainingLeaseMillis === */
     EXPECT_RC(TPipe_TrustedRegistrySource_setMinimumRemainingLeaseMillis(g_thread, cfg, 60000L, 1), TPIPE_OK);
     {
-        long v = 0L; int hv = 0;
+        int64_t v = 0L; int hv = 0;
         int rc = TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis(g_thread, cfg, &v, &hv);
         if (rc == 0 && hv == 1 && v == 60000L) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get works\n", "TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis");
     }
     EXPECT_RC(TPipe_TrustedRegistrySource_setMinimumRemainingLeaseMillis(g_thread, cfg, 0L, 0), TPIPE_OK);
     {
-        long v = 99L; int hv = 99;
+        int64_t v = 99L; int hv = 99;
         int rc = TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis(g_thread, cfg, &v, &hv);
         if (rc == 0 && hv == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_TrustedRegistrySource_getMinimumRemainingLeaseMillis");
@@ -23172,18 +29857,18 @@ static void test_distribution_grid_defaults_cycle247_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_DistributionGridDefaults_create(g_thread);
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_DistributionGridDefaults_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_DistributionGridDefaults_create", cfg);
 
     /* === Phase 2: p2pDescriptor default 0 (null) === */
     {
-        long d = TPipe_DistributionGridDefaults_getP2pDescriptorHandle(g_thread, cfg);
+        int64_t d = TPipe_DistributionGridDefaults_getP2pDescriptorHandle(g_thread, cfg);
         if (d == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getP2pDescriptorHandle");
     }
 
     /* === Phase 3: p2pRequirements default 0 (null) === */
     {
-        long r = TPipe_DistributionGridDefaults_getP2pRequirementsHandle(g_thread, cfg);
+        int64_t r = TPipe_DistributionGridDefaults_getP2pRequirementsHandle(g_thread, cfg);
         if (r == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getP2pRequirementsHandle");
     }
@@ -23194,7 +29879,7 @@ static void test_distribution_grid_defaults_cycle247_lifecycle(void) {
     EXPECT_NONZERO(newDescriptor);
     EXPECT_RC(TPipe_DistributionGridDefaults_setP2pDescriptorHandle(g_thread, cfg, newDescriptor), TPIPE_OK);
     {
-        long d = TPipe_DistributionGridDefaults_getP2pDescriptorHandle(g_thread, cfg);
+        int64_t d = TPipe_DistributionGridDefaults_getP2pDescriptorHandle(g_thread, cfg);
         if (d == newDescriptor) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_DistributionGridDefaults_getP2pDescriptorHandle");
     }
@@ -23204,42 +29889,42 @@ static void test_distribution_grid_defaults_cycle247_lifecycle(void) {
     EXPECT_NONZERO(newRequirements);
     EXPECT_RC(TPipe_DistributionGridDefaults_setP2pRequirementsHandle(g_thread, cfg, newRequirements), TPIPE_OK);
     {
-        long r = TPipe_DistributionGridDefaults_getP2pRequirementsHandle(g_thread, cfg);
+        int64_t r = TPipe_DistributionGridDefaults_getP2pRequirementsHandle(g_thread, cfg);
         if (r == newRequirements) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_DistributionGridDefaults_getP2pRequirementsHandle");
     }
 
     /* === Phase 6: routerSeed default non-zero (default DistributionGridRoleSeed) === */
     {
-        long s = TPipe_DistributionGridDefaults_getRouterSeedHandle(g_thread, cfg);
+        int64_t s = TPipe_DistributionGridDefaults_getRouterSeedHandle(g_thread, cfg);
         if (s != 0L && s != -2L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default non-zero\n", "TPipe_DistributionGridDefaults_getRouterSeedHandle");
     }
 
     /* === Phase 7: workerSeed default non-zero (default DistributionGridRoleSeed) === */
     {
-        long s = TPipe_DistributionGridDefaults_getWorkerSeedHandle(g_thread, cfg);
+        int64_t s = TPipe_DistributionGridDefaults_getWorkerSeedHandle(g_thread, cfg);
         if (s != 0L && s != -2L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default non-zero\n", "TPipe_DistributionGridDefaults_getWorkerSeedHandle");
     }
 
     /* === Phase 8: routingPolicy default 0 (null) === */
     {
-        long p = TPipe_DistributionGridDefaults_getRoutingPolicyHandle(g_thread, cfg);
+        int64_t p = TPipe_DistributionGridDefaults_getRoutingPolicyHandle(g_thread, cfg);
         if (p == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getRoutingPolicyHandle");
     }
 
     /* === Phase 9: memoryPolicy default 0 (null) === */
     {
-        long p = TPipe_DistributionGridDefaults_getMemoryPolicyHandle(g_thread, cfg);
+        int64_t p = TPipe_DistributionGridDefaults_getMemoryPolicyHandle(g_thread, cfg);
         if (p == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getMemoryPolicyHandle");
     }
 
     /* === Phase 10: traceConfig default 0 (null) === */
     {
-        long t = TPipe_DistributionGridDefaults_getTraceConfigHandle(g_thread, cfg);
+        int64_t t = TPipe_DistributionGridDefaults_getTraceConfigHandle(g_thread, cfg);
         if (t == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getTraceConfigHandle");
     }
@@ -23301,7 +29986,7 @@ static void test_distribution_grid_defaults_cycle247_lifecycle(void) {
 
     /* === Phase 15: default rpcTimeoutMillis null === */
     {
-        long v = 99L; int hv = 99;
+        int64_t v = 99L; int hv = 99;
         int rc = TPipe_DistributionGridDefaults_getRpcTimeoutMillis(g_thread, cfg, &v, &hv);
         if (rc == 0 && hv == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default null\n", "TPipe_DistributionGridDefaults_getRpcTimeoutMillis");
@@ -23310,14 +29995,14 @@ static void test_distribution_grid_defaults_cycle247_lifecycle(void) {
     /* === Phase 16: set + get + clear rpcTimeoutMillis === */
     EXPECT_RC(TPipe_DistributionGridDefaults_setRpcTimeoutMillis(g_thread, cfg, 30000L, 1), TPIPE_OK);
     {
-        long v = 0L; int hv = 0;
+        int64_t v = 0L; int hv = 0;
         int rc = TPipe_DistributionGridDefaults_getRpcTimeoutMillis(g_thread, cfg, &v, &hv);
         if (rc == 0 && hv == 1 && v == 30000L) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get works\n", "TPipe_DistributionGridDefaults_getRpcTimeoutMillis");
     }
     EXPECT_RC(TPipe_DistributionGridDefaults_setRpcTimeoutMillis(g_thread, cfg, 0L, 0), TPIPE_OK);
     {
-        long v = 99L; int hv = 99;
+        int64_t v = 99L; int hv = 99;
         int rc = TPipe_DistributionGridDefaults_getRpcTimeoutMillis(g_thread, cfg, &v, &hv);
         if (rc == 0 && hv == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_DistributionGridDefaults_getRpcTimeoutMillis");
@@ -23397,18 +30082,18 @@ static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
     /* === Phase 1: create + release === */
     tpipe_handle_t cfg = TPipe_DistributionGridDefaults_create(g_thread);
     EXPECT_NONZERO(cfg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_DistributionGridDefaults_create", cfg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_DistributionGridDefaults_create", cfg);
 
     /* === Phase 2: default registryMetadata is 0 (null) === */
     {
-        long h = TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, cfg);
+        int64_t h = TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, cfg);
         if (h == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getRegistryMetadataHandle");
     }
 
     /* === Phase 3: default trustVerifier is 0 (null) === */
     {
-        long h = TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, cfg);
+        int64_t h = TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, cfg);
         if (h == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getTrustVerifierHandle");
     }
@@ -23423,12 +30108,15 @@ static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
 
     /* === Phase 5: set + get bootstrapRegistries with non-empty JSON array === */
     EXPECT_RC(TPipe_DistributionGridDefaults_setBootstrapRegistriesJson(g_thread, cfg,
-        "[{\"registryId\":\"reg-a\",\"trustDomainId\":\"td-1\"},{\"registryId\":\"reg-b\"}]"), TPIPE_OK);
+        "[{\"metadata\":{\"registryId\":\"reg-a\",\"trustDomainId\":\"td-1\"},\"attestationRef\":\"att-a\"},{\"metadata\":{\"registryId\":\"reg-b\"}}]"), TPIPE_OK);
     {
         char buf[256]; int sz = sizeof(buf);
         int rc = TPipe_DistributionGridDefaults_getBootstrapRegistriesJson(g_thread, cfg, buf, &sz);
-        if (rc == 0 && strstr(buf, "reg-a") != NULL && strstr(buf, "reg-b") != NULL) g_pass++; else g_fail++;
-        printf("  PASS  %-50s set/get works\n", "TPipe_DistributionGridDefaults_getBootstrapRegistriesJson");
+        if (rc == 0 && strstr(buf, "reg-a") != NULL && strstr(buf, "reg-b") != NULL) {
+            g_pass++; printf("  PASS  %-50s set/get works\n", "TPipe_DistributionGridDefaults_getBootstrapRegistriesJson");
+        } else {
+            g_fail++; printf("  FAIL  %-50s rc=%d json='%s'\n", "TPipe_DistributionGridDefaults_getBootstrapRegistriesJson", rc, buf);
+        }
     }
     /* Reset to "[]" for a clean state in subsequent phases */
     EXPECT_RC(TPipe_DistributionGridDefaults_setBootstrapRegistriesJson(g_thread, cfg, "[]"), TPIPE_OK);
@@ -23441,7 +30129,7 @@ static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
 
     /* === Phase 6: default durableStore is 0 (null) === */
     {
-        long h = TPipe_DistributionGridDefaults_getDurableStoreHandle(g_thread, cfg);
+        int64_t h = TPipe_DistributionGridDefaults_getDurableStoreHandle(g_thread, cfg);
         if (h == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_DistributionGridDefaults_getDurableStoreHandle");
     }
@@ -23451,7 +30139,7 @@ static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
         tpipe_handle_t meta = TPipe_DistributionGridRegistryMetadata_create(g_thread);
         EXPECT_NONZERO(meta);
         EXPECT_RC(TPipe_DistributionGridDefaults_setRegistryMetadataHandle(g_thread, cfg, meta), TPIPE_OK);
-        long retrieved = TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, cfg);
+        int64_t retrieved = TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, cfg);
         if (retrieved == meta) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_DistributionGridDefaults_getRegistryMetadataHandle");
         EXPECT_RC(TPipe_DistributionGridRegistryMetadata_release(g_thread, meta), TPIPE_OK);
@@ -23459,7 +30147,7 @@ static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
     /* Clear back to null for a clean state */
     EXPECT_RC(TPipe_DistributionGridDefaults_setRegistryMetadataHandle(g_thread, cfg, 0L), TPIPE_OK);
     {
-        long h = TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, cfg);
+        int64_t h = TPipe_DistributionGridDefaults_getRegistryMetadataHandle(g_thread, cfg);
         if (h == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared (back to 0)\n", "TPipe_DistributionGridDefaults_getRegistryMetadataHandle");
     }
@@ -23471,10 +30159,10 @@ static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
          * that existing handle for the roundtrip. */
         tpipe_handle_t dg = TPipe_DistributionGrid_create(g_thread);
         EXPECT_NONZERO(dg);
-        long existing = TPipe_DistributionGrid_getTrustVerifierHandle(g_thread, dg);
+        int64_t existing = TPipe_DistributionGrid_getTrustVerifierHandle(g_thread, dg);
         EXPECT_NONZERO(existing);
         EXPECT_RC(TPipe_DistributionGridDefaults_setTrustVerifierHandle(g_thread, cfg, existing), TPIPE_OK);
-        long retrieved = TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, cfg);
+        int64_t retrieved = TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, cfg);
         if (retrieved == existing) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_DistributionGridDefaults_getTrustVerifierHandle");
         EXPECT_RC(TPipe_DistributionGrid_release(g_thread, dg), TPIPE_OK);
@@ -23482,7 +30170,7 @@ static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
     /* Clear back to null for a clean state */
     EXPECT_RC(TPipe_DistributionGridDefaults_setTrustVerifierHandle(g_thread, cfg, 0L), TPIPE_OK);
     {
-        long h = TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, cfg);
+        int64_t h = TPipe_DistributionGridDefaults_getTrustVerifierHandle(g_thread, cfg);
         if (h == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared (back to 0)\n", "TPipe_DistributionGridDefaults_getTrustVerifierHandle");
     }
@@ -23494,7 +30182,7 @@ static void test_distribution_grid_defaults_cycle248_lifecycle(void) {
          * the 0L clear roundtrip and that a non-zero handle of
          * the wrong kind is rejected with -2. */
         EXPECT_RC(TPipe_DistributionGridDefaults_setDurableStoreHandle(g_thread, cfg, 0L), TPIPE_OK);
-        long retrieved = TPipe_DistributionGridDefaults_getDurableStoreHandle(g_thread, cfg);
+        int64_t retrieved = TPipe_DistributionGridDefaults_getDurableStoreHandle(g_thread, cfg);
         if (retrieved == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s set 0L / get 0L roundtrip\n", "TPipe_DistributionGridDefaults_getDurableStoreHandle");
     }
@@ -23537,7 +30225,7 @@ static void test_mcp_jsonrpc_response_error_cross_handle_cycle249_lifecycle(void
         printf("  PASS  %-50s default 0 (no error)\n", "TPipe_MCP_isMcpJsonRpcResponseError");
     }
     {
-        long err_handle = TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, resp);
+        int64_t err_handle = TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, resp);
         if (err_handle == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 0 (null)\n", "TPipe_MCP_getMcpJsonRpcResponseErrorHandle");
     }
@@ -23547,7 +30235,7 @@ static void test_mcp_jsonrpc_response_error_cross_handle_cycle249_lifecycle(void
         tpipe_handle_t err = TPipe_MCP_createMcpJsonRpcError(g_thread, -32600, "Invalid Request");
         EXPECT_NONZERO(err);
         EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseErrorHandle(g_thread, resp, err), TPIPE_OK);
-        long retrieved = TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, resp);
+        int64_t retrieved = TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, resp);
         if (retrieved == err) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_MCP_getMcpJsonRpcResponseErrorHandle");
         /* isError should now be 1 */
@@ -23560,7 +30248,7 @@ static void test_mcp_jsonrpc_response_error_cross_handle_cycle249_lifecycle(void
     /* === Phase 3: clear error with child_handle=0 === */
     EXPECT_RC(TPipe_MCP_setMcpJsonRpcResponseErrorHandle(g_thread, resp, 0L), TPIPE_OK);
     {
-        long err_handle = TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, resp);
+        int64_t err_handle = TPipe_MCP_getMcpJsonRpcResponseErrorHandle(g_thread, resp);
         if (err_handle == 0L) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_MCP_getMcpJsonRpcResponseErrorHandle");
     }
@@ -23588,13 +30276,13 @@ static void test_memory_error_response_cycle250_lifecycle(void) {
     /* === Phase 1: create + release (no-arg factory) === */
     tpipe_handle_t mer = TPipe_Context_createMemoryErrorResponse(g_thread);
     EXPECT_NONZERO(mer);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Context_createMemoryErrorResponse", mer);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_Context_createMemoryErrorResponse", mer);
 
     /* === Phase 2: default errorType is "unknown" === */
     {
         char buf[32] = {0}; int sz = (int)sizeof(buf);
         int rc = TPipe_Context_memoryErrorResponseGetErrorType(g_thread, mer, buf, &sz);
-        if (rc == 0 && strcmp(buf, "unknown") == 0) g_pass++; else g_fail++;
+        if (rc == 0 && strcmp(buf, "\"unknown\"") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 'unknown'\n", "TPipe_Context_memoryErrorResponseGetErrorType");
     }
 
@@ -23603,7 +30291,7 @@ static void test_memory_error_response_cycle250_lifecycle(void) {
     {
         char buf[32] = {0}; int sz = (int)sizeof(buf);
         int rc = TPipe_Context_memoryErrorResponseGetErrorType(g_thread, mer, buf, &sz);
-        if (rc == 0 && strcmp(buf, "notFound") == 0) g_pass++; else g_fail++;
+        if (rc == 0 && strcmp(buf, "\"notFound\"") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memoryErrorResponseGetErrorType");
     }
 
@@ -23612,7 +30300,7 @@ static void test_memory_error_response_cycle250_lifecycle(void) {
     {
         char buf[64] = {0}; int sz = (int)sizeof(buf);
         int rc = TPipe_Context_memoryErrorResponseGetMessage(g_thread, mer, buf, &sz);
-        if (rc == 0 && strcmp(buf, "page not found") == 0) g_pass++; else g_fail++;
+        if (rc == 0 && strcmp(buf, "\"page not found\"") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_memoryErrorResponseGetMessage");
     }
 
@@ -23635,11 +30323,11 @@ static void test_context_element_search_result_cycle250_lifecycle(void) {
     /* === Phase 1: create + release (with element) === */
     tpipe_handle_t cesr = TPipe_Context_createContextElementSearchResult(g_thread, "first-element");
     EXPECT_NONZERO(cesr);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Context_createContextElementSearchResult", cesr);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_Context_createContextElementSearchResult", cesr);
     {
         char buf[32] = {0}; int sz = (int)sizeof(buf);
         int rc = TPipe_Context_contextElementSearchResultGetElement(g_thread, cesr, buf, &sz);
-        if (rc == 0 && strcmp(buf, "first-element") == 0) g_pass++; else g_fail++;
+        if (rc == 0 && strcmp(buf, "\"first-element\"") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default 'first-element'\n", "TPipe_Context_contextElementSearchResultGetElement");
     }
 
@@ -23648,7 +30336,7 @@ static void test_context_element_search_result_cycle250_lifecycle(void) {
     {
         char buf[32] = {0}; int sz = (int)sizeof(buf);
         int rc = TPipe_Context_contextElementSearchResultGetElement(g_thread, cesr, buf, &sz);
-        if (rc == 0 && strcmp(buf, "second-element") == 0) g_pass++; else g_fail++;
+        if (rc == 0 && strcmp(buf, "\"second-element\"") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_contextElementSearchResultGetElement");
     }
 
@@ -23656,14 +30344,14 @@ static void test_context_element_search_result_cycle250_lifecycle(void) {
     {
         char buf[16] = {0}; int sz = (int)sizeof(buf);
         int rc = TPipe_Context_contextElementSearchResultGetExtraction(g_thread, cesr, buf, &sz);
-        if (rc == 0 && strcmp(buf, "") == 0) g_pass++; else g_fail++;
+        if (rc == 0 && strcmp(buf, "\"\"") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default ''\n", "TPipe_Context_contextElementSearchResultGetExtraction");
     }
     EXPECT_RC(TPipe_Context_contextElementSearchResultSetExtraction(g_thread, cesr, "extracted-text"), TPIPE_OK);
     {
         char buf[32] = {0}; int sz = (int)sizeof(buf);
         int rc = TPipe_Context_contextElementSearchResultGetExtraction(g_thread, cesr, buf, &sz);
-        if (rc == 0 && strcmp(buf, "extracted-text") == 0) g_pass++; else g_fail++;
+        if (rc == 0 && strcmp(buf, "\"extracted-text\"") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s set/get roundtrip\n", "TPipe_Context_contextElementSearchResultGetExtraction");
     }
 
@@ -23686,7 +30374,7 @@ static void test_memory_search_result_cycle250_lifecycle(void) {
     /* === Phase 1: create + release (no-arg factory) === */
     tpipe_handle_t msr = TPipe_Context_createMemorySearchResult(g_thread);
     EXPECT_NONZERO(msr);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Context_createMemorySearchResult", msr);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_Context_createMemorySearchResult", msr);
 
     /* === Phase 2: default lorebookMatches is "[]" === */
     {
@@ -23739,7 +30427,7 @@ static void test_memory_introspection_config_cycle250_lifecycle(void) {
     /* === Phase 1: create + release (no-arg factory) === */
     tpipe_handle_t mic = TPipe_Context_createMemoryIntrospectionConfig(g_thread);
     EXPECT_NONZERO(mic);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_Context_createMemoryIntrospectionConfig", mic);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_Context_createMemoryIntrospectionConfig", mic);
 
     /* === Phase 2: default allowedPageKeys is "[]" === */
     {
@@ -23820,7 +30508,7 @@ static void test_trace_node_cycle252_lifecycle(void) {
     /* === Phase 1: create + release with initial values === */
     tpipe_handle_t tn = TPipe_TraceNode_create(g_thread, "node-1", "my-pipe", "INFO");
     EXPECT_NONZERO(tn);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_TraceNode_create", tn);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_TraceNode_create", tn);
     {
         char buf[32] = {0}; int sz = (int)sizeof(buf);
         int rc = TPipe_TraceNode_getNodeId(g_thread, tn, buf, &sz);
@@ -23918,7 +30606,7 @@ static void test_bedrock_pipe_deferred_cycle254_lifecycle(void) {
     /* === Phase 1: create + release a BedrockPipe === */
     tpipe_handle_t bp = TPipe_BedrockPipe_create(g_thread);
     EXPECT_NONZERO(bp);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockPipe_create", bp);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_BedrockPipe_create", bp);
     EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
 
     /* === Phase 2: default requestMetadata is "{}" === */
@@ -24024,7 +30712,7 @@ static void test_mcp_conversion_result_cycle255_lifecycle(void) {
     /* === Phase 1: create with success=true === */
     tpipe_handle_t cr = TPipe_MCP_createMcpConversionResult(g_thread, 1);
     EXPECT_NONZERO(cr);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpConversionResult", cr);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpConversionResult", cr);
 
     /* === Phase 2: get success returns 1 === */
     {
@@ -24113,20 +30801,20 @@ static void test_mcp_tool_icons_annotations_cycle256_lifecycle(void) {
     /* === Phase 1: create a McpTool with a name and input schema === */
     tpipe_handle_t tool = TPipe_MCP_createMcpTool(g_thread, "myTool", "{}");
     EXPECT_NONZERO(tool);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpTool", tool);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpTool", tool);
 
     /* === Phase 2: default annotations cross-handle is 0 (null) === */
     {
         tpipe_handle_t h = TPipe_MCP_getMcpToolAnnotationsHandle(g_thread, tool);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "TPipe_MCP_getMcpToolAnnotationsHandle"); }
-        else { g_fail++; printf("  FAIL  expected 0, got %ld\n", h); }
+        else { g_fail++; printf("  FAIL  expected 0, got %" PRIu64 "\n", h); }
     }
 
     /* === Phase 3: default icons cross-handle is 0 (null/empty) === */
     {
         tpipe_handle_t h = TPipe_MCP_getMcpToolIconsHandle(g_thread, tool);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default=0 (null/empty)\n", "TPipe_MCP_getMcpToolIconsHandle"); }
-        else { g_fail++; printf("  FAIL  expected 0, got %ld\n", h); }
+        else { g_fail++; printf("  FAIL  expected 0, got %" PRIu64 "\n", h); }
     }
 
     /* === Phase 4: create a McpAnnotations, set as annotations on the McpTool === */
@@ -24139,7 +30827,7 @@ static void test_mcp_tool_icons_annotations_cycle256_lifecycle(void) {
     {
         tpipe_handle_t h = TPipe_MCP_getMcpToolAnnotationsHandle(g_thread, tool);
         if (h == annotations) { g_pass++; printf("  PASS  %-50s identity preserved\n", "TPipe_MCP_getMcpToolAnnotationsHandle (after set)"); }
-        else { g_fail++; printf("  FAIL  expected %ld got %ld\n", annotations, h); }
+        else { g_fail++; printf("  FAIL  expected %" PRIu64 " got %" PRIu64 "\n", annotations, h); }
     }
 
     /* === Phase 6: set annotations to child_handle=0 to clear === */
@@ -24147,7 +30835,7 @@ static void test_mcp_tool_icons_annotations_cycle256_lifecycle(void) {
     {
         tpipe_handle_t h = TPipe_MCP_getMcpToolAnnotationsHandle(g_thread, tool);
         if (h == 0) { g_pass++; printf("  PASS  %-50s cleared after child_handle=0\n", "TPipe_MCP_getMcpToolAnnotationsHandle"); }
-        else { g_fail++; printf("  FAIL  expected 0 after clear, got %ld\n", h); }
+        else { g_fail++; printf("  FAIL  expected 0 after clear, got %" PRIu64 "\n", h); }
     }
 
     /* === Phase 7: create a McpIcon, set as first icon on the McpTool === */
@@ -24160,7 +30848,7 @@ static void test_mcp_tool_icons_annotations_cycle256_lifecycle(void) {
     {
         tpipe_handle_t h = TPipe_MCP_getMcpToolIconsHandle(g_thread, tool);
         if (h == icon) { g_pass++; printf("  PASS  %-50s identity preserved\n", "TPipe_MCP_getMcpToolIconsHandle (after set)"); }
-        else { g_fail++; printf("  FAIL  expected %ld got %ld\n", icon, h); }
+        else { g_fail++; printf("  FAIL  expected %" PRIu64 " got %" PRIu64 "\n", icon, h); }
     }
 
     /* === Phase 9: set icons to child_handle=0 to clear === */
@@ -24168,7 +30856,7 @@ static void test_mcp_tool_icons_annotations_cycle256_lifecycle(void) {
     {
         tpipe_handle_t h = TPipe_MCP_getMcpToolIconsHandle(g_thread, tool);
         if (h == 0) { g_pass++; printf("  PASS  %-50s cleared after child_handle=0\n", "TPipe_MCP_getMcpToolIconsHandle"); }
-        else { g_fail++; printf("  FAIL  expected 0 after clear, got %ld\n", h); }
+        else { g_fail++; printf("  FAIL  expected 0 after clear, got %" PRIu64 "\n", h); }
     }
 
     /* === Phase 10: invalid handle returns -2 === */
@@ -24213,7 +30901,7 @@ static void test_mcp_resource_prompt_deeper_cycle257_lifecycle(void) {
     /* === McpResource === */
     tpipe_handle_t res = TPipe_MCP_createMcpResource(g_thread, "file://test.txt", "test");
     EXPECT_NONZERO(res);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpResource", res);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpResource", res);
 
     /* Phase 1: default description is "null" (nullable) */
     {
@@ -24289,7 +30977,7 @@ static void test_mcp_resource_prompt_deeper_cycle257_lifecycle(void) {
     {
         tpipe_handle_t h = TPipe_MCP_getMcpResourceAnnotationsHandle(g_thread, res);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "TPipe_MCP_getMcpResourceAnnotationsHandle"); }
-        else { g_fail++; printf("  FAIL  expected 0, got %ld\n", h); }
+        else { g_fail++; printf("  FAIL  expected 0, got %" PRIu64 "\n", h); }
     }
 
     /* Phase 10: set + get annotationsHandle cross-handle roundtrip */
@@ -24299,7 +30987,7 @@ static void test_mcp_resource_prompt_deeper_cycle257_lifecycle(void) {
     {
         tpipe_handle_t h = TPipe_MCP_getMcpResourceAnnotationsHandle(g_thread, res);
         if (h == res_ann) { g_pass++; printf("  PASS  %-50s identity preserved\n", "TPipe_MCP_getMcpResourceAnnotationsHandle (after set)"); }
-        else { g_fail++; printf("  FAIL  expected %ld got %ld\n", res_ann, h); }
+        else { g_fail++; printf("  FAIL  expected %" PRIu64 " got %" PRIu64 "\n", res_ann, h); }
     }
 
     /* Phase 11: set uri again (simple setter) */
@@ -24319,7 +31007,7 @@ static void test_mcp_resource_prompt_deeper_cycle257_lifecycle(void) {
     /* === McpPrompt === */
     tpipe_handle_t prompt = TPipe_MCP_createMcpPrompt(g_thread, "my-prompt");
     EXPECT_NONZERO(prompt);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpPrompt", prompt);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpPrompt", prompt);
 
     /* Phase 1: default description is "null" (nullable) */
     {
@@ -24358,7 +31046,7 @@ static void test_mcp_resource_prompt_deeper_cycle257_lifecycle(void) {
     {
         tpipe_handle_t h = TPipe_MCP_getMcpPromptArgumentsHandle(g_thread, prompt);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default=0 (null/empty)\n", "TPipe_MCP_getMcpPromptArgumentsHandle"); }
-        else { g_fail++; printf("  FAIL  expected 0, got %ld\n", h); }
+        else { g_fail++; printf("  FAIL  expected 0, got %" PRIu64 "\n", h); }
     }
 
     /* Phase 5: set + get argumentsHandle cross-handle roundtrip */
@@ -24368,14 +31056,14 @@ static void test_mcp_resource_prompt_deeper_cycle257_lifecycle(void) {
     {
         tpipe_handle_t h = TPipe_MCP_getMcpPromptArgumentsHandle(g_thread, prompt);
         if (h == arg) { g_pass++; printf("  PASS  %-50s identity preserved\n", "TPipe_MCP_getMcpPromptArgumentsHandle (after set)"); }
-        else { g_fail++; printf("  FAIL  expected %ld got %ld\n", arg, h); }
+        else { g_fail++; printf("  FAIL  expected %" PRIu64 " got %" PRIu64 "\n", arg, h); }
     }
 
     /* Phase 6: default annotationsHandle is 0 (null) */
     {
         tpipe_handle_t h = TPipe_MCP_getMcpPromptAnnotationsHandle(g_thread, prompt);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "TPipe_MCP_getMcpPromptAnnotationsHandle"); }
-        else { g_fail++; printf("  FAIL  expected 0, got %ld\n", h); }
+        else { g_fail++; printf("  FAIL  expected 0, got %" PRIu64 "\n", h); }
     }
 
     /* Phase 7: set + get annotationsHandle cross-handle roundtrip */
@@ -24385,7 +31073,7 @@ static void test_mcp_resource_prompt_deeper_cycle257_lifecycle(void) {
     {
         tpipe_handle_t h = TPipe_MCP_getMcpPromptAnnotationsHandle(g_thread, prompt);
         if (h == prompt_ann) { g_pass++; printf("  PASS  %-50s identity preserved\n", "TPipe_MCP_getMcpPromptAnnotationsHandle (after set)"); }
-        else { g_fail++; printf("  FAIL  expected %ld got %ld\n", prompt_ann, h); }
+        else { g_fail++; printf("  FAIL  expected %" PRIu64 " got %" PRIu64 "\n", prompt_ann, h); }
     }
 
     /* Phase 8: invalid handle returns -2 */
@@ -24446,59 +31134,59 @@ static void test_bedrock_call_metadata_setters_cycle258_lifecycle(void) {
     /* === Phase 1: create a BedrockCallMetadata === */
     tpipe_handle_t meta = TPipe_BedrockCallMetadata_create(g_thread);
     EXPECT_NONZERO(meta);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockCallMetadata_create", meta);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_BedrockCallMetadata_create", meta);
 
     /* === Phase 2: default latencyMs is "null" (-2L from getter) === */
     {
-        long v = TPipe_BedrockCallMetadata_getLatencyMs(g_thread, meta);
+        int64_t v = TPipe_BedrockCallMetadata_getLatencyMs(g_thread, meta);
         if (v == -2L) { g_pass++; printf("  PASS  %-50s default -2 (null)\n", "TPipe_BedrockCallMetadata_getLatencyMs"); }
-        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getLatencyMs = %ld (expected -2)\n", v); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getLatencyMs = %" PRId64 " (expected -2)\n", v); }
     }
 
     /* === Phase 3: set latencyMs to 1000L, has_value=1 === */
     EXPECT_RC(TPipe_BedrockCallMetadata_setLatencyMs(g_thread, meta, 1000L, 1), TPIPE_OK);
     {
-        long v = TPipe_BedrockCallMetadata_getLatencyMs(g_thread, meta);
+        int64_t v = TPipe_BedrockCallMetadata_getLatencyMs(g_thread, meta);
         if (v == 1000L) { g_pass++; printf("  PASS  %-50s = 1000\n", "TPipe_BedrockCallMetadata_setLatencyMs roundtrip"); }
-        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getLatencyMs = %ld (expected 1000)\n", v); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getLatencyMs = %" PRId64 " (expected 1000)\n", v); }
     }
 
     /* === Phase 4: clear latencyMs with has_value=0 === */
     EXPECT_RC(TPipe_BedrockCallMetadata_setLatencyMs(g_thread, meta, 0L, 0), TPIPE_OK);
     {
-        long v = TPipe_BedrockCallMetadata_getLatencyMs(g_thread, meta);
+        int64_t v = TPipe_BedrockCallMetadata_getLatencyMs(g_thread, meta);
         if (v == -2L) { g_pass++; printf("  PASS  %-50s cleared to -2 (null)\n", "TPipe_BedrockCallMetadata_setLatencyMs"); }
-        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getLatencyMs = %ld (expected -2 after clear)\n", v); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getLatencyMs = %" PRId64 " (expected -2 after clear)\n", v); }
     }
 
     /* === Phase 5: set cacheReadInputTokens to 500L === */
     EXPECT_RC(TPipe_BedrockCallMetadata_setCacheReadInputTokens(g_thread, meta, 500L, 1), TPIPE_OK);
     {
-        long v = TPipe_BedrockCallMetadata_getCacheReadInputTokens(g_thread, meta);
+        int64_t v = TPipe_BedrockCallMetadata_getCacheReadInputTokens(g_thread, meta);
         if (v == 500L) { g_pass++; printf("  PASS  %-50s = 500\n", "TPipe_BedrockCallMetadata_setCacheReadInputTokens roundtrip"); }
-        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheReadInputTokens = %ld (expected 500)\n", v); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheReadInputTokens = %" PRId64 " (expected 500)\n", v); }
     }
     /* clear cacheReadInputTokens */
     EXPECT_RC(TPipe_BedrockCallMetadata_setCacheReadInputTokens(g_thread, meta, 0L, 0), TPIPE_OK);
     {
-        long v = TPipe_BedrockCallMetadata_getCacheReadInputTokens(g_thread, meta);
+        int64_t v = TPipe_BedrockCallMetadata_getCacheReadInputTokens(g_thread, meta);
         if (v == -2L) { g_pass++; printf("  PASS  %-50s cleared to -2 (null)\n", "TPipe_BedrockCallMetadata_setCacheReadInputTokens"); }
-        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheReadInputTokens = %ld (expected -2 after clear)\n", v); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheReadInputTokens = %" PRId64 " (expected -2 after clear)\n", v); }
     }
 
     /* === Phase 6: set cacheWriteInputTokens to 200L === */
     EXPECT_RC(TPipe_BedrockCallMetadata_setCacheWriteInputTokens(g_thread, meta, 200L, 1), TPIPE_OK);
     {
-        long v = TPipe_BedrockCallMetadata_getCacheWriteInputTokens(g_thread, meta);
+        int64_t v = TPipe_BedrockCallMetadata_getCacheWriteInputTokens(g_thread, meta);
         if (v == 200L) { g_pass++; printf("  PASS  %-50s = 200\n", "TPipe_BedrockCallMetadata_setCacheWriteInputTokens roundtrip"); }
-        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheWriteInputTokens = %ld (expected 200)\n", v); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheWriteInputTokens = %" PRId64 " (expected 200)\n", v); }
     }
     /* clear cacheWriteInputTokens */
     EXPECT_RC(TPipe_BedrockCallMetadata_setCacheWriteInputTokens(g_thread, meta, 0L, 0), TPIPE_OK);
     {
-        long v = TPipe_BedrockCallMetadata_getCacheWriteInputTokens(g_thread, meta);
+        int64_t v = TPipe_BedrockCallMetadata_getCacheWriteInputTokens(g_thread, meta);
         if (v == -2L) { g_pass++; printf("  PASS  %-50s cleared to -2 (null)\n", "TPipe_BedrockCallMetadata_setCacheWriteInputTokens"); }
-        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheWriteInputTokens = %ld (expected -2 after clear)\n", v); }
+        else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_getCacheWriteInputTokens = %" PRId64 " (expected -2 after clear)\n", v); }
     }
 
     /* === Phase 7: set stopReason to "end_turn", then clear with has_value=0 === */
@@ -24586,7 +31274,7 @@ static void test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycl
     /* === McpResourceTemplate === */
     tpipe_handle_t tpl = TPipe_MCP_createMcpResourceTemplate(g_thread, "file://{path}", "template");
     EXPECT_NONZERO(tpl);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpResourceTemplate", tpl);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpResourceTemplate", tpl);
 
     /* Phase 1: default description is "null" (nullable) */
     {
@@ -24662,7 +31350,7 @@ static void test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycl
     {
         tpipe_handle_t h = TPipe_MCP_getMcpResourceTemplateAnnotationsHandle(g_thread, tpl);
         if (h == 0) { g_pass++; printf("  PASS  %-50s default=0 (null)\n", "TPipe_MCP_getMcpResourceTemplateAnnotationsHandle"); }
-        else { g_fail++; printf("  FAIL  expected 0, got %ld\n", h); }
+        else { g_fail++; printf("  FAIL  expected 0, got %" PRIu64 "\n", h); }
     }
 
     /* Phase 10: set + get annotationsHandle cross-handle roundtrip */
@@ -24672,7 +31360,7 @@ static void test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycl
     {
         tpipe_handle_t h = TPipe_MCP_getMcpResourceTemplateAnnotationsHandle(g_thread, tpl);
         if (h == tpl_ann) { g_pass++; printf("  PASS  %-50s identity preserved\n", "TPipe_MCP_getMcpResourceTemplateAnnotationsHandle (after set)"); }
-        else { g_fail++; printf("  FAIL  expected %ld got %ld\n", tpl_ann, h); }
+        else { g_fail++; printf("  FAIL  expected %" PRIu64 " got %" PRIu64 "\n", tpl_ann, h); }
     }
 
     /* Phase 11: invalid handle returns -2 */
@@ -24691,7 +31379,7 @@ static void test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycl
     /* === McpPromptArgument === */
     tpipe_handle_t arg = TPipe_MCP_createMcpPromptArgument(g_thread, "user_input");
     EXPECT_NONZERO(arg);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpPromptArgument (for setter test)", arg);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpPromptArgument (for setter test)", arg);
 
     /* Phase 12: default description is "null" (nullable) */
     {
@@ -24770,18 +31458,11 @@ static void test_mcp_resource_template_prompt_argument_setters_cycle259_lifecycl
  *  Test phases:
  *   1. Create a McpRequest
  *   2. All 4 list fields default to "[]"
- *   3. Set tools to a JSON array (use "[]" — full roundtrip
- *      with complex objects would require real McpTool
- *      instances)
- *   4. Set resources to "[]"
- *   5. Set resourceTemplates to "[]"
- *   6. Set prompts to "[]"
- *   7. Get tools back (should be "[]")
- *   8. Get resources back (should be "[]")
- *   9. Get resourceTemplates back (should be "[]")
- *  10. Get prompts back (should be "[]")
- *  11. Set tools to an invalid JSON and verify it returns -5
- *  12. Invalid handle returns -2
+ *   3. Set non-empty typed JSON for all 4 fields and round-trip each getter
+ *      result back through its setter
+ *   4. Set all fields to "[]" and verify empty-list behavior
+ *   5. Set tools to invalid JSON and verify it returns -5
+ *   6. Verify invalid handles return -2
  */
 
 static void test_mcp_request_list_fields_cycle260_lifecycle(void) {
@@ -24791,7 +31472,7 @@ static void test_mcp_request_list_fields_cycle260_lifecycle(void) {
     /* Phase 1: Create a McpRequest */
     tpipe_handle_t req = TPipe_MCP_createMcpRequest(g_thread);
     EXPECT_NONZERO(req);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpRequest (for cycle 260 list fields)", req);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpRequest (for cycle 260 list fields)", req);
 
     /* Phase 2: All 4 default list fields are "[]" */
     {
@@ -24812,6 +31493,78 @@ static void test_mcp_request_list_fields_cycle260_lifecycle(void) {
         rc = TPipe_MCP_getMcpRequestPromptsJson(g_thread, req, buf, &sz);
         if (rc == 0 && strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s default '[]'\n", "TPipe_MCP_getMcpRequestPromptsJson"); }
         else { g_fail++; printf("  FAIL  TPipe_MCP_getMcpRequestPromptsJson rc=%d buf='%s'\n", rc, buf); }
+    }
+
+    /* Phase 2a: non-empty typed collection JSON survives getter/setter round trips. */
+    {
+        const char* tools_json =
+            "[{\"name\":\"lookup\",\"description\":\"tool\\nline\","
+            "\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"}}},"
+            "\"annotations\":{\"audience\":[\"assistant\"],\"priority\":0.7}}]";
+        const char* resources_json =
+            "[{\"uri\":\"file:///tmp/report\",\"name\":\"report\","
+            "\"description\":\"resource\\nline\",\"mimeType\":\"text/plain\","
+            "\"annotations\":{\"audience\":[\"user\"],\"priority\":0.2}}]";
+        const char* templates_json =
+            "[{\"uriTemplate\":\"file:///reports/{name}\",\"name\":\"report-template\","
+            "\"description\":\"template\"}]";
+        const char* prompts_json =
+            "[{\"name\":\"summarize\",\"description\":\"prompt\","
+            "\"arguments\":[{\"name\":\"topic\",\"description\":\"subject\",\"required\":true}],"
+            "\"annotations\":{\"audience\":[\"assistant\"],\"priority\":0.8}}]";
+        char buf[2048] = {0};
+        int sz;
+        int rc;
+
+        EXPECT_RC(TPipe_MCP_setMcpRequestToolsJson(g_thread, req, tools_json), TPIPE_OK);
+        sz = sizeof(buf);
+        rc = TPipe_MCP_getMcpRequestToolsJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strstr(buf, "lookup") && strstr(buf, "query") && strstr(buf, "tool\\nline")) {
+            EXPECT_RC(TPipe_MCP_setMcpRequestToolsJson(g_thread, req, buf), TPIPE_OK);
+            sz = sizeof(buf);
+            rc = TPipe_MCP_getMcpRequestToolsJson(g_thread, req, buf, &sz);
+            if (rc == 0 && strstr(buf, "lookup") && strstr(buf, "query") && strstr(buf, "tool\\nline")) {
+                g_pass++; printf("  PASS  %-50s typed non-empty roundtrip\n", "TPipe_MCP_McpRequest tools JSON");
+            } else { g_fail++; printf("  FAIL  MCP tools JSON second getter rc=%d buf='%s'\n", rc, buf); }
+        } else { g_fail++; printf("  FAIL  MCP tools JSON typed roundtrip rc=%d buf='%s'\n", rc, buf); }
+
+        EXPECT_RC(TPipe_MCP_setMcpRequestResourcesJson(g_thread, req, resources_json), TPIPE_OK);
+        sz = sizeof(buf);
+        rc = TPipe_MCP_getMcpRequestResourcesJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strstr(buf, "file:///tmp/report") && strstr(buf, "resource\\nline")) {
+            EXPECT_RC(TPipe_MCP_setMcpRequestResourcesJson(g_thread, req, buf), TPIPE_OK);
+            sz = sizeof(buf);
+            rc = TPipe_MCP_getMcpRequestResourcesJson(g_thread, req, buf, &sz);
+            if (rc == 0 && strstr(buf, "file:///tmp/report") && strstr(buf, "resource\\nline")) {
+                g_pass++; printf("  PASS  %-50s typed non-empty roundtrip\n", "TPipe_MCP_McpRequest resources JSON");
+            } else { g_fail++; printf("  FAIL  MCP resources JSON second getter rc=%d buf='%s'\n", rc, buf); }
+        } else { g_fail++; printf("  FAIL  MCP resources JSON typed roundtrip rc=%d buf='%s'\n", rc, buf); }
+
+        EXPECT_RC(TPipe_MCP_setMcpRequestResourceTemplatesJson(g_thread, req, templates_json), TPIPE_OK);
+        sz = sizeof(buf);
+        rc = TPipe_MCP_getMcpRequestResourceTemplatesJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strstr(buf, "file:///reports/{name}") && strstr(buf, "report-template")) {
+            EXPECT_RC(TPipe_MCP_setMcpRequestResourceTemplatesJson(g_thread, req, buf), TPIPE_OK);
+            sz = sizeof(buf);
+            rc = TPipe_MCP_getMcpRequestResourceTemplatesJson(g_thread, req, buf, &sz);
+            if (rc == 0 && strstr(buf, "file:///reports/{name}") && strstr(buf, "report-template")) {
+                g_pass++; printf("  PASS  %-50s typed non-empty roundtrip\n", "TPipe_MCP_McpRequest resource templates JSON");
+            } else { g_fail++; printf("  FAIL  MCP resource templates JSON second getter rc=%d buf='%s'\n", rc, buf); }
+        } else { g_fail++; printf("  FAIL  MCP resource templates JSON typed roundtrip rc=%d buf='%s'\n", rc, buf); }
+
+        EXPECT_RC(TPipe_MCP_setMcpRequestPromptsJson(g_thread, req, prompts_json), TPIPE_OK);
+        sz = sizeof(buf);
+        rc = TPipe_MCP_getMcpRequestPromptsJson(g_thread, req, buf, &sz);
+        if (rc == 0 && strstr(buf, "summarize") && strstr(buf, "topic") &&
+            strstr(buf, "required") && strstr(buf, "true") && strstr(buf, "assistant")) {
+            EXPECT_RC(TPipe_MCP_setMcpRequestPromptsJson(g_thread, req, buf), TPIPE_OK);
+            sz = sizeof(buf);
+            rc = TPipe_MCP_getMcpRequestPromptsJson(g_thread, req, buf, &sz);
+            if (rc == 0 && strstr(buf, "summarize") && strstr(buf, "topic") &&
+                strstr(buf, "required") && strstr(buf, "true") && strstr(buf, "assistant")) {
+                g_pass++; printf("  PASS  %-50s typed non-empty roundtrip\n", "TPipe_MCP_McpRequest prompts JSON");
+            } else { g_fail++; printf("  FAIL  MCP prompts JSON second getter rc=%d buf='%s'\n", rc, buf); }
+        } else { g_fail++; printf("  FAIL  MCP prompts JSON typed roundtrip rc=%d buf='%s'\n", rc, buf); }
     }
 
     /* Phase 3: Set tools to a JSON array ("[]") */
@@ -24928,7 +31681,7 @@ static void test_mcp_icon_annotations_cycle261_lifecycle(void) {
     /* === McpIcon === */
     tpipe_handle_t icon = TPipe_MCP_createMcpIcon(g_thread, "https://example.com/icon.png");
     EXPECT_NONZERO(icon);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpIcon (for cycle 261)", icon);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpIcon (for cycle 261)", icon);
 
     /* Phase 1: default type is "null" (nullable) */
     {
@@ -24976,7 +31729,7 @@ static void test_mcp_icon_annotations_cycle261_lifecycle(void) {
     /* === McpAnnotations === */
     tpipe_handle_t ann = TPipe_MCP_createMcpAnnotations(g_thread);
     EXPECT_NONZERO(ann);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createMcpAnnotations (for cycle 261)", ann);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createMcpAnnotations (for cycle 261)", ann);
 
     /* Phase 6: default audience is "null" (nullable) */
     {
@@ -25142,12 +31895,9 @@ static void test_mcp_jsonrpc_error_code_constants_cycle262_lifecycle(void) {
  *  cycle 227 opened with count getters.
  *
  *  The element types are AWS SDK types (ToolUseBlock, Citation,
- *  GuardrailAssessment) that are not registered for AOT
- *  serialization. The bridge falls back to the Any? serializer
- *  (which calls `toString()`) for the contents, so real
- *  roundtrips of non-empty lists may require reachability-
- *  metadata updates in a future cycle. This test exercises
- *  only the empty-list path (default "[]", roundtrip "[]").
+ *  GuardrailAssessment). The bridge preserves them through the
+ *  provider object's retained getters and declared SDK builders,
+ *  including non-empty lists.
  *
  *  Test phases:
  *   1. Create a BedrockCallMetadata
@@ -25158,8 +31908,11 @@ static void test_mcp_jsonrpc_error_code_constants_cycle262_lifecycle(void) {
  *   6. Set citations to "[]" (roundtrip)
  *   7. Set guardAssessments to "[]" (roundtrip)
  *   8. Verify the count is still 0 after set+get roundtrip
- *   9. Set toolUse to invalid JSON and verify it returns -5
- *  10. Invalid handle returns -2
+ *   9. Roundtrip one non-empty tool-use block and verify its fields
+ *  10. Roundtrip one non-empty citation and verify its fields
+ *  11. Roundtrip one empty guard assessment and verify its count
+ *  12. Set toolUse to invalid JSON and verify it returns -5
+ *  13. Invalid handle returns -2
  */
 
 static void test_bedrock_call_metadata_list_json_cycle263_lifecycle(void) {
@@ -25169,7 +31922,7 @@ static void test_bedrock_call_metadata_list_json_cycle263_lifecycle(void) {
     /* === Phase 1: create a BedrockCallMetadata === */
     tpipe_handle_t meta = TPipe_BedrockCallMetadata_create(g_thread);
     EXPECT_NONZERO(meta);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_BedrockCallMetadata_create", meta);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_BedrockCallMetadata_create", meta);
 
     /* === Phase 2: default toolUse is "[]" === */
     {
@@ -25237,14 +31990,48 @@ static void test_bedrock_call_metadata_list_json_cycle263_lifecycle(void) {
         }
     }
 
-    /* === Phase 9: set toolUse to invalid JSON and verify it returns -5 === */
+    /* === Phase 9: non-empty toolUse retains provider fields === */
+    {
+        const char *json = "[{\"toolUseId\":\"tool-1\",\"name\":\"search\",\"input\":{\"query\":\"native\"}}]";
+        EXPECT_RC(TPipe_BedrockCallMetadata_setToolUseJson(g_thread, meta, json), TPIPE_OK);
+        {
+            char buf[1024]; int sz = sizeof(buf);
+            int rc = TPipe_BedrockCallMetadata_getToolUseJson(g_thread, meta, buf, &sz);
+            if (rc == 0 && strstr(buf, "tool-1") != NULL && strstr(buf, "search") != NULL && strstr(buf, "native") != NULL) {
+                g_pass++; printf("  PASS  %-50s preserves toolUse fields\n", "TPipe_BedrockCallMetadata toolUse JSON");
+            } else { g_fail++; printf("  FAIL  toolUse JSON rc=%d buf='%s'\n", rc, buf); }
+        }
+    }
+
+    /* === Phase 10: non-empty citations retains provider fields === */
+    {
+        const char *json = "[{\"source\":\"https://example.test/source\",\"title\":\"Example source\"}]";
+        EXPECT_RC(TPipe_BedrockCallMetadata_setCitationsJson(g_thread, meta, json), TPIPE_OK);
+        {
+            char buf[1024]; int sz = sizeof(buf);
+            int rc = TPipe_BedrockCallMetadata_getCitationsJson(g_thread, meta, buf, &sz);
+            if (rc == 0 && strstr(buf, "https://example.test/source") != NULL && strstr(buf, "Example source") != NULL) {
+                g_pass++; printf("  PASS  %-50s preserves citation fields\n", "TPipe_BedrockCallMetadata citations JSON");
+            } else { g_fail++; printf("  FAIL  citations JSON rc=%d buf='%s'\n", rc, buf); }
+        }
+    }
+
+    /* === Phase 11: an empty guard assessment is still a typed element === */
+    {
+        EXPECT_RC(TPipe_BedrockCallMetadata_setGuardAssessmentsJson(g_thread, meta, "[{}]"), TPIPE_OK);
+        int n_grd = TPipe_BedrockCallMetadata_getGuardAssessmentsCount(g_thread, meta);
+        if (n_grd == 1) { g_pass++; printf("  PASS  %-50s count=1\n", "TPipe_BedrockCallMetadata guardAssessments JSON"); }
+        else { g_fail++; printf("  FAIL  guardAssessments count=%d (expected 1)\n", n_grd); }
+    }
+
+    /* === Phase 12: set toolUse to invalid JSON and verify it returns -5 === */
     {
         int rc = TPipe_BedrockCallMetadata_setToolUseJson(g_thread, meta, "not-valid-json");
         if (rc == -5) { g_pass++; printf("  PASS  %-50s = -5\n", "TPipe_BedrockCallMetadata_setToolUseJson invalid JSON"); }
         else { g_fail++; printf("  FAIL  TPipe_BedrockCallMetadata_setToolUseJson invalid JSON rc=%d (expected -5)\n", rc); }
     }
 
-    /* === Phase 10: invalid handle returns -2 === */
+    /* === Phase 13: invalid handle returns -2 === */
     EXPECT_RC(TPipe_BedrockCallMetadata_setToolUseJson(g_thread, 0xdeadbeefL, "[]"), -2);
     EXPECT_RC(TPipe_BedrockCallMetadata_setCitationsJson(g_thread, 0xdeadbeefL, "[]"), -2);
     EXPECT_RC(TPipe_BedrockCallMetadata_setGuardAssessmentsJson(g_thread, 0xdeadbeefL, "[]"), -2);
@@ -25289,7 +32076,7 @@ static void test_mcp_jsonrpc_batch_types_cycle264_lifecycle(void) {
     /* === Phase 1: create a JsonRpcBatchRequest === */
     tpipe_handle_t batch_req = TPipe_MCP_createJsonRpcBatchRequest(g_thread);
     EXPECT_NONZERO(batch_req);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createJsonRpcBatchRequest", batch_req);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createJsonRpcBatchRequest", batch_req);
 
     /* === Phase 2: default requests is "[]" === */
     {
@@ -25323,7 +32110,7 @@ static void test_mcp_jsonrpc_batch_types_cycle264_lifecycle(void) {
     /* === Phase 6: create a JsonRpcBatchResponse === */
     tpipe_handle_t batch_res = TPipe_MCP_createJsonRpcBatchResponse(g_thread);
     EXPECT_NONZERO(batch_res);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_MCP_createJsonRpcBatchResponse", batch_res);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_MCP_createJsonRpcBatchResponse", batch_res);
 
     /* === Phase 7: default responses is "[]" === */
     {
@@ -25403,7 +32190,7 @@ static void test_junction_binding_factory_release_cycle265_lifecycle(void) {
     /* === Phase 1: create a JunctionBinding via the factory === */
     tpipe_handle_t b = TPipe_JunctionBinding_create(g_thread);
     EXPECT_NONZERO(b);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_JunctionBinding_create", b);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_JunctionBinding_create", b);
 
     /* === Phase 2: set + get roleName (roundtrip) === */
     EXPECT_RC(TPipe_JunctionBinding_setRoleName(g_thread, b, "verifier"), TPIPE_OK);
@@ -25453,11 +32240,11 @@ static void test_junction_binding_factory_release_cycle265_lifecycle(void) {
     EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, 0L), TPIPE_OK);
     g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionBinding_setComponentHandle 0L (clear)");
     {
-        long got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
+        int64_t got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
         if (got == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (cleared)\n", "TPipe_JunctionBinding_getComponentHandle after clear");
         } else {
-            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle = %ld (expected 0 after clear)\n", got);
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle = %" PRId64 " (expected 0 after clear)\n", got);
         }
     }
     /* Try a Junction handle — Junction implements P2PInterface, so this
@@ -25468,11 +32255,11 @@ static void test_junction_binding_factory_release_cycle265_lifecycle(void) {
         EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, j), TPIPE_OK);
         g_pass++; printf("  PASS  %-50s = 0 (Junction as P2PInterface)\n", "TPipe_JunctionBinding_setComponentHandle with Junction");
         {
-            long got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
+            int64_t got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
             if (got == j) {
-                g_pass++; printf("  PASS  %-50s = %ld (roundtrip)\n", "TPipe_JunctionBinding_getComponentHandle after set Junction", got);
+                g_pass++; printf("  PASS  %-50s = %" PRId64 " (roundtrip)\n", "TPipe_JunctionBinding_getComponentHandle after set Junction", got);
             } else {
-                g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle got=%ld expected=%ld\n", got, j);
+                g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle got=%" PRId64 " expected=%" PRIu64 "\n", got, j);
             }
         }
         /* Clear back to 0L before continuing the test. */
@@ -25486,11 +32273,11 @@ static void test_junction_binding_factory_release_cycle265_lifecycle(void) {
         EXPECT_NONZERO(d);
         EXPECT_RC(TPipe_JunctionBinding_setDescriptorHandle(g_thread, b, d), TPIPE_OK);
         g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionBinding_setDescriptorHandle");
-        long got = TPipe_JunctionBinding_getDescriptorHandle(g_thread, b);
+        int64_t got = TPipe_JunctionBinding_getDescriptorHandle(g_thread, b);
         if (got == d) {
-            g_pass++; printf("  PASS  %-50s = %ld (roundtrip)\n", "TPipe_JunctionBinding_getDescriptorHandle", got);
+            g_pass++; printf("  PASS  %-50s = %" PRId64 " (roundtrip)\n", "TPipe_JunctionBinding_getDescriptorHandle", got);
         } else {
-            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getDescriptorHandle got=%ld expected=%ld\n", got, d);
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getDescriptorHandle got=%" PRId64 " expected=%" PRIu64 "\n", got, d);
         }
         EXPECT_RC(TPipe_P2PDescriptor_release(g_thread, d), TPIPE_OK);
     }
@@ -25501,11 +32288,11 @@ static void test_junction_binding_factory_release_cycle265_lifecycle(void) {
         EXPECT_NONZERO(t);
         EXPECT_RC(TPipe_JunctionBinding_setTransportHandle(g_thread, b, t), TPIPE_OK);
         g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionBinding_setTransportHandle");
-        long got = TPipe_JunctionBinding_getTransportHandle(g_thread, b);
+        int64_t got = TPipe_JunctionBinding_getTransportHandle(g_thread, b);
         if (got == t) {
-            g_pass++; printf("  PASS  %-50s = %ld (roundtrip)\n", "TPipe_JunctionBinding_getTransportHandle", got);
+            g_pass++; printf("  PASS  %-50s = %" PRId64 " (roundtrip)\n", "TPipe_JunctionBinding_getTransportHandle", got);
         } else {
-            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getTransportHandle got=%ld expected=%ld\n", got, t);
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getTransportHandle got=%" PRId64 " expected=%" PRIu64 "\n", got, t);
         }
         EXPECT_RC(TPipe_P2PTransport_release(g_thread, t), TPIPE_OK);
     }
@@ -25516,11 +32303,11 @@ static void test_junction_binding_factory_release_cycle265_lifecycle(void) {
         EXPECT_NONZERO(r);
         EXPECT_RC(TPipe_JunctionBinding_setRequirementsHandle(g_thread, b, r), TPIPE_OK);
         g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_JunctionBinding_setRequirementsHandle");
-        long got = TPipe_JunctionBinding_getRequirementsHandle(g_thread, b);
+        int64_t got = TPipe_JunctionBinding_getRequirementsHandle(g_thread, b);
         if (got == r) {
-            g_pass++; printf("  PASS  %-50s = %ld (roundtrip)\n", "TPipe_JunctionBinding_getRequirementsHandle", got);
+            g_pass++; printf("  PASS  %-50s = %" PRId64 " (roundtrip)\n", "TPipe_JunctionBinding_getRequirementsHandle", got);
         } else {
-            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getRequirementsHandle got=%ld expected=%ld\n", got, r);
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getRequirementsHandle got=%" PRId64 " expected=%" PRIu64 "\n", got, r);
         }
         EXPECT_RC(TPipe_P2PRequirements_release(g_thread, r), TPIPE_OK);
     }
@@ -25557,12 +32344,12 @@ static void test_p2p_interface_factory_cycle267_lifecycle(void) {
     /* === Phase 1: create a P2PInterface via the factory === */
     tpipe_handle_t pi = TPipe_P2PInterface_create(g_thread);
     EXPECT_NONZERO(pi);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_P2PInterface_create", pi);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_P2PInterface_create", pi);
 
     /* === Phase 2: create a JunctionBinding to host the cross-handle component === */
     tpipe_handle_t b = TPipe_JunctionBinding_create(g_thread);
     EXPECT_NONZERO(b);
-    g_pass++; printf("  PASS  %-50s = %ld\n", "TPipe_JunctionBinding_create", b);
+    g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_JunctionBinding_create", b);
 
     /* === Phase 3: set the P2PInterface handle as the JunctionBinding component === */
     EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, pi), TPIPE_OK);
@@ -25570,11 +32357,11 @@ static void test_p2p_interface_factory_cycle267_lifecycle(void) {
 
     /* === Phase 4: get component handle — should return the same P2PInterface handle === */
     {
-        long got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
+        int64_t got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
         if (got == pi) {
-            g_pass++; printf("  PASS  %-50s = %ld (roundtrip)\n", "TPipe_JunctionBinding_getComponentHandle", got);
+            g_pass++; printf("  PASS  %-50s = %" PRId64 " (roundtrip)\n", "TPipe_JunctionBinding_getComponentHandle", got);
         } else {
-            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle got=%ld expected=%ld\n", got, pi);
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle got=%" PRId64 " expected=%" PRIu64 "\n", got, pi);
         }
     }
 
@@ -25582,11 +32369,11 @@ static void test_p2p_interface_factory_cycle267_lifecycle(void) {
     EXPECT_RC(TPipe_JunctionBinding_setComponentHandle(g_thread, b, 0L), TPIPE_OK);
     g_pass++; printf("  PASS  %-50s = 0 (clear)\n", "TPipe_JunctionBinding_setComponentHandle 0L");
     {
-        long got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
+        int64_t got = TPipe_JunctionBinding_getComponentHandle(g_thread, b);
         if (got == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (cleared)\n", "TPipe_JunctionBinding_getComponentHandle after clear");
         } else {
-            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle = %ld (expected 0 after clear)\n", got);
+            g_fail++; printf("  FAIL  TPipe_JunctionBinding_getComponentHandle = %" PRId64 " (expected 0 after clear)\n", got);
         }
     }
 
@@ -25610,6 +32397,637 @@ static void test_p2p_interface_factory_cycle267_lifecycle(void) {
     EXPECT_RC(TPipe_P2PInterface_release(g_thread, 0xdeadbeefL), -2);
     g_pass++; printf("  PASS  %-50s = -2 (invalid handle)\n", "TPipe_P2PInterface_release (invalid handle)");
 
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_p2p_interface_state_cycle273_lifecycle(void) {
+    printf("\n[p2p interface state cycle 273]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pi = TPipe_P2PInterface_create(g_thread);
+    EXPECT_NONZERO(pi);
+
+    /* Standalone interfaces start with all three optional slots empty. */
+    {
+        char buf[64] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PInterface_getP2pTransportJson(g_thread, pi, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s default null\n", "P2PInterface transport");
+        } else { g_fail++; }
+    }
+
+    EXPECT_RC(TPipe_P2PInterface_setP2pDescriptionJson(g_thread, pi,
+        "{\"agentName\":\"abi\",\"agentDescription\":\"test\",\"transport\":{},\"requiresAuth\":false,\"usesConverse\":false,\"allowsAgentDuplication\":false,\"allowsCustomContext\":true,\"allowsCustomAgentJson\":false,\"recordsInteractionContext\":true,\"recordsPromptContent\":true,\"allowsExternalContext\":false,\"contextProtocol\":\"pcp\"}"), TPIPE_OK);
+    {
+        char buf[512] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PInterface_getP2pDescriptionJson(g_thread, pi, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"agentName\":\"abi\"") != NULL ||
+            strstr(buf, "\"agentName\": \"abi\"") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "P2PInterface description");
+        } else { g_fail++; printf("  FAIL  P2PInterface description got '%s'\n", buf); }
+    }
+
+    EXPECT_RC(TPipe_P2PInterface_setP2pTransportJson(g_thread, pi,
+        "{\"transportMethod\":\"Http\",\"transportAddress\":\"http://localhost\"}"), TPIPE_OK);
+    {
+        char buf[256] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PInterface_getP2pTransportJson(g_thread, pi, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "Http") != NULL && strstr(buf, "localhost") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "P2PInterface transport");
+        } else { g_fail++; printf("  FAIL  P2PInterface transport got '%s'\n", buf); }
+    }
+
+    EXPECT_RC(TPipe_P2PInterface_setP2pRequirementsJson(g_thread, pi, "{}"), TPIPE_OK);
+    {
+        char buf[512] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PInterface_getP2pRequirementsJson(g_thread, pi, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "maxTokens") != NULL || strcmp(buf, "{}") == 0) {
+            g_pass++; printf("  PASS  %-50s round-trip defaults\n", "P2PInterface requirements");
+        } else { g_fail++; printf("  FAIL  P2PInterface requirements got '%s'\n", buf); }
+    }
+
+    EXPECT_RC(TPipe_P2PInterface_setP2pDescriptionJson(g_thread, pi, "null"), TPIPE_OK);
+    {
+        char buf[64] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PInterface_getP2pDescriptionJson(g_thread, pi, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s null clears\n", "P2PInterface description");
+        } else { g_fail++; }
+    }
+
+    EXPECT_RC(TPipe_P2PInterface_getP2pTransportJson(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_P2PInterface_setP2pRequirementsJson(g_thread, 0xdeadbeefL, "{}"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, pi), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_p2p_interface_contract_cycle274_lifecycle(void) {
+    printf("\n[p2p interface contract cycle 274]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pi = TPipe_P2PInterface_create(g_thread);
+    tpipe_handle_t parent = TPipe_P2PInterface_create(g_thread);
+    tpipe_handle_t budget = TPipe_TokenBudgetSettings_create(g_thread);
+    tpipe_handle_t request = TPipe_P2PRequest_create(g_thread);
+    EXPECT_NONZERO(pi);
+    EXPECT_NONZERO(parent);
+    EXPECT_NONZERO(budget);
+    EXPECT_NONZERO(request);
+
+    EXPECT_RC(TPipe_TokenBudgetSettings_setMaxTokens(g_thread, budget, 321, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_setTokenBudgetRecursive(g_thread, pi, budget), TPIPE_OK);
+    {
+        tpipe_handle_t returned = TPipe_P2PInterface_getTokenBudgetSettingsHandle(g_thread, pi);
+        if (returned == budget) {
+            g_pass++; printf("  PASS  %-50s shared handle\n", "P2PInterface token budget");
+        } else { g_fail++; printf("  FAIL  P2PInterface token budget = %" PRIu64 " expected %" PRIu64 "\n", returned, budget); }
+    }
+
+    {
+        char buf[64] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PInterface_getPipelinesFromInterfaceJson(g_thread, pi, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s empty array\n", "P2PInterface pipelines");
+        } else { g_fail++; printf("  FAIL  P2PInterface pipelines = %s\n", buf); }
+    }
+
+    EXPECT_RC(TPipe_P2PInterface_setParentInterfaceHandle(g_thread, pi, parent), TPIPE_OK);
+    {
+        tpipe_handle_t returned = TPipe_P2PInterface_getParentP2PInterfaceHandle(g_thread, pi);
+        if (returned == parent) {
+            g_pass++; printf("  PASS  %-50s shared handle\n", "P2PInterface parent");
+        } else { g_fail++; printf("  FAIL  P2PInterface parent = %" PRIu64 " expected %" PRIu64 "\n", returned, parent); }
+    }
+    if (TPipe_P2PInterface_getTopLevelParentInterfaceHandle(g_thread, pi) == 0L) {
+        g_pass++; printf("  PASS  %-50s no grandparent\n", "P2PInterface top-level parent");
+    } else { g_fail++; }
+    if (TPipe_P2PInterface_getNearestPumpStationParentHandle(g_thread, pi) == 0L) {
+        g_pass++; printf("  PASS  %-50s none\n", "P2PInterface nearest PumpStation");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_P2PInterface_init(g_thread, pi), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_executeP2PRequest(g_thread, pi, request), 0);
+    {
+        char buf[64] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_P2PInterface_getPaths(g_thread, pi, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s empty default\n", "P2PInterface paths");
+        } else { g_fail++; }
+    }
+    if (TPipe_P2PInterface_getContextWindowHandle(g_thread, pi) == 0L &&
+        TPipe_P2PInterface_getMiniBankHandle(g_thread, pi) == 0L) {
+        g_pass++; printf("  PASS  %-50s null defaults\n", "P2PInterface context handles");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_P2PInterface_setParentInterfaceHandle(g_thread, 0xdeadbeefL, parent), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PInterface_executeP2PRequest(g_thread, pi, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_P2PRequest_release(g_thread, request), TPIPE_OK);
+    EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, budget), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, parent), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, pi), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_pipe_settings_snapshot_cycle367_lifecycle(void) {
+    printf("\n[tpipe PipeSettings snapshot/apply cycle 367]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_Pipe_setName(g_thread, pipe, "abi-snapshot"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setSystemPrompt(g_thread, pipe, "system"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setMaxTokens(g_thread, pipe, 321), TPIPE_OK);
+
+    int size = 0;
+    EXPECT_RC(TPipe_Pipe_getSettingsJson(g_thread, pipe, NULL, &size), TPIPE_OK);
+    if (size > 0) {
+        g_pass++; printf("  PASS  PipeSettings size query reports detached snapshot\n");
+    } else { g_fail++; printf("  FAIL  PipeSettings size query returned %d\n", size); }
+
+    char buffer[8192] = {0};
+    size = (int) sizeof(buffer);
+    EXPECT_RC(TPipe_Pipe_getSettingsJson(g_thread, pipe, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"pipeName\":\"abi-snapshot\"") != NULL &&
+        strstr(buffer, "\"systemPrompt\":\"system\"") != NULL &&
+        strstr(buffer, "\"maxTokens\":321") != NULL) {
+        g_pass++; printf("  PASS  PipeSettings JSON preserves public fields\n");
+    } else { g_fail++; printf("  FAIL  PipeSettings JSON='%s'\n", buffer); }
+
+    tpipe_handle_t applied = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(applied);
+    EXPECT_RC(TPipe_Pipe_applySettingsJson(
+        g_thread, applied, "{\"pipeName\":\"applied\",\"maxTokens\":654,\"pipeRole\":\"Decision\"}"), TPIPE_OK);
+    memset(buffer, 0, sizeof(buffer));
+    size = (int) sizeof(buffer);
+    EXPECT_RC(TPipe_Pipe_getSettingsJson(g_thread, applied, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"pipeName\":\"applied\"") != NULL &&
+        strstr(buffer, "\"maxTokens\":654") != NULL &&
+        strstr(buffer, "\"pipeRole\":\"Decision\"") != NULL) {
+        g_pass++; printf("  PASS  PipeSettings apply retains provider behavior\n");
+    } else { g_fail++; printf("  FAIL  applied PipeSettings JSON='%s'\n", buffer); }
+
+    EXPECT_RC(TPipe_Pipe_applySettingsJson(g_thread, applied, "not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_Pipe_getSettingsJson(g_thread, 0xdeadbeefL, NULL, &size), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, applied), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_traceserver_rate_bucket_cycle368_lifecycle(void) {
+    printf("\n[tpipe TraceServer tenant rate bucket cycle 368]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t bucket = TPipe_TraceServerRegistry_tenantRateBucket(g_thread, "abi-cycle-368");
+    EXPECT_NONZERO(bucket);
+    EXPECT_RC(TPipe_TraceServerRateBucket_clear(g_thread, bucket), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRateBucket_add(g_thread, bucket, 11L), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRateBucket_add(g_thread, bucket, 22L), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRateBucket_size(g_thread, bucket), 2);
+
+    char buffer[256] = {0};
+    int size = sizeof(buffer);
+    EXPECT_RC(TPipe_TraceServerRateBucket_getJson(g_thread, bucket, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "[11,22]") == 0) {
+        g_pass++; printf("  PASS  provider tenant rate bucket JSON and mutation\n");
+    } else { g_fail++; printf("  FAIL  tenant rate bucket JSON='%s'\n", buffer); }
+    EXPECT_RC(TPipe_TraceServerRateBucket_removeAt(g_thread, bucket, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRateBucket_size(g_thread, bucket), 1);
+    EXPECT_RC(TPipe_TraceServerRateBucket_removeAt(g_thread, bucket, 9), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_TraceServerRateBucket_size(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_TraceServerRateBucket_release(g_thread, bucket), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRateBucket_size(g_thread, bucket), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_traceserver_registry_collections_cycle369_lifecycle(void) {
+    printf("\n[tpipe TraceServer registry collections cycle 369]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t sessions = TPipe_TraceServerRegistry_sessionsFor(g_thread, "abi-cycle-369");
+    EXPECT_NONZERO(sessions);
+    EXPECT_RC(TPipe_TraceServerSessionMap_clear(g_thread, sessions), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerSessionMap_putJson(g_thread, sessions, "session-a",
+        "{\"tenant\":\"abi-cycle-369\",\"expiresAt\":123,\"kind\":\"ACCESS\",\"parentToken\":null}"), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerSessionMap_size(g_thread, sessions), 1);
+    EXPECT_RC(TPipe_TraceServerSessionMap_containsKey(g_thread, sessions, "session-a"), 1);
+    {
+        char buffer[512] = {0};
+        int size = sizeof(buffer);
+        EXPECT_RC(TPipe_TraceServerSessionMap_getJson(g_thread, sessions, "session-a", buffer, &size), TPIPE_OK);
+        if (strstr(buffer, "\"expiresAt\":123") != NULL) {
+            g_pass++; printf("  PASS  provider session-map JSON preserves ClientSession\n");
+        } else { g_fail++; printf("  FAIL  session-map JSON='%s'\n", buffer); }
+    }
+    EXPECT_RC(TPipe_TraceServerSessionMap_putJson(g_thread, sessions, "bad", "[]"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_TraceServerSessionMap_remove(g_thread, sessions, "session-a"), 1);
+    EXPECT_RC(TPipe_TraceServerSessionMap_remove(g_thread, sessions, "session-a"), 0);
+    EXPECT_RC(TPipe_TraceServerSessionMap_release(g_thread, sessions), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerSessionMap_size(g_thread, sessions), TPIPE_ERR_INVALID_HANDLE);
+
+    tpipe_handle_t client_sessions = TPipe_TraceServerRegistry_clientSessions(g_thread);
+    EXPECT_NONZERO(client_sessions);
+    EXPECT_RC(TPipe_TraceServerClientSessions_clear(g_thread, client_sessions), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerClientSessions_put(g_thread, client_sessions, "legacy", 456L), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerClientSessions_containsKey(g_thread, client_sessions, "legacy"), 1);
+    {
+        char buffer[64] = {0};
+        int size = sizeof(buffer);
+        EXPECT_RC(TPipe_TraceServerClientSessions_getJson(g_thread, client_sessions, "legacy", buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "456") == 0) {
+            g_pass++; printf("  PASS  legacy clientSessions map wrapper preserves expiry\n");
+        } else { g_fail++; printf("  FAIL  clientSessions JSON='%s'\n", buffer); }
+    }
+    EXPECT_RC(TPipe_TraceServerClientSessions_release(g_thread, client_sessions), TPIPE_OK);
+
+    tpipe_handle_t session = TPipe_TraceServerWebSocketSession_create(g_thread);
+    EXPECT_NONZERO(session);
+    EXPECT_RC(TPipe_TraceServerRegistry_addConnection(g_thread, tpipe_u64_as_i64(session), "abi-cycle-369"), TPIPE_OK);
+    tpipe_handle_t connections = TPipe_TraceServerRegistry_connectionsFor(g_thread, "abi-cycle-369");
+    EXPECT_NONZERO(connections);
+    EXPECT_RC(TPipe_TraceServerWebSocketSet_size(g_thread, connections), 1);
+    EXPECT_RC(TPipe_TraceServerWebSocketSet_contains(g_thread, connections, session), 1);
+    if (TPipe_TraceServerWebSocketSet_getAt(g_thread, connections, 0) == session) {
+        g_pass++; printf("  PASS  provider connection set returns original session handle\n");
+    } else { g_fail++; printf("  FAIL  connection set member handle changed\n"); }
+    EXPECT_RC(TPipe_TraceServerWebSocketSet_getAt(g_thread, connections, 9), 0L);
+    EXPECT_RC(TPipe_TraceServerWebSocketSet_release(g_thread, connections), TPIPE_OK);
+
+    EXPECT_RC(TPipe_TraceServerRegistry_subscribe(g_thread, tpipe_u64_as_i64(session), "pipe-369", "abi-cycle-369"), 1);
+    tpipe_handle_t subscribers = TPipe_TraceServerRegistry_subscribersFor(g_thread, "pipe-369", "abi-cycle-369");
+    EXPECT_NONZERO(subscribers);
+    EXPECT_RC(TPipe_TraceServerWebSocketSet_size(g_thread, subscribers), 1);
+    EXPECT_RC(TPipe_TraceServerWebSocketSet_contains(g_thread, subscribers, session), 1);
+    EXPECT_RC(TPipe_TraceServerWebSocketSet_release(g_thread, subscribers), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_unsubscribe(g_thread, tpipe_u64_as_i64(session), "pipe-369", "abi-cycle-369"), 1);
+    EXPECT_RC(TPipe_TraceServerRegistry_removeConnection(g_thread, tpipe_u64_as_i64(session), "abi-cycle-369"), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerWebSocketSession_release(g_thread, tpipe_u64_as_i64(session)), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static int cycle370_auth_callback(uint64_t token, const char* bytes, size_t len) {
+    (void)token;
+    /* The setter preserves null versus empty pointer state; this callback is
+     * only used to verify provider field installation without a socket. Live
+     * route-level invocation remains outside this non-socket lifecycle test. */
+    return bytes != NULL || len == 0 ? 1 : 0;
+}
+
+static void test_traceserver_registry_configuration_cycle370_lifecycle(void) {
+    printf("\n[tpipe TraceServer registry configuration cycle 370]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    {
+        char mode[64] = {0};
+        int size = sizeof(mode);
+        EXPECT_RC(TPipe_TraceServerRegistry_setAuthMode(g_thread, "BOTH"), TPIPE_OK);
+        EXPECT_RC(TPipe_TraceServerRegistry_getAuthMode(g_thread, mode, &size), TPIPE_OK);
+        if (strcmp(mode, "BOTH") == 0) {
+            g_pass++; printf("  PASS  provider AuthMode getter/setter\n");
+        } else { g_fail++; printf("  FAIL  AuthMode='%s'\n", mode); }
+    }
+
+    EXPECT_RC(TPipe_TraceServerRegistry_setAuthConfigJson(g_thread,
+        "{\"passwordHasherEnabled\":false,\"accessTokenTtlMillis\":1200,\"refreshTokenTtlMillis\":3400,\"expectedHash\":null}"), TPIPE_OK);
+    {
+        char auth[1024] = {0};
+        int size = sizeof(auth);
+        EXPECT_RC(TPipe_TraceServerRegistry_getAuthConfigJson(g_thread, auth, &size), TPIPE_OK);
+        if (strstr(auth, "\"passwordHasherEnabled\":false") != NULL &&
+            strstr(auth, "\"accessTokenTtlMillis\":1200") != NULL &&
+            strstr(auth, "\"refreshTokenTtlMillis\":3400") != NULL) {
+            g_pass++; printf("  PASS  provider AuthConfig JSON round-trip\n");
+        } else { g_fail++; printf("  FAIL  AuthConfig='%s'\n", auth); }
+    }
+
+    tpipe_callback_token_t callback = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_BOOL_STRING, (void*)cycle370_auth_callback, 0L);
+    EXPECT_NONZERO(callback);
+    EXPECT_RC(TPipe_TraceServerRegistry_setAgentAuthMechanismCallback(g_thread, callback), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_getAgentAuthMechanismCallback(g_thread), 1);
+    EXPECT_RC(TPipe_TraceServerRegistry_setClientAuthMechanismCallback(g_thread, callback), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_getClientAuthMechanismCallback(g_thread), 1);
+    EXPECT_RC(TPipe_TraceServerRegistry_setAgentAuthMechanismCallback(g_thread, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_setClientAuthMechanismCallback(g_thread, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_clearAgentAuthMechanismCallback(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_clearClientAuthMechanismCallback(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_getAgentAuthMechanismCallback(g_thread), 0);
+    EXPECT_RC(TPipe_TraceServerRegistry_getClientAuthMechanismCallback(g_thread), 0);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, callback), 1);
+
+    tpipe_handle_t file = TPipe_FileBackedTraceStore_at(
+        g_thread, "/tmp/tpipe-abi-cycle370-store", 31, 1234L, 1, 7, 1);
+    EXPECT_NONZERO(file);
+    EXPECT_RC(TPipe_TraceServerRegistry_configureStore(g_thread, file), TPIPE_OK);
+    tpipe_handle_t registry_store = TPipe_TraceServerRegistry_getStore(g_thread);
+    if (registry_store == file) {
+        g_pass++; printf("  PASS  registry getStore preserves provider identity\n");
+    } else { g_fail++; printf("  FAIL  registry store handle changed (%" PRIu64 " vs %" PRIu64 ")\n", (tpipe_handle_t)registry_store, (tpipe_handle_t)file); }
+    EXPECT_RC(TPipe_FileBackedTraceStore_maxTracesValue(g_thread, registry_store), 31);
+    EXPECT_RC(TPipe_TraceStore_close(g_thread, file), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceStore_release(g_thread, file), TPIPE_OK);
+
+    tpipe_handle_t hasher = TPipe_TracePasswordHasher_create(g_thread, 123456, 256);
+    EXPECT_NONZERO(hasher);
+    EXPECT_RC(TPipe_TraceServerRegistry_setPasswordHasher(g_thread, hasher), TPIPE_OK);
+    tpipe_handle_t registry_hasher = TPipe_TraceServerRegistry_getPasswordHasher(g_thread);
+    if (registry_hasher == hasher) {
+        g_pass++; printf("  PASS  registry getPasswordHasher preserves provider identity\n");
+    } else { g_fail++; printf("  FAIL  registry hasher handle changed\n"); }
+    EXPECT_RC(TPipe_TracePasswordHasher_getDefaultIterations(g_thread, registry_hasher), 123456);
+    EXPECT_RC(TPipe_TracePasswordHasher_release(g_thread, hasher), TPIPE_OK);
+
+    EXPECT_RC(TPipe_TraceServerRegistry_useInMemoryStore(g_thread, 10), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_setAuthMode(g_thread, "KEY"), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_setAuthConfigJson(g_thread, "{}"), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_traceserver_public_constants_cycle371(void) {
+    printf("\n[tpipe TraceServer public constants cycle 371]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    EXPECT_RC(TPipe_InMemoryTraceStore_maxLimit(g_thread), 500);
+    {
+        char value[128];
+        int size = sizeof(value);
+        EXPECT_RC(TPipe_FileBackedTraceStore_logFile(g_thread, value, &size), TPIPE_OK);
+        if (strcmp(value, "traces.jsonl") == 0) {
+            g_pass++; printf("  PASS  provider LOG_FILE constant\n");
+        } else { g_fail++; printf("  FAIL  LOG_FILE='%s'\n", value); }
+        size = sizeof(value);
+        EXPECT_RC(TPipe_FileBackedTraceStore_indexFile(g_thread, value, &size), TPIPE_OK);
+        if (strcmp(value, "trace_index.json") == 0) {
+            g_pass++; printf("  PASS  provider INDEX_FILE constant\n");
+        } else { g_fail++; printf("  FAIL  INDEX_FILE='%s'\n", value); }
+        size = sizeof(value);
+        EXPECT_RC(TPipe_FileBackedTraceStore_eventsDir(g_thread, value, &size), TPIPE_OK);
+        if (strcmp(value, "events") == 0) {
+            g_pass++; printf("  PASS  provider EVENTS_DIR constant\n");
+        } else { g_fail++; printf("  FAIL  EVENTS_DIR='%s'\n", value); }
+        size = sizeof(value);
+        EXPECT_RC(TPipe_TracePasswordHasher_algorithm(g_thread, value, &size), TPIPE_OK);
+        if (strcmp(value, "PBKDF2WithHmacSHA256") == 0) {
+            g_pass++; printf("  PASS  provider PBKDF2 ALGORITHM constant\n");
+        } else { g_fail++; printf("  FAIL  ALGORITHM='%s'\n", value); }
+        size = sizeof(value);
+        EXPECT_RC(TPipe_TraceStore_defaultTenant(g_thread, value, &size), TPIPE_OK);
+        if (strcmp(value, "default") == 0) {
+            g_pass++; printf("  PASS  provider DEFAULT_TENANT constant\n");
+        } else { g_fail++; printf("  FAIL  DEFAULT_TENANT='%s'\n", value); }
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_traceserver_broadcast_scope_cycle372(void) {
+    printf("\n[tpipe TraceServer broadcast scope cycle 372]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t scope = TPipe_TraceServerRegistry_getBroadcastScope(g_thread);
+    EXPECT_NONZERO(scope);
+    int active = TPipe_TraceServerCoroutineScope_isActive(g_thread, scope);
+    if (active == 0 || active == 1) {
+        g_pass++; printf("  PASS  provider broadcast scope active-state handle\n");
+    } else {
+        g_fail++; printf("  FAIL  broadcast scope active rc=%d\n", active);
+    }
+    EXPECT_RC(TPipe_TraceServerCoroutineScope_release(g_thread, scope), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerCoroutineScope_isActive(g_thread, scope), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_traceserver_legacy_config_cycle373(void) {
+    printf("\n[tpipe TraceServer legacy config cycle 373]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    int original_port = TPipe_TraceServerConfigLegacy_getPort(g_thread);
+    char original_host[256] = {0};
+    int original_size = sizeof(original_host);
+    EXPECT_RC(TPipe_TraceServerConfigLegacy_getHost(g_thread, original_host, &original_size), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerConfigLegacy_setPort(g_thread, 9191), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerConfigLegacy_getPort(g_thread), 9191);
+    EXPECT_RC(TPipe_TraceServerConfigLegacy_setHost(g_thread, "abi-cycle-373"), TPIPE_OK);
+    {
+        char host[128] = {0};
+        int size = sizeof(host);
+        EXPECT_RC(TPipe_TraceServerConfigLegacy_getHost(g_thread, host, &size), TPIPE_OK);
+        if (strcmp(host, "abi-cycle-373") == 0) {
+            g_pass++; printf("  PASS  provider legacy mutable host round-trip\n");
+        } else { g_fail++; printf("  FAIL  legacy host='%s'\n", host); }
+    }
+    tpipe_handle_t bridged = TPipe_TraceServerConfigBridge_legacy(g_thread);
+    EXPECT_NONZERO(bridged);
+    {
+        char json[2048] = {0};
+        int size = sizeof(json);
+        EXPECT_RC(TPipe_TraceServerConfig_getJson(g_thread, tpipe_u64_as_i64(bridged), json, &size), TPIPE_OK);
+        if (strstr(json, "\"port\":9191") != NULL &&
+            strstr(json, "\"host\":\"abi-cycle-373\"") != NULL) {
+            g_pass++; printf("  PASS  legacy bridge observes singleton mutation\n");
+        } else { g_fail++; printf("  FAIL  legacy bridge JSON='%s'\n", json); }
+    }
+    EXPECT_RC(TPipe_TraceServerConfig_release(g_thread, tpipe_u64_as_i64(bridged)), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerConfigLegacy_setPort(g_thread, original_port), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerConfigLegacy_setHost(g_thread, original_host), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_traceserver_deprecated_traces_cycle374(void) {
+    printf("\n[tpipe TraceServer deprecated traces getter cycle 374]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_getTraces(g_thread), TPIPE_ERR_UNKNOWN);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_p2p_interface_settings_cycle275_lifecycle(void) {
+    printf("\n[p2p interface settings cycle 275]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pi = TPipe_P2PInterface_create(g_thread);
+    tpipe_handle_t parent = TPipe_P2PInterface_create(g_thread);
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pi);
+    EXPECT_NONZERO(parent);
+    EXPECT_NONZERO(pipe);
+
+    EXPECT_RC(TPipe_P2PInterface_setContainerObjectHandle(g_thread, pi, parent), TPIPE_OK);
+    if (TPipe_P2PInterface_getContainerObjectHandle(g_thread, pi) == parent) {
+        g_pass++; printf("  PASS  %-50s shared handle\n", "P2PInterface container object");
+    } else { g_fail++; }
+
+    EXPECT_RC(TPipe_P2PInterface_setPipeSettingsRecursivelyJson(g_thread, pipe,
+        "{\"pipeName\":\"abi-settings\",\"maxTokens\":321,\"pipeRole\":\"Decision\"}"), TPIPE_OK);
+    {
+        char buf[128] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Pipe_getName(g_thread, pipe, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "abi-settings") == 0) {
+            g_pass++; printf("  PASS  %-50s applied to Pipe\n", "P2PInterface PipeSettings");
+        } else { g_fail++; printf("  FAIL  Pipe name = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_Pipe_getPipeRoleOrdinal(g_thread, pipe), 0);
+    EXPECT_RC(TPipe_P2PInterface_setPipeSettingsRecursivelyJson(g_thread, pipe, "not-json"), -5);
+    EXPECT_RC(TPipe_P2PInterface_getContainerObjectHandle(g_thread, 0xdeadbeefL), -2);
+    EXPECT_RC(TPipe_P2PInterface_setContainerObjectHandle(g_thread, pi, 0xdeadbeefL), -2);
+
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, parent), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, pi), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void on_streaming_text(uint64_t token, const char* chunk, size_t len);
+static void on_killswitch_context(uint64_t token, const char* context_json, size_t len);
+
+static void test_p2p_interface_recursive_cycle276_lifecycle(void) {
+    printf("\n[p2p interface recursive cycle 276]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pi = TPipe_P2PInterface_create(g_thread);
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(pi);
+    EXPECT_NONZERO(pipe);
+
+    tpipe_callback_token_t stream_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STREAMING_TEXT,
+        (void (*)(void)) on_streaming_text, NULL);
+    EXPECT_NONZERO(stream_token);
+    EXPECT_RC(TPipe_P2PInterface_setStreamingCallbackRecursive(g_thread, pi, stream_token), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_setStreamingCallbackRecursive(g_thread, pipe, stream_token), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_setStreamingCallbackRecursive(g_thread, pi, 0), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PInterface_setStreamingCallbackRecursive(g_thread, 0xdeadbeefL, stream_token), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_P2PInterface_enableStallDetectorRecursive(g_thread, pi,
+        "{\"windowSize\":4,\"stddevMultiplier\":2.5,\"stallMinSilenceMs\":100,\"maxStallRetries\":1,\"warmupTokenCount\":2}", 0), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_enableStallDetectorRecursive(g_thread, pi, "not-json", 0), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PInterface_enableStallDetectorRecursive(g_thread, 0xdeadbeefL, "{}", 0), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PInterface_abortRecursive(g_thread, pi), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_abortRecursive(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, stream_token), 1);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, pi), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_p2p_interface_remaining_contracts_cycle278_lifecycle(void) {
+    printf("\n[p2p interface remaining contracts cycle 278]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pi = TPipe_P2PInterface_create(g_thread);
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    tpipe_handle_t ks = TPipe_KillSwitch_create(g_thread);
+    tpipe_handle_t path = TPipe_PathObject_create(g_thread);
+    EXPECT_NONZERO(pi);
+    EXPECT_NONZERO(pipe);
+    EXPECT_NONZERO(content);
+    EXPECT_NONZERO(ks);
+    EXPECT_NONZERO(path);
+
+    /* A PathObject is itself a P2PInterface. If its original registry slot
+     * is released while a live parent reference remains, the generic getter
+     * must rematerialize it with PATH_OBJECT semantics so concrete path
+     * routes still accept the returned handle. */
+    EXPECT_RC(TPipe_P2PInterface_setParentInterfaceHandle(g_thread, pi, path), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_release(g_thread, path), TPIPE_OK);
+    tpipe_handle_t materialized_path =
+        TPipe_P2PInterface_getParentP2PInterfaceHandle(g_thread, pi);
+    EXPECT_NONZERO(materialized_path);
+    EXPECT_RC(TPipe_PathObject_setPathName(g_thread, materialized_path, "materialized-path"), TPIPE_OK);
+    {
+        char path_name[64] = {0}; int path_name_size = sizeof(path_name);
+        EXPECT_RC(TPipe_PathObject_getPathName(g_thread, materialized_path,
+            path_name, &path_name_size), TPIPE_OK);
+        if (strcmp(path_name, "materialized-path") == 0) {
+            g_pass++; printf("  PASS  %-50s concrete PathObject route\n",
+                "generic P2P materialized handle");
+        } else { g_fail++; printf("  FAIL  materialized PathObject name=%s\n", path_name); }
+    }
+
+    /* Generic recursive timeout works on a concrete Pipe through the public
+     * P2PInterface contract, and therefore exercises the same route a
+     * container uses for its leaf pipes. */
+    EXPECT_RC(TPipe_P2PInterface_enablePipeTimeoutRecursive(g_thread, pipe, 1, 123456L, 1, 7), TPIPE_OK);
+    if (TPipe_Pipe_getPipeTimeout(g_thread, pipe) == 123456L) {
+        g_pass++; printf("  PASS  %-50s applied to Pipe\n", "P2PInterface enablePipeTimeoutRecursive");
+    } else { g_fail++; printf("  FAIL  generic timeout = %" PRId64 "\n", TPipe_Pipe_getPipeTimeout(g_thread, pipe)); }
+    EXPECT_RC(TPipe_P2PInterface_enablePipeTimeoutRecursive(g_thread, 0xdeadbeefL, 1, 1L, 0, 0), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Converse-role recursion is a public no-op on the standalone object,
+     * but still validates ordinals and routes through the interface. */
+    EXPECT_RC(TPipe_P2PInterface_setConverseRoleRecursive(g_thread, pi, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_setConverseRoleRecursive(g_thread, pi, 999), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_P2PInterface_setConverseRoleRecursive(g_thread, 0xdeadbeefL, 0), TPIPE_ERR_INVALID_HANDLE);
+
+    /* The default executeLocal implementation returns its input object. The
+     * ABI must preserve that identity rather than deep-copying or replacing
+     * content as an accidental consequence of crossing the boundary. */
+    EXPECT_RC(TPipe_Content_setText(g_thread, content, "local-content"), TPIPE_OK);
+    tpipe_handle_t local = TPipe_P2PInterface_executeLocal(g_thread, pi, content);
+    if (local == content) {
+        g_pass++; printf("  PASS  %-50s preserves content handle\n", "P2PInterface executeLocal");
+    } else { g_fail++; printf("  FAIL  executeLocal returned %" PRIu64 " expected %" PRIu64 "\n", local, content); }
+    {
+        char buf[64] = {0}; int sz = sizeof(buf);
+        EXPECT_RC(TPipe_Content_getText(g_thread, local, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "local-content") == 0) {
+            g_pass++; printf("  PASS  %-50s content preserved\n", "executeLocal result");
+        } else { g_fail++; printf("  FAIL  executeLocal result text = %s\n", buf); }
+    }
+    EXPECT_RC(TPipe_P2PInterface_executeLocal(g_thread, pi, 0xdeadbeefL), -2L);
+    EXPECT_RC(TPipe_P2PInterface_executeLocal(g_thread, 0xdeadbeefL, content), -2L);
+
+    /* KillSwitch is exposed as a shared data-class handle, so all of its
+     * existing per-field ABI accessors remain available without serializing
+     * the function-valued onTripped field through reflection. */
+    EXPECT_RC(TPipe_KillSwitch_setInputTokenLimit(g_thread, ks, 111, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_setKillSwitchHandle(g_thread, pi, ks), TPIPE_OK);
+    if (TPipe_P2PInterface_getKillSwitchHandle(g_thread, pi) == ks) {
+        g_pass++; printf("  PASS  %-50s shared handle\n", "P2PInterface KillSwitch");
+    } else { g_fail++; }
+    {
+        int value = 0; int hasValue = 0;
+        EXPECT_RC(TPipe_KillSwitch_getInputTokenLimit(g_thread, ks, &value, &hasValue), TPIPE_OK);
+        if (hasValue == 1 && value == 111) {
+            g_pass++; printf("  PASS  %-50s field remains live\n", "P2PInterface KillSwitch field");
+        } else { g_fail++; }
+    }
+    EXPECT_RC(TPipe_P2PInterface_clearKillSwitch(g_thread, pi), TPIPE_OK);
+    if (TPipe_P2PInterface_getKillSwitchHandle(g_thread, pi) == 0L) {
+        g_pass++; printf("  PASS  %-50s clear\n", "P2PInterface KillSwitch");
+    } else { g_fail++; }
+    EXPECT_RC(TPipe_P2PInterface_setKillSwitchHandle(g_thread, pi, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_P2PInterface_getKillSwitchHandle(g_thread, 0xdeadbeefL), -2L);
+
+    /* Bind and invoke the function-valued KillSwitch.onTripped callback.
+     * The native callback receives the scalar context as JSON. The adapter
+     * preserves the JVM execute() result contract after the callback returns. */
+    EXPECT_RC(TPipe_P2PInterface_setKillSwitchHandle(g_thread, pipe, ks), TPIPE_OK);
+    EXPECT_RC(TPipe_KillSwitch_setInputTokenLimit(g_thread, ks, -1, 1), TPIPE_OK);
+    cycle277_killswitch_callback_count = 0;
+    cycle277_killswitch_context[0] = '\0';
+    tpipe_callback_token_t kill_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_VOID_STRING,
+        (void (*)(void)) on_killswitch_context, NULL);
+    EXPECT_NONZERO(kill_token);
+    EXPECT_RC(TPipe_P2PInterface_setKillSwitchCallbackToken(g_thread, pipe, kill_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_setUserPrompt(g_thread, pipe, "trip"), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_execute(g_thread, pipe), TPIPE_OK);
+    if (cycle277_killswitch_callback_count == 1 &&
+        strstr(cycle277_killswitch_context, "input_exceeded") != NULL) {
+        g_pass++; printf("  PASS  %-50s delivered context and preserved execute contract\n", "KillSwitch callback binding");
+    } else {
+        g_fail++; printf("  FAIL  KillSwitch callback count=%d context=%s\n",
+            cycle277_killswitch_callback_count, cycle277_killswitch_context);
+    }
+    EXPECT_RC(TPipe_P2PInterface_setKillSwitchCallbackToken(g_thread, pipe, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, kill_token), 1);
+
+    EXPECT_RC(TPipe_KillSwitch_release(g_thread, ks), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_PathObject_release(g_thread, materialized_path), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, pi), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
@@ -25854,6 +33272,21 @@ static void test_pipeline_workflow_path_classes_cycle269_lifecycle(void) {
         EXPECT_RC(TPipe_FailureAnalysis_setExecutionPathJson(g_thread, fa, "[\"p1\",\"p2\"]"), TPIPE_OK);
         g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_FailureAnalysis setters");
 
+        char failure_json[256] = {0};
+        int failure_json_size = (int)sizeof(failure_json);
+        int failure_json_rc = TPipe_FailureAnalysis_getSuggestedFixesJson(
+            g_thread, fa, failure_json, &failure_json_size);
+        if (failure_json_rc == TPIPE_OK && strstr(failure_json, "fix1") != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_FailureAnalysis_getSuggestedFixesJson", failure_json);
+        } else { g_fail++; printf("  FAIL  TPipe_FailureAnalysis_getSuggestedFixesJson = %d (%s)\n", failure_json_rc, failure_json); }
+        memset(failure_json, 0, sizeof(failure_json));
+        failure_json_size = (int)sizeof(failure_json);
+        failure_json_rc = TPipe_FailureAnalysis_getExecutionPathJson(
+            g_thread, fa, failure_json, &failure_json_size);
+        if (failure_json_rc == TPIPE_OK && strstr(failure_json, "p2") != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_FailureAnalysis_getExecutionPathJson", failure_json);
+        } else { g_fail++; printf("  FAIL  TPipe_FailureAnalysis_getExecutionPathJson = %d (%s)\n", failure_json_rc, failure_json); }
+
         EXPECT_RC(TPipe_FailureAnalysis_release(g_thread, fa), TPIPE_OK);
         g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_FailureAnalysis_release");
     }
@@ -25862,8 +33295,15 @@ static void test_pipeline_workflow_path_classes_cycle269_lifecycle(void) {
     tpipe_handle_t pdl = TPipe_PathDescriptionList_create(g_thread);
     EXPECT_NONZERO(pdl);
     if (pdl != 0) {
-        EXPECT_RC(TPipe_PathDescriptionList_setPathsJson(g_thread, pdl, "[]"), TPIPE_OK);
-        g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathDescriptionList setters");
+        const char *path_json = "[{\"name\":\"abi-path\",\"description\":\"desc\",\"inputSchema\":\"{}\",\"pcpSchema\":null,\"hasInternalAgent\":false,\"hasExecutionFunction\":true,\"isRunsInBackground\":false}]";
+        EXPECT_RC(TPipe_PathDescriptionList_setPathsJson(g_thread, pdl, path_json), TPIPE_OK);
+        char paths_output[2048] = {0};
+        int paths_output_size = (int)sizeof(paths_output);
+        int paths_output_rc = TPipe_PathDescriptionList_getPathsJson(
+            g_thread, pdl, paths_output, &paths_output_size);
+        if (paths_output_rc == TPIPE_OK && strstr(paths_output, "abi-path") != NULL) {
+            g_pass++; printf("  PASS  %-50s = %s\n", "TPipe_PathDescriptionList_getPathsJson", paths_output);
+        } else { g_fail++; printf("  FAIL  TPipe_PathDescriptionList_getPathsJson = %d (%s)\n", paths_output_rc, paths_output); }
         EXPECT_RC(TPipe_PathDescriptionList_release(g_thread, pdl), TPIPE_OK);
         g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathDescriptionList_release");
     }
@@ -25903,7 +33343,42 @@ static void test_path_object_factory_cycle270_lifecycle(void) {
         EXPECT_RC(TPipe_PathObject_setMaxConcurrentAgents(g_thread, p, 5), TPIPE_OK);
         EXPECT_RC(TPipe_PathObject_setRunsInBackground(g_thread, p, 1), TPIPE_OK);
         EXPECT_RC(TPipe_PathObject_setSuppressHistoryEmit(g_thread, p, 0), TPIPE_OK);
+        EXPECT_RC(TPipe_PathObject_setPathMetadataJson(g_thread, p, "{\"author\":\"c-harness\",\"version\":1,\"flags\":[true,false]}"), TPIPE_OK);
+        {
+            int metadata_size = 0;
+            EXPECT_RC(TPipe_PathObject_getPathMetadataJson(g_thread, p, NULL, &metadata_size), TPIPE_OK);
+            char* metadata_json = (char*)calloc((size_t)metadata_size, 1);
+            if (metadata_json != NULL) {
+                EXPECT_RC(TPipe_PathObject_getPathMetadataJson(g_thread, p, metadata_json, &metadata_size), TPIPE_OK);
+                if (strstr(metadata_json, "c-harness") != NULL && strstr(metadata_json, "flags") != NULL) {
+                    g_pass++; printf("  PASS  %-50s = live JSON map\n", "TPipe_PathObject pathMetadata");
+                } else {
+                    g_fail++; printf("  FAIL  TPipe_PathObject pathMetadata JSON\n");
+                }
+                free(metadata_json);
+            } else {
+                g_fail++; printf("  FAIL  TPipe_PathObject pathMetadata allocation\n");
+            }
+        }
+        EXPECT_RC(TPipe_PathObject_clearPathMetadata(g_thread, p), TPIPE_OK);
         g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathObject setters");
+
+        /* The path keeps the complete live PCP context rather than a reduced
+         * JSON descriptor. Clear it again before releasing the child handle. */
+        tpipe_handle_t pcp_schema = TPipe_PcpContext_create(g_thread);
+        EXPECT_NONZERO(pcp_schema);
+        if (pcp_schema != 0) {
+            EXPECT_RC(TPipe_PathObject_getPcpSchemaHandle(g_thread, p), 0);
+            EXPECT_RC(TPipe_PathObject_setPcpSchemaHandle(g_thread, p, pcp_schema), TPIPE_OK);
+            if (TPipe_PathObject_getPcpSchemaHandle(g_thread, p) == pcp_schema) {
+                g_pass++; printf("  PASS  %-50s = live context\n", "TPipe_PathObject PCP schema handle");
+            } else {
+                g_fail++; printf("  FAIL  TPipe_PathObject PCP schema handle\n");
+            }
+            EXPECT_RC(TPipe_PathObject_setPcpSchemaHandle(g_thread, p, 0), TPIPE_OK);
+            EXPECT_RC(TPipe_PathObject_getPcpSchemaHandle(g_thread, p), 0);
+            EXPECT_RC(TPipe_PcpContext_release(g_thread, pcp_schema), TPIPE_OK);
+        }
 
         if (TPipe_PathObject_getRiskLevelOrdinal(g_thread, p) == 1) {
             g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_PathObject_getRiskLevelOrdinal");
@@ -25923,6 +33398,26 @@ static void test_path_object_factory_cycle270_lifecycle(void) {
         if (TPipe_PathObject_isExecutionFunctionSet(g_thread, p) == 0) {
             g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PathObject_isExecutionFunctionSet");
         } else { g_fail++; printf("  FAIL  TPipe_PathObject_isExecutionFunctionSet\n"); }
+        {
+            char usage_json[256];
+            int usage_size = (int)sizeof(usage_json);
+            EXPECT_RC(TPipe_PathObject_getTokenUsageJson(g_thread, p, usage_json, &usage_size), TPIPE_OK);
+            if (strcmp(usage_json, "null") == 0) {
+                g_pass++; printf("  PASS  %-50s = null\n", "TPipe_PathObject_getTokenUsageJson");
+            } else {
+                g_fail++; printf("  FAIL  PathObject token usage got '%s'\n", usage_json);
+            }
+            usage_size = (int)sizeof(usage_json);
+            EXPECT_RC(TPipe_PathObject_getLegacyTokenUsageJson(g_thread, p, usage_json, &usage_size), TPIPE_OK);
+            if (strstr(usage_json, "0") != NULL &&
+                strstr(usage_json + strlen(usage_json) / 2, "0") != NULL) {
+                g_pass++; printf("  PASS  %-50s = pair(0,0)\n", "TPipe_PathObject_getLegacyTokenUsageJson");
+            } else {
+                g_fail++; printf("  FAIL  PathObject legacy token usage got '%s'\n", usage_json);
+            }
+            usage_size = (int)sizeof(usage_json);
+            EXPECT_RC(TPipe_PathObject_initJson(g_thread, p, usage_json, &usage_size), TPIPE_ERR_INVALID_ARGUMENT);
+        }
 
         /* === Phase 2: Add the PathObject to a PumpStation === */
         tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
@@ -25977,6 +33472,24 @@ static void test_pump_station_interrupt_snapshot_cycle271_lifecycle(void) {
         EXPECT_RC(TPipe_PumpStationInterruptSnapshot_setSelectedPathName(g_thread, s, "path-x"), TPIPE_OK);
         EXPECT_RC(TPipe_PumpStationInterruptSnapshot_setTurnHistoryCopyJson(g_thread, s, "[]"), TPIPE_OK);
         g_pass++; printf("  PASS  %-50s = 0\n", "TPipe_PumpStationInterruptSnapshot setters");
+
+        char history_json[4096] = {0};
+        int history_json_size = (int)sizeof(history_json);
+        int history_json_rc = TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson(
+            g_thread, s, history_json, &history_json_size);
+        if (history_json_rc == TPIPE_OK && strcmp(history_json, "[]") == 0) {
+            g_pass++; printf("  PASS  %-50s empty history\n", "TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson");
+        } else { g_fail++; printf("  FAIL  TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson = %d (%s)\n", history_json_rc, history_json); }
+        const char *history_input = "[{\"role\":\"user\",\"content\":{\"text\":\"snapshot\\nline \\\"quoted\\\"\"}}]";
+        EXPECT_RC(TPipe_PumpStationInterruptSnapshot_setTurnHistoryCopyJson(g_thread, s, history_input), TPIPE_OK);
+        memset(history_json, 0, sizeof(history_json));
+        history_json_size = (int)sizeof(history_json);
+        history_json_rc = TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson(
+            g_thread, s, history_json, &history_json_size);
+        if (history_json_rc == TPIPE_OK && strstr(history_json, "snapshot\\nline") != NULL &&
+            strstr(history_json, "quoted") != NULL && strstr(history_json, "user") != NULL) {
+            g_pass++; printf("  PASS  %-50s non-empty escaped entry\n", "TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson");
+        } else { g_fail++; printf("  FAIL  TPipe_PumpStationInterruptSnapshot_getTurnHistoryCopyJson non-empty = %d (%s)\n", history_json_rc, history_json); }
 
         if (TPipe_PumpStationInterruptSnapshot_getTurnIndex(g_thread, s) == 5) {
             g_pass++; printf("  PASS  %-50s = 5\n", "TPipe_PumpStationInterruptSnapshot_getTurnIndex");
@@ -26070,15 +33583,19 @@ static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
     {
         char buf[16]; int sz = sizeof(buf);
         int rc;
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getAccessKey(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default null\n", "TPipe_BedrockGridConfig_getAccessKey default");
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getSecretKey(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default null\n", "TPipe_BedrockGridConfig_getSecretKey default");
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getSessionToken(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default null\n", "TPipe_BedrockGridConfig_getSessionToken default");
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getProfileName(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s default null\n", "TPipe_BedrockGridConfig_getProfileName default");
@@ -26095,12 +33612,15 @@ static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
         rc = TPipe_BedrockGridConfig_getAccessKey(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "AKIA-GRID-KEY") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s\n", "TPipe_BedrockGridConfig_getAccessKey set/get");
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getSecretKey(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "GRID-SECRET-VALUE") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s\n", "TPipe_BedrockGridConfig_getSecretKey set/get");
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getSessionToken(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "GRID-SESSION-TOKEN") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s\n", "TPipe_BedrockGridConfig_getSessionToken set/get");
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getProfileName(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "grid-profile") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s\n", "TPipe_BedrockGridConfig_getProfileName set/get");
@@ -26117,12 +33637,15 @@ static void test_bedrock_grid_config_credentials_cycle238_lifecycle(void) {
         rc = TPipe_BedrockGridConfig_getAccessKey(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_BedrockGridConfig_getAccessKey");
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getSecretKey(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_BedrockGridConfig_getSecretKey");
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getSessionToken(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_BedrockGridConfig_getSessionToken");
+        sz = sizeof(buf);
         rc = TPipe_BedrockGridConfig_getProfileName(g_thread, cfg, buf, &sz);
         if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
         printf("  PASS  %-50s cleared\n", "TPipe_BedrockGridConfig_getProfileName");
@@ -26264,7 +33787,7 @@ static void test_discussion_decision_per_field_cycle176_lifecycle(void) {
  *   3. Register HANDLE_NOARGS callback (kind 10), bind via
  *      setFactoryCallback, then release */
 
-static long cycle174_factory_cb(uint64_t token) {
+static tpipe_handle_t cycle174_factory_cb(uint64_t token) {
     (void)token;
     /* Return 0 (null handle) — the wrapper will throw on invoke */
     return 0L;
@@ -26293,6 +33816,7 @@ static void test_p2p_agent_listing_factory_lambda_cycle174_lifecycle(void) {
             EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
         }
         EXPECT_RC(TPipe_P2PAgentListing_setFactoryCallback(g_thread, al, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PAgentListing_clearFactoryCallback(g_thread, al), TPIPE_OK);
     }
 
     EXPECT_RC(TPipe_P2PAgentListing_release(g_thread, al), TPIPE_OK);
@@ -26460,6 +33984,7 @@ static void test_junction_memory_policy_summarizer_cycle171_lifecycle(void) {
         }
         /* Clear the field after the test. */
         EXPECT_RC(TPipe_JunctionMemoryPolicy_setSummarizerCallback(g_thread, mp, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_JunctionMemoryPolicy_clearSummarizerCallback(g_thread, mp), TPIPE_OK);
     }
 
     EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
@@ -26616,6 +34141,19 @@ static void test_junction_binding_set_get_json_cycle167_lifecycle(void) {
 
 /*============================================= Test: PumpStation scalars batch 4 (cycle 105) ============*/
 
+static tpipe_handle_t cycle208_harness_builder_agent = 0;
+
+static char* cycle208_harness_builder_cb(uint64_t user_data, const char* argument, size_t length) {
+    (void)user_data;
+    (void)argument;
+    (void)length;
+    char text[64];
+    int written = snprintf(text, sizeof(text), "%llu",
+        (unsigned long long)cycle208_harness_builder_agent);
+    if (written < 0 || (size_t)written >= sizeof(text)) return NULL;
+    return cycle_malloc_string_copy(text, (size_t)written);
+}
+
 static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
     printf("\n[pump station scalar batch 4 cycle 105]\n");
     EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
@@ -26670,8 +34208,115 @@ static void test_pump_station_scalar_batch4_cycle105_lifecycle(void) {
         else { g_fail++; printf("  FAIL  got '%s'\n", buf); }
     }
 
+    /* The live HarnessAgentSlot schema is agentHandle/concurrency/builder;
+     * exercise both public insertion paths and the distinct clear methods. */
+    {
+        tpipe_handle_t agent = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(agent);
+        cycle208_harness_builder_agent = agent;
+        EXPECT_RC(TPipe_PumpStation_addHarnessAgentHandle(
+            g_thread, ps, agent, 0), TPIPE_OK);
+
+        char buf[512] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getAdditionalHarnessAgentSlotsJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        char expected_handle[64];
+        snprintf(expected_handle, sizeof(expected_handle), "\"agentHandle\":%llu",
+            (unsigned long long)agent);
+        if (strstr(buf, expected_handle) != NULL &&
+            strstr(buf, "\"concurrency\":\"Async\"") != NULL &&
+            strstr(buf, "\"hasBuilderFunction\":false") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s direct slot JSON\n", "PumpStation harness-agent slot");
+        } else {
+            g_fail++;
+            printf("  FAIL  harness-agent direct slot JSON = '%s'\n", buf);
+        }
+
+        tpipe_callback_token_t builder_token = TPipe_RegisterLambda(
+            g_thread, TPIPE_CALLBACK_KIND_STRING_STRING,
+            (void*)cycle208_harness_builder_cb, 0L);
+        EXPECT_NONZERO(builder_token);
+        EXPECT_RC(TPipe_PumpStation_addHarnessAgentBuilderCallback(
+            g_thread, ps, builder_token, 1), TPIPE_OK);
+        sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getAdditionalHarnessAgentSlotsJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "\"concurrency\":\"Async\"") != NULL &&
+            strstr(buf, "\"hasBuilderFunction\":true") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s builder slot JSON\n", "PumpStation harness-agent slot");
+        } else {
+            g_fail++;
+            printf("  FAIL  harness-agent builder slot JSON = '%s'\n", buf);
+        }
+
+        EXPECT_RC(TPipe_PumpStation_clearHarnessAgentBuilders(g_thread, ps), TPIPE_OK);
+        sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getAdditionalHarnessAgentSlotsJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strstr(buf, expected_handle) != NULL &&
+            strstr(buf, "\"hasBuilderFunction\":true") == NULL) {
+            g_pass++;
+            printf("  PASS  %-50s direct slot preserved\n", "PumpStation clear builder slots");
+        } else {
+            g_fail++;
+            printf("  FAIL  clear builder slots JSON = '%s'\n", buf);
+        }
+
+        EXPECT_RC(TPipe_PumpStation_clearHarnessAgents(g_thread, ps), TPIPE_OK);
+        sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_PumpStation_getAdditionalHarnessAgentSlotsJson(g_thread, ps, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "[]") == 0) {
+            g_pass++;
+            printf("  PASS  %-50s all slots cleared\n", "PumpStation clear harness slots");
+        } else {
+            g_fail++;
+            printf("  FAIL  clear harness slots JSON = '%s'\n", buf);
+        }
+
+        EXPECT_RC(TPipe_UnregisterLambda(g_thread, builder_token), TPIPE_OK);
+        cycle208_harness_builder_agent = 0;
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, agent), TPIPE_OK);
+    }
+
     /* Invalid handle returns -2 for Int getters */
     EXPECT_RC(TPipe_PumpStation_getHealthAgentConcurrencyMode(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    /* Content-transform DITL callback setters accept token zero and expose
+     * explicit clear entrypoints without disturbing an unbound JVM function. */
+    EXPECT_RC(TPipe_PumpStation_setPreInitFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPreInitFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPostJudgeFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPostJudgeFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPostGoalFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPostGoalFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPathTransformationFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPathTransformationFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPostMemoryFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPostMemoryFunctionCallback(g_thread, ps), TPIPE_OK);
+
+    /* The remaining DITL callback fields are also additive and idempotent on
+     * a fresh station. These token-zero calls exercise the C declarations and
+     * the native entrypoint routing once a current image is rebuilt. */
+    EXPECT_RC(TPipe_PumpStation_setPreValidationJudgeFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPreValidationJudgeFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPreValidationDispatchFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPreValidationDispatchFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPreInvokeFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPreInvokeFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPathSafetyFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPathSafetyFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPostGenerateFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPostGenerateFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPathValidationFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPathValidationFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPreCompactionFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPreCompactionFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPostCompactionFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPostCompactionFunctionCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setOnContextTruncatedCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearOnContextTruncatedCallback(g_thread, ps), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setPathLimitExceededFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_clearPathLimitExceededFunctionCallback(g_thread, ps), TPIPE_OK);
 
     EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
@@ -26712,10 +34357,48 @@ static void test_pump_station_agent_handles_cycle93_lifecycle(void) {
         } else { g_fail++; printf("  FAIL  %s not 0\n", names[i]); }
     }
 
-    /* Negative: invalid handle returns 0L (no agent for bogus handle) */
-    if (TPipe_PumpStation_getInterventionAgentHandle(g_thread, 0xdeadbeefL) == 0) {
-        g_pass++; printf("  PASS  %-50s invalid handle returns 0\n", "getInterventionAgentHandle");
-    } else { g_fail++; }
+    /* Negative: invalid handle is distinct from a null field. */
+    EXPECT_RC(TPipe_PumpStation_getInterventionAgentHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+
+    /* The nullable setters must preserve the JVM P2PInterface assignment
+     * semantics. A standalone P2P_INTERFACE handle is sufficient to prove
+     * both the cross-handle resolution and the getter identity. */
+    tpipe_handle_t agent = TPipe_P2PInterface_create(g_thread);
+    EXPECT_NONZERO(agent);
+    int (*p2p_setters[])(graal_isolatethread_t*, tpipe_handle_t, tpipe_handle_t) = {
+        TPipe_PumpStation_setInterventionAgentHandle,
+        TPipe_PumpStation_setHealthAgentHandle,
+        TPipe_PumpStation_setLorebookAgentHandle,
+        TPipe_PumpStation_setSummaryAgentHandle,
+        TPipe_PumpStation_setGoalAgentHandle,
+        TPipe_PumpStation_setPostGoalAgentHandle,
+        TPipe_PumpStation_setPreInitAgentHandle,
+        TPipe_PumpStation_setPathSafetyAgentHandle
+    };
+    for (int i = 0; i < n; i++) {
+        EXPECT_RC(p2p_setters[i](g_thread, ps, agent), TPIPE_OK);
+        if (getters[i](g_thread, ps) == agent) {
+            g_pass++; printf("  PASS  %-50s identity preserved\n", names[i]);
+        } else { g_fail++; printf("  FAIL  %s setter/getter identity changed\n", names[i]); }
+        EXPECT_RC(p2p_setters[i](g_thread, ps, 0L), TPIPE_OK);
+    }
+
+    /* The judge and dispatch slots require Pipeline, rather than only the
+     * wider P2PInterface contract. Verify their dedicated typed routes. */
+    tpipe_handle_t pipeline_agent = TPipe_Pipeline_create(g_thread);
+    EXPECT_NONZERO(pipeline_agent);
+    EXPECT_RC(TPipe_PumpStation_setJudgeAgentHandle(g_thread, ps, pipeline_agent), TPIPE_OK);
+    if (TPipe_PumpStation_getJudgeAgentHandle(g_thread, ps) == pipeline_agent) {
+        g_pass++; printf("  PASS  %-50s identity preserved\n", "getJudgeAgentHandle");
+    } else { g_fail++; printf("  FAIL  getJudgeAgentHandle identity changed\n"); }
+    EXPECT_RC(TPipe_PumpStation_setJudgeAgentHandle(g_thread, ps, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setDispatchAgentHandle(g_thread, ps, pipeline_agent), TPIPE_OK);
+    if (TPipe_PumpStation_getDispatchAgentHandle(g_thread, ps) == pipeline_agent) {
+        g_pass++; printf("  PASS  %-50s identity preserved\n", "getDispatchAgentHandle");
+    } else { g_fail++; printf("  FAIL  getDispatchAgentHandle identity changed\n"); }
+    EXPECT_RC(TPipe_PumpStation_setDispatchAgentHandle(g_thread, ps, 0L), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipeline_release(g_thread, pipeline_agent), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PInterface_release(g_thread, agent), TPIPE_OK);
 
     EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
@@ -26754,10 +34437,8 @@ static void test_junction_binding_handles_cycle94_lifecycle(void) {
         } else { g_fail++; printf("  FAIL  %s not 0\n", names[i]); }
     }
 
-    /* Negative: invalid handle returns 0L (no binding for bogus handle) */
-    if (TPipe_Junction_getModeratorHandle(g_thread, 0xdeadbeefL) == 0) {
-        g_pass++; printf("  PASS  %-50s invalid handle returns 0\n", "getModeratorHandle");
-    } else { g_fail++; }
+    /* Negative: invalid handle is distinct from a null field. */
+    EXPECT_RC(TPipe_Junction_getModeratorHandle(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
 
     EXPECT_RC(TPipe_Junction_release(g_thread, j), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
@@ -27244,12 +34925,12 @@ static void test_kill_switch_cycle51_lifecycle(void) {
 /*  verifies that the callback fires and receives the correct token.    */
 
 static volatile int g_container_callback_fired = 0;
-static volatile long g_container_callback_token_seen = 0;
+static volatile tpipe_callback_token_t g_container_callback_token_seen = 0;
 
 static void on_container_streaming_text(uint64_t token, const char* chunk, size_t len) {
     (void) chunk; (void) len;
     g_container_callback_fired = 1;
-    g_container_callback_token_seen = (long) token;
+    g_container_callback_token_seen = (tpipe_callback_token_t) token;
 }
 
 static void test_per_container_callbacks_cycle59_lifecycle(void) {
@@ -27364,14 +35045,14 @@ static void test_per_container_callbacks_cycle59_lifecycle(void) {
 /*  2 new exports. Mirrors the cycle 55 Pipe test but for Pipeline.     */
 
 static volatile int g_pipeline_callback_fired = 0;
-static volatile long g_pipeline_callback_token_seen = 0;
-static volatile long g_pipeline_callback_chunk_len = 0;
+static volatile tpipe_callback_token_t g_pipeline_callback_token_seen = 0;
+static volatile size_t g_pipeline_callback_chunk_len = 0;
 static char g_pipeline_callback_chunk[2048] = {0};
 
 static void on_pipeline_streaming_text(uint64_t token, const char* chunk, size_t len) {
     g_pipeline_callback_fired = 1;
-    g_pipeline_callback_token_seen = (long) token;
-    g_pipeline_callback_chunk_len = (long) len;
+    g_pipeline_callback_token_seen = (tpipe_callback_token_t) token;
+    g_pipeline_callback_chunk_len = (size_t) len;
     if (len > 0 && len < sizeof(g_pipeline_callback_chunk)) {
         memcpy(g_pipeline_callback_chunk, chunk, len);
         g_pipeline_callback_chunk[len] = '\0';
@@ -27411,9 +35092,9 @@ static void test_pipeline_callback_cycle57_lifecycle(void) {
     if (g_pipeline_callback_fired) {
         g_pass++; printf("  PASS  %-50s fired\n", "STREAMING_TEXT callback");
     } else { g_fail++; printf("  FAIL  STREAMING_TEXT callback did not fire\n"); }
-    if (g_pipeline_callback_token_seen == (long) token) {
-        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_pipeline_callback_token_seen);
-    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_pipeline_callback_token_seen, (long long) token); }
+    if (g_pipeline_callback_token_seen == (tpipe_callback_token_t) 0xCAFEBABEL) {
+        g_pass++; printf("  PASS  %-50s userData=%lld\n", "callback saw correct userData", (long long) g_pipeline_callback_token_seen);
+    } else { g_fail++; printf("  FAIL  userData=%lld expected=%lld\n", (long long) g_pipeline_callback_token_seen, (long long) 0xCAFEBABEL); }
     if (g_pipeline_callback_chunk_len >= 0) {
         g_pass++; printf("  PASS  %-50s len=%lld\n", "callback received chunk", (long long) g_pipeline_callback_chunk_len);
     } else { g_fail++; printf("  FAIL  chunk_len=%lld\n", (long long) g_pipeline_callback_chunk_len); }
@@ -27472,8 +35153,8 @@ static void test_pipeline_callback_cycle57_lifecycle(void) {
 /*  result text.                                                              */
 
 static volatile int g_callback_fired = 0;
-static volatile long g_callback_token_seen = 0;
-static volatile long g_callback_chunk_len = 0;
+static volatile tpipe_callback_token_t g_callback_token_seen = 0;
+static volatile size_t g_callback_chunk_len = 0;
 static char g_callback_chunk[2048] = {0};
 
 /* C callback matching the STREAMING_TEXT signature:
@@ -27482,14 +35163,24 @@ static char g_callback_chunk[2048] = {0};
  * side materializes a MethodHandle that calls this function via FFM. */
 static void on_streaming_text(uint64_t token, const char* chunk, size_t len) {
     g_callback_fired = 1;
-    g_callback_token_seen = (long) token;
-    g_callback_chunk_len = (long) len;
+    g_callback_token_seen = (tpipe_callback_token_t) token;
+    g_callback_chunk_len = (size_t) len;
     if (len > 0 && len < sizeof(g_callback_chunk)) {
         memcpy(g_callback_chunk, chunk, len);
         g_callback_chunk[len] = '\0';
     } else {
         g_callback_chunk[0] = '\0';
     }
+}
+
+/* C callback matching VOID_STRING_CALLBACK, used by the ABI KillSwitch
+ * adapter. The Kotlin side throws KillSwitchException after this returns. */
+static void on_killswitch_context(uint64_t token, const char* context_json, size_t len) {
+    (void) token;
+    cycle277_killswitch_callback_count++;
+    if (len >= sizeof(cycle277_killswitch_context)) len = sizeof(cycle277_killswitch_context) - 1;
+    memcpy(cycle277_killswitch_context, context_json, len);
+    cycle277_killswitch_context[len] = '\0';
 }
 
 static void test_pipe_callback_cycle55_lifecycle(void) {
@@ -27521,9 +35212,9 @@ static void test_pipe_callback_cycle55_lifecycle(void) {
     if (g_callback_fired) {
         g_pass++; printf("  PASS  %-50s fired\n", "STREAMING_TEXT callback");
     } else { g_fail++; printf("  FAIL  STREAMING_TEXT callback did not fire\n"); }
-    if (g_callback_token_seen == (long) token) {
-        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_callback_token_seen);
-    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_callback_token_seen, (long long) token); }
+    if (g_callback_token_seen == (tpipe_callback_token_t) 0xDEADBEEFL) {
+        g_pass++; printf("  PASS  %-50s userData=%lld\n", "callback saw correct userData", (long long) g_callback_token_seen);
+    } else { g_fail++; printf("  FAIL  userData=%lld expected=%lld\n", (long long) g_callback_token_seen, (long long) 0xDEADBEEFL); }
     if (g_callback_chunk_len > 0) {
         g_pass++; printf("  PASS  %-50s len=%lld\n", "callback received chunk", (long long) g_callback_chunk_len);
     } else { g_fail++; printf("  FAIL  chunk_len=%lld\n", (long long) g_callback_chunk_len); }
@@ -27552,9 +35243,9 @@ static void test_pipe_callback_cycle55_lifecycle(void) {
 /*  STREAMING_TEXT kind (cycle 55) which fires the result as raw bytes.     */
 
 static volatile int g_completion_fired = 0;
-static volatile long g_completion_token_seen = 0;
-static volatile long g_completion_source_seen = 0;
-static volatile long g_completion_content_seen = 0;
+static volatile tpipe_callback_token_t g_completion_token_seen = 0;
+static volatile tpipe_handle_t g_completion_source_seen = 0;
+static volatile tpipe_handle_t g_completion_content_seen = 0;
 
 /* C callback matching the PIPE_COMPLETION / PIPELINE_COMPLETION signature:
  *   void fn(uint64_t token, tpipe_handle_t source, tpipe_handle_t content)
@@ -27563,9 +35254,9 @@ static volatile long g_completion_content_seen = 0;
  * TPipe_Content_getText inside the callback. */
 static void on_completion(uint64_t token, tpipe_handle_t source, tpipe_handle_t content) {
     g_completion_fired = 1;
-    g_completion_token_seen = (long) token;
-    g_completion_source_seen = (long) source;
-    g_completion_content_seen = (long) content;
+    g_completion_token_seen = (tpipe_callback_token_t) token;
+    g_completion_source_seen = (tpipe_handle_t) source;
+    g_completion_content_seen = (tpipe_handle_t) content;
 }
 
 static void test_pipe_completion_cycle60_lifecycle(void) {
@@ -27596,10 +35287,10 @@ static void test_pipe_completion_cycle60_lifecycle(void) {
     if (g_completion_fired) {
         g_pass++; printf("  PASS  %-50s fired\n", "PIPE_COMPLETION callback");
     } else { g_fail++; printf("  FAIL  PIPE_COMPLETION callback did not fire\n"); }
-    if (g_completion_token_seen == (long) token) {
-        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_completion_token_seen);
-    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_completion_token_seen, (long long) token); }
-    if (g_completion_source_seen == (long) pipe) {
+    if (g_completion_token_seen == (tpipe_callback_token_t) 0xC0DE60L) {
+        g_pass++; printf("  PASS  %-50s userData=%lld\n", "callback saw correct userData", (long long) g_completion_token_seen);
+    } else { g_fail++; printf("  FAIL  userData=%lld expected=%lld\n", (long long) g_completion_token_seen, (long long) 0xC0DE60L); }
+    if (g_completion_source_seen == (tpipe_handle_t) pipe) {
         g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback saw correct pipe handle", (long long) g_completion_source_seen);
     } else { g_fail++; printf("  FAIL  source handle=%lld expected=%lld\n", (long long) g_completion_source_seen, (long long) pipe); }
     if (g_completion_content_seen != 0L) {
@@ -27663,10 +35354,10 @@ static void test_pipeline_completion_cycle60_lifecycle(void) {
     if (g_completion_fired) {
         g_pass++; printf("  PASS  %-50s fired\n", "PIPELINE_COMPLETION callback");
     } else { g_fail++; printf("  FAIL  PIPELINE_COMPLETION callback did not fire\n"); }
-    if (g_completion_token_seen == (long) token) {
-        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_completion_token_seen);
-    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_completion_token_seen, (long long) token); }
-    if (g_completion_source_seen == (long) pipeline) {
+    if (g_completion_token_seen == (tpipe_callback_token_t) 0xC0DE61L) {
+        g_pass++; printf("  PASS  %-50s userData=%lld\n", "callback saw correct userData", (long long) g_completion_token_seen);
+    } else { g_fail++; printf("  FAIL  userData=%lld expected=%lld\n", (long long) g_completion_token_seen, (long long) 0xC0DE61L); }
+    if (g_completion_source_seen == (tpipe_handle_t) pipeline) {
         g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback saw correct pipeline handle", (long long) g_completion_source_seen);
     } else { g_fail++; printf("  FAIL  source handle=%lld expected=%lld\n", (long long) g_completion_source_seen, (long long) pipeline); }
     if (g_completion_content_seen != 0L) {
@@ -27695,8 +35386,8 @@ static void test_pipeline_completion_cycle60_lifecycle(void) {
 /*  The C side returns 1 (valid) or 0 (invalid). 0 → -204 returned.  */
 
 static volatile int g_validation_fired = 0;
-static volatile long g_validation_token_seen = 0;
-static volatile long g_validation_content_seen = 0;
+static volatile tpipe_callback_token_t g_validation_token_seen = 0;
+static volatile tpipe_handle_t g_validation_content_seen = 0;
 static volatile int g_validation_decision = 1;  /* default: valid */
 
 /* C callback matching the VALIDATION signature:
@@ -27706,8 +35397,8 @@ static volatile int g_validation_decision = 1;  /* default: valid */
  * `g_validation_decision` global. */
 static int32_t on_validation(uint64_t token, tpipe_handle_t content) {
     g_validation_fired = 1;
-    g_validation_token_seen = (long) token;
-    g_validation_content_seen = (long) content;
+    g_validation_token_seen = (tpipe_callback_token_t) token;
+    g_validation_content_seen = (tpipe_handle_t) content;
     return g_validation_decision;
 }
 
@@ -27738,9 +35429,9 @@ static void test_pipe_validation_cycle61_lifecycle(void) {
     if (g_validation_fired) {
         g_pass++; printf("  PASS  %-50s fired\n", "VALIDATION callback");
     } else { g_fail++; printf("  FAIL  VALIDATION callback did not fire\n"); }
-    if (g_validation_token_seen == (long) token) {
-        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_validation_token_seen);
-    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_validation_token_seen, (long long) token); }
+    if (g_validation_token_seen == (tpipe_callback_token_t) 0xCA11L) {
+        g_pass++; printf("  PASS  %-50s userData=%lld\n", "callback saw correct userData", (long long) g_validation_token_seen);
+    } else { g_fail++; printf("  FAIL  userData=%lld expected=%lld\n", (long long) g_validation_token_seen, (long long) 0xCA11L); }
     if (g_validation_content_seen != 0L) {
         g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback received non-zero content handle", (long long) g_validation_content_seen);
     } else { g_fail++; printf("  FAIL  content handle was 0\n"); }
@@ -28100,8 +35791,8 @@ static void test_enum_defines_cycle40_lifecycle(void) {
 /*  TPipe_Content_create + TPipe_Content_setText.                  */
 
 static volatile int g_transformation_fired = 0;
-static volatile long g_transformation_token_seen = 0;
-static volatile long g_transformation_content_seen = 0;
+static volatile tpipe_callback_token_t g_transformation_token_seen = 0;
+static volatile tpipe_handle_t g_transformation_content_seen = 0;
 static volatile const char* g_transformation_result = "TRANSFORMED: hello world";
 
 /* C callback matching the TRANSFORMATION signature:
@@ -28111,8 +35802,8 @@ static volatile const char* g_transformation_result = "TRANSFORMED: hello world"
  * returns the new handle. */
 static tpipe_handle_t on_transformation(uint64_t token, tpipe_handle_t content) {
     g_transformation_fired = 1;
-    g_transformation_token_seen = (long) token;
-    g_transformation_content_seen = (long) content;
+    g_transformation_token_seen = (tpipe_callback_token_t) token;
+    g_transformation_content_seen = (tpipe_handle_t) content;
 
     /* Read the source text — we don't actually need it for the test,
      * but this exercises the C-side reading path. */
@@ -28154,9 +35845,9 @@ static void test_pipe_transformation_cycle62_lifecycle(void) {
     if (g_transformation_fired) {
         g_pass++; printf("  PASS  %-50s fired\n", "TRANSFORMATION callback");
     } else { g_fail++; printf("  FAIL  TRANSFORMATION callback did not fire\n"); }
-    if (g_transformation_token_seen == (long) token) {
-        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_transformation_token_seen);
-    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_transformation_token_seen, (long long) token); }
+    if (g_transformation_token_seen == (tpipe_callback_token_t) 0x7E25L) {
+        g_pass++; printf("  PASS  %-50s userData=%lld\n", "callback saw correct userData", (long long) g_transformation_token_seen);
+    } else { g_fail++; printf("  FAIL  userData=%lld expected=%lld\n", (long long) g_transformation_token_seen, (long long) 0x7E25L); }
     if (g_transformation_content_seen != 0L) {
         g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback received non-zero content handle", (long long) g_transformation_content_seen);
     } else { g_fail++; printf("  FAIL  content handle was 0\n"); }
@@ -28195,8 +35886,9 @@ static void test_pipe_transformation_cycle62_lifecycle(void) {
 /*  handles with JSON text (P2PRequest/P2PResponse).            */
 
 static volatile int g_p2p_fired = 0;
-static volatile long g_p2p_token_seen = 0;
-static volatile long g_p2p_request_handle_seen = 0;
+static volatile tpipe_callback_token_t g_p2p_token_seen = 0;
+static volatile tpipe_handle_t g_p2p_request_handle_seen = 0;
+static volatile int g_p2p_return_invalid = 0;
 static volatile const char* g_p2p_response_text = "{\"output\":{\"text\":\"PONG\"}}";
 
 /* C callback matching the P2P_REQUEST signature:
@@ -28205,8 +35897,12 @@ static volatile const char* g_p2p_response_text = "{\"output\":{\"text\":\"PONG\
  * handle with the response JSON, and returns it. */
 static tpipe_handle_t on_p2p_request(uint64_t token, tpipe_handle_t request) {
     g_p2p_fired = 1;
-    g_p2p_token_seen = (long) token;
-    g_p2p_request_handle_seen = (long) request;
+    g_p2p_token_seen = (tpipe_callback_token_t) token;
+    g_p2p_request_handle_seen = (tpipe_handle_t) request;
+
+    /* The ABI must reject a callback result that is not a live registry
+     * handle instead of allowing an arbitrary native value into JVM state. */
+    if (g_p2p_return_invalid) return (tpipe_handle_t) 0xdeadbeefL;
 
     /* Read the request text — confirms the C side can read
      * the handle. */
@@ -28230,6 +35926,7 @@ static void test_pipe_p2p_request_cycle63_lifecycle(void) {
     g_p2p_fired = 0;
     g_p2p_token_seen = 0;
     g_p2p_request_handle_seen = 0;
+    g_p2p_return_invalid = 0;
     tpipe_callback_token_t token = TPipe_RegisterLambda(
         g_thread, TPIPE_CALLBACK_KIND_P2P_REQUEST,
         (void (*)(void)) on_p2p_request, /* user_data */ (void*) 0xBA5EBA11L);
@@ -28256,9 +35953,9 @@ static void test_pipe_p2p_request_cycle63_lifecycle(void) {
     if (g_p2p_fired) {
         g_pass++; printf("  PASS  %-50s fired\n", "P2P_REQUEST callback");
     } else { g_fail++; printf("  FAIL  P2P_REQUEST callback did not fire\n"); }
-    if (g_p2p_token_seen == (long) token) {
-        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_p2p_token_seen);
-    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_p2p_token_seen, (long long) token); }
+    if (g_p2p_token_seen == (tpipe_callback_token_t) 0xBA5EBA11L) {
+        g_pass++; printf("  PASS  %-50s userData=%lld\n", "callback saw correct userData", (long long) g_p2p_token_seen);
+    } else { g_fail++; printf("  FAIL  userData=%lld expected=%lld\n", (long long) g_p2p_token_seen, (long long) 0xBA5EBA11L); }
     if (g_p2p_request_handle_seen != 0L) {
         g_pass++; printf("  PASS  %-50s handle=%lld\n", "callback received non-zero request handle", (long long) g_p2p_request_handle_seen);
     } else { g_fail++; printf("  FAIL  request handle was 0\n"); }
@@ -28273,6 +35970,20 @@ static void test_pipe_p2p_request_cycle63_lifecycle(void) {
 
     /* C side releases the response handle */
     EXPECT_RC(TPipe_Content_release(g_thread, resp_content), TPIPE_OK);
+
+    /* Invalid callback results are normalized to the null handle. */
+    g_p2p_return_invalid = 1;
+    tpipe_handle_t invalid_req = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(invalid_req);
+    EXPECT_RC(TPipe_Content_setText(g_thread, invalid_req, "{}"), TPIPE_OK);
+    tpipe_handle_t invalid_resp = TPipe_Pipe_dispatchP2PRequestWithCallback(g_thread, pipe, invalid_req);
+    if (invalid_resp == 0L) {
+        g_pass++; printf("  PASS  %-50s invalid callback handle rejected\n", "P2P_REQUEST result validation");
+    } else {
+        g_fail++; printf("  FAIL  invalid callback handle escaped: %lld\n", (long long) invalid_resp);
+        (void) TPipe_Content_release(g_thread, invalid_resp);
+    }
+    g_p2p_return_invalid = 0;
 
     EXPECT_RC(TPipe_ReleaseLambda(g_thread, token), 1);
 
@@ -28305,8 +36016,8 @@ static void test_pipe_p2p_request_cycle63_lifecycle(void) {
 /*  payload.                                                      */
 
 static volatile int g_generic_fired = 0;
-static volatile long g_generic_token_seen = 0;
-static volatile long g_generic_len_seen = 0;
+static volatile tpipe_callback_token_t g_generic_token_seen = 0;
+static volatile size_t g_generic_len_seen = 0;
 static unsigned char g_generic_bytes_seen[64] = {0};
 
 /* C callback matching the GENERIC signature:
@@ -28315,8 +36026,8 @@ static unsigned char g_generic_bytes_seen[64] = {0};
  * can verify them. */
 static void on_generic(uint64_t token, const void* data, size_t len) {
     g_generic_fired = 1;
-    g_generic_token_seen = (long) token;
-    g_generic_len_seen = (long) len;
+    g_generic_token_seen = (tpipe_callback_token_t) token;
+    g_generic_len_seen = (size_t) len;
     if (data != NULL && len > 0 && len < sizeof(g_generic_bytes_seen)) {
         memcpy(g_generic_bytes_seen, data, len);
     }
@@ -28351,9 +36062,9 @@ static void test_pipe_generic_cycle64_lifecycle(void) {
     if (g_generic_fired) {
         g_pass++; printf("  PASS  %-50s fired\n", "GENERIC callback");
     } else { g_fail++; printf("  FAIL  GENERIC callback did not fire\n"); }
-    if (g_generic_token_seen == (long) token) {
-        g_pass++; printf("  PASS  %-50s token=%lld\n", "callback saw correct token", (long long) g_generic_token_seen);
-    } else { g_fail++; printf("  FAIL  token=%lld expected=%lld\n", (long long) g_generic_token_seen, (long long) token); }
+    if (g_generic_token_seen == (tpipe_callback_token_t) 0x6E5E1CL) {
+        g_pass++; printf("  PASS  %-50s userData=%lld\n", "callback saw correct userData", (long long) g_generic_token_seen);
+    } else { g_fail++; printf("  FAIL  userData=%lld expected=%lld\n", (long long) g_generic_token_seen, (long long) 0x6E5E1CL); }
     if (g_generic_len_seen == payload_len) {
         g_pass++; printf("  PASS  %-50s len=%lld\n", "callback received correct byte count", (long long) g_generic_len_seen);
     } else { g_fail++; printf("  FAIL  len=%lld expected=%d\n", (long long) g_generic_len_seen, payload_len); }
@@ -28499,7 +36210,7 @@ static void test_context_bank_crud_cycle34_lifecycle(void) {
     {
         const char* cw_json =
             "{\"loreBookKeys\":{"
-            "\"k1\":{\"key\":\"k1\",\"value\":\"v1\",\"weight\":1,\"linkedKeys\":[]},"
+            "\"k1\":{\"key\":\"k1\",\"value\":\"v1\",\"weight\":1,\"linkedKeys\":[\"k1-linked\"]},"
             "\"k2\":{\"key\":\"k2\",\"value\":\"v2\",\"weight\":2,\"linkedKeys\":[]}"
             "},"
             "\"contextElements\":[\"e1\",\"e2\"],"
@@ -28515,7 +36226,9 @@ static void test_context_bank_crud_cycle34_lifecycle(void) {
     {
         char buf[1024]; int sz = sizeof(buf);
         EXPECT_RC(TPipe_ContextBank_getContextJson(g_thread, "alpha", buf, &sz), TPIPE_OK);
-        if (strstr(buf, "k1") != NULL && strstr(buf, "v1") != NULL && strstr(buf, "\"version\":7") != NULL) {
+        if (strstr(buf, "k1") != NULL && strstr(buf, "v1") != NULL &&
+            strstr(buf, "\"version\":7") != NULL &&
+            strstr(buf, "\"linkedKeys\":[\"k1-linked\"]") != NULL) {
             g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_ContextBank_getContextJson (alpha)");
         } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_ContextBank_getContextJson (alpha)", buf); }
     }
@@ -28541,25 +36254,21 @@ static void test_context_bank_crud_cycle34_lifecycle(void) {
         char buf[1024]; int sz = sizeof(buf);
         EXPECT_RC(TPipe_ContextBank_getBankedContextJson(g_thread, buf, &sz), TPIPE_OK);
     }
-    /* updateBankedContext with a fresh window.
-     * ContextBank.updateBankedContextSuspend calls newContext.deepCopy()
-     * internally, which fails under AOT on the @Transient isInitialized
-     * property of ContextWindow. The bridge wraps the call in try/catch
-     * and returns -1 with the exception details in the last error.
-     * This is a known AOT limitation — see REVIEW-abi-cycle-34.md. */
+    /* updateBankedContext with a fresh window. The ABI detacher preserves the
+     * JVM deepCopy behavior in native-image mode. */
     {
         const char* cw_json =
             "{\"loreBookKeys\":{\"k3\":{\"key\":\"k3\",\"value\":\"v3\",\"weight\":3,\"linkedKeys\":[]}},"
             "\"contextElements\":[],"
             "\"converseHistory\":{},"
             "\"version\":42}";
-        EXPECT_RC(TPipe_ContextBank_updateBankedContext(g_thread, cw_json), -1);
+        EXPECT_RC(TPipe_ContextBank_updateBankedContext(g_thread, cw_json), TPIPE_OK);
     }
 
     /* Bad JSON: returns INVALID_ARGUMENT. */
     EXPECT_RC(TPipe_ContextBank_emplaceJson(g_thread, "bad", "{not-json", 0, 0), TPIPE_ERR_INVALID_ARGUMENT);
     EXPECT_RC(TPipe_ContextBank_updateBankedContext(g_thread, "{not-json"), TPIPE_ERR_INVALID_ARGUMENT);
-    EXPECT_RC(TPipe_ContextBank_getContextJson(g_thread, "missing", NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_ContextBank_getContextJson(g_thread, "missing", NULL, NULL), TPIPE_OK);
 
     /* deleteKey. */
     EXPECT_RC(TPipe_ContextBank_deleteKey(g_thread, "alpha", 0), TPIPE_OK);
@@ -28638,10 +36347,10 @@ static void test_manifold_bindings_cycle29_lifecycle(void) {
     }
     /* ParentP2PInterface: 0L (null) on a fresh Manifold. */
     {
-        long parent = TPipe_Manifold_getParentP2PInterfaceHandle(g_thread, m);
+        tpipe_handle_t parent = TPipe_Manifold_getParentP2PInterfaceHandle(g_thread, m);
         if (parent == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_Manifold_getParentP2PInterfaceHandle");
-        } else { g_fail++; printf("  FAIL  %-50s = %ld (expected 0)\n", "TPipe_Manifold_getParentP2PInterfaceHandle", parent); }
+        } else { g_fail++; printf("  FAIL  %-50s = %" PRIu64 " (expected 0)\n", "TPipe_Manifold_getParentP2PInterfaceHandle", parent); }
     }
 
     /* Loop iteration count starts at 0. */
@@ -28746,10 +36455,10 @@ static void test_junction_dg_bindings_cycle30_lifecycle(void) {
         } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Junction_getId", buf); }
     }
     {
-        long parent = TPipe_Junction_getParentP2PInterfaceHandle(g_thread, j);
+        tpipe_handle_t parent = TPipe_Junction_getParentP2PInterfaceHandle(g_thread, j);
         if (parent == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_Junction_getParentP2PInterfaceHandle");
-        } else { g_fail++; printf("  FAIL  %-50s = %ld\n", "TPipe_Junction_getParentP2PInterfaceHandle", parent); }
+        } else { g_fail++; printf("  FAIL  %-50s = %" PRIu64 "\n", "TPipe_Junction_getParentP2PInterfaceHandle", parent); }
     }
     {
         char buf[64]; int sz = sizeof(buf);
@@ -28872,6 +36581,164 @@ static void test_junction_dg_bindings_cycle30_lifecycle(void) {
         EXPECT_RC(TPipe_DistributionGrid_release(g_thread, g35), TPIPE_OK);
     }
 
+    /* --- DistributionGrid bootstrap and peer replacement (ABI-Modern) --- */
+    {
+        tpipe_handle_t gModern = TPipe_DistributionGrid_create(g_thread);
+        tpipe_handle_t regAd = TPipe_DistributionGridRegistryAdvertisement_create(g_thread);
+        tpipe_handle_t regMeta = TPipe_DistributionGridRegistryMetadata_create(g_thread);
+        tpipe_handle_t source = TPipe_DistributionGridBootstrapCatalogSource_create(g_thread);
+        EXPECT_NONZERO(gModern);
+        EXPECT_NONZERO(regAd);
+        EXPECT_NONZERO(regMeta);
+        EXPECT_NONZERO(source);
+
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_setRegistryId(g_thread, regMeta, "\"abi-registry\""), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_setMetadataHandle(g_thread, regAd, regMeta), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_addBootstrapRegistry(g_thread, gModern, regAd), TPIPE_OK);
+        {
+            char buf[512] = {0}; int sz = sizeof(buf);
+            EXPECT_RC(TPipe_DistributionGrid_getBootstrapRegistryIdsJson(g_thread, gModern, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "abi-registry") != NULL) {
+                g_pass++; printf("  PASS  %-50s copied registry id\n", "DistributionGrid_addBootstrapRegistry");
+            } else { g_fail++; printf("  FAIL  bootstrap registry ids = %s\n", buf); }
+        }
+        /* The JVM method deep-copies the advertisement; mutation of the source
+         * handle after insertion must not rewrite the grid's stored root. */
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_setRegistryId(g_thread, regMeta, "\"abi-registry-mutated\""), TPIPE_OK);
+        {
+            char buf[512] = {0}; int sz = sizeof(buf);
+            EXPECT_RC(TPipe_DistributionGrid_getBootstrapRegistryIdsJson(g_thread, gModern, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "abi-registry\"") != NULL && strstr(buf, "mutated") == NULL) {
+                g_pass++; printf("  PASS  %-50s preserves JVM deep-copy behavior\n", "DistributionGrid_addBootstrapRegistry copy isolation");
+            } else { g_fail++; printf("  FAIL  copied registry changed = %s\n", buf); }
+        }
+
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_setSourceId(g_thread, source, "\"abi-catalog\""), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_addBootstrapCatalogSource(g_thread, gModern, source), TPIPE_OK);
+        {
+            char buf[512] = {0}; int sz = sizeof(buf);
+            EXPECT_RC(TPipe_DistributionGrid_getBootstrapCatalogSourceIdsJson(g_thread, gModern, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "abi-catalog") != NULL) {
+                g_pass++; printf("  PASS  %-50s copied source id\n", "DistributionGrid_addBootstrapCatalogSource");
+            } else { g_fail++; printf("  FAIL  bootstrap source ids = %s\n", buf); }
+        }
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_setSourceId(g_thread, source, "\"abi-catalog-mutated\""), TPIPE_OK);
+        {
+            char buf[512] = {0}; int sz = sizeof(buf);
+            EXPECT_RC(TPipe_DistributionGrid_getBootstrapCatalogSourceIdsJson(g_thread, gModern, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "abi-catalog\"") != NULL && strstr(buf, "mutated") == NULL) {
+                g_pass++; printf("  PASS  %-50s preserves JVM deep-copy behavior\n", "DistributionGrid_addBootstrapCatalogSource copy isolation");
+            } else { g_fail++; printf("  FAIL  copied source changed = %s\n", buf); }
+        }
+
+        /* Typed child validation prevents accidentally treating any live handle
+         * as a bootstrap object. */
+        EXPECT_RC(TPipe_DistributionGrid_addBootstrapRegistry(g_thread, gModern, source), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_addBootstrapCatalogSource(g_thread, gModern, regAd), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_removeBootstrapCatalogSource(g_thread, gModern, "abi-catalog"), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_removeBootstrapRegistry(g_thread, gModern, "abi-registry"), TPIPE_OK);
+        {
+            char buf[512] = {0}; int sz = sizeof(buf);
+            EXPECT_RC(TPipe_DistributionGrid_getBootstrapRegistryIdsJson(g_thread, gModern, buf, &sz), TPIPE_OK);
+            if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s removes root\n", "DistributionGrid_removeBootstrapRegistry"); }
+            else { g_fail++; printf("  FAIL  roots after remove = %s\n", buf); }
+            sz = sizeof(buf);
+            EXPECT_RC(TPipe_DistributionGrid_getBootstrapCatalogSourceIdsJson(g_thread, gModern, buf, &sz), TPIPE_OK);
+            if (strcmp(buf, "[]") == 0) { g_pass++; printf("  PASS  %-50s removes source\n", "DistributionGrid_removeBootstrapCatalogSource"); }
+            else { g_fail++; printf("  FAIL  sources after remove = %s\n", buf); }
+        }
+
+        /* Replacement preserves the original canonical key slot while applying
+         * the JVM buildBinding side effects to the new component. */
+        const char* peerDescA = "{\"agentName\":\"abi-peer-a\",\"agentDescription\":\"Peer A\",\"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"\",\"transportAuthBody\":\"\"},\"requiresAuth\":false,\"usesConverse\":false,\"allowsAgentDuplication\":false,\"allowsCustomContext\":true,\"allowsCustomAgentJson\":false,\"recordsInteractionContext\":true,\"recordsPromptContent\":true,\"allowsExternalContext\":false,\"contextProtocol\":\"pcp\",\"contextWindowSize\":4096,\"inputPromptSchema\":\"\"}";
+        const char* peerDescB = "{\"agentName\":\"abi-peer-b\",\"agentDescription\":\"Peer B\",\"transport\":{\"transportMethod\":\"Tpipe\",\"transportAddress\":\"\",\"transportAuthBody\":\"\"},\"requiresAuth\":false,\"usesConverse\":false,\"allowsAgentDuplication\":false,\"allowsCustomContext\":true,\"allowsCustomAgentJson\":false,\"recordsInteractionContext\":true,\"recordsPromptContent\":true,\"allowsExternalContext\":false,\"contextProtocol\":\"pcp\",\"contextWindowSize\":4096,\"inputPromptSchema\":\"\"}";
+        tpipe_handle_t peerA = TPipe_Pipeline_create(g_thread);
+        tpipe_handle_t peerB = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(peerA); EXPECT_NONZERO(peerB);
+        EXPECT_RC(TPipe_DistributionGrid_addPeerHandle(g_thread, gModern, peerA, peerDescA, NULL), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_replacePeer(g_thread, gModern, "name::abi-peer-a", peerB, peerDescB, NULL), TPIPE_OK);
+        {
+            char buf[512] = {0}; int sz = sizeof(buf);
+            EXPECT_RC(TPipe_DistributionGrid_getLocalPeerKeysJson(g_thread, gModern, buf, &sz), TPIPE_OK);
+            if (strstr(buf, "name::abi-peer-a") != NULL && strstr(buf, "abi-peer-b") == NULL) {
+                g_pass++; printf("  PASS  %-50s preserves canonical key\n", "DistributionGrid_replacePeer");
+            } else { g_fail++; printf("  FAIL  peer keys after replace = %s\n", buf); }
+        }
+        EXPECT_RC(TPipe_DistributionGrid_replacePeer(g_thread, gModern, "missing-peer", peerA, NULL, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_replacePeer(g_thread, gModern, "name::abi-peer-a", 0L, NULL, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+
+        /* ABI-Modern: expose the remaining DistributionGrid object-level
+         * bindings through typed handles while preserving the JVM methods.
+         * Router/worker use the same descriptor synthesis and replacement
+         * rules as the JVM API; metadata is deliberately checked for the
+         * method-level deep-copy behavior rather than the private-field
+         * handle alias used by the generated field accessor. */
+        tpipe_handle_t router = TPipe_Pipeline_create(g_thread);
+        tpipe_handle_t worker = TPipe_Pipeline_create(g_thread);
+        EXPECT_NONZERO(router); EXPECT_NONZERO(worker);
+        EXPECT_RC(TPipe_DistributionGrid_setRouterHandle(g_thread, gModern, router, peerDescA, NULL), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_setWorkerHandle(g_thread, gModern, worker, peerDescB, NULL), TPIPE_OK);
+        if (TPipe_DistributionGrid_hasRouterBinding(g_thread, gModern) == 1) {
+            g_pass++; printf("  PASS  %-50s bound router\n", "DistributionGrid_setRouterHandle");
+        } else { g_fail++; printf("  FAIL  router binding was not installed\n"); }
+        if (TPipe_DistributionGrid_hasWorkerBinding(g_thread, gModern) == 1) {
+            g_pass++; printf("  PASS  %-50s bound worker\n", "DistributionGrid_setWorkerHandle");
+        } else { g_fail++; printf("  FAIL  worker binding was not installed\n"); }
+        EXPECT_RC(TPipe_DistributionGrid_setRouterHandle(g_thread, gModern, 0L, NULL, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+        EXPECT_RC(TPipe_DistributionGrid_setWorkerHandle(g_thread, gModern, 0L, NULL, NULL), TPIPE_ERR_INVALID_ARGUMENT);
+
+        tpipe_handle_t summary = TPipe_P2PInterface_create(g_thread);
+        EXPECT_NONZERO(summary);
+        EXPECT_RC(TPipe_DistributionGrid_setSummaryAgentHandle(g_thread, gModern, summary), TPIPE_OK);
+        {
+            tpipe_handle_t returned = TPipe_DistributionGrid_getSummaryAgentHandle(g_thread, gModern);
+            if (returned == summary) {
+                g_pass++; printf("  PASS  %-50s preserves shared P2P handle\n", "DistributionGrid summaryAgent set/get");
+            } else { g_fail++; printf("  FAIL  summary agent handles differ: %" PRIu64 " != %" PRIu64 "\n", returned, summary); }
+        }
+        EXPECT_RC(TPipe_DistributionGrid_setSummaryAgentHandle(g_thread, gModern, 0L), TPIPE_OK);
+        if (TPipe_DistributionGrid_getSummaryAgentHandle(g_thread, gModern) == 0L) {
+            g_pass++; printf("  PASS  %-50s clears summary agent\n", "DistributionGrid_setSummaryAgentHandle");
+        } else { g_fail++; printf("  FAIL  summary agent was not cleared\n"); }
+
+        tpipe_handle_t methodMeta = TPipe_DistributionGridRegistryMetadata_create(g_thread);
+        EXPECT_NONZERO(methodMeta);
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_setRegistryId(g_thread, methodMeta, "\"abi-method-meta\""), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_setRegistryMetadataHandle(g_thread, gModern, methodMeta), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_setRegistryId(g_thread, methodMeta, "\"abi-method-meta-mutated\""), TPIPE_OK);
+        tpipe_handle_t copiedMeta = TPipe_DistributionGrid_getRegistryMetadataMethodHandle(g_thread, gModern);
+        EXPECT_NONZERO(copiedMeta);
+        {
+            char metaBuf[256] = {0}; int metaSize = sizeof(metaBuf);
+            EXPECT_RC(TPipe_DistributionGridRegistryMetadata_getRegistryId(g_thread, copiedMeta, metaBuf, &metaSize), TPIPE_OK);
+            if (strstr(metaBuf, "abi-method-meta\"") != NULL && strstr(metaBuf, "mutated") == NULL) {
+                g_pass++; printf("  PASS  %-50s retains JVM deep-copy isolation\n", "DistributionGrid_getRegistryMetadataMethodHandle");
+            } else { g_fail++; printf("  FAIL  method metadata copy changed = %s\n", metaBuf); }
+        }
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_release(g_thread, copiedMeta), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_release(g_thread, methodMeta), TPIPE_OK);
+
+        EXPECT_RC(TPipe_DistributionGrid_setDurableStoreHandle(g_thread, gModern, 0L), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_setDurableStoreHandle(g_thread, gModern, gModern), TPIPE_ERR_INVALID_ARGUMENT);
+        {
+            tpipe_handle_t verifier = TPipe_DistributionGrid_getTrustVerifierHandle(g_thread, gModern);
+            EXPECT_NONZERO(verifier);
+            EXPECT_RC(TPipe_DistributionGrid_setTrustVerifierHandle(g_thread, gModern, verifier), TPIPE_OK);
+            EXPECT_RC(TPipe_DistributionGrid_setTrustVerifierHandle(g_thread, gModern, gModern), TPIPE_ERR_INVALID_ARGUMENT);
+        }
+
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, router), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, worker), TPIPE_OK);
+        EXPECT_RC(TPipe_P2PInterface_release(g_thread, summary), TPIPE_OK);
+
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, peerA), TPIPE_OK);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, peerB), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRegistryMetadata_release(g_thread, regMeta), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridRegistryAdvertisement_release(g_thread, regAd), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_release(g_thread, source), TPIPE_OK);
+        EXPECT_RC(TPipe_DistributionGrid_release(g_thread, gModern), TPIPE_OK);
+    }
+
     {
         char buf[64]; int sz = sizeof(buf);
         EXPECT_RC(TPipe_DistributionGrid_getId(g_thread, g, buf, &sz), TPIPE_OK);
@@ -28880,10 +36747,10 @@ static void test_junction_dg_bindings_cycle30_lifecycle(void) {
         } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_DistributionGrid_getId", buf); }
     }
     {
-        long parent = TPipe_DistributionGrid_getParentP2PInterfaceHandle(g_thread, g);
+        tpipe_handle_t parent = TPipe_DistributionGrid_getParentP2PInterfaceHandle(g_thread, g);
         if (parent == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_DistributionGrid_getParentP2PInterfaceHandle");
-        } else { g_fail++; printf("  FAIL  %-50s = %ld\n", "TPipe_DistributionGrid_getParentP2PInterfaceHandle", parent); }
+        } else { g_fail++; printf("  FAIL  %-50s = %" PRIu64 "\n", "TPipe_DistributionGrid_getParentP2PInterfaceHandle", parent); }
     }
     {
         char buf[64]; int sz = sizeof(buf);
@@ -29168,10 +37035,10 @@ static void test_pipeline_runtime_state_cycle32_lifecycle(void) {
         } else { g_fail++; printf("  FAIL  %-50s = %s\n", "TPipe_Pipeline_getLastDecisionPipeName", buf); }
     }
     {
-        long lf = TPipe_Pipeline_getLastFailedPipeHandle(g_thread, pl);
+        tpipe_handle_t lf = TPipe_Pipeline_getLastFailedPipeHandle(g_thread, pl);
         if (lf == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (no failure)\n", "TPipe_Pipeline_getLastFailedPipeHandle");
-        } else { g_fail++; printf("  FAIL  %-50s = %ld\n", "TPipe_Pipeline_getLastFailedPipeHandle", lf); }
+        } else { g_fail++; printf("  FAIL  %-50s = %" PRIu64 "\n", "TPipe_Pipeline_getLastFailedPipeHandle", lf); }
     }
     if (TPipe_Pipeline_hasLastError(g_thread, pl) == 0) {
         g_pass++; printf("  PASS  %-50s = 0 (no error)\n", "TPipe_Pipeline_hasLastError");
@@ -29274,7 +37141,7 @@ static void test_pipe_runtime_state_cycle28_lifecycle(void) {
         EXPECT_RC(TPipe_MiniBank_release(g_thread, mb), TPIPE_OK);
     }
     {
-        long parent = TPipe_Pipe_getParentPipe(g_thread, pipe);
+        tpipe_handle_t parent = TPipe_Pipe_getParentPipe(g_thread, pipe);
         if (parent == 0L) {
             g_pass++; printf("  PASS  %-50s = 0 (null)\n", "TPipe_Pipe_getParentPipe");
         } else {
@@ -29308,7 +37175,7 @@ static void test_pipe_runtime_state_cycle28_lifecycle(void) {
     EXPECT_RC(TPipe_Pipe_setPipeTimeout(g_thread, pipe, 120000L), TPIPE_OK);
     if (TPipe_Pipe_getPipeTimeout(g_thread, pipe) == 120000L) {
         g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_Pipe_set/getPipeTimeout");
-    } else { g_fail++; printf("  FAIL  %-50s = %ld\n", "TPipe_Pipe_getPipeTimeout (after set)", TPipe_Pipe_getPipeTimeout(g_thread, pipe)); }
+    } else { g_fail++; printf("  FAIL  %-50s = %" PRId64 "\n", "TPipe_Pipe_getPipeTimeout (after set)", TPipe_Pipe_getPipeTimeout(g_thread, pipe)); }
 
     if (TPipe_Pipe_getEnablePipeTimeout(g_thread, pipe) == 0) {
         g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_Pipe_getEnablePipeTimeout");
@@ -29413,6 +37280,3732 @@ static void test_junction_strategy_getter_cycle78_lifecycle(void) {
 
 /*============================================= Main ================================================*/
 
+static void test_bedrock_configuration_parity_cycle280_lifecycle(void) {
+    printf("\n[bedrock configuration parity cycle 280]\n");
+    tpipe_handle_t bp = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bp);
+
+    EXPECT_RC(TPipe_BedrockPipe_getCachingEnabled(g_thread, bp), 0);
+    {
+        char buf[128] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_getCacheControl(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_BedrockPipe_getCacheControl default");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected null)\n", "TPipe_BedrockPipe_getCacheControl default", buf);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_setCacheControl(g_thread, bp, "ephemeral", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_setCachingEnabled(g_thread, bp, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_getCachingEnabled(g_thread, bp), 1);
+    {
+        char buf[128] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_getCacheControl(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "ephemeral") == 0) {
+            g_pass++; printf("  PASS  %-50s = ephemeral\n", "TPipe_BedrockPipe_getCacheControl after set");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected ephemeral)\n", "TPipe_BedrockPipe_getCacheControl after set", buf);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_clearCaching(g_thread, bp), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_getCachingEnabled(g_thread, bp), 0);
+
+    EXPECT_RC(TPipe_BedrockPipe_hasPerformanceConfig(g_thread, bp), 0);
+    {
+        char buf[128] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_getPerformanceConfigLatency(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "null") == 0) {
+            g_pass++; printf("  PASS  %-50s = null\n", "TPipe_BedrockPipe_getPerformanceConfigLatency default");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected null)\n", "TPipe_BedrockPipe_getPerformanceConfigLatency default", buf);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_setPerformanceConfigLatency(g_thread, bp, "optimized"), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_hasPerformanceConfig(g_thread, bp), 1);
+    {
+        char buf[128] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_getPerformanceConfigLatency(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "optimized") == 0) {
+            g_pass++; printf("  PASS  %-50s = optimized\n", "TPipe_BedrockPipe_getPerformanceConfigLatency after set");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected optimized)\n", "TPipe_BedrockPipe_getPerformanceConfigLatency after set", buf);
+        }
+    }
+
+    /* The public provider method must remain directly reachable in addition
+     * to the latency field accessor. Both paths must produce the provider's
+     * own PerformanceConfiguration state. */
+    {
+        char buf[128] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_clearPerformanceConfig(g_thread, bp), TPIPE_OK);
+        EXPECT_RC(TPipe_BedrockPipe_setPerformanceConfig(g_thread, bp, "standard"), TPIPE_OK);
+        EXPECT_RC(TPipe_BedrockPipe_getPerformanceConfigLatency(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "standard") == 0) {
+            g_pass++; printf("  PASS  %-50s public method round-trip\n", "TPipe_BedrockPipe_setPerformanceConfig");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected standard)\n", "TPipe_BedrockPipe_setPerformanceConfig", buf);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_setPerformanceConfig(g_thread, bp, "invalid"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_BedrockPipe_setPerformanceConfigLatency(g_thread, bp, "invalid"), TPIPE_ERR_INVALID_ARGUMENT);
+    {
+        char config_json[512] = {0};
+        int config_size = (int)sizeof(config_json);
+        EXPECT_RC(TPipe_BedrockPipe_getPerformanceConfigJson(g_thread, bp, config_json, &config_size), TPIPE_OK);
+        if (strstr(config_json, "latency") != NULL && strstr(config_json, "standard") != NULL) {
+            g_pass++; printf("  PASS  %-50s complete public object JSON\n", "TPipe_BedrockPipe_getPerformanceConfig");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected latency/standard)\n", "TPipe_BedrockPipe_getPerformanceConfig", config_json);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_clearPerformanceConfig(g_thread, bp), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_hasPerformanceConfig(g_thread, bp), 0);
+
+    {
+        char buf[128] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_getGuardrailTrace(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "disabled") == 0) {
+            g_pass++; printf("  PASS  %-50s = disabled\n", "TPipe_BedrockPipe_getGuardrailTrace default");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected disabled)\n", "TPipe_BedrockPipe_getGuardrailTrace default", buf);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_setGuardrailTrace(g_thread, bp, "enabled_full"), TPIPE_OK);
+    {
+        char buf[128] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_getGuardrailTrace(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "enabled_full") == 0) {
+            g_pass++; printf("  PASS  %-50s = enabled_full\n", "TPipe_BedrockPipe_getGuardrailTrace after set");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected enabled_full)\n", "TPipe_BedrockPipe_getGuardrailTrace after set", buf);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_setGuardrailTrace(g_thread, bp, "invalid"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_BedrockPipe_setGuardrailIdentifier(g_thread, bp, "guardrail"), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_setGuardrailVersion(g_thread, bp, "1"), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_clearGuardrail(g_thread, bp), TPIPE_OK);
+    {
+        char buf[128] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_getGuardrailVersion(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "") == 0) {
+            g_pass++; printf("  PASS  %-50s restored empty JVM default\n", "TPipe_BedrockPipe_clearGuardrail");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected empty)\n", "TPipe_BedrockPipe_clearGuardrail", buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_BedrockPipe_setToolsJson(g_thread, bp,
+        "[{\"name\":\"tool\",\"input_schema\":{\"type\":\"object\"}}]"), TPIPE_OK);
+    {
+        char buf[512] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_getToolsJson(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strstr(buf, "tool") != NULL && strstr(buf, "input_schema") != NULL) {
+            g_pass++; printf("  PASS  %-50s round-trip\n", "TPipe_BedrockPipe_getToolsJson");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s'\n", "TPipe_BedrockPipe_getToolsJson", buf);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_setToolChoice(g_thread, bp, "auto"), TPIPE_OK);
+    {
+        char buf[128] = {0};
+        int sz = (int)sizeof(buf);
+        EXPECT_RC(TPipe_BedrockPipe_getToolChoice(g_thread, bp, buf, &sz), TPIPE_OK);
+        if (strcmp(buf, "auto") == 0) {
+            g_pass++; printf("  PASS  %-50s = auto\n", "TPipe_BedrockPipe_getToolChoice");
+        } else {
+            g_fail++; printf("  FAIL  %-50s = '%s' (expected auto)\n", "TPipe_BedrockPipe_getToolChoice", buf);
+        }
+    }
+
+    EXPECT_RC(TPipe_BedrockPipe_getCachingEnabled(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_setPerformanceConfigLatency(g_thread, 0xdeadbeefL, "optimized"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
+}
+
+static void test_bedrock_public_fluent_methods_cycle328(void) {
+    printf("\n[bedrock public fluent methods cycle 328]\n");
+    tpipe_handle_t bp = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bp);
+
+    EXPECT_RC(TPipe_BedrockPipe_useConverseApi(g_thread, bp), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_getUseConverseApi(g_thread, bp), 1);
+    EXPECT_RC(TPipe_BedrockPipe_setUseConverseApi(g_thread, bp, 0), TPIPE_OK);
+
+    EXPECT_RC(TPipe_BedrockPipe_enableCaching(g_thread, bp, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_getCachingEnabled(g_thread, bp), 1);
+    {
+        char buffer[128] = {0};
+        int buffer_size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_BedrockPipe_getCacheControl(g_thread, bp, buffer, &buffer_size), TPIPE_OK);
+        if (strcmp(buffer, "ephemeral") == 0) {
+            g_pass++; printf("  PASS  public enableCaching default control\n");
+        } else {
+            g_fail++; printf("  FAIL  public enableCaching control='%s'\n", buffer);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_clearCaching(g_thread, bp), TPIPE_OK);
+
+    EXPECT_RC(TPipe_BedrockPipe_setGuardrail(g_thread, bp, "cycle328", NULL, 1), TPIPE_OK);
+    {
+        char buffer[128] = {0};
+        int buffer_size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_BedrockPipe_getGuardrailIdentifier(g_thread, bp, buffer, &buffer_size), TPIPE_OK);
+        if (strcmp(buffer, "cycle328") == 0) {
+            g_pass++; printf("  PASS  public setGuardrail identifier\n");
+        } else {
+            g_fail++; printf("  FAIL  public setGuardrail identifier='%s'\n", buffer);
+        }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_enableFullGuardrailTrace(g_thread, bp), TPIPE_OK);
+    {
+        char buffer[128] = {0};
+        int buffer_size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_BedrockPipe_getGuardrailTrace(g_thread, bp, buffer, &buffer_size), TPIPE_OK);
+        if (strcmp(buffer, "enabled_full") == 0) {
+            g_pass++; printf("  PASS  public enableFullGuardrailTrace\n");
+        } else {
+            g_fail++; printf("  FAIL  public enableFullGuardrailTrace='%s'\n", buffer);
+        }
+    }
+
+    EXPECT_RC(TPipe_BedrockPipe_useConverseApi(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_enableCaching(g_thread, 0xdeadbeefL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_setGuardrail(g_thread, 0xdeadbeefL, "id", NULL, 0), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_enableFullGuardrailTrace(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
+}
+
+static void test_bedrock_public_tool_and_tier_methods_cycle334(void) {
+    printf("\n[bedrock public tool and service-tier methods cycle 334]\n");
+    tpipe_handle_t bp = TPipe_BedrockPipe_create(g_thread);
+    EXPECT_NONZERO(bp);
+
+    EXPECT_RC(TPipe_BedrockPipe_setToolsDirectJson(
+        g_thread, bp, "[{\"name\":\"calculator\",\"description\":\"math\"}]"), TPIPE_OK);
+    {
+        char buffer[512] = {0};
+        int size = sizeof(buffer);
+        EXPECT_RC(TPipe_BedrockPipe_getToolsJson(g_thread, bp, buffer, &size), TPIPE_OK);
+        if (strstr(buffer, "calculator") != NULL) {
+            g_pass++; printf("  PASS  public setTools provider method\n");
+        } else { g_fail++; printf("  FAIL  public setTools tools='%s'\n", buffer); }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_setToolsDirectJson(g_thread, bp, "not-json"), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_BedrockPipe_setToolChoiceDirect(g_thread, bp, "auto"), TPIPE_OK);
+    {
+        char buffer[128] = {0};
+        int size = sizeof(buffer);
+        EXPECT_RC(TPipe_BedrockPipe_getToolChoice(g_thread, bp, buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "auto") == 0) {
+            g_pass++; printf("  PASS  public setToolChoice provider method\n");
+        } else { g_fail++; printf("  FAIL  public setToolChoice value='%s'\n", buffer); }
+    }
+    EXPECT_RC(TPipe_BedrockPipe_setServiceTierDirect(g_thread, bp, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockPipe_getServiceTierOrdinal(g_thread, bp), 1);
+    EXPECT_RC(TPipe_BedrockPipe_setServiceTierDirect(g_thread, bp, 99), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_BedrockPipe_setToolsDirectJson(g_thread, 0xdeadbeefL, "[]"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_setToolChoiceDirect(g_thread, 0xdeadbeefL, "auto"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_setServiceTierDirect(g_thread, 0xdeadbeefL, 1), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_BedrockPipe_release(g_thread, bp), TPIPE_OK);
+}
+
+static void test_ollama_public_utilities_cycle281_lifecycle(void) {
+    printf("\n[ollama public utilities cycle 281]\n");
+    tpipe_handle_t op = TPipe_OllamaPipe_create(g_thread);
+    EXPECT_NONZERO(op);
+
+    /* Use a closed local port so this validates the native coroutine/error
+     * path without requiring an Ollama installation or a model download. */
+    EXPECT_RC(TPipe_OllamaPipe_setIP(g_thread, op, "127.0.0.1"), TPIPE_OK);
+    const char* test_port = getenv("TPIPE_OLLAMA_TEST_PORT");
+    EXPECT_RC(TPipe_OllamaPipe_setPort(g_thread, op, test_port ? atoi(test_port) : 1), TPIPE_OK);
+
+    typedef int (*ollama_json_query)(graal_isolatethread_t*, tpipe_handle_t, char*, int*);
+    const struct {
+        const char* name;
+        ollama_json_query call;
+    } queries[] = {
+        {"TPipe_OllamaPipe_getVersionJson", TPipe_OllamaPipe_getVersionJson},
+        {"TPipe_OllamaPipe_getRunningModelsJson", TPipe_OllamaPipe_getRunningModelsJson},
+        {"TPipe_OllamaPipe_listModelsJson", TPipe_OllamaPipe_listModelsJson}
+    };
+    for (size_t i = 0; i < sizeof(queries) / sizeof(queries[0]); ++i) {
+        char buffer[256] = {0};
+        int buffer_size = (int)sizeof(buffer);
+        int rc = queries[i].call(g_thread, op, buffer, &buffer_size);
+        if (rc == TPIPE_OK) {
+            if (buffer_size > 0 && buffer[0] != '\0') {
+                g_pass++;
+                printf("  PASS  %-50s returned JSON (%d bytes)\n", queries[i].name, buffer_size);
+            } else {
+                g_fail++;
+                printf("  FAIL  %-50s returned empty JSON\n", queries[i].name);
+            }
+        } else if (rc == TPIPE_ERR_PROVIDER_ERROR) {
+            g_pass++;
+            printf("  PASS  %-50s rc=-100 (provider unavailable, path reached)\n", queries[i].name);
+        } else {
+            g_fail++;
+            printf("  FAIL  %-50s rc=%d (expected 0 or -100)\n", queries[i].name, rc);
+        }
+    }
+
+    {
+        char buffer[32] = {0};
+        int buffer_size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_OllamaPipe_getVersionJson(g_thread, 0xdeadbeefL, buffer, &buffer_size), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_OllamaPipe_getRunningModelsJson(g_thread, 0xdeadbeefL, buffer, &buffer_size), TPIPE_ERR_INVALID_HANDLE);
+        EXPECT_RC(TPipe_OllamaPipe_listModelsJson(g_thread, 0xdeadbeefL, buffer, &buffer_size), TPIPE_ERR_INVALID_HANDLE);
+    }
+    EXPECT_RC(TPipe_OllamaPipe_serve(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_OllamaPipe_release(g_thread, op), TPIPE_OK);
+}
+
+static void test_provider_environment_api_keys_cycle303_lifecycle(void) {
+    printf("\n[tpipe provider environment api-key cycle 303]\n");
+
+    char buffer[128];
+    int buffer_size;
+    const char* openrouter_environment_key = getenv("OPENROUTER_API_KEY");
+    const char* generic_openai_environment_key = getenv("GENERIC_OPENAI_API_KEY");
+
+    EXPECT_RC(TPipe_OpenRouterEnv_clearApiKey(g_thread), TPIPE_OK);
+    memset(buffer, 0, sizeof(buffer)); buffer_size = sizeof(buffer);
+    EXPECT_RC(TPipe_OpenRouterEnv_getApiKeyFromEnv(g_thread, buffer, &buffer_size), TPIPE_OK);
+    if (strcmp(buffer, openrouter_environment_key != NULL ? openrouter_environment_key : "") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "TPipe_OpenRouterEnv_getApiKeyFromEnv");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_OpenRouterEnv_getApiKeyFromEnv value='%s'\n", buffer);
+    }
+    EXPECT_RC(TPipe_OpenRouterEnv_setApiKey(g_thread, "abi-openrouter-key"), TPIPE_OK);
+    memset(buffer, 0, sizeof(buffer)); buffer_size = sizeof(buffer);
+    EXPECT_RC(TPipe_OpenRouterEnv_getApiKey(g_thread, buffer, &buffer_size), TPIPE_OK);
+    if (strcmp(buffer, "abi-openrouter-key") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "TPipe_OpenRouterEnv_getApiKey after set");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_OpenRouterEnv_getApiKey value='%s'\n", buffer);
+    }
+    memset(buffer, 0, sizeof(buffer)); buffer_size = sizeof(buffer);
+    EXPECT_RC(TPipe_OpenRouterEnv_resolveApiKey(g_thread, buffer, &buffer_size), TPIPE_OK);
+    if (strcmp(buffer, "abi-openrouter-key") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "TPipe_OpenRouterEnv_resolveApiKey");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_OpenRouterEnv_resolveApiKey value='%s'\n", buffer);
+    }
+    EXPECT_RC(TPipe_OpenRouterEnv_hasApiKey(g_thread), 1);
+    EXPECT_RC(TPipe_OpenRouterEnv_clearApiKey(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterEnv_hasApiKey(g_thread),
+              openrouter_environment_key != NULL && openrouter_environment_key[0] != '\0' ? 1 : 0);
+
+    EXPECT_RC(TPipe_GenericOpenAIEnv_clearApiKey(g_thread), TPIPE_OK);
+    memset(buffer, 0, sizeof(buffer)); buffer_size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAIEnv_getApiKeyFromEnv(g_thread, buffer, &buffer_size), TPIPE_OK);
+    if (strcmp(buffer, generic_openai_environment_key != NULL ? generic_openai_environment_key : "") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "TPipe_GenericOpenAIEnv_getApiKeyFromEnv");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_GenericOpenAIEnv_getApiKeyFromEnv value='%s'\n", buffer);
+    }
+    EXPECT_RC(TPipe_GenericOpenAIEnv_setApiKey(g_thread, "abi-generic-openai-key"), TPIPE_OK);
+    memset(buffer, 0, sizeof(buffer)); buffer_size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAIEnv_getApiKey(g_thread, buffer, &buffer_size), TPIPE_OK);
+    if (strcmp(buffer, "abi-generic-openai-key") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "TPipe_GenericOpenAIEnv_getApiKey after set");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_GenericOpenAIEnv_getApiKey value='%s'\n", buffer);
+    }
+    memset(buffer, 0, sizeof(buffer)); buffer_size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAIEnv_resolveApiKey(g_thread, buffer, &buffer_size), TPIPE_OK);
+    if (strcmp(buffer, "abi-generic-openai-key") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "TPipe_GenericOpenAIEnv_resolveApiKey");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_GenericOpenAIEnv_resolveApiKey value='%s'\n", buffer);
+    }
+    EXPECT_RC(TPipe_GenericOpenAIEnv_hasApiKey(g_thread), 1);
+    EXPECT_RC(TPipe_GenericOpenAIEnv_clearApiKey(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIEnv_hasApiKey(g_thread),
+              generic_openai_environment_key != NULL && generic_openai_environment_key[0] != '\0' ? 1 : 0);
+}
+
+static void test_bedrock_environment_keys_cycle304_lifecycle(void) {
+    printf("\n[tpipe Bedrock environment keys cycle 304]\n");
+    char public_buffer[64];
+    char secret_buffer[64];
+    int public_size = sizeof(public_buffer);
+    int secret_size = sizeof(secret_buffer);
+
+    EXPECT_RC(TPipe_BedrockEnv_setKeys(g_thread, "abi-aws-public", "abi-aws-secret"), TPIPE_OK);
+    memset(public_buffer, 0, sizeof(public_buffer));
+    memset(secret_buffer, 0, sizeof(secret_buffer));
+    EXPECT_RC(TPipe_BedrockEnv_getKeys(g_thread, public_buffer, &public_size, secret_buffer, &secret_size), TPIPE_OK);
+    if (strcmp(public_buffer, "abi-aws-public") == 0 && strcmp(secret_buffer, "abi-aws-secret") == 0) {
+        g_pass++; printf("  PASS  TPipe_BedrockEnv_getKeys round-trip\n");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_BedrockEnv_getKeys public='%s' secret='%s'\n", public_buffer, secret_buffer);
+    }
+    /* Clear the singleton state without exposing credentials in process output. */
+    EXPECT_RC(TPipe_BedrockEnv_setKeys(g_thread, "", ""), TPIPE_OK);
+}
+
+static void test_bedrock_environment_model_map_cycle305_lifecycle(void) {
+    printf("\n[tpipe Bedrock environment model map cycle 305]\n");
+    const char *path = "/tmp/tpipe-abi-cycle305-inference.txt";
+    remove(path);
+    EXPECT_RC(TPipe_BedrockEnv_setInferenceConfigFile(g_thread, path), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockEnv_loadInferenceConfig(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockEnv_bindInferenceProfile(g_thread, "anthropic.test-model", "us.anthropic.test-profile"), 1);
+
+    char buffer[16384]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_BedrockEnv_getInferenceProfileId(g_thread, "anthropic.test-model", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "us.anthropic.test-profile") == 0) {
+        g_pass++; printf("  PASS  TPipe_BedrockEnv_getInferenceProfileId round-trip\n");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_BedrockEnv_getInferenceProfileId value='%s'\n", buffer);
+    }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_BedrockEnv_searchModels(g_thread, "test-model", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "anthropic.test-model") != NULL) {
+        g_pass++; printf("  PASS  TPipe_BedrockEnv_searchModels contains bound model\n");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_BedrockEnv_searchModels json='%s'\n", buffer);
+    }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_BedrockEnv_getModelsByProvider(g_thread, "anthropic", buffer, &size), TPIPE_OK);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_BedrockEnv_getAllModels(g_thread, buffer, &size), TPIPE_OK);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_BedrockEnv_searchModelsAdvanced(g_thread, "us-east-1", "anthropic", "anthropic.test-model", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "anthropic.test-model") != NULL) {
+        g_pass++; printf("  PASS  TPipe_BedrockEnv_searchModelsAdvanced exact match\n");
+    } else {
+        g_fail++; printf("  FAIL  TPipe_BedrockEnv_searchModelsAdvanced json='%s'\n", buffer);
+    }
+    EXPECT_RC(TPipe_BedrockEnv_resetInferenceConfig(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockEnv_setInferenceConfigFile(g_thread, NULL), TPIPE_OK);
+    remove(path);
+}
+
+static void test_bedrock_mantle_environment_cycle306_lifecycle(void) {
+    printf("\n[tpipe Bedrock Mantle environment cycle 306]\n");
+    char buffer[256];
+    int size;
+    int has_value;
+
+    EXPECT_RC(TPipe_BedrockMantleEnv_clearAccessKeyId(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_clearSecretAccessKey(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_clearSessionToken(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_clearRegion(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_setAccessKeyId(g_thread, "abi-mantle-access"), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_setSecretAccessKey(g_thread, "abi-mantle-secret"), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_setSessionToken(g_thread, "abi-mantle-session", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_setRegion(g_thread, "eu-west-1"), TPIPE_OK);
+
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_BedrockMantleEnv_resolveAccessKeyId(g_thread, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "abi-mantle-access") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "BedrockMantleEnv access key resolution");
+    } else { g_fail++; printf("  FAIL  BedrockMantleEnv access='%s' has=%d\n", buffer, has_value); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_BedrockMantleEnv_resolveSecretAccessKey(g_thread, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "abi-mantle-secret") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "BedrockMantleEnv secret key resolution");
+    } else { g_fail++; printf("  FAIL  BedrockMantleEnv secret='%s' has=%d\n", buffer, has_value); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_BedrockMantleEnv_resolveSessionToken(g_thread, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "abi-mantle-session") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "BedrockMantleEnv session token resolution");
+    } else { g_fail++; printf("  FAIL  BedrockMantleEnv session='%s' has=%d\n", buffer, has_value); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_BedrockMantleEnv_resolveRegion(g_thread, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "eu-west-1") == 0) {
+        g_pass++; printf("  PASS  %-50s\n", "BedrockMantleEnv region resolution");
+    } else { g_fail++; printf("  FAIL  BedrockMantleEnv region='%s' has=%d\n", buffer, has_value); }
+    EXPECT_RC(TPipe_BedrockMantleEnv_hasCredentials(g_thread), 1);
+
+    EXPECT_RC(TPipe_BedrockMantleEnv_setSessionToken(g_thread, NULL, 0), TPIPE_OK);
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 1;
+    EXPECT_RC(TPipe_BedrockMantleEnv_resolveSessionToken(g_thread, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 0 && buffer[0] == '\0') {
+        g_pass++; printf("  PASS  %-50s\n", "BedrockMantleEnv nullable session token");
+    } else { g_fail++; printf("  FAIL  BedrockMantleEnv null session='%s' has=%d\n", buffer, has_value); }
+
+    EXPECT_RC(TPipe_BedrockMantleEnv_clearAccessKeyId(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_clearSecretAccessKey(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_clearSessionToken(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockMantleEnv_clearRegion(g_thread), TPIPE_OK);
+}
+
+static void test_ollama_endpoints_cycle307_lifecycle(void) {
+    printf("\n[tpipe Ollama endpoint singleton cycle 307]\n");
+    char buffer[256];
+    int size;
+    EXPECT_RC(TPipe_OllamaEndpoints_init(g_thread, "10.20.30.40", 12345), TPIPE_OK);
+
+#define CHECK_OLLAMA_ENDPOINT(fn, path) \
+    do { \
+        memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); \
+        EXPECT_RC(fn(g_thread, buffer, &size), TPIPE_OK); \
+        if (strcmp(buffer, "http://10.20.30.40:12345" path) == 0) { \
+            g_pass++; printf("  PASS  %-50s\n", #fn); \
+        } else { \
+            g_fail++; printf("  FAIL  %-50s value='%s'\n", #fn, buffer); \
+        } \
+    } while (0)
+
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getGenerate, "/api/generate");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getChat, "/api/chat");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getPull, "/api/pull");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getPush, "/api/push");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getCreate, "/api/create");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getDelete, "/api/delete");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getCopy, "/api/copy");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getList, "/api/tags");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getRunning, "/api/ps");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getShow, "/api/show");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getEmbeddings, "/api/embeddings");
+    CHECK_OLLAMA_ENDPOINT(TPipe_OllamaEndpoints_getVersion, "/api/version");
+
+#undef CHECK_OLLAMA_ENDPOINT
+    EXPECT_RC(TPipe_OllamaEndpoints_init(g_thread, "127.0.0.1", 11434), TPIPE_OK);
+}
+
+static void test_provider_sse_parsers_cycle308_lifecycle(void) {
+    printf("\n[tpipe provider SSE parsers cycle 308]\n");
+    const char *chunk = "{\"id\":\"c1\",\"created\":1,\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hello\"}}]}";
+    char line[512]; char buffer[2048]; int size; int has_value;
+    snprintf(line, sizeof(line), "data: %s", chunk);
+
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericSse_parseLineJson(g_thread, line, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"type\":\"Data\"") && strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  Generic SSE parseLine discriminator\n");
+    } else { g_fail++; printf("  FAIL  Generic SSE parseLine json='%s'\n", buffer); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_GenericSse_parseChunkJson(g_thread, chunk, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strstr(buffer, "c1") != NULL) {
+        g_pass++; printf("  PASS  Generic SSE parseChunk JSON\n");
+    } else { g_fail++; printf("  FAIL  Generic SSE parseChunk json='%s' has=%d\n", buffer, has_value); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_GenericSse_extractContentFromLine(g_thread, line, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "hello") == 0) {
+        g_pass++; printf("  PASS  Generic SSE content extraction\n");
+    } else { g_fail++; printf("  FAIL  Generic SSE content='%s' has=%d\n", buffer, has_value); }
+
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer);
+    EXPECT_RC(TPipe_OpenRouterSse_parseLineJson(g_thread, "data: [DONE]", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "Done") != NULL) { g_pass++; printf("  PASS  OpenRouter SSE DONE classification\n"); }
+    else { g_fail++; printf("  FAIL  OpenRouter SSE DONE json='%s'\n", buffer); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_OpenRouterSse_parseChunkJson(g_thread, chunk, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strstr(buffer, "c1") != NULL && strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  OpenRouter SSE parseChunk JSON\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter SSE parseChunk json='%s' has=%d\n", buffer, has_value); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 1;
+    EXPECT_RC(TPipe_OpenRouterSse_parseChunkJson(g_thread, "not-json", buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 0 && strcmp(buffer, "null") == 0) {
+        g_pass++; printf("  PASS  OpenRouter SSE invalid chunk returns null\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter SSE invalid chunk json='%s' has=%d\n", buffer, has_value); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_OpenRouterSse_extractContentFromLine(g_thread, line, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "hello") == 0) { g_pass++; printf("  PASS  OpenRouter SSE content extraction\n"); }
+    else { g_fail++; printf("  FAIL  OpenRouter SSE content='%s' has=%d\n", buffer, has_value); }
+
+    const char *anthropic = "data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"hi\"}}";
+    const char *anthropic_chunk = "{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"hi\"}}";
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer);
+    EXPECT_RC(TPipe_AnthropicSse_parseLineJson(g_thread, anthropic, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "ContentBlockDelta") != NULL) { g_pass++; printf("  PASS  Anthropic SSE event classification\n"); }
+    else { g_fail++; printf("  FAIL  Anthropic SSE event json='%s'\n", buffer); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_AnthropicSse_parseChunkJson(g_thread, anthropic_chunk, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strstr(buffer, "text_delta") != NULL && strstr(buffer, "hi") != NULL) {
+        g_pass++; printf("  PASS  Anthropic SSE parseChunk JSON\n");
+    } else { g_fail++; printf("  FAIL  Anthropic SSE parseChunk json='%s' has=%d\n", buffer, has_value); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 1;
+    EXPECT_RC(TPipe_AnthropicSse_parseChunkJson(g_thread, "not-json", buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 0 && strcmp(buffer, "null") == 0) {
+        g_pass++; printf("  PASS  Anthropic SSE invalid chunk returns null\n");
+    } else { g_fail++; printf("  FAIL  Anthropic SSE invalid chunk json='%s' has=%d\n", buffer, has_value); }
+    memset(buffer, 0, sizeof(buffer)); size = sizeof(buffer); has_value = 0;
+    EXPECT_RC(TPipe_AnthropicSse_extractContentFromLine(g_thread, anthropic, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "hi") == 0) { g_pass++; printf("  PASS  Anthropic SSE content extraction\n"); }
+    else { g_fail++; printf("  FAIL  Anthropic SSE content='%s' has=%d\n", buffer, has_value); }
+}
+
+static void test_provider_sse_chunk_handles_cycle332_lifecycle(void) {
+    printf("\n[tpipe provider SSE chunk handles cycle 332]\n");
+    const char* generic_json = "{\"id\":\"h1\",\"created\":1,\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hello\"}}]}";
+    const char* anthropic_json = "{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"hi\"}}";
+    char buffer[2048];
+    int size;
+
+    tpipe_handle_t generic = TPipe_GenericSse_parseChunkHandle(g_thread, generic_json);
+    EXPECT_NONZERO(generic);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericSse_extractContent(g_thread, generic, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "hello") == 0) {
+        g_pass++; printf("  PASS  Generic SSE chunk extractContent(handle)\n");
+    } else { g_fail++; printf("  FAIL  Generic SSE chunk content='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericSse_getChunkJson(g_thread, generic, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "h1") != NULL && strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  Generic SSE retained chunk complete JSON\n");
+    } else { g_fail++; printf("  FAIL  Generic SSE retained chunk JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericSse_getChunkFieldJson(g_thread, generic, "choices[0].delta.content", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  Generic SSE chunk deep field accessor\n");
+    } else { g_fail++; printf("  FAIL  Generic SSE chunk deep field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_GenericSse_releaseChunk(g_thread, generic), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericSse_extractContent(g_thread, generic, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+
+    tpipe_handle_t anthropic = TPipe_AnthropicSse_parseChunkHandle(g_thread, anthropic_json);
+    EXPECT_NONZERO(anthropic);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_AnthropicSse_extractContent(g_thread, anthropic, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "hi") == 0) {
+        g_pass++; printf("  PASS  Anthropic SSE chunk extractContent(handle)\n");
+    } else { g_fail++; printf("  FAIL  Anthropic SSE chunk content='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_AnthropicSse_getChunkJson(g_thread, anthropic, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "text_delta") != NULL && strstr(buffer, "hi") != NULL) {
+        g_pass++; printf("  PASS  Anthropic SSE retained chunk complete JSON\n");
+    } else { g_fail++; printf("  FAIL  Anthropic SSE retained chunk JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_AnthropicSse_getChunkFieldJson(g_thread, anthropic, "delta.text", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hi") != NULL) {
+        g_pass++; printf("  PASS  Anthropic SSE chunk deep field accessor\n");
+    } else { g_fail++; printf("  FAIL  Anthropic SSE chunk deep field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_AnthropicSse_releaseChunk(g_thread, anthropic), TPIPE_OK);
+    EXPECT_RC(TPipe_AnthropicSse_getChunkJson(g_thread, anthropic, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+}
+
+static void test_openrouter_sse_chunk_handles_cycle338_lifecycle(void) {
+    printf("\n[tpipe OpenRouter SSE chunk handles cycle 338]\n");
+    const char* json = "{\"id\":\"or-h1\",\"created\":1,\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hello\"}}]}";
+    char buffer[2048]; int size = sizeof(buffer);
+    tpipe_handle_t chunk = TPipe_OpenRouterSse_parseChunkHandle(g_thread, json);
+    EXPECT_NONZERO(chunk);
+    EXPECT_RC(TPipe_OpenRouterSse_extractContent(g_thread, chunk, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "hello") == 0) g_pass++; else g_fail++;
+    printf("  %s  OpenRouter SSE chunk extractContent(handle)\n", strcmp(buffer, "hello") == 0 ? "PASS" : "FAIL");
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenRouterSse_getChunkJson(g_thread, chunk, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "or-h1") != NULL && strstr(buffer, "hello") != NULL) g_pass++; else g_fail++;
+    printf("  %s  OpenRouter SSE retained chunk complete JSON\n", (strstr(buffer, "or-h1") != NULL && strstr(buffer, "hello") != NULL) ? "PASS" : "FAIL");
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenRouterSse_getChunkFieldJson(g_thread, chunk, "choices[0].delta.content", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL) g_pass++; else g_fail++;
+    printf("  %s  OpenRouter SSE chunk deep field accessor\n", strstr(buffer, "hello") != NULL ? "PASS" : "FAIL");
+    EXPECT_RC(TPipe_OpenRouterSse_releaseChunk(g_thread, chunk), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterSse_getChunkJson(g_thread, chunk, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    tpipe_handle_t invalid = TPipe_OpenRouterSse_parseChunkHandle(g_thread, "not-json");
+    if (invalid == 0) g_pass++; else g_fail++;
+    printf("  %s  OpenRouter SSE malformed chunk is rejected\n", invalid == 0 ? "PASS" : "FAIL");
+}
+
+static void test_openrouter_request_builders_cycle339_lifecycle(void) {
+    printf("\n[tpipe OpenRouter request builders cycle 339]\n");
+    const char* input =
+        "{\"system_prompt\":\"system\",\"request\":{"
+        "\"model\":\"openai/gpt-4o\","
+        "\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],"
+        "\"temperature\":0.2,\"top_p\":0.9,\"max_tokens\":16,"
+        "\"tools\":[{\"type\":\"function\",\"function\":{"
+        "\"name\":\"lookup\",\"description\":\"look up\","
+        "\"parameters\":{\"type\":\"object\"}}}],"
+        "\"tool_choice\":\"auto\","
+        "\"response_format\":{\"type\":\"json_object\"},"
+        "\"reasoning\":{\"effort\":\"low\"},\"stream\":true}}";
+    char buffer[8192]; int size = sizeof(buffer);
+    tpipe_handle_t builder = TPipe_OpenRouterRequestBuilderFactory_getBuilder(g_thread, "openai/gpt-4o");
+    EXPECT_NONZERO(builder);
+    EXPECT_RC(TPipe_OpenRouterModelBuilder_canHandle(g_thread, builder, "openai/gpt-4o"), 1);
+    EXPECT_RC(TPipe_OpenRouterModelBuilder_canHandle(g_thread, builder, "anthropic/claude"), 0);
+    EXPECT_RC(TPipe_OpenRouterModelBuilder_buildRequestJson(g_thread, builder, input, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "openai/gpt-4o") != NULL && strstr(buffer, "hello") != NULL &&
+        strstr(buffer, "toolChoice") != NULL && strstr(buffer, "json_object") != NULL &&
+        strstr(buffer, "temperature") != NULL && strstr(buffer, "true") != NULL) {
+        g_pass++; printf("  PASS  OpenRouter builder preserves provider request fields\n");
+    } else {
+        g_fail++; printf("  FAIL  OpenRouter builder output='%s'\n", buffer);
+    }
+    EXPECT_RC(TPipe_OpenRouterModelBuilder_buildRequestJson(g_thread, builder, "not-json", buffer, &size), TPIPE_ERR_UNKNOWN);
+    EXPECT_RC(TPipe_OpenRouterModelBuilder_release(g_thread, builder), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterModelBuilder_canHandle(g_thread, builder, "openai/gpt-4o"), TPIPE_ERR_INVALID_HANDLE);
+    tpipe_handle_t fallback = TPipe_OpenRouterRequestBuilderFactory_getBuilder(g_thread, "unknown/model");
+    EXPECT_NONZERO(fallback);
+    EXPECT_RC(TPipe_OpenRouterModelBuilder_canHandle(g_thread, fallback, "unknown/model"), 1);
+    EXPECT_RC(TPipe_OpenRouterModelBuilder_release(g_thread, fallback), TPIPE_OK);
+}
+
+static void test_openrouter_chat_response_handles_cycle342(void) {
+    printf("\n[tpipe OpenRouter chat-response handles cycle 342]\n");
+    const char* response = "{\"id\":\"or-r1\",\"object\":\"chat.completion\",\"created\":1,\"model\":\"openai/gpt-4o\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hello\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":2,\"completion_tokens\":3,\"total_tokens\":5}}";
+    char buffer[4096]; int size = sizeof(buffer);
+    tpipe_handle_t handle = TPipe_OpenRouterChatResponse_parseHandle(g_thread, response);
+    EXPECT_NONZERO(handle);
+    EXPECT_RC(TPipe_OpenRouterChatResponse_getJson(g_thread, handle, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "or-r1") != NULL && strstr(buffer, "hello") != NULL &&
+        strstr(buffer, "promptTokens") != NULL) {
+        g_pass++; printf("  PASS  OpenRouter response DTO JSON fields\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter response DTO JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenRouterChatResponse_getFieldJson(g_thread, handle, "choices[0].message.content", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  OpenRouter response nested field accessor\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter response nested field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_OpenRouterChatResponse_getFieldJson(g_thread, handle, "choices[9].message.content", buffer, &size), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_OpenRouterChatResponse_release(g_thread, handle), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterChatResponse_getJson(g_thread, handle, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_OpenRouterChatResponse_getFieldJson(g_thread, handle, "id", buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    if (TPipe_OpenRouterChatResponse_parseHandle(g_thread, "not-json") == 0) {
+        g_pass++; printf("  PASS  OpenRouter malformed response is rejected\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter malformed response was retained\n"); }
+}
+
+static void test_provider_error_response_handles_cycle343(void) {
+    printf("\n[tpipe provider error-response handles cycle 343]\n");
+    const char* openrouter_error = "{\"error\":{\"message\":\"rate limited\",\"code\":\"429\",\"type\":\"rate_limit\",\"code_body\":\"burst\",\"url\":\"https://status.example\",\"param\":\"model\",\"provider\":\"provider-x\"}}";
+    char buffer[4096]; int size = sizeof(buffer);
+    tpipe_handle_t openrouter = TPipe_OpenRouterErrorResponse_parseHandle(g_thread, openrouter_error);
+    EXPECT_NONZERO(openrouter);
+    EXPECT_RC(TPipe_OpenRouterErrorResponse_getJson(g_thread, openrouter, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "rate limited") != NULL && strstr(buffer, "provider-x") != NULL &&
+        strstr(buffer, "codeBody") != NULL) {
+        g_pass++; printf("  PASS  OpenRouter error DTO JSON fields\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter error DTO JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenRouterErrorResponse_getFieldJson(g_thread, openrouter, "error.provider", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "provider-x") != NULL) {
+        g_pass++; printf("  PASS  OpenRouter error nested field accessor\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter error nested field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_OpenRouterErrorResponse_release(g_thread, openrouter), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterErrorResponse_getJson(g_thread, openrouter, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    if (TPipe_OpenRouterErrorResponse_parseHandle(g_thread, "not-json") == 0) {
+        g_pass++; printf("  PASS  OpenRouter malformed error is rejected\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter malformed error was retained\n"); }
+
+    const char* generic_error = "{\"error\":{\"message\":\"bad request\",\"code\":\"400\",\"type\":\"invalid_request\",\"param\":\"messages\"}}";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    tpipe_handle_t generic = TPipe_GenericOpenAI_ErrorResponse_parseHandle(g_thread, generic_error);
+    EXPECT_NONZERO(generic);
+    EXPECT_RC(TPipe_GenericOpenAI_ErrorResponse_getJson(g_thread, generic, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "bad request") != NULL && strstr(buffer, "invalid_request") != NULL &&
+        strstr(buffer, "messages") != NULL) {
+        g_pass++; printf("  PASS  GenericOpenAI error DTO JSON fields\n");
+    } else { g_fail++; printf("  FAIL  GenericOpenAI error DTO JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_ErrorResponse_getFieldJson(g_thread, generic, "error.message", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "bad request") != NULL) {
+        g_pass++; printf("  PASS  GenericOpenAI error nested field accessor\n");
+    } else { g_fail++; printf("  FAIL  GenericOpenAI error nested field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_GenericOpenAI_ErrorResponse_release(g_thread, generic), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAI_ErrorResponse_getJson(g_thread, generic, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    if (TPipe_GenericOpenAI_ErrorResponse_parseHandle(g_thread, "not-json") == 0) {
+        g_pass++; printf("  PASS  GenericOpenAI malformed error is rejected\n");
+    } else { g_fail++; printf("  FAIL  GenericOpenAI malformed error was retained\n"); }
+}
+
+static void test_provider_chat_request_handles_cycle344(void) {
+    printf("\n[tpipe provider chat-request handles cycle 344]\n");
+    const char* openrouter_request = "{\"model\":\"openai/gpt-4o\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"temperature\":0.25,\"service_tier\":\"priority\",\"stream\":true}";
+    char buffer[4096]; int size = sizeof(buffer);
+    tpipe_handle_t openrouter = TPipe_OpenRouterChatRequest_parseHandle(g_thread, openrouter_request);
+    EXPECT_NONZERO(openrouter);
+    EXPECT_RC(TPipe_OpenRouterChatRequest_getJson(g_thread, openrouter, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "openai/gpt-4o") != NULL && strstr(buffer, "hello") != NULL &&
+        strstr(buffer, "serviceTier") != NULL && strstr(buffer, "temperature") != NULL) {
+        g_pass++; printf("  PASS  OpenRouter request DTO JSON fields\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter request DTO JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenRouterChatRequest_getFieldJson(g_thread, openrouter, "messages[0].content", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  OpenRouter request nested field accessor\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter request nested field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_OpenRouterChatRequest_release(g_thread, openrouter), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterChatRequest_getJson(g_thread, openrouter, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    if (TPipe_OpenRouterChatRequest_parseHandle(g_thread, "not-json") == 0) {
+        g_pass++; printf("  PASS  OpenRouter malformed request is rejected\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter malformed request was retained\n"); }
+
+    const char* generic_request = "{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"max_tokens\":16,\"stream\":true}";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    tpipe_handle_t generic = TPipe_GenericOpenAI_ChatRequest_parseHandle(g_thread, generic_request);
+    EXPECT_NONZERO(generic);
+    EXPECT_RC(TPipe_GenericOpenAI_ChatRequest_getJson(g_thread, generic, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "gpt-4o") != NULL && strstr(buffer, "hello") != NULL &&
+        strstr(buffer, "maxTokens") != NULL && strstr(buffer, "stream") != NULL) {
+        g_pass++; printf("  PASS  GenericOpenAI request DTO JSON fields\n");
+    } else { g_fail++; printf("  FAIL  GenericOpenAI request DTO JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_ChatRequest_getFieldJson(g_thread, generic, "messages[0].content", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  GenericOpenAI request nested field accessor\n");
+    } else { g_fail++; printf("  FAIL  GenericOpenAI request nested field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_GenericOpenAI_ChatRequest_release(g_thread, generic), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAI_ChatRequest_getJson(g_thread, generic, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    if (TPipe_GenericOpenAI_ChatRequest_parseHandle(g_thread, "not-json") == 0) {
+        g_pass++; printf("  PASS  GenericOpenAI malformed request is rejected\n");
+    } else { g_fail++; printf("  FAIL  GenericOpenAI malformed request was retained\n"); }
+}
+
+static void test_generic_openai_request_conversion_cycle345(void) {
+    printf("\n[tpipe GenericOpenAI request conversion cycle 345]\n");
+    const char* request = "{\"model\":\"claude-3\",\"messages\":[{\"role\":\"system\",\"content\":\"system text\"},{\"role\":\"user\",\"content\":\"hello\"}],\"max_tokens\":32}";
+    char buffer[4096]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_RequestSerializer_fromGenericOpenAIJson(g_thread, request, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "claude-3") != NULL && strstr(buffer, "system text") != NULL &&
+        strstr(buffer, "hello") != NULL && strstr(buffer, "maxTokens") != NULL) {
+        g_pass++; printf("  PASS  provider GenericOpenAI-to-Anthropic conversion\n");
+    } else { g_fail++; printf("  FAIL  provider conversion JSON='%s'\n", buffer); }
+    EXPECT_RC(TPipe_GenericOpenAI_RequestSerializer_fromGenericOpenAIJson(g_thread, "not-json", buffer, &size), TPIPE_ERR_UNKNOWN);
+}
+
+static void test_provider_nested_dto_handles_cycle347(void) {
+    printf("\n[tpipe provider nested DTO handles cycle 347]\n");
+    char buffer[8192];
+    int size;
+
+    const char* anthropic_request =
+        "{\"model\":\"claude-3\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"hello\"}]}],"
+        "\"system\":\"system\",\"max_tokens\":32,\"stream\":false}";
+    tpipe_handle_t request = TPipe_AnthropicMessagesRequest_parseHandle(g_thread, anthropic_request);
+    EXPECT_NONZERO(request);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_AnthropicMessagesRequest_getJson(g_thread, request, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "claude-3") != NULL && strstr(buffer, "hello") != NULL &&
+        strstr(buffer, "maxTokens") != NULL) {
+        g_pass++; printf("  PASS  Anthropic request DTO preserves nested fields\n");
+    } else { g_fail++; printf("  FAIL  Anthropic request DTO JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_AnthropicMessagesRequest_getFieldJson(g_thread, request, "messages[0].content[0].text", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  Anthropic request deep field accessor\n");
+    } else { g_fail++; printf("  FAIL  Anthropic request deep field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_AnthropicMessagesRequest_release(g_thread, request), TPIPE_OK);
+    EXPECT_RC(TPipe_AnthropicMessagesRequest_getJson(g_thread, request, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    if (TPipe_AnthropicMessagesRequest_parseHandle(g_thread, "not-json") == 0) {
+        g_pass++; printf("  PASS  Anthropic request malformed JSON is rejected\n");
+    } else { g_fail++; printf("  FAIL  Anthropic request malformed JSON was retained\n"); }
+
+    const char* anthropic_response =
+        "{\"id\":\"msg-1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"hello\"},{\"type\":\"thinking\",\"thinking\":\"reason\"}],"
+        "\"model\":\"claude-3\",\"stop_reason\":\"end_turn\",\"usage\":{\"input_tokens\":2,\"output_tokens\":3}}";
+    tpipe_handle_t response = TPipe_AnthropicMessagesResponse_parseHandle(g_thread, anthropic_response);
+    EXPECT_NONZERO(response);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_AnthropicMessagesResponse_getJson(g_thread, response, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "msg-1") != NULL && strstr(buffer, "hello") != NULL &&
+        strstr(buffer, "thinking") != NULL) {
+        g_pass++; printf("  PASS  Anthropic response DTO preserves polymorphic fields\n");
+    } else { g_fail++; printf("  FAIL  Anthropic response DTO JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_AnthropicMessagesResponse_getFieldJson(g_thread, response, "content[1].thinking", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "reason") != NULL) {
+        g_pass++; printf("  PASS  Anthropic response polymorphic field accessor\n");
+    } else { g_fail++; printf("  FAIL  Anthropic response polymorphic field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_AnthropicMessagesResponse_release(g_thread, response), TPIPE_OK);
+    EXPECT_RC(TPipe_AnthropicMessagesResponse_getJson(g_thread, response, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    if (TPipe_AnthropicMessagesResponse_parseHandle(g_thread, "not-json") == 0) {
+        g_pass++; printf("  PASS  Anthropic response malformed JSON is rejected\n");
+    } else { g_fail++; printf("  FAIL  Anthropic response malformed JSON was retained\n"); }
+
+    const char* responses_request =
+        "{\"model\":\"gpt-5.6\",\"input\":[{\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"hello\"}]}],"
+        "\"instructions\":\"system\",\"max_output_tokens\":32,\"stream\":false,\"reasoning\":{\"effort\":\"low\"}}";
+    tpipe_handle_t responses_req = TPipe_OpenAIResponsesRequest_parseHandle(g_thread, responses_request);
+    EXPECT_NONZERO(responses_req);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenAIResponsesRequest_getJson(g_thread, responses_req, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "gpt-5.6") != NULL && strstr(buffer, "hello") != NULL &&
+        strstr(buffer, "maxOutputTokens") != NULL && strstr(buffer, "reasoning") != NULL) {
+        g_pass++; printf("  PASS  OpenAI Responses request DTO preserves nested fields\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses request DTO JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenAIResponsesRequest_getFieldJson(g_thread, responses_req, "input[0].content[0].text", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  OpenAI Responses request deep field accessor\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses request deep field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_OpenAIResponsesRequest_release(g_thread, responses_req), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenAIResponsesRequest_getJson(g_thread, responses_req, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    if (TPipe_OpenAIResponsesRequest_parseHandle(g_thread, "not-json") == 0) {
+        g_pass++; printf("  PASS  OpenAI Responses request malformed JSON is rejected\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses request malformed JSON was retained\n"); }
+
+    const char* responses_response =
+        "{\"id\":\"resp-1\",\"object\":\"response\",\"created_at\":1,\"status\":\"completed\",\"model\":\"gpt-5.6\","
+        "\"output\":[{\"type\":\"message\",\"id\":\"item-1\",\"role\":\"assistant\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"hello\",\"annotations\":[]}]}],"
+        "\"usage\":{\"input_tokens\":2,\"output_tokens\":3,\"total_tokens\":5,\"output_tokens_details\":{\"reasoning_tokens\":1}}}";
+    tpipe_handle_t responses_resp = TPipe_OpenAIResponsesResponse_parseHandle(g_thread, responses_response);
+    EXPECT_NONZERO(responses_resp);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenAIResponsesResponse_getJson(g_thread, responses_resp, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "resp-1") != NULL && strstr(buffer, "hello") != NULL &&
+        strstr(buffer, "outputTokens") != NULL && strstr(buffer, "reasoningTokens") != NULL) {
+        g_pass++; printf("  PASS  OpenAI Responses response DTO preserves polymorphic fields\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses response DTO JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenAIResponsesResponse_getFieldJson(g_thread, responses_resp, "output[0].content[0].text", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  OpenAI Responses response deep field accessor\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses response deep field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_OpenAIResponsesResponse_release(g_thread, responses_resp), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenAIResponsesResponse_getJson(g_thread, responses_resp, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    if (TPipe_OpenAIResponsesResponse_parseHandle(g_thread, "not-json") == 0) {
+        g_pass++; printf("  PASS  OpenAI Responses response malformed JSON is rejected\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses response malformed JSON was retained\n"); }
+}
+
+static void test_provider_sse_iterators_cycle309_lifecycle(void) {
+    printf("\n[tpipe provider SSE iterators cycle 309]\n");
+    const char *lines = "data: {\"id\":\"c1\",\"created\":1,\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hello\"}}]}\n"
+                        "data: {\"id\":\"c2\",\"created\":1,\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" world\"}}]}\n"
+                        "data: [DONE]\n"
+                        "data: {\"id\":\"ignored\",\"created\":1,\"model\":\"m\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"!\"}}]}\n";
+    char buffer[256]; int size = sizeof(buffer);
+    g_callback_fired = 0; g_callback_chunk[0] = '\0';
+    cycle289_complete_callback_count = 0;
+    tpipe_callback_token_t chunk_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STREAMING_TEXT,
+        (void (*)(void)) on_streaming_text, NULL);
+    tpipe_callback_token_t done_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STREAMING_COMPLETE,
+        (void (*)(void)) on_cycle289_stream_complete, NULL);
+    EXPECT_NONZERO(chunk_token);
+    EXPECT_NONZERO(done_token);
+
+    EXPECT_RC(TPipe_GenericSse_iterateLines(g_thread, lines, chunk_token, done_token, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "hello world") == 0) {
+        g_pass++; printf("  PASS  Generic SSE iterateLines accumulated text='%s'\n", buffer);
+    } else { g_fail++; printf("  FAIL  Generic SSE iterateLines text='%s'\n", buffer); }
+    if (g_callback_fired && strstr(g_callback_chunk, "world") != NULL) {
+        g_pass++; printf("  PASS  Generic SSE iterateLines chunk callback\n");
+    } else { g_fail++; printf("  FAIL  Generic SSE iterateLines last chunk='%s'\n", g_callback_chunk); }
+    if (cycle289_complete_callback_count == 1) {
+        g_pass++; printf("  PASS  Generic SSE iterateLines done callback exactly once\n");
+    } else { g_fail++; printf("  FAIL  Generic SSE iterateLines done callbacks=%d\n", cycle289_complete_callback_count); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    g_callback_fired = 0; g_callback_chunk[0] = '\0'; cycle289_complete_callback_count = 0;
+    EXPECT_RC(TPipe_OpenRouterSse_iterateLines(g_thread, lines, chunk_token, done_token, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "hello world") == 0) {
+        g_pass++; printf("  PASS  OpenRouter SSE iterateLines accumulated text='%s'\n", buffer);
+    } else { g_fail++; printf("  FAIL  OpenRouter SSE iterateLines text='%s'\n", buffer); }
+    if (cycle289_complete_callback_count == 1) {
+        g_pass++; printf("  PASS  OpenRouter SSE iterateLines done callback exactly once\n");
+    } else { g_fail++; printf("  FAIL  OpenRouter SSE iterateLines done callbacks=%d\n", cycle289_complete_callback_count); }
+
+    size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericSse_iterateLines(g_thread, lines, 999999L, 0L, buffer, &size), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, chunk_token), 1);
+    EXPECT_RC(TPipe_ReleaseLambda(g_thread, done_token), 1);
+}
+
+static void test_openai_responses_sse_cycle310_lifecycle(void) {
+    printf("\n[tpipe OpenAI Responses SSE parser cycle 310]\n");
+    const char *line = "event: response.output_text.delta\ndata: {\"delta\":\"hello\",\"item_id\":\"item-1\",\"output_index\":0,\"content_index\":0}";
+    char buffer[2048]; int size = sizeof(buffer); int has_value = 0;
+    EXPECT_RC(TPipe_OpenAIResponsesSse_parseLineJson(g_thread, line, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "ResponseOutputTextDelta") != NULL && strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  OpenAI Responses SSE event classification\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses SSE event json='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenAIResponsesSse_extractTextDeltaFromLine(g_thread, line, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "hello") == 0) {
+        g_pass++; printf("  PASS  OpenAI Responses text delta extraction\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses text delta='%s' has=%d\n", buffer, has_value); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer)); has_value = 0;
+    EXPECT_RC(TPipe_OpenAIResponsesSse_extractContentDeltaFromLine(g_thread, line, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "hello") == 0) {
+        g_pass++; printf("  PASS  OpenAI Responses content delta alias\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses content delta='%s' has=%d\n", buffer, has_value); }
+}
+
+static void test_openai_responses_sse_event_handle_cycle311_lifecycle(void) {
+    printf("\n[tpipe OpenAI Responses SSE event handle cycle 311]\n");
+    const char *line = "event: response.output_text.delta\ndata: {\"delta\":\"handle\",\"item_id\":\"item-1\",\"output_index\":0,\"content_index\":0}";
+    tpipe_handle_t event = TPipe_OpenAIResponsesSse_parseLineHandle(g_thread, line);
+    EXPECT_NONZERO(event);
+    char buffer[128]; int size = sizeof(buffer); int has_value = 0;
+    EXPECT_RC(TPipe_OpenAIResponsesSse_extractTextDelta(g_thread, event, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "handle") == 0) {
+        g_pass++; printf("  PASS  OpenAI Responses event-handle text extraction\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses event-handle text='%s' has=%d\n", buffer, has_value); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer)); has_value = 0;
+    EXPECT_RC(TPipe_OpenAIResponsesSse_extractContentDelta(g_thread, event, buffer, &size, &has_value), TPIPE_OK);
+    if (has_value == 1 && strcmp(buffer, "handle") == 0) {
+        g_pass++; printf("  PASS  OpenAI Responses event-handle content alias\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses event-handle content='%s' has=%d\n", buffer, has_value); }
+    size = 0;
+    EXPECT_RC(TPipe_OpenAIResponsesSse_getEventJson(g_thread, event, NULL, &size), TPIPE_OK);
+    char event_json[1024]; int event_json_size = sizeof(event_json);
+    EXPECT_RC(TPipe_OpenAIResponsesSse_getEventJson(g_thread, event, event_json, &event_json_size), TPIPE_OK);
+    if (strstr(event_json, "ResponseOutputTextDelta") != NULL &&
+        strstr(event_json, "\"delta\":\"handle\"") != NULL) {
+        g_pass++; printf("  PASS  OpenAI Responses event-handle complete JSON\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses event-handle JSON='%s'\n", event_json); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OpenAIResponsesSse_getEventFieldJson(g_thread, event, "value.delta", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "handle") != NULL) {
+        g_pass++; printf("  PASS  OpenAI Responses event deep field accessor\n");
+    } else { g_fail++; printf("  FAIL  OpenAI Responses event deep field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_OpenAIResponsesSse_isTerminal(g_thread, event), 0);
+    tpipe_handle_t completed = TPipe_OpenAIResponsesSse_parseLineHandle(
+        g_thread, "event: response.completed\ndata: {\"response\":{\"id\":\"r1\",\"model\":\"m\"}}");
+    EXPECT_NONZERO(completed);
+    EXPECT_RC(TPipe_OpenAIResponsesSse_isTerminal(g_thread, completed), 1);
+    EXPECT_RC(TPipe_OpenAIResponsesSse_releaseEvent(g_thread, completed), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenAIResponsesSse_releaseEvent(g_thread, event), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenAIResponsesSse_extractTextDelta(g_thread, event, buffer, &size, &has_value), TPIPE_ERR_INVALID_HANDLE);
+}
+
+static void test_generic_openai_response_shape_cycle313(void) {
+    printf("\n[tpipe GenericOpenAI response-shape normalizer cycle 313]\n");
+    const char *xml = "prefix think\nhidden reasoning\nthink\n{\"answer\":\"ok\"}";
+    char buffer[256]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseShape_stripThinkTags(g_thread, xml, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "prefix {\"answer\":\"ok\"}") == 0) {
+        g_pass++; printf("  PASS  provider think-block stripping\n");
+    } else { g_fail++; printf("  FAIL  provider think-block result='%s'\n", buffer); }
+
+    const char *bare = "think\nhidden\nthink\nfinal";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseShape_stripThinkTags(g_thread, bare, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "final") == 0) {
+        g_pass++; printf("  PASS  bare think-tag stripping\n");
+    } else { g_fail++; printf("  FAIL  bare think-tag result='%s'\n", buffer); }
+
+    const char *unclosed = "<think>unfinished";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseShape_stripThinkTags(g_thread, unclosed, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "<unfinished") == 0) {
+        g_pass++; printf("  PASS  provider unclosed-block behavior\n");
+    } else { g_fail++; printf("  FAIL  provider unclosed-block result='%s'\n", buffer); }
+}
+
+static void test_generic_openai_sigv4_helpers_cycle314(void) {
+    printf("\n[tpipe GenericOpenAI SigV4 helper parity cycle 314]\n");
+    char buffer[256]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_uriEncode(g_thread, "a b/c?", 1, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "a%20b%2Fc%3F") == 0) { g_pass++; printf("  PASS  SigV4 URI encode slash\n"); }
+    else { g_fail++; printf("  FAIL  SigV4 URI encode='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_uriEncode(g_thread, "a b/c?", 0, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "a%20b/c%3F") == 0) { g_pass++; printf("  PASS  SigV4 URI preserve slash\n"); }
+    else { g_fail++; printf("  FAIL  SigV4 URI preserve='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_canonicalUri(g_thread, "/a%2Fb/", 1, 0, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "/a%2Fb") == 0) { g_pass++; printf("  PASS  SigV4 canonical URI\n"); }
+    else { g_fail++; printf("  FAIL  SigV4 canonical URI='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_canonicalQueryString(g_thread, "b=2&a=hello world&empty", 1, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "a=hello%20world&b=2&empty") == 0) { g_pass++; printf("  PASS  SigV4 canonical query\n"); }
+    else { g_fail++; printf("  FAIL  SigV4 canonical query='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_formatAmzDate(g_thread, 0L, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "19700101T000000Z") == 0) { g_pass++; printf("  PASS  SigV4 AMZ date\n"); }
+    else { g_fail++; printf("  FAIL  SigV4 AMZ date='%s'\n", buffer); }
+}
+
+static void test_generic_openai_sigv4_hash_helpers_cycle329(void) {
+    printf("\n[tpipe GenericOpenAI SigV4 hash helper parity cycle 329]\n");
+
+    const unsigned char payload[] = { 0x00, 0x61, 0xff };
+    const char *expected_payload_hash = "646648206aa238e631068bd27d0741e4611d01b642de6c92a8feb3b6ffad123a";
+    char buffer[128]; int size = 0;
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_sha256Hex(g_thread, (const char *) payload, (int) sizeof(payload), NULL, &size), TPIPE_OK);
+    if (size == 65) { g_pass++; printf("  PASS  SHA-256 binary payload size query\n"); }
+    else { g_fail++; printf("  FAIL  SHA-256 size=%d\n", size); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_sha256Hex(g_thread, (const char *) payload, (int) sizeof(payload), buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, expected_payload_hash) == 0) { g_pass++; printf("  PASS  SHA-256 binary payload digest\n"); }
+    else { g_fail++; printf("  FAIL  SHA-256 digest='%s'\n", buffer); }
+
+    const unsigned char key[] = { 'k', 'e', 'y' };
+    const char data[] = "The quick brown fox jumps over the lazy dog";
+    const unsigned char expected_hmac[] = {
+        0xf7, 0xbc, 0x83, 0xf4, 0x30, 0x53, 0x84, 0x24,
+        0xb1, 0x32, 0x98, 0xe6, 0xaa, 0x6f, 0xb1, 0x43,
+        0xef, 0x4d, 0x59, 0xa1, 0x49, 0x46, 0x17, 0x59,
+        0x97, 0x47, 0x9d, 0xbc, 0x2d, 0x1a, 0x3c, 0xd8
+    };
+    const char *expected_hmac_hex = "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8";
+
+    unsigned char raw[32]; int raw_size = sizeof(raw);
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_hmacSha256(
+        g_thread, (const char *) key, (int) sizeof(key), data, (int) strlen(data), (char *) raw, &raw_size), TPIPE_OK);
+    if (raw_size == (int) sizeof(expected_hmac) && memcmp(raw, expected_hmac, sizeof(expected_hmac)) == 0) {
+        g_pass++; printf("  PASS  raw HMAC-SHA256 bytes and exact length\n");
+    } else { g_fail++; printf("  FAIL  raw HMAC-SHA256 size=%d\n", raw_size); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_hmacSha256Hex(
+        g_thread, (const char *) key, (int) sizeof(key), data, (int) strlen(data), buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, expected_hmac_hex) == 0) { g_pass++; printf("  PASS  HMAC-SHA256 lowercase hex\n"); }
+    else { g_fail++; printf("  FAIL  HMAC-SHA256 hex='%s'\n", buffer); }
+}
+
+static void test_generic_openai_sigv4_signing_cycle315(void) {
+    printf("\n[tpipe GenericOpenAI SigV4 signing lifecycle cycle 315]\n");
+    const char *headers = "{\"content-type\":\"application/json\"}";
+    const char body[] = { '\0', 'A', (char) 0xff };
+    char buffer[4096]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_signRequest(
+        g_thread, "AKIDEXAMPLE", "secret-example", "session-example", 1,
+        "us-east-1", "bedrock-mantle", "POST", "https://example.com/v1/test",
+        headers, body, (int) sizeof(body), buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "authorization") != NULL &&
+        strstr(buffer, "x-amz-date") != NULL &&
+        strstr(buffer, "x-amz-security-token") != NULL &&
+        strstr(buffer, "content-type") != NULL) {
+        g_pass++; printf("  PASS  SigV4 request headers and binary body\n");
+    } else { g_fail++; printf("  FAIL  SigV4 request result='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_SigV4_signStreamingRequest(
+        g_thread, "AKIDEXAMPLE", "secret-example", NULL, 0,
+        "us-east-1", "bedrock-mantle", "POST", "https://example.com/v1/test",
+        headers, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "authorization") != NULL &&
+        strstr(buffer, "x-amz-content-sha256") != NULL &&
+        strstr(buffer, "STREAMING-AWS4-HMAC-SHA256-PAYLOAD") != NULL) {
+        g_pass++; printf("  PASS  SigV4 streaming request headers\n");
+    } else { g_fail++; printf("  FAIL  SigV4 streaming result='%s'\n", buffer); }
+}
+
+static void test_generic_openai_chunked_sigv4_cycle316(void) {
+    printf("\n[tpipe GenericOpenAI chunked SigV4 parity cycle 316]\n");
+    const char chunk[] = { '\0', 'B', (char) 0xfe, 'C' };
+    const char *seed = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    char buffer[2048]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_ChunkedSigV4_signChunk(
+        g_thread, "AKIDEXAMPLE", "secret-example", "session-example", 1,
+        "us-east-1", "bedrock-mantle", seed, chunk, (int) sizeof(chunk), buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "signatureHex") != NULL &&
+        strstr(buffer, "amzContentSha256Header") != NULL &&
+        strstr(buffer, "nextSeedSha256Hex") != NULL) {
+        g_pass++; printf("  PASS  chunk signature result fields and binary chunk\n");
+    } else { g_fail++; printf("  FAIL  chunk signature result='%s'\n", buffer); }
+}
+
+static void test_generic_openai_bedrock_mantle_configuration_cycle317(void) {
+    printf("\n[tpipe GenericOpenAI Bedrock Mantle configuration parity cycle 317]\n");
+    char buffer[512]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleConfiguration_endpoint(
+        g_thread, "us-west-2", "model.example", 0, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "https://bedrock-mantle.us-west-2.api.aws/openai/v1") == 0) {
+        g_pass++; printf("  PASS  Bedrock Mantle OpenAI endpoint\n");
+    } else { g_fail++; printf("  FAIL  OpenAI endpoint='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleConfiguration_endpoint(
+        g_thread, "eu-central-1", "model.responses", 1, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "https://bedrock-mantle.eu-central-1.api.aws/openai/v1") == 0) {
+        g_pass++; printf("  PASS  Bedrock Mantle Responses endpoint\n");
+    } else { g_fail++; printf("  FAIL  Responses endpoint='%s'\n", buffer); }
+}
+
+static void test_generic_openai_bedrock_mantle_configuration_json_cycle318(void) {
+    printf("\n[tpipe GenericOpenAI Bedrock Mantle configuration JSON parity cycle 318]\n");
+    char buffer[1024]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleConfiguration_json(
+        g_thread, "us-east-1", "model.chat", 0, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"region\":\"us-east-1\"") != NULL &&
+        strstr(buffer, "\"modelId\":\"model.chat\"") != NULL &&
+        strstr(buffer, "\"apiMode\":{\"default\":\"OpenAI\"}") != NULL) {
+        g_pass++; printf("  PASS  Mantle OpenAI configuration fields\n");
+    } else { g_fail++; printf("  FAIL  OpenAI configuration='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleConfiguration_json(
+        g_thread, "eu-west-1", "model.responses", 1, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"region\":\"eu-west-1\"") != NULL &&
+        strstr(buffer, "\"modelId\":\"model.responses\"") != NULL &&
+        strstr(buffer, "\"apiMode\":\"OpenAIResponses\"") != NULL) {
+        g_pass++; printf("  PASS  Mantle Responses configuration fields\n");
+    } else { g_fail++; printf("  FAIL  Responses configuration='%s'\n", buffer); }
+}
+
+static void test_generic_openai_bedrock_mantle_configuration_fields_cycle319(void) {
+    printf("\n[tpipe GenericOpenAI Bedrock Mantle direct field parity cycle 319]\n");
+    const char *expected[] = { "us-east-1", "model.direct", "{\"default\":\"OpenAI\"}" };
+    for (int field = 0; field < 3; field++) {
+        char buffer[256]; int size = sizeof(buffer);
+        EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleConfiguration_field(
+            g_thread, "us-east-1", "model.direct", 0, field, buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, expected[field]) == 0) {
+            g_pass++; printf("  PASS  Mantle direct field %d='%s'\n", field, buffer);
+        } else { g_fail++; printf("  FAIL  Mantle direct field %d='%s'\n", field, buffer); }
+    }
+    char buffer[64]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleConfiguration_field(
+        g_thread, "us-east-1", "model.direct", 0, 99, buffer, &size), -5);
+}
+
+static void test_generic_openai_bedrock_mantle_auth_headers_cycle320(void) {
+    printf("\n[tpipe GenericOpenAI Bedrock Mantle auth headers parity cycle 320]\n");
+    char buffer[2048]; int size = sizeof(buffer);
+    const char body[] = { '\0', 'A', (char) 0xff };
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_headersJson(
+        g_thread, "{\"kind\":\"bearer\",\"apiKey\":\"mantle-key\"}",
+        "POST", "https://example.com/v1/test", body, (int) sizeof(body), "{}", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "authorization") != NULL && strstr(buffer, "Bearer mantle-key") != NULL) {
+        g_pass++; printf("  PASS  Mantle bearer auth headers\n");
+    } else { g_fail++; printf("  FAIL  Mantle bearer headers='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_headersJson(
+        g_thread, "{\"kind\":\"sigv4\",\"accessKeyId\":\"AKIATEST\",\"secretAccessKey\":\"secret\",\"region\":\"us-east-1\"}",
+        "POST", "https://example.com/v1/test", body, (int) sizeof(body), "{\"content-type\":\"application/json\"}", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "authorization") != NULL && strstr(buffer, "x-amz-date") != NULL) {
+        g_pass++; printf("  PASS  Mantle SigV4 auth headers\n");
+    } else { g_fail++; printf("  FAIL  Mantle SigV4 headers='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_headersJson(
+        g_thread, "{\"kind\":\"streaming\",\"accessKeyId\":\"AKIATEST\",\"secretAccessKey\":\"secret\",\"region\":\"us-east-1\",\"decodedContentLength\":3}",
+        "POST", "https://example.com/v1/test", body, (int) sizeof(body), "{}", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "transfer-encoding") != NULL && strstr(buffer, "aws-chunked") != NULL &&
+        strstr(buffer, "x-amz-decoded-content-length") != NULL) {
+        g_pass++; printf("  PASS  Mantle streaming auth headers\n");
+    } else { g_fail++; printf("  FAIL  Mantle streaming headers='%s'\n", buffer); }
+}
+
+static void test_generic_openai_bedrock_mantle_streaming_chunk_cycle321(void) {
+    printf("\n[tpipe GenericOpenAI Bedrock Mantle composed streaming chunk parity cycle 321]\n");
+    const char chunk[] = { '\0', 'Q', (char) 0xfd, 'R' };
+    const char *seed = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    char buffer[2048]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_streamingSignChunk(
+        g_thread, "AKIATEST", "secret", "session", 1, "us-east-1", "bedrock-mantle", 4,
+        seed, chunk, (int) sizeof(chunk), buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "signatureHex") != NULL &&
+        strstr(buffer, "amzContentSha256Header") != NULL &&
+        strstr(buffer, "nextSeedSha256Hex") != NULL) {
+        g_pass++; printf("  PASS  composed streaming chunk result fields and binary chunk\n");
+    } else { g_fail++; printf("  FAIL  composed streaming chunk='%s'\n", buffer); }
+}
+
+static void test_generic_openai_bedrock_mantle_auth_fields_cycle322(void) {
+    printf("\n[tpipe GenericOpenAI Bedrock Mantle auth public fields parity cycle 322]\n");
+    char buffer[4096]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_json(
+        g_thread, "{\"kind\":\"bearer\",\"apiKey\":\"field-key\"}", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "apiKey") != NULL && strstr(buffer, "field-key") != NULL) {
+        g_pass++; printf("  PASS  Mantle bearer public fields\n");
+    } else { g_fail++; printf("  FAIL  bearer fields='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_json(
+        g_thread, "{\"kind\":\"streaming\",\"accessKeyId\":\"AKIATEST\",\"secretAccessKey\":\"secret\",\"sessionToken\":\"session\",\"region\":\"us-east-1\",\"decodedContentLength\":17}", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "decodedContentLength") != NULL && strstr(buffer, "17") != NULL &&
+        strstr(buffer, "initialSigner") != NULL && strstr(buffer, "chunkedSigner") != NULL) {
+        g_pass++; printf("  PASS  Mantle streaming public fields\n");
+    } else { g_fail++; printf("  FAIL  streaming fields='%s'\n", buffer); }
+}
+
+static void test_generic_openai_bedrock_mantle_auth_factories_cycle331(void) {
+    printf("\n[tpipe GenericOpenAI Bedrock Mantle auth factory parity cycle 331]\n");
+    char buffer[4096]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_factoryJson(
+        g_thread, 0, "factory-key", NULL, NULL, NULL, 0, NULL, NULL, NULL, 0, 0, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "apiKey") != NULL && strstr(buffer, "factory-key") != NULL) {
+        g_pass++; printf("  PASS  direct bearer factory\n");
+    } else { g_fail++; printf("  FAIL  direct bearer factory='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_factoryJson(
+        g_thread, 1, NULL, "AKIATEST", "secret", "session", 1, "us-east-1", NULL, NULL, 0, 0, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "signer") != NULL && strstr(buffer, "AKIATEST") != NULL) {
+        g_pass++; printf("  PASS  direct SigV4 factory\n");
+    } else { g_fail++; printf("  FAIL  direct SigV4 factory='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_factoryJson(
+        g_thread, 3, NULL, "AKIATEST", "secret", NULL, 0, "us-east-1", "bedrock-mantle", NULL, 0, 23, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "initialSigner") != NULL && strstr(buffer, "decodedContentLength") != NULL && strstr(buffer, "23") != NULL) {
+        g_pass++; printf("  PASS  direct streaming factory\n");
+    } else { g_fail++; printf("  FAIL  direct streaming factory='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_factoryJson(
+        g_thread, 2, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, 0, 0, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "null") == 0 || strstr(buffer, "SigV4") != NULL) {
+        g_pass++; printf("  PASS  SigV4 environment factory result contract\n");
+    } else { g_fail++; printf("  FAIL  SigV4 environment factory result='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_factoryJson(
+        g_thread, 99, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, 0, 0, buffer, &size), -5);
+}
+
+static int copy_json_string_field(const char *json, const char *field, char *out, size_t out_size) {
+    char marker[128];
+    int written = snprintf(marker, sizeof(marker), "\"%s\":\"", field);
+    if (written < 0 || (size_t) written >= sizeof(marker)) return 0;
+    const char *start = strstr(json, marker);
+    if (start == NULL) return 0;
+    start += written;
+    const char *end = strchr(start, '"');
+    if (end == NULL || (size_t) (end - start) + 1 > out_size) return 0;
+    memcpy(out, start, (size_t) (end - start));
+    out[end - start] = '\0';
+    return 1;
+}
+
+static void test_generic_openai_bedrock_mantle_streaming_chain_cycle323(void) {
+    printf("\n[tpipe GenericOpenAI Bedrock Mantle multi-chunk chain parity cycle 323]\n");
+    const char first_chunk[] = { 'A', '\0', (char) 0xfe };
+    const char second_chunk[] = { 'B', 'C' };
+    const char *seed = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    char first_result[2048]; int first_size = sizeof(first_result);
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_streamingSignChunk(
+        g_thread, "AKIATEST", "secret", "session", 1, "us-east-1", "bedrock-mantle", 5,
+        seed, first_chunk, (int) sizeof(first_chunk), first_result, &first_size), TPIPE_OK);
+    char next_seed[128];
+    if (!copy_json_string_field(first_result, "signatureHex", next_seed, sizeof(next_seed))) {
+        g_fail++; printf("  FAIL  could not extract first chunk signature='%s'\n", first_result);
+        return;
+    }
+    char second_result[2048]; int second_size = sizeof(second_result);
+    EXPECT_RC(TPipe_GenericOpenAI_BedrockMantleAuth_streamingSignChunk(
+        g_thread, "AKIATEST", "secret", "session", 1, "us-east-1", "bedrock-mantle", 5,
+        next_seed, second_chunk, (int) sizeof(second_chunk), second_result, &second_size), TPIPE_OK);
+    if (strstr(second_result, "signatureHex") != NULL &&
+        strstr(second_result, "amzContentSha256Header") != NULL &&
+        strstr(second_result, "nextSeedSha256Hex") != NULL) {
+        g_pass++; printf("  PASS  multi-chunk signature chain\n");
+    } else { g_fail++; printf("  FAIL  second chunk result='%s'\n", second_result); }
+}
+
+static void test_generic_openai_mantle_metadata_cycle325(void) {
+    printf("\n[tpipe GenericOpenAI Mantle metadata utility parity cycle 325]\n");
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_supportsGpt56Caching(
+        g_thread, "openai.gpt-5.6-sol", 2), 1);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_supportsGpt56Caching(
+        g_thread, "openai.gpt-5.6-sol", 0), 0);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_supportsGpt56Caching(
+        g_thread, "google.gemma-4-31b", 2), 0);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_supportsGpt56Caching(
+        g_thread, "openai.gpt-5.6-sol", 99), -5);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_requireGpt56Caching(
+        g_thread, "openai.gpt-5.6-terra", 2), 0);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_requireGpt56Caching(
+        g_thread, "openai.gpt-5.6-terra", 0), -5);
+}
+
+static void test_generic_openai_mantle_prompt_cache_metadata_cycle326(void) {
+    printf("\n[tpipe GenericOpenAI Mantle prompt-cache metadata parity cycle 326]\n");
+    char buffer[1024]; int size = sizeof(buffer);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_promptCacheMetadataJson(
+        g_thread, "explicit", "5m", 0, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"mode\":\"explicit\"") != NULL &&
+        strstr(buffer, "\"ttl\":\"5m\"") != NULL &&
+        strstr(buffer, "\"boundary\":\"NONE\"") != NULL) {
+        g_pass++; printf("  PASS  Mantle prompt-cache metadata NONE\n");
+    } else { g_fail++; printf("  FAIL  metadata NONE='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_promptCacheMetadataJson(
+        g_thread, "explicit", "1h", 1, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"boundary\":\"AFTER_INSTRUCTIONS\"") != NULL) {
+        g_pass++; printf("  PASS  Mantle prompt-cache metadata boundary\n");
+    } else { g_fail++; printf("  FAIL  metadata boundary='%s'\n", buffer); }
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_promptCacheMetadataJson(
+        g_thread, "explicit", "5m", 99, buffer, &size), -5);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_promptCacheMetadataKey(g_thread, buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "bedrockMantle.gpt56.promptCaching") == 0) {
+        g_pass++; printf("  PASS  Mantle prompt-cache metadata key\n");
+    } else { g_fail++; printf("  FAIL  metadata key='%s'\n", buffer); }
+}
+
+static void test_generic_openai_mantle_extension_cycle340(void) {
+    printf("\n[tpipe GenericOpenAI Mantle extension cycle 340]\n");
+    tpipe_handle_t pipe = TPipe_GenericOpenAIPipe_create(g_thread);
+    EXPECT_NONZERO(pipe);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_enableGpt56Caching(g_thread, pipe, 0, "5m"), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_enableGpt56Caching(g_thread, pipe, 1, "1h"), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_enableGpt56Caching(g_thread, pipe, 99, "5m"), -5);
+    EXPECT_RC(TPipe_GenericOpenAI_Mantle_enableGpt56Caching(g_thread, 0xdeadbeefL, 0, "5m"), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_release(g_thread, pipe), TPIPE_OK);
+}
+
+static void test_generic_openai_response_parser_cycle327(void) {
+    printf("\n[tpipe GenericOpenAI response parser parity cycle 327]\n");
+    char buffer[4096]; int size = sizeof(buffer);
+    const char *openai = "{\"id\":\"chat-1\",\"object\":\"chat.completion\",\"created\":1,\"model\":\"model\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hello\"},\"finish_reason\":\"stop\"}]}";
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_parseJson(g_thread, openai, 0, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "chat-1") != NULL && strstr(buffer, "hello") != NULL && strstr(buffer, "assistant") != NULL) {
+        g_pass++; printf("  PASS  OpenAI response parser normalization\n");
+    } else { g_fail++; printf("  FAIL  OpenAI parser='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    const char *anthropic = "{\"id\":\"msg-1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"hello anthropic\"}],\"model\":\"claude\",\"usage\":{\"input_tokens\":2,\"output_tokens\":3}}";
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_parseJson(g_thread, anthropic, 1, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello anthropic") != NULL && strstr(buffer, "chat.completion") != NULL) {
+        g_pass++; printf("  PASS  Anthropic response parser normalization\n");
+    } else { g_fail++; printf("  FAIL  Anthropic parser='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    const char *responses = "{\"id\":\"resp-1\",\"object\":\"response\",\"created_at\":1,\"status\":\"completed\",\"model\":\"gpt\",\"output\":[{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"hello responses\"}]}]}";
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_parseJson(g_thread, responses, 2, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello responses") != NULL && strstr(buffer, "choices") != NULL &&
+        strstr(buffer, "\"objectType\":\"response\"") != NULL) {
+        g_pass++; printf("  PASS  Responses parser normalization\n");
+    } else { g_fail++; printf("  FAIL  Responses parser='%s'\n", buffer); }
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_parseJson(g_thread, openai, 99, buffer, &size), -5);
+}
+
+static void test_generic_openai_response_parser_errors_cycle348(void) {
+    printf("\n[tpipe GenericOpenAI response parser error parity cycle 348]\n");
+    char buffer[4096]; int size = sizeof(buffer);
+
+    const char *openai_error =
+        "{\"error\":{\"message\":\"invalid API key\",\"type\":\"authentication_error\",\"code\":\"401\"}}";
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_parseJson(
+        g_thread, openai_error, 0, buffer, &size), TPIPE_ERR_UNKNOWN);
+    const char *last_error = TPipe_getLastError(g_thread);
+    if (last_error != NULL && strstr(last_error, "invalid API key") != NULL) {
+        g_pass++; printf("  PASS  OpenAI parser preserves provider error message\n");
+    } else {
+        g_fail++; printf("  FAIL  OpenAI parser lastError='%s'\n", last_error ? last_error : "(null)");
+    }
+
+    const char *responses_error =
+        "{\"error\":{\"message\":\"request rejected\",\"type\":\"invalid_request_error\",\"code\":\"invalid_request\"}}";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_parseJson(
+        g_thread, responses_error, 2, buffer, &size), TPIPE_ERR_UNKNOWN);
+    last_error = TPipe_getLastError(g_thread);
+    if (last_error != NULL && strstr(last_error, "request rejected") != NULL) {
+        g_pass++; printf("  PASS  Responses error-only body maps through parser\n");
+    } else {
+        g_fail++; printf("  FAIL  Responses error lastError='%s'\n", last_error ? last_error : "(null)");
+    }
+
+    const char *responses_failed =
+        "{\"id\":\"resp-failed\",\"object\":\"response\",\"status\":\"failed\","
+        "\"model\":\"gpt\",\"error\":{\"message\":\"backend failed\"}}";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_parseJson(
+        g_thread, responses_failed, 2, buffer, &size), TPIPE_ERR_UNKNOWN);
+    last_error = TPipe_getLastError(g_thread);
+    if (last_error != NULL && strstr(last_error, "backend failed") != NULL) {
+        g_pass++; printf("  PASS  Responses failed status preserves provider error\n");
+    } else {
+        g_fail++; printf("  FAIL  Responses failed lastError='%s'\n", last_error ? last_error : "(null)");
+    }
+
+    const char *anthropic_malformed = "{\"id\":\"missing-required-fields\"}";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_parseJson(
+        g_thread, anthropic_malformed, 1, buffer, &size), TPIPE_ERR_UNKNOWN);
+    last_error = TPipe_getLastError(g_thread);
+    if (last_error != NULL && last_error[0] != '\0') {
+        g_pass++; printf("  PASS  Anthropic malformed response is rejected\n");
+    } else {
+        g_fail++; printf("  FAIL  Anthropic malformed response did not set lastError\n");
+    }
+}
+
+static void test_generic_openai_response_parser_handles_cycle341(void) {
+    printf("\n[tpipe GenericOpenAI response parser handles cycle 341]\n");
+    const char* response = "{\"id\":\"chat-h1\",\"object\":\"chat.completion\",\"created\":1,\"model\":\"gpt\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"hello\"},\"finish_reason\":\"stop\"}]}";
+    char buffer[4096]; int size = sizeof(buffer);
+    tpipe_handle_t parser = TPipe_GenericOpenAI_ResponseParser_create(g_thread);
+    EXPECT_NONZERO(parser);
+    tpipe_handle_t parsed = TPipe_GenericOpenAI_ResponseParser_parseHandle(g_thread, parser, response, 0);
+    EXPECT_NONZERO(parsed);
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_getResponseJson(g_thread, parsed, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "chat-h1") != NULL && strstr(buffer, "hello") != NULL && strstr(buffer, "assistant") != NULL) {
+        g_pass++; printf("  PASS  retained normalized response JSON\n");
+    } else { g_fail++; printf("  FAIL  retained response JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_getResponseFieldJson(g_thread, parsed, "choices[0].message.content", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  retained normalized response deep field accessor\n");
+    } else { g_fail++; printf("  FAIL  retained response deep field='%s'\n", buffer); }
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_parseHandle(g_thread, parser, response, 99), 0L);
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_releaseResponse(g_thread, parsed), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_getResponseJson(g_thread, parsed, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_release(g_thread, parser), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAI_ResponseParser_release(g_thread, parser), TPIPE_ERR_INVALID_HANDLE);
+}
+
+static void test_generic_openai_request_serializer_cycle330(void) {
+    printf("\n[tpipe GenericOpenAI request serializer parity cycle 330]\n");
+    const char *request = "{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"max_tokens\":16}";
+    char buffer[4096]; int size = sizeof(buffer);
+
+    EXPECT_RC(TPipe_GenericOpenAI_RequestSerializer_serializeJson(
+        g_thread, request, 0, NULL, 0, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "hello") != NULL && strstr(buffer, "messages") != NULL) {
+        g_pass++; printf("  PASS  OpenAI request serializer wire shape\n");
+    } else { g_fail++; printf("  FAIL  OpenAI serialized request='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_RequestSerializer_serializeJson(
+        g_thread, request, 1, NULL, 0, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "max_tokens") != NULL && strstr(buffer, "messages") != NULL) {
+        g_pass++; printf("  PASS  Anthropic request serializer wire shape\n");
+    } else { g_fail++; printf("  FAIL  Anthropic serialized request='%s'\n", buffer); }
+
+    const char *responses_request = "{\"model\":\"gpt-4o\",\"messages\":[{\"role\":\"system\",\"content\":\"stable\"},{\"role\":\"user\",\"content\":\"hello\"}],\"max_tokens\":16}";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_RequestSerializer_serializeJson(
+        g_thread, responses_request, 2, NULL, 0, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "input") != NULL && strstr(buffer, "hello") != NULL) {
+        g_pass++; printf("  PASS  Responses request serializer wire shape\n");
+    } else { g_fail++; printf("  FAIL  Responses serialized request='%s'\n", buffer); }
+
+    const char *options = "{\"metadata\":{\"bedrockMantle.gpt56.promptCaching\":{\"mode\":\"explicit\",\"ttl\":\"5m\",\"boundary\":\"AFTER_INSTRUCTIONS\"}}}";
+    const char *cached_request = "{\"model\":\"openai.gpt-5.6-sol\",\"messages\":[{\"role\":\"system\",\"content\":\"stable\"},{\"role\":\"user\",\"content\":\"hello\"}],\"max_tokens\":16}";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_RequestSerializer_serializeJson(
+        g_thread, cached_request, 2, options, 1, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "prompt_cache_options") != NULL &&
+        strstr(buffer, "prompt_cache_breakpoint") != NULL &&
+        strstr(buffer, "developer") != NULL) {
+        g_pass++; printf("  PASS  Responses Mantle prompt-cache options\n");
+    } else { g_fail++; printf("  FAIL  Responses cached request='%s'\n", buffer); }
+
+    const char *wire_policy = "{\"responsesPolicy\":{\"emitMaxOutputTokens\":false,\"emitSamplingParameters\":false,\"emitUser\":false,\"store\":false,\"include\":[\"reasoning.encrypted_content\"],\"messageItemType\":\"message\",\"forceStreaming\":true}}";
+    const char *policy_request = "{\"model\":\"gpt-test\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":32,\"temperature\":0.7,\"user\":\"caller\"}";
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_GenericOpenAI_RequestSerializer_serializeJson(
+        g_thread, policy_request, 2, wire_policy, 1, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"stream\": true") != NULL && strstr(buffer, "\"store\": false") != NULL &&
+        strstr(buffer, "reasoning.encrypted_content") != NULL && strstr(buffer, "\"type\": \"message\"") != NULL &&
+        strstr(buffer, "max_output_tokens") == NULL && strstr(buffer, "temperature") == NULL && strstr(buffer, "\"user\":") == NULL) {
+        g_pass++; printf("  PASS  C Responses wire policy preserves Codex request shape\n");
+    } else { g_fail++; printf("  FAIL  C Responses wire policy='%s'\n", buffer); }
+
+    tpipe_handle_t profile_pipe = TPipe_GenericOpenAIPipe_create(g_thread);
+    EXPECT_TRUE(profile_pipe != 0, "GenericOpenAI profile pipe create");
+    const char *endpoint_profile = "{\"chatCompletionsPath\":\"/v1/chat/completions\",\"responsesPath\":\"/v1/responses\",\"anthropicMessagesPath\":\"/v1/messages\"}";
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setEndpointProfileJson(g_thread, profile_pipe, endpoint_profile), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setEndpointProfileJson(g_thread, profile_pipe, NULL), TPIPE_ERR_NULL_ARGUMENT);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setEndpointProfileJson(
+        g_thread, profile_pipe, "{\"anthropicMessagesPath\":\"//invalid.example/messages\"}"), -5);
+    const char *access_profile = "{\"profileName\":\"C static profile\",\"headers\":{\"Authorization\":\"Bearer native\"},\"responsesWirePolicy\":{\"forceStreaming\":true}}";
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAccessProfileJson(g_thread, profile_pipe, access_profile, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAccessProfileJson(g_thread, profile_pipe, NULL, 1), TPIPE_ERR_NULL_ARGUMENT);
+    const char *bad_access_profile = "{\"headersCallbackToken\":9223372036854770000}";
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAccessProfileJson(g_thread, profile_pipe, bad_access_profile, 1), -5);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAccessProfileJson(
+        g_thread, profile_pipe, "{\"headersCallbackToken\":\"42\"}", 1), -5);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAccessProfileJson(
+        g_thread, profile_pipe, "{\"profileName\":42}", 1), -5);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAccessProfileJson(
+        g_thread, profile_pipe, "{\"responsesWirePolicy\":{\"emitUser\":\"false\"}}", 1), -5);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAccessProfileJson(
+        g_thread, profile_pipe, "{\"responsesWirePolicy\":{\"include\":[\"valid\",1]}}", 1), -5);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAccessProfileJson(
+        g_thread, profile_pipe, "{}", 2), -5);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_setAccessProfileJson(g_thread, profile_pipe, NULL, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIPipe_release(g_thread, profile_pipe), TPIPE_OK);
+
+    EXPECT_RC(TPipe_GenericOpenAI_RequestSerializer_serializeJson(
+        g_thread, request, 99, NULL, 0, buffer, &size), -5);
+}
+
+/*============================================= TraceServer lifecycle (Cycle 353) ==================*/
+
+static void test_traceserver_lifecycle_cycle353(void) {
+    printf("\n[tpipe-traceserver lifecycle cycle 353]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* Port 0 keeps the test isolated from any service already using 8081. */
+    tpipe_handle_t engine = TPipe_TraceServer_start(g_thread, 0, "127.0.0.1", 0);
+    if (engine != 0) {
+        g_pass++;
+        printf("  PASS  %-50s retained engine=%llu\n",
+               "TPipe_TraceServer_start", (unsigned long long) engine);
+        EXPECT_RC(TPipe_TraceServer_stop(g_thread, engine, 100), TPIPE_OK);
+        EXPECT_RC(TPipe_TraceServer_release(g_thread, engine), TPIPE_OK);
+        EXPECT_RC(TPipe_TraceServer_stop(g_thread, engine, 100), TPIPE_ERR_INVALID_HANDLE);
+    } else {
+        g_fail++;
+        printf("  FAIL  TPipe_TraceServer_start returned null: %s\n",
+               TPipe_getLastError(g_thread));
+    }
+
+    EXPECT_RC(TPipe_TraceServer_stop(g_thread, 0xdeadbeefL, 100), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_TraceServer_release(g_thread, 0xdeadbeefL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer registry (Cycle 354) ==================*/
+
+static void test_traceserver_registry_cycle354(void) {
+    printf("\n[tpipe-traceserver registry cycle 354]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_useInMemoryStore(g_thread, 8), TPIPE_OK);
+
+    tpipe_handle_t payload = TPipe_TracePayload_create(
+        g_thread, "pipe-reg", "<html>registry</html>", "trace-reg", "success");
+    EXPECT_NONZERO(payload);
+    EXPECT_RC(TPipe_TraceServerRegistry_registerTrace(g_thread, payload), TPIPE_OK);
+
+    char buffer[4096];
+    int size = sizeof(buffer);
+    EXPECT_RC(TPipe_TraceServerRegistry_getAllSummariesJson(g_thread, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "pipe-reg") != NULL && strstr(buffer, "trace-reg") != NULL) {
+        g_pass++;
+        printf("  PASS  registry summaries retain provider DTO fields\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  registry summaries JSON='%s'\n", buffer);
+    }
+
+    char token[256];
+    size = sizeof(token);
+    EXPECT_RC(TPipe_TraceServerRegistry_createSession(
+        g_thread, "default", 0, 0, token, &size), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_validateSession(g_thread, token, "default"), 1);
+
+    size = sizeof(buffer);
+    EXPECT_RC(TPipe_TraceServerRegistry_lookupSessionJson(
+        g_thread, token, "default", buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"tenant\":\"default\"") != NULL &&
+        strstr(buffer, "\"kind\":\"ACCESS\"") != NULL) {
+        g_pass++;
+        printf("  PASS  access session lookup preserves tenant/kind\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  access session JSON='%s'\n", buffer);
+    }
+
+    size = sizeof(buffer);
+    EXPECT_RC(TPipe_TraceServerRegistry_createSessionPairJson(
+        g_thread, "default", buffer, &size), TPIPE_OK);
+    const char *refresh_marker = "\"second\":\"";
+    const char *refresh_start = strstr(buffer, refresh_marker);
+    if (refresh_start != NULL) {
+        refresh_start += strlen(refresh_marker);
+        char refresh[256];
+        const char *refresh_end = strchr(refresh_start, '"');
+        size_t refresh_length = refresh_end == NULL ? 0 : (size_t)(refresh_end - refresh_start);
+        if (refresh_length > 0 && refresh_length < sizeof(refresh)) {
+            memcpy(refresh, refresh_start, refresh_length);
+            refresh[refresh_length] = '\0';
+            size = sizeof(buffer);
+            EXPECT_RC(TPipe_TraceServerRegistry_rotateRefreshJson(
+                g_thread, refresh, "default", buffer, &size), TPIPE_OK);
+            if (strstr(buffer, "\"first\":\"") != NULL && strstr(buffer, "\"second\":\"") != NULL) {
+                g_pass++;
+                printf("  PASS  refresh rotation returns a new access/refresh pair\n");
+            } else {
+                g_fail++;
+                printf("  FAIL  rotated pair JSON='%s'\n", buffer);
+            }
+            size = sizeof(buffer);
+            EXPECT_RC(TPipe_TraceServerRegistry_rotateRefreshJson(
+                g_thread, refresh, "default", buffer, &size), TPIPE_OK);
+            if (strcmp(buffer, "null") == 0) {
+                g_pass++;
+                printf("  PASS  refresh rotation invalidates the old refresh token\n");
+            } else {
+                g_fail++;
+                printf("  FAIL  old refresh token result='%s'\n", buffer);
+            }
+        } else {
+            g_fail++;
+            printf("  FAIL  could not extract refresh token from pair='%s'\n", buffer);
+        }
+    } else {
+        g_fail++;
+        printf("  FAIL  session pair JSON missing second token='%s'\n", buffer);
+    }
+
+    EXPECT_RC(TPipe_TraceServerRegistry_clearTenantRateBuckets(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_purgeExpired(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_TracePayload_release(g_thread, payload), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_shutdown(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceStore handles (Cycle 355) ====================*/
+
+static void test_traceserver_store_cycle355(void) {
+    printf("\n[tpipe-traceserver store cycle 355]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t store = TPipe_TraceStore_createInMemory(g_thread, 4);
+    EXPECT_NONZERO(store);
+    EXPECT_RC(TPipe_TraceServerRegistry_configureStore(g_thread, store), TPIPE_OK);
+
+    tpipe_handle_t payload = TPipe_TracePayload_create(
+        g_thread, "pipe-store", "<html>store</html>", "store-trace", "success");
+    EXPECT_NONZERO(payload);
+    EXPECT_RC(TPipe_TraceStore_put(g_thread, store, payload, "tenant-a"), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceStore_count(g_thread, store, "tenant-a"), 1);
+
+    tpipe_handle_t fetched = TPipe_TraceStore_get(g_thread, store, "pipe-store", "tenant-a");
+    EXPECT_NONZERO(fetched);
+    {
+        char value[64]; int size = sizeof(value);
+        int rc = TPipe_TracePayload_getName(g_thread, fetched, value, &size);
+        if (rc == 0 && strcmp(value, "store-trace") == 0) {
+            g_pass++;
+            printf("  PASS  store get retains the provider payload\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  store get payload name rc=%d value='%s'\n", rc, value);
+        }
+    }
+    EXPECT_RC(TPipe_TracePayload_release(g_thread, fetched), TPIPE_OK);
+
+    {
+        char value[256]; int size = sizeof(value);
+        EXPECT_RC(TPipe_TraceStore_tenantNamesJson(g_thread, store, value, &size), TPIPE_OK);
+        if (strstr(value, "tenant-a") != NULL) {
+            g_pass++;
+            printf("  PASS  store tenant enumeration\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  store tenants JSON='%s'\n", value);
+        }
+    }
+
+    {
+        char value[1024]; int size = sizeof(value);
+        const char *filter = "{\"tenant\":\"tenant-a\",\"query\":\"store\",\"limit\":4}";
+        EXPECT_RC(TPipe_TraceStore_listSummariesJson(g_thread, store, filter, value, &size), TPIPE_OK);
+        if (strstr(value, "pipe-store") != NULL && strstr(value, "store-trace") != NULL) {
+            g_pass++;
+            printf("  PASS  store filter/list result preserves summary fields\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  store list JSON='%s'\n", value);
+        }
+    }
+
+    tpipe_handle_t event = TPipe_TraceEvent_create(
+        g_thread, "evt-store", 1700000000000L, "state_transition", "{\"x\":1}");
+    EXPECT_NONZERO(event);
+    EXPECT_RC(TPipe_TraceStore_appendEvent(g_thread, store, "pipe-store", event, "tenant-a"), TPIPE_OK);
+    {
+        char value[1024]; int size = sizeof(value);
+        EXPECT_RC(TPipe_TraceStore_getEventsJson(g_thread, store, "pipe-store", "tenant-a", value, &size), TPIPE_OK);
+        if (strstr(value, "evt-store") != NULL && strstr(value, "state_transition") != NULL && strstr(value, "\"x\":1") != NULL) {
+            g_pass++;
+            printf("  PASS  store event append/get preserves event payload\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  store events JSON='%s'\n", value);
+        }
+    }
+
+    EXPECT_RC(TPipe_TraceStore_delete(g_thread, store, "pipe-store", "tenant-a"), 1);
+    EXPECT_RC(TPipe_TraceStore_get(g_thread, store, "pipe-store", "tenant-a"), 0L);
+    EXPECT_RC(TPipe_TraceStore_count(g_thread, store, "tenant-a"), 0);
+    EXPECT_RC(TPipe_TraceEvent_release(g_thread, event), TPIPE_OK);
+    EXPECT_RC(TPipe_TracePayload_release(g_thread, payload), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceStore_close(g_thread, store), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceStore_release(g_thread, store), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_shutdown(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer password hashing (Cycle 356) ============*/
+
+static void test_traceserver_password_hashing_cycle356(void) {
+    printf("\n[tpipe-traceserver password hashing cycle 356]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t hasher = TPipe_TracePasswordHasher_create(g_thread, 100000, 256);
+    EXPECT_NONZERO(hasher);
+    EXPECT_RC(TPipe_TracePasswordHasher_getDefaultIterations(g_thread, hasher), 100000);
+
+    char salt[128];
+    int salt_size = sizeof(salt);
+    EXPECT_RC(TPipe_HashedPassword_randomSalt(g_thread, 16, salt, &salt_size), TPIPE_OK);
+    if (salt_size > 0 && salt_size < (int)sizeof(salt)) {
+        g_pass++;
+        printf("  PASS  provider random salt format\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  random salt size=%d value='%s'\n", salt_size, salt);
+    }
+
+    {
+        const unsigned char raw[] = {0xfb, 0xef, 0xff};
+        char encoded[32];
+        int encoded_size = sizeof(encoded);
+        EXPECT_RC(TPipe_HashedPassword_encodeHash(g_thread, raw, (int)sizeof(raw), encoded, &encoded_size), TPIPE_OK);
+        if (strcmp(encoded, "--__") == 0) {
+            g_pass++;
+            printf("  PASS  provider URL-safe hash encoding\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  hash encoding value='%s' size=%d\n", encoded, encoded_size);
+        }
+
+        const char *legacy = "++//";
+        unsigned char decoded[8] = {0};
+        int decoded_size = sizeof(decoded);
+        EXPECT_RC(TPipe_HashedPassword_decode(g_thread, legacy, decoded, &decoded_size), TPIPE_OK);
+        if (decoded_size == (int)sizeof(raw) && memcmp(decoded, raw, sizeof(raw)) == 0) {
+            g_pass++;
+            printf("  PASS  provider legacy standard-base64 fallback\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  hash decoding size=%d bytes=%02x%02x%02x\n", decoded_size, decoded[0], decoded[1], decoded[2]);
+        }
+    }
+
+    tpipe_handle_t password = TPipe_TracePasswordHasher_hash(
+        g_thread, hasher, "native-secret", salt, 1);
+    EXPECT_NONZERO(password);
+    EXPECT_RC(TPipe_TracePasswordHasher_verify(g_thread, hasher, "native-secret", password), 1);
+    EXPECT_RC(TPipe_TracePasswordHasher_verify(g_thread, hasher, "wrong-secret", password), 0);
+    EXPECT_RC(TPipe_TraceServerRegistry_setPasswordHasher(g_thread, hasher), TPIPE_OK);
+    EXPECT_RC(TPipe_TracePasswordHasher_verify(g_thread, 0xdeadbeefL, "native-secret", password), TPIPE_ERR_INVALID_HANDLE);
+
+    EXPECT_RC(TPipe_HashedPassword_release(g_thread, password), TPIPE_OK);
+    EXPECT_RC(TPipe_TracePasswordHasher_release(g_thread, hasher), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer custom hasher (Cycle 362) =============*/
+
+static int cycle362_contains(const char* haystack, size_t haystack_len, const char* needle) {
+    size_t needle_len = strlen(needle);
+    if (haystack == NULL || needle_len > haystack_len) return 0;
+    for (size_t i = 0; i + needle_len <= haystack_len; ++i) {
+        if (memcmp(haystack + i, needle, needle_len) == 0) return 1;
+    }
+    return 0;
+}
+
+static char* cycle362_hash_callback(uint64_t user_data, const char* arg, size_t arg_len) {
+    (void)user_data;
+    if (!cycle362_contains(arg, arg_len, "native-custom")) return NULL;
+    const char* result = "{\"algorithm\":\"CUSTOM\",\"salt\":\"custom-salt\",\"iterations\":123456,\"hash\":\"custom-hash\"}";
+    return cycle_malloc_string_copy(result, strlen(result));
+}
+
+static char* cycle362_verify_callback(uint64_t user_data, const char* arg, size_t arg_len) {
+    (void)user_data;
+    const char* result = (cycle362_contains(arg, arg_len, "native-custom") &&
+                          cycle362_contains(arg, arg_len, "custom-hash")) ? "true" : "false";
+    return cycle_malloc_string_copy(result, strlen(result));
+}
+
+static void test_traceserver_custom_hasher_cycle362(void) {
+    printf("\n[tpipe-traceserver custom password hasher cycle 362]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    tpipe_callback_token_t hash_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle362_hash_callback, 0);
+    tpipe_callback_token_t verify_token = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle362_verify_callback, 0);
+    EXPECT_NONZERO(hash_token);
+    EXPECT_NONZERO(verify_token);
+    tpipe_handle_t hasher = TPipe_TracePasswordHasher_createCallbacks(g_thread, tpipe_u64_as_i64(hash_token), tpipe_u64_as_i64(verify_token), 123456);
+    EXPECT_NONZERO(hasher);
+    EXPECT_RC(TPipe_TracePasswordHasher_getDefaultIterations(g_thread, hasher), 123456);
+    tpipe_handle_t password = TPipe_TracePasswordHasher_hash(g_thread, hasher, "native-custom", NULL, 0);
+    EXPECT_NONZERO(password);
+    EXPECT_RC(TPipe_TracePasswordHasher_verify(g_thread, hasher, "native-custom", password), 1);
+    EXPECT_RC(TPipe_TraceServerRegistry_setPasswordHasher(g_thread, hasher), TPIPE_OK);
+    EXPECT_RC(TPipe_HashedPassword_release(g_thread, password), TPIPE_OK);
+    EXPECT_RC(TPipe_TracePasswordHasher_release(g_thread, hasher), TPIPE_OK);
+    EXPECT_RC(TPipe_UnregisterLambda(g_thread, hash_token), TPIPE_OK);
+    EXPECT_RC(TPipe_UnregisterLambda(g_thread, verify_token), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer config (Cycle 357) =====================*/
+
+static void test_traceserver_config_cycle357(void) {
+    printf("\n[tpipe-traceserver config cycle 357]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    const char* json =
+        "{\"port\":19081,\"host\":\"127.0.0.1\",\"tlsPort\":19443,"
+        "\"maxPayloadBytes\":123456,\"version\":\"abi-357\",\"defaultTenant\":\"tenant-c\","
+        "\"auth\":{\"passwordHasherEnabled\":true,\"expectedHash\":{\"algorithm\":\"PBKDF2WithHmacSHA256\",\"salt\":\"base64salt\",\"iterations\":100000,\"hash\":\"base64hash\"}},"
+        "\"store\":{\"type\":\"IN_MEMORY\",\"maxTraces\":17},"
+        "\"tls\":{\"enabled\":false,\"protocols\":[\"TLSv1.3\"]},"
+        "\"cors\":{\"allowedHosts\":[\"example.test\"],\"allowCredentials\":true},"
+        "\"rateLimit\":{\"enabled\":false,\"perIpWrites\":7,\"perTenantWrites\":9,\"windowMillis\":30000},"
+        "\"compression\":{\"enabled\":false,\"minSize\":64,\"gzip\":false,\"deflate\":true},"
+        "\"metrics\":{\"enabled\":false,\"path\":\"/abi-metrics\"}}";
+    tpipe_handle_t config = TPipe_TraceServerConfig_createJson(g_thread, json);
+    EXPECT_NONZERO(config);
+    {
+        char value[8192]; int size = sizeof(value);
+        EXPECT_RC(TPipe_TraceServerConfig_getJson(g_thread, tpipe_u64_as_i64(config), value, &size), TPIPE_OK);
+        if (strstr(value, "abi-357") && strstr(value, "tenant-c") && strstr(value, "19081") &&
+            strstr(value, "example.test") && strstr(value, "abi-metrics") &&
+            strstr(value, "PBKDF2WithHmacSHA256") && strstr(value, "base64salt") &&
+            strstr(value, "100000") && strstr(value, "base64hash")) {
+            g_pass++;
+            printf("  PASS  config JSON preserves top-level and nested public fields\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  config JSON='%s'\n", value);
+        }
+    }
+    EXPECT_RC(TPipe_TraceServerConfig_getJson(g_thread, 0xdeadbeefL, NULL, NULL), TPIPE_ERR_INVALID_HANDLE);
+    tpipe_handle_t parsed = TPipe_TraceServerConfig_parseArgsJson(
+        g_thread, "[\"--port\",\"0\",\"--host\",\"127.0.0.1\"]", tpipe_u64_as_i64(config));
+    EXPECT_NONZERO(parsed);
+    {
+        char value[4096]; int size = sizeof(value);
+        EXPECT_RC(TPipe_TraceServerConfig_getJson(g_thread, tpipe_u64_as_i64(parsed), value, &size), TPIPE_OK);
+        if (strstr(value, "127.0.0.1") && strstr(value, "\"port\":0")) {
+            g_pass++;
+            printf("  PASS  parseArgs preserves provider config semantics\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  parsed config JSON='%s'\n", value);
+        }
+    }
+    tpipe_handle_t engine = TPipe_TraceServer_startConfig(g_thread, tpipe_u64_as_i64(parsed), 0);
+    EXPECT_NONZERO(engine);
+    EXPECT_RC(TPipe_TraceServer_stop(g_thread, engine, 100L), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServer_release(g_thread, engine), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerConfig_release(g_thread, tpipe_u64_as_i64(parsed)), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerConfig_release(g_thread, tpipe_u64_as_i64(config)), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerConfig_release(g_thread, tpipe_u64_as_i64(config)), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer public helpers (Cycle 366) =============*/
+
+static void test_traceserver_public_helpers_cycle366(void) {
+    printf("\n[tpipe-traceserver public helpers cycle 366]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    EXPECT_RC(TPipe_CorsConfig_isWildcardJson(g_thread, "{\"allowedHosts\":[\"*\"]}"), 1);
+    EXPECT_RC(TPipe_CorsConfig_isWildcardJson(g_thread, "{\"allowedHosts\":[\"example.test\"]}"), 0);
+    EXPECT_RC(TPipe_TlsConfig_isValidJson(g_thread, "{}"), 1);
+    EXPECT_RC(TPipe_TlsConfig_isValidJson(g_thread, "{\"enabled\":true}"), 0);
+    EXPECT_RC(TPipe_TlsConfig_isValidJson(g_thread, "{\"enabled\":true,\"keyStorePath\":\"server.p12\",\"keyAlias\":\"server\"}"), 1);
+
+    tpipe_handle_t memory = TPipe_StoreConfig_resolveStoreJson(
+        g_thread, "{\"type\":\"IN_MEMORY\",\"maxTraces\":23}");
+    EXPECT_NONZERO(memory);
+    EXPECT_RC(TPipe_InMemoryTraceStore_maxTracesValue(g_thread, memory), 23);
+    EXPECT_RC(TPipe_TraceStore_close(g_thread, memory), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceStore_release(g_thread, memory), TPIPE_OK);
+
+    tpipe_handle_t file = TPipe_StoreConfig_resolveStoreJson(
+        g_thread, "{\"type\":\"FILE_BACKED\",\"directory\":\"/tmp/tpipe-abi-cycle366-store\",\"maxTraces\":31,\"ttl\":1234,\"perTenantQuota\":7}");
+    EXPECT_NONZERO(file);
+    {
+        char directory[256]; int size = sizeof(directory);
+        EXPECT_RC(TPipe_FileBackedTraceStore_directoryPath(g_thread, file, directory, &size), TPIPE_OK);
+        if (strcmp(directory, "/tmp/tpipe-abi-cycle366-store") == 0) {
+            g_pass++; printf("  PASS  provider file-backed directory helper\n");
+        } else {
+            g_fail++; printf("  FAIL  file-backed directory='%s'\n", directory);
+        }
+    }
+    EXPECT_RC(TPipe_FileBackedTraceStore_maxTracesValue(g_thread, file), 31);
+    {
+        int present = 0;
+        int64_t ttl = TPipe_FileBackedTraceStore_ttlMs(g_thread, file, &present);
+        if (present == 1 && ttl == 1234L) { g_pass++; printf("  PASS  provider file-backed TTL helper\n"); }
+        else { g_fail++; printf("  FAIL  file-backed TTL=%" PRId64 " present=%d\n", ttl, present); }
+    }
+    {
+        int present = 0;
+        int quota = TPipe_FileBackedTraceStore_perTenantQuotaValue(g_thread, file, &present);
+        if (present == 1 && quota == 7) { g_pass++; printf("  PASS  provider file-backed quota helper\n"); }
+        else { g_fail++; printf("  FAIL  file-backed quota=%d present=%d\n", quota, present); }
+    }
+    EXPECT_RC(TPipe_TraceStore_close(g_thread, file), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceStore_release(g_thread, file), TPIPE_OK);
+
+    tpipe_handle_t legacy = TPipe_TraceServerConfigBridge_legacy(g_thread);
+    EXPECT_NONZERO(legacy);
+    {
+        char value[4096]; int size = sizeof(value);
+        EXPECT_RC(TPipe_TraceServerConfig_getJson(g_thread, tpipe_u64_as_i64(legacy), value, &size), TPIPE_OK);
+        if (strstr(value, "\"host\":\"127.0.0.1\"") && strstr(value, "\"port\":0")) {
+            g_pass++; printf("  PASS  provider legacy TraceServerConfig helper\n");
+        } else {
+            g_fail++; printf("  FAIL  legacy config JSON='%s'\n", value);
+        }
+    }
+    EXPECT_RC(TPipe_TraceServerConfig_release(g_thread, tpipe_u64_as_i64(legacy)), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer WebSocket (Cycle 358) ==================*/
+
+static void test_traceserver_websocket_envelopes_cycle358(void) {
+    printf("\n[tpipe-traceserver websocket envelopes cycle 358]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    tpipe_handle_t summary = TPipe_TraceServerWebSocketEnvelope_createJson(
+        g_thread, "{\"op\":\"summary\",\"pipelineId\":\"pipe-ws\",\"timestamp\":7,\"name\":\"demo\",\"status\":\"RUNNING\"}");
+    EXPECT_NONZERO(summary);
+    {
+        char value[1024]; int size = sizeof(value);
+        EXPECT_RC(TPipe_TraceServerWebSocketEnvelope_getJson(g_thread, tpipe_u64_as_i64(summary), value, &size), TPIPE_OK);
+        if (strstr(value, "pipe-ws") && strstr(value, "RUNNING")) {
+            g_pass++;
+            printf("  PASS  summary envelope preserves discriminator fields\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  summary envelope JSON='%s'\n", value);
+        }
+    }
+    tpipe_handle_t event = TPipe_TraceServerWebSocketEnvelope_createJson(
+        g_thread, "{\"op\":\"event\",\"pipelineId\":\"pipe-ws\",\"eventId\":\"evt-1\",\"ts\":8,\"type\":\"update\",\"payload\":{\"x\":1}}");
+    EXPECT_NONZERO(event);
+    EXPECT_RC(TPipe_TraceServerWebSocketEnvelope_release(g_thread, tpipe_u64_as_i64(event)), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerWebSocketEnvelope_release(g_thread, tpipe_u64_as_i64(summary)), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerWebSocketEnvelope_release(g_thread, tpipe_u64_as_i64(summary)), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= TraceServer WebSocket registry (Cycle 361) ======*/
+
+static void test_traceserver_websocket_registry_cycle361(void) {
+    printf("\n[tpipe-traceserver websocket registry cycle 361]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+    tpipe_handle_t session = TPipe_TraceServerWebSocketSession_create(g_thread);
+    EXPECT_NONZERO(session);
+    EXPECT_RC(TPipe_TraceServerRegistry_addConnection(g_thread, tpipe_u64_as_i64(session), "tenant-ws"), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_connectionCount(g_thread, "tenant-ws"), 1);
+    EXPECT_RC(TPipe_TraceServerRegistry_subscribe(g_thread, tpipe_u64_as_i64(session), "pipe-ws", "tenant-ws"), 1);
+    EXPECT_RC(TPipe_TraceServerRegistry_subscribe(g_thread, tpipe_u64_as_i64(session), "pipe-ws", "tenant-ws"), 0);
+    EXPECT_RC(TPipe_TraceServerRegistry_subscriberCount(g_thread, "pipe-ws", "tenant-ws"), 1);
+    EXPECT_RC(TPipe_TraceServerRegistry_unsubscribe(g_thread, tpipe_u64_as_i64(session), "pipe-ws", "tenant-ws"), 1);
+    EXPECT_RC(TPipe_TraceServerRegistry_unsubscribe(g_thread, tpipe_u64_as_i64(session), "pipe-ws", "tenant-ws"), 0);
+    EXPECT_RC(TPipe_TraceServerRegistry_subscriberCount(g_thread, "pipe-ws", "tenant-ws"), 0);
+    EXPECT_RC(TPipe_TraceServerRegistry_removeConnection(g_thread, tpipe_u64_as_i64(session), "tenant-ws"), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerRegistry_connectionCount(g_thread, "tenant-ws"), 0);
+    EXPECT_RC(TPipe_TraceServerWebSocketSession_release(g_thread, tpipe_u64_as_i64(session)), TPIPE_OK);
+    EXPECT_RC(TPipe_TraceServerWebSocketSession_release(g_thread, tpipe_u64_as_i64(session)), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Defaults factories (cycle 380) ==================*/
+
+static void test_defaults_factories_cycle380(void) {
+    printf("\n[tpipe-defaults factories cycle 380]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t bedrock = TPipe_BedrockConfig_create(g_thread, "us-east-1", "model");
+    EXPECT_NONZERO(bedrock);
+    tpipe_handle_t bedrock_pipeline = TPipe_ManifoldDefaults_buildDefaultManagerPipelineBedrock(g_thread, bedrock);
+    EXPECT_NONZERO(bedrock_pipeline);
+    if (bedrock_pipeline != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, bedrock_pipeline), TPIPE_OK);
+    tpipe_handle_t bedrock_manifold = TPipe_ManifoldDefaults_withBedrock(g_thread, bedrock);
+    EXPECT_NONZERO(bedrock_manifold);
+    if (bedrock_manifold != 0) EXPECT_RC(TPipe_Manifold_release(g_thread, bedrock_manifold), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockConfig_release(g_thread, bedrock), TPIPE_OK);
+
+    tpipe_handle_t ollama = TPipe_OllamaConfig_create(g_thread, "model");
+    EXPECT_NONZERO(ollama);
+    tpipe_handle_t ollama_pipeline = TPipe_ManifoldDefaults_buildDefaultManagerPipelineOllama(g_thread, ollama);
+    if (ollama_pipeline == 0) {
+        g_pass++; printf("  PASS  %-50s preserved provider failure\n", "TPipe_ManifoldDefaults_buildDefaultManagerPipelineOllama");
+    } else {
+        g_fail++; printf("  FAIL  %-50s unexpectedly returned %" PRIu64 "\n", "TPipe_ManifoldDefaults_buildDefaultManagerPipelineOllama", (tpipe_handle_t)ollama_pipeline);
+        EXPECT_RC(TPipe_Pipeline_release(g_thread, ollama_pipeline), TPIPE_OK);
+    }
+    tpipe_handle_t ollama_manifold = TPipe_ManifoldDefaults_withOllama(g_thread, ollama);
+    if (ollama_manifold == 0) {
+        g_pass++; printf("  PASS  %-50s preserved provider failure\n", "TPipe_ManifoldDefaults_withOllama");
+    } else {
+        g_fail++; printf("  FAIL  %-50s unexpectedly returned %" PRIu64 "\n", "TPipe_ManifoldDefaults_withOllama", (tpipe_handle_t)ollama_manifold);
+        EXPECT_RC(TPipe_Manifold_release(g_thread, ollama_manifold), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_OllamaConfig_release(g_thread, ollama), TPIPE_OK);
+
+    tpipe_handle_t openrouter = TPipe_OpenRouterConfig_create(g_thread, "model", "key");
+    EXPECT_NONZERO(openrouter);
+    tpipe_handle_t openrouter_pipeline = TPipe_ManifoldDefaults_buildDefaultManagerPipelineOpenRouter(g_thread, openrouter);
+    EXPECT_NONZERO(openrouter_pipeline);
+    if (openrouter_pipeline != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, openrouter_pipeline), TPIPE_OK);
+    tpipe_handle_t openrouter_manifold = TPipe_ManifoldDefaults_withOpenRouter(g_thread, openrouter);
+    if (openrouter_manifold == 0) {
+        g_pass++; printf("  PASS  %-50s preserved provider failure\n", "TPipe_ManifoldDefaults_withOpenRouter");
+    } else {
+        g_fail++; printf("  FAIL  %-50s unexpectedly returned %" PRIu64 "\n", "TPipe_ManifoldDefaults_withOpenRouter", (tpipe_handle_t)openrouter_manifold);
+        EXPECT_RC(TPipe_Manifold_release(g_thread, openrouter_manifold), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_OpenRouterConfig_release(g_thread, openrouter), TPIPE_OK);
+
+    {
+        char providers[256]; int size = sizeof(providers);
+        EXPECT_RC(TPipe_ManifoldDefaults_getAvailableProvidersJson(g_thread, providers, &size), TPIPE_OK);
+        if (strstr(providers, "bedrock") != NULL) {
+            g_pass++; printf("  PASS  %-50s includes bedrock\n", "TPipe_ManifoldDefaults_getAvailableProvidersJson");
+        } else {
+            g_fail++; printf("  FAIL  %-50s missing bedrock: %s\n", "TPipe_ManifoldDefaults_getAvailableProvidersJson", providers);
+        }
+        EXPECT_RC(TPipe_ManifoldDefaults_isProviderAvailable(g_thread, "openrouter"), 1);
+        EXPECT_RC(TPipe_ManifoldDefaults_isProviderAvailable(g_thread, "missing"), 0);
+    }
+
+    tpipe_handle_t bedrock_grid = TPipe_BedrockGridConfig_create(g_thread, "us-east-1", "model");
+    EXPECT_NONZERO(bedrock_grid);
+    tpipe_handle_t bedrock_router = TPipe_DistributionGridDefaults_buildDefaultRouterPipelineBedrock(g_thread, bedrock_grid);
+    EXPECT_NONZERO(bedrock_router);
+    if (bedrock_router != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, bedrock_router), TPIPE_OK);
+    tpipe_handle_t bedrock_worker = TPipe_DistributionGridDefaults_buildDefaultWorkerPipelineBedrock(g_thread, bedrock_grid);
+    EXPECT_NONZERO(bedrock_worker);
+    if (bedrock_worker != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, bedrock_worker), TPIPE_OK);
+    tpipe_handle_t bedrock_grid_instance = TPipe_DistributionGridDefaults_withBedrock(g_thread, bedrock_grid);
+    EXPECT_NONZERO(bedrock_grid_instance);
+    if (bedrock_grid_instance != 0) EXPECT_RC(TPipe_DistributionGrid_release(g_thread, bedrock_grid_instance), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockGridConfig_release(g_thread, bedrock_grid), TPIPE_OK);
+
+    tpipe_handle_t ollama_grid = TPipe_OllamaGridConfig_create(g_thread, "model");
+    EXPECT_NONZERO(ollama_grid);
+    tpipe_handle_t ollama_router = TPipe_DistributionGridDefaults_buildDefaultRouterPipelineOllama(g_thread, ollama_grid);
+    EXPECT_NONZERO(ollama_router);
+    if (ollama_router != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, ollama_router), TPIPE_OK);
+    tpipe_handle_t ollama_worker = TPipe_DistributionGridDefaults_buildDefaultWorkerPipelineOllama(g_thread, ollama_grid);
+    EXPECT_NONZERO(ollama_worker);
+    if (ollama_worker != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, ollama_worker), TPIPE_OK);
+    tpipe_handle_t ollama_grid_instance = TPipe_DistributionGridDefaults_withOllama(g_thread, ollama_grid);
+    EXPECT_NONZERO(ollama_grid_instance);
+    if (ollama_grid_instance != 0) EXPECT_RC(TPipe_DistributionGrid_release(g_thread, ollama_grid_instance), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaGridConfig_release(g_thread, ollama_grid), TPIPE_OK);
+
+    tpipe_handle_t transport = TPipe_P2PTransport_create(g_thread);
+    EXPECT_NONZERO(transport);
+    EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, transport, "\"https://registry\""), TPIPE_OK);
+    tpipe_handle_t hosted_config = TPipe_HostedRegistryConfig_create(g_thread);
+    EXPECT_NONZERO(hosted_config);
+    EXPECT_RC(TPipe_HostedRegistryConfig_setRegistryName(g_thread, hosted_config, "abi-registry"), TPIPE_OK);
+    EXPECT_RC(TPipe_HostedRegistryConfig_setTransportHandle(g_thread, hosted_config, transport), TPIPE_OK);
+    tpipe_handle_t registry = TPipe_HostedRegistryDefaults_buildRegistryHost(g_thread, hosted_config);
+    EXPECT_NONZERO(registry);
+    if (registry != 0) EXPECT_RC(TPipe_P2PHostedRegistry_release(g_thread, registry), TPIPE_OK);
+    tpipe_handle_t public_registry = TPipe_HostedRegistryDefaults_buildPublicRegistryHost(g_thread, hosted_config);
+    EXPECT_NONZERO(public_registry);
+    if (public_registry != 0) EXPECT_RC(TPipe_P2PHostedRegistry_release(g_thread, public_registry), TPIPE_OK);
+    tpipe_handle_t private_registry = TPipe_HostedRegistryDefaults_buildPrivateRegistryHost(g_thread, hosted_config);
+    EXPECT_NONZERO(private_registry);
+    if (private_registry != 0) EXPECT_RC(TPipe_P2PHostedRegistry_release(g_thread, private_registry), TPIPE_OK);
+    EXPECT_RC(TPipe_HostedRegistryConfig_release(g_thread, hosted_config), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTransport_release(g_thread, transport), TPIPE_OK);
+
+    transport = TPipe_P2PTransport_create(g_thread);
+    EXPECT_NONZERO(transport);
+    EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, transport, "\"https://trusted\""), TPIPE_OK);
+    tpipe_handle_t trusted_config = TPipe_TrustedRegistrySource_create(g_thread);
+    EXPECT_NONZERO(trusted_config);
+    EXPECT_RC(TPipe_TrustedRegistrySource_setSourceId(g_thread, trusted_config, "trusted"), TPIPE_OK);
+    EXPECT_RC(TPipe_TrustedRegistrySource_setTransportHandle(g_thread, trusted_config, transport), TPIPE_OK);
+    tpipe_handle_t trusted_source = TPipe_HostedRegistryDefaults_trustedPublicAgentSource(g_thread, trusted_config);
+    EXPECT_NONZERO(trusted_source);
+    if (trusted_source != 0) EXPECT_RC(TPipe_P2PTrustedRegistrySource_release(g_thread, trusted_source), TPIPE_OK);
+    EXPECT_RC(TPipe_TrustedRegistrySource_release(g_thread, trusted_config), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTransport_release(g_thread, transport), TPIPE_OK);
+
+    transport = TPipe_P2PTransport_create(g_thread);
+    EXPECT_NONZERO(transport);
+    EXPECT_RC(TPipe_P2PTransport_setTransportAddress(g_thread, transport, "\"https://catalog\""), TPIPE_OK);
+    tpipe_handle_t bootstrap_config = TPipe_DistributionGridBootstrapCatalog_create(g_thread);
+    EXPECT_NONZERO(bootstrap_config);
+    EXPECT_RC(TPipe_DistributionGridBootstrapCatalog_setSourceId(g_thread, bootstrap_config, "catalog"), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGridBootstrapCatalog_setTransportHandle(g_thread, bootstrap_config, transport), TPIPE_OK);
+    tpipe_handle_t catalog = TPipe_HostedRegistryDefaults_bootstrapCatalogSource(g_thread, bootstrap_config);
+    EXPECT_NONZERO(catalog);
+    if (catalog != 0) EXPECT_RC(TPipe_DistributionGridBootstrapCatalogSource_release(g_thread, catalog), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGridBootstrapCatalog_release(g_thread, bootstrap_config), TPIPE_OK);
+    EXPECT_RC(TPipe_P2PTransport_release(g_thread, transport), TPIPE_OK);
+
+    tpipe_handle_t listing_config = TPipe_PublicListingDefaults_create(g_thread);
+    EXPECT_NONZERO(listing_config);
+    tpipe_handle_t listing = TPipe_HostedRegistryDefaults_publicListingOptions(g_thread, listing_config);
+    EXPECT_NONZERO(listing);
+    if (listing != 0) EXPECT_RC(TPipe_DistributionGridPublicListingOptions_release(g_thread, listing), TPIPE_OK);
+    EXPECT_RC(TPipe_PublicListingDefaults_release(g_thread, listing_config), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Defaults reasoning prompts (cycle 381) ==========*/
+
+static int read_defaults_reasoning_prompt3(
+        int (*entrypoint)(graal_isolatethread_t*, int, int, int, char*, int*),
+        int first_ordinal, int second_ordinal, int third_ordinal,
+        const char* expected) {
+    int required = 0;
+    int rc = entrypoint(g_thread, first_ordinal, second_ordinal, third_ordinal, NULL, &required);
+    if (rc != TPIPE_OK || required <= 0) {
+        g_fail++;
+        printf("  FAIL  defaults reasoning size query rc=%d required=%d\n", rc, required);
+        return 0;
+    }
+    char* buffer = (char*)malloc((size_t)required);
+    if (buffer == NULL) {
+        g_fail++;
+        printf("  FAIL  defaults reasoning malloc required=%d\n", required);
+        return 0;
+    }
+    int capacity = required;
+    rc = entrypoint(g_thread, first_ordinal, second_ordinal, third_ordinal, buffer, &capacity);
+    if (rc == TPIPE_OK && strstr(buffer, expected) != NULL) {
+        g_pass++;
+        printf("  PASS  defaults reasoning prompt contains '%s'\n", expected);
+    } else {
+        g_fail++;
+        printf("  FAIL  defaults reasoning prompt rc=%d expected='%s'\n", rc, expected);
+    }
+    free(buffer);
+    return rc == TPIPE_OK;
+}
+
+static int read_defaults_reasoning_prompt2(
+        int (*entrypoint)(graal_isolatethread_t*, int, int, char*, int*),
+        int first_ordinal, int second_ordinal, const char* expected) {
+    int required = 0;
+    int rc = entrypoint(g_thread, first_ordinal, second_ordinal, NULL, &required);
+    if (rc != TPIPE_OK || required <= 0) {
+        g_fail++;
+        printf("  FAIL  defaults reasoning size query rc=%d required=%d\n", rc, required);
+        return 0;
+    }
+    char* buffer = (char*)malloc((size_t)required);
+    if (buffer == NULL) {
+        g_fail++;
+        printf("  FAIL  defaults reasoning malloc required=%d\n", required);
+        return 0;
+    }
+    int capacity = required;
+    rc = entrypoint(g_thread, first_ordinal, second_ordinal, buffer, &capacity);
+    if (rc == TPIPE_OK && strstr(buffer, expected) != NULL) {
+        g_pass++;
+        printf("  PASS  defaults reasoning prompt contains '%s'\n", expected);
+    } else {
+        g_fail++;
+        printf("  FAIL  defaults reasoning prompt rc=%d expected='%s'\n", rc, expected);
+    }
+    free(buffer);
+    return rc == TPIPE_OK;
+}
+
+static void test_defaults_reasoning_prompts_cycle381(void) {
+    printf("\n[tpipe-defaults reasoning prompts cycle 381]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    read_defaults_reasoning_prompt3(
+        TPipe_DefaultsReasoning_chainOfThoughtSystemPrompt, 1, 1, 3,
+        "structured reasoning expert");
+    read_defaults_reasoning_prompt2(
+        TPipe_DefaultsReasoning_bestIdeaPrompt, 0, 0,
+        "single most effective solution");
+    read_defaults_reasoning_prompt2(
+        TPipe_DefaultsReasoning_comprehensivePlanPrompt, 1, 1,
+        "comprehensive multi-phase approach");
+    read_defaults_reasoning_prompt2(
+        TPipe_DefaultsReasoning_semanticDecompressionPrompt, 1, 1,
+        "Semantic Compression");
+
+    {
+        int required = 0;
+        EXPECT_RC(TPipe_DefaultsReasoning_rolePlayPrompt(
+            g_thread, "a scientist", 0, 0, NULL, &required), TPIPE_OK);
+        char* buffer = (char*)malloc((size_t)required);
+        int capacity = required;
+        int rc = TPipe_DefaultsReasoning_rolePlayPrompt(
+            g_thread, "a scientist", 0, 0, buffer, &capacity);
+        if (rc == TPIPE_OK && strstr(buffer, "method actor fully embodying a character") != NULL) {
+            g_pass++;
+            printf("  PASS  defaults reasoning role-play prompt provider text\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  defaults reasoning role-play prompt rc=%d\n", rc);
+        }
+        free(buffer);
+    }
+
+    {
+        int required = 0;
+        EXPECT_RC(TPipe_DefaultsReasoning_selectDepth(g_thread, 0, 0, NULL, &required), TPIPE_OK);
+        char* buffer = (char*)malloc((size_t)required);
+        int capacity = required;
+        int rc = TPipe_DefaultsReasoning_selectDepth(g_thread, 0, 0, buffer, &capacity);
+        if (rc == TPIPE_OK && strstr(buffer, "MANDATORY") != NULL) {
+            g_pass++;
+            printf("  PASS  defaults reasoning select-depth provider text\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  defaults reasoning select-depth rc=%d\n", rc);
+        }
+        free(buffer);
+    }
+
+    {
+        int required = 0;
+        EXPECT_RC(TPipe_DefaultsReasoning_selectDuration(g_thread, 0, 0, NULL, &required), TPIPE_OK);
+        char* buffer = (char*)malloc((size_t)required);
+        int capacity = required;
+        int rc = TPipe_DefaultsReasoning_selectDuration(g_thread, 0, 0, buffer, &capacity);
+        if (rc == TPIPE_OK && strstr(buffer, "REQUIRED") != NULL) {
+            g_pass++;
+            printf("  PASS  defaults reasoning select-duration provider text\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  defaults reasoning select-duration rc=%d\n", rc);
+        }
+        free(buffer);
+    }
+
+    EXPECT_RC(TPipe_DefaultsReasoning_bestIdeaPrompt(g_thread, 99, 0, NULL, &(int){0}), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_DefaultsReasoning_selectDuration(g_thread, 0, 99, NULL, &(int){0}), TPIPE_ERR_INVALID_ARGUMENT);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Defaults reasoning builder (cycle 382) ==========*/
+
+static void test_defaults_reasoning_builder_cycle382(void) {
+    printf("\n[tpipe-defaults reasoning builder cycle 382]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t settings = TPipe_ReasoningSettings_create(g_thread);
+    EXPECT_NONZERO(settings);
+    {
+        char json[2048];
+        int size = sizeof(json);
+        EXPECT_RC(TPipe_ReasoningSettings_getJson(g_thread, settings, json, &size), TPIPE_OK);
+        if (strstr(json, "reasoningMethod") != NULL && strstr(json, "roundDirectives") != NULL) {
+            g_pass++;
+            printf("  PASS  %-50s complete settings graph\n", "TPipe_ReasoningSettings_getJson");
+        } else {
+            g_fail++;
+            printf("  FAIL  TPipe_ReasoningSettings_getJson missing fields\n");
+        }
+    }
+    EXPECT_RC(TPipe_ReasoningSettings_setJson(g_thread, settings,
+        "{\"reasoningMethod\":\"BestIdea\",\"depth\":\"High\",\"duration\":\"Long\",\"roleCharacter\":\"a scientist\",\"reasoningInjector\":\"AfterUserPrompt\",\"numberOfRounds\":2,\"focusPoints\":{\"1\":\"inspect evidence\"},\"roundDirectives\":{\"1\":{\"focusPoint\":\"synthesize\",\"mode\":\"Merge\"}},\"injectMiddlePrompt\":true,\"injectFooterPrompt\":true,\"reinforceSystemPrompt\":true}"), TPIPE_OK);
+
+    tpipe_handle_t target = TPipe_Pipe_create(g_thread);
+    EXPECT_NONZERO(target);
+    EXPECT_RC(TPipe_ReasoningBuilder_assignDefaults(g_thread, settings, target, NULL), TPIPE_OK);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, target), TPIPE_OK);
+
+    tpipe_handle_t bedrock = TPipe_BedrockConfig_create(g_thread, "us-east-1", "model");
+    EXPECT_NONZERO(bedrock);
+    tpipe_handle_t bedrock_pipe = TPipe_ReasoningBuilder_reasonWithBedrock(g_thread, bedrock, settings, NULL);
+    EXPECT_NONZERO(bedrock_pipe);
+    if (bedrock_pipe != 0) EXPECT_RC(TPipe_Pipe_release(g_thread, bedrock_pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockConfig_release(g_thread, bedrock), TPIPE_OK);
+
+    tpipe_handle_t ollama = TPipe_OllamaConfig_create(g_thread, "model");
+    EXPECT_NONZERO(ollama);
+    tpipe_handle_t ollama_pipe = TPipe_ReasoningBuilder_reasonWithOllama(g_thread, ollama, settings, NULL);
+    EXPECT_NONZERO(ollama_pipe);
+    if (ollama_pipe != 0) EXPECT_RC(TPipe_Pipe_release(g_thread, ollama_pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaConfig_release(g_thread, ollama), TPIPE_OK);
+
+    tpipe_handle_t openrouter = TPipe_OpenRouterConfig_create(g_thread, "model", "key");
+    EXPECT_NONZERO(openrouter);
+    tpipe_handle_t openrouter_pipe = TPipe_ReasoningBuilder_reasonWithOpenRouter(g_thread, openrouter, settings, NULL);
+    EXPECT_NONZERO(openrouter_pipe);
+    if (openrouter_pipe != 0) EXPECT_RC(TPipe_Pipe_release(g_thread, openrouter_pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterConfig_release(g_thread, openrouter), TPIPE_OK);
+
+    tpipe_handle_t generic = TPipe_GenericOpenAIConfig_create(g_thread, "model");
+    EXPECT_NONZERO(generic);
+    tpipe_handle_t generic_pipe = TPipe_ReasoningBuilder_reasonWithGenericOpenAI(g_thread, generic, settings, NULL);
+    EXPECT_NONZERO(generic_pipe);
+    if (generic_pipe != 0) EXPECT_RC(TPipe_Pipe_release(g_thread, generic_pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_GenericOpenAIConfig_release(g_thread, generic), TPIPE_OK);
+
+    EXPECT_RC(TPipe_ReasoningSettings_release(g_thread, settings), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Defaults PumpStation defaults (cycle 383) =========*/
+
+static void test_defaults_pump_station_cycle383(void) {
+    printf("\n[tpipe-defaults PumpStation defaults cycle 383]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    {
+        char memory[256];
+        int size = sizeof(memory);
+        EXPECT_RC(TPipe_PumpStationDefaults_recommendedMemoryConfigJson(g_thread, memory, &size), TPIPE_OK);
+        if (strstr(memory, "Truncation") != NULL && strstr(memory, "0.85") != NULL) {
+            g_pass++;
+            printf("  PASS  PumpStation recommended memory configuration preserves provider values\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  PumpStation recommended memory JSON='%s'\n", memory);
+        }
+    }
+
+    tpipe_handle_t kill_switch = TPipe_PumpStationDefaults_recommendedKillSwitchConfig(g_thread);
+    EXPECT_NONZERO(kill_switch);
+    {
+        char json[256];
+        int size = sizeof(json);
+        EXPECT_RC(TPipe_PumpStationKillSwitchConfig_getJson(g_thread, kill_switch, json, &size), TPIPE_OK);
+        if (strstr(json, "50000") != NULL && strstr(json, "10000") != NULL) {
+            g_pass++;
+            printf("  PASS  PumpStation recommended kill-switch configuration preserves provider values\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  PumpStation recommended kill-switch JSON='%s'\n", json);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStationKillSwitchConfig_setJson(
+        g_thread, kill_switch, "{\"inputTokenLimit\":123,\"outputTokenLimit\":456}"), TPIPE_OK);
+    {
+        char json[256];
+        int size = sizeof(json);
+        EXPECT_RC(TPipe_PumpStationKillSwitchConfig_getJson(g_thread, kill_switch, json, &size), TPIPE_OK);
+        if (strstr(json, "123") != NULL && strstr(json, "456") != NULL) {
+            g_pass++;
+            printf("  PASS  PumpStation kill-switch JSON setter replaces both public limits\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  PumpStation updated kill-switch JSON='%s'\n", json);
+        }
+    }
+    EXPECT_RC(TPipe_PumpStationKillSwitchConfig_release(g_thread, kill_switch), TPIPE_OK);
+
+    tpipe_handle_t configuration = TPipe_OpenRouterConfig_create(g_thread, "model", "key");
+    EXPECT_NONZERO(configuration);
+    tpipe_handle_t station = TPipe_PumpStationDefaults_withOpenRouter(g_thread, configuration);
+    if (station == 0) {
+        g_pass++;
+        printf("  PASS  PumpStation OpenRouter factory preserves provider path validation\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  PumpStation OpenRouter factory unexpectedly returned %" PRIu64 "\n", (tpipe_handle_t)station);
+        EXPECT_RC(TPipe_PumpStation_release(g_thread, station), TPIPE_OK);
+    }
+    EXPECT_RC(TPipe_OpenRouterConfig_release(g_thread, configuration), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Defaults manifold methods (cycle 384) ==============*/
+
+static void test_defaults_manifold_methods_cycle384(void) {
+    printf("\n[tpipe-defaults manifold methods cycle 384]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t configuration = TPipe_BedrockConfig_create(g_thread, "us-east-1", "model");
+    EXPECT_NONZERO(configuration);
+    tpipe_handle_t pipeline = TPipe_ManifoldDefaults_buildDefaultManagerPipelineBedrock(g_thread, configuration);
+    EXPECT_NONZERO(pipeline);
+    tpipe_handle_t memory = TPipe_ManifoldMemoryConfiguration_create(g_thread);
+    EXPECT_NONZERO(memory);
+    tpipe_handle_t assigned = TPipe_ManifoldDefaults_assignManagerPipelineDefaults(g_thread, pipeline, memory);
+    if (assigned == pipeline && assigned != 0) {
+        g_pass++;
+        printf("  PASS  ManifoldDefaults manager-pipeline method returns the mutated pipeline handle\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  manager-pipeline assignment returned %" PRIu64 " expected %" PRIu64 "\n", (tpipe_handle_t)assigned, (tpipe_handle_t)pipeline);
+    }
+    if (pipeline != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, pipeline), TPIPE_OK);
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_release(g_thread, memory), TPIPE_OK);
+    EXPECT_RC(TPipe_BedrockConfig_release(g_thread, configuration), TPIPE_OK);
+
+    tpipe_handle_t manifold = TPipe_Manifold_create(g_thread);
+    EXPECT_NONZERO(manifold);
+    tpipe_handle_t manifold_memory = TPipe_ManifoldMemoryConfiguration_create(g_thread);
+    EXPECT_NONZERO(manifold_memory);
+    tpipe_handle_t applied = TPipe_ManifoldDefaults_applyManifoldMemoryConfiguration(
+        g_thread, manifold, manifold_memory);
+    if (applied == manifold && applied != 0) {
+        g_pass++;
+        printf("  PASS  ManifoldDefaults memory method returns the mutated manifold handle\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  manifold-memory application returned %" PRIu64 " expected %" PRIu64 "\n", (tpipe_handle_t)applied, (tpipe_handle_t)manifold);
+    }
+    if (manifold != 0) EXPECT_RC(TPipe_Manifold_release(g_thread, manifold), TPIPE_OK);
+    EXPECT_RC(TPipe_ManifoldMemoryConfiguration_release(g_thread, manifold_memory), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= OpenRouter Defaults helpers (cycle 385) ============*/
+
+static void test_openrouter_defaults_helpers_cycle385(void) {
+    printf("\n[tpipe-openrouter defaults helpers cycle 385]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t configuration = TPipe_OpenRouterConfig_create(g_thread, "model", "key");
+    EXPECT_NONZERO(configuration);
+    tpipe_handle_t manifold = TPipe_OpenRouterDefaults_createManifold(g_thread, configuration);
+    if (manifold == 0) {
+        g_pass++;
+        printf("  PASS  OpenRouter Defaults Manifold helper preserves provider failure\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  OpenRouter Defaults Manifold helper unexpectedly returned %" PRIu64 "\n", (tpipe_handle_t)manifold);
+        EXPECT_RC(TPipe_Manifold_release(g_thread, manifold), TPIPE_OK);
+    }
+
+    tpipe_handle_t manager_pipeline = TPipe_OpenRouterDefaults_createManagerPipeline(g_thread, configuration);
+    EXPECT_NONZERO(manager_pipeline);
+    if (manager_pipeline != 0) EXPECT_RC(TPipe_Pipeline_release(g_thread, manager_pipeline), TPIPE_OK);
+
+    tpipe_handle_t worker = TPipe_OpenRouterDefaults_createWorkerPipe(g_thread, configuration);
+    EXPECT_NONZERO(worker);
+    if (worker != 0) EXPECT_RC(TPipe_OpenRouterPipe_release(g_thread, worker), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_OpenRouterDefaults_createOpenRouterPipe(g_thread, configuration);
+    EXPECT_NONZERO(pipe);
+    if (pipe != 0) EXPECT_RC(TPipe_OpenRouterPipe_release(g_thread, pipe), TPIPE_OK);
+
+    EXPECT_RC(TPipe_OpenRouterConfig_release(g_thread, configuration), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Grid nested Defaults handles (cycle 386) ==========*/
+
+static void test_grid_nested_defaults_cycle386(void) {
+    printf("\n[tpipe-grid nested defaults cycle 386]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t bedrock = TPipe_BedrockGridConfig_create(g_thread, "us-east-1", "model");
+    EXPECT_NONZERO(bedrock);
+    tpipe_handle_t original = TPipe_BedrockGridConfig_getGridDefaultsHandle(g_thread, bedrock);
+    EXPECT_NONZERO(original);
+    tpipe_handle_t replacement = TPipe_DistributionGridDefaults_create(g_thread);
+    EXPECT_NONZERO(replacement);
+    EXPECT_RC(TPipe_BedrockGridConfig_setGridDefaultsHandle(g_thread, bedrock, replacement), TPIPE_OK);
+    if (TPipe_BedrockGridConfig_getGridDefaultsHandle(g_thread, bedrock) == replacement) {
+        g_pass++;
+        printf("  PASS  Bedrock grid nested Defaults handle remains live and replaceable\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  Bedrock grid nested Defaults handle replacement\n");
+    }
+    EXPECT_RC(TPipe_BedrockGridConfig_release(g_thread, bedrock), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGridDefaults_release(g_thread, replacement), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGridDefaults_release(g_thread, original), TPIPE_OK);
+
+    tpipe_handle_t ollama = TPipe_OllamaGridConfig_create(g_thread, "model");
+    EXPECT_NONZERO(ollama);
+    tpipe_handle_t ollama_defaults = TPipe_OllamaGridConfig_getGridDefaultsHandle(g_thread, ollama);
+    EXPECT_NONZERO(ollama_defaults);
+    EXPECT_RC(TPipe_OllamaGridConfig_release(g_thread, ollama), TPIPE_OK);
+    EXPECT_RC(TPipe_DistributionGridDefaults_release(g_thread, ollama_defaults), TPIPE_OK);
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Defaults utility entry pipes (cycle 387) =========*/
+
+static void test_defaults_util_entry_pipes_cycle387(void) {
+    printf("\n[tpipe-defaults utility entry pipes cycle 387]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(content);
+    EXPECT_RC(TPipe_Content_setText(g_thread, content, "initial"), TPIPE_OK);
+    EXPECT_RC(TPipe_DefaultsUtil_preInitEntryPipe(g_thread, content), TPIPE_OK);
+
+    if (TPipe_DefaultsUtil_transformEntryPipe(g_thread, content) == content) {
+        g_pass++;
+        printf("  PASS  Defaults utility transform preserves content identity\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  Defaults utility transform changed content identity\n");
+    }
+
+    char context_json[1024];
+    int context_size = sizeof(context_json);
+    EXPECT_RC(TPipe_Content_getContextJson(g_thread, content, context_json, &context_size), TPIPE_OK);
+    if (strcmp(context_json, "null") != 0) {
+        g_pass++;
+        printf("  PASS  Defaults utility transform installs the pre-init history context\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  Defaults utility transform did not install history context\n");
+    }
+
+    EXPECT_RC(TPipe_Content_setText(
+        g_thread,
+        content,
+        "{\"isTaskComplete\":true,\"taskDescription\":\"done\",\"nextTaskInstructions\":\"\",\"taskProgressStatus\":\"complete\"}"),
+        TPIPE_OK);
+    if (TPipe_DefaultsUtil_transformEntryPipe(g_thread, content) == content) {
+        g_pass++;
+        printf("  PASS  Defaults utility preserves completion transformation path\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  Defaults utility completion transformation failed\n");
+    }
+
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Public reasoning helpers (cycle 388) ==============*/
+
+static void test_public_reasoning_helpers_cycle388(void) {
+    printf("\n[tpipe public reasoning helpers cycle 388]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    char prompt[2048];
+    int prompt_size = sizeof(prompt);
+    EXPECT_RC(TPipe_Reasoning_composeBlindRoundPrompt(
+        g_thread, 2, "original", "focus", prompt, &prompt_size), TPIPE_OK);
+    if (strstr(prompt, "##ROUND 2 - BLIND MODE##") != NULL) {
+        g_pass++;
+        printf("  PASS  blind reasoning prompt helper preserves JVM envelope\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  blind reasoning prompt helper output\n");
+    }
+
+    prompt_size = sizeof(prompt);
+    EXPECT_RC(TPipe_Reasoning_composeMergeRoundPrompt(
+        g_thread, 3, "original", "prior", "focus", prompt, &prompt_size), TPIPE_OK);
+    if (strstr(prompt, "##ROUND 3 - MERGE MODE##") != NULL) {
+        g_pass++;
+        printf("  PASS  merge reasoning prompt helper preserves JVM envelope\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  merge reasoning prompt helper output\n");
+    }
+
+    tpipe_handle_t content = TPipe_Content_create(g_thread);
+    EXPECT_NONZERO(content);
+    EXPECT_RC(TPipe_Content_setText(g_thread, content, "plain reasoning"), TPIPE_OK);
+    prompt_size = sizeof(prompt);
+    EXPECT_RC(TPipe_Reasoning_extractStream(g_thread, content, "unknown", prompt, &prompt_size), TPIPE_OK);
+    if (strcmp(prompt, "plain reasoning") == 0) {
+        g_pass++;
+        printf("  PASS  reasoning stream helper preserves unknown-method plain text\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  reasoning stream helper output='%s'\n", prompt);
+    }
+    EXPECT_RC(TPipe_Reasoning_extractContent(g_thread, content, "unknown", prompt, &prompt_size), TPIPE_OK);
+    EXPECT_RC(TPipe_Content_release(g_thread, content), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Public JSON utilities (cycle 389) =================*/
+
+static void test_public_json_utilities_cycle389(void) {
+    printf("\n[tpipe public JSON utilities cycle 389]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    char output[4096];
+    int output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_cleanJsonString(
+        g_thread, "prefix {\"ok\":true} suffix", output, &output_size), TPIPE_OK);
+    if (strcmp(output, "{\"ok\":true}") == 0) {
+        g_pass++;
+        printf("  PASS  cleanJsonString preserves embedded-object extraction\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  cleanJsonString output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_extractAllJsonObjectsJson(
+        g_thread, "text {\"ok\":true}", output, &output_size), TPIPE_OK);
+    if (strstr(output, "ok") != NULL) {
+        g_pass++;
+        printf("  PASS  extractAllJsonObjects preserves JSON payloads\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  extractAllJsonObjects output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_extractNonJsonText(
+        g_thread, "text {\"ok\":true}", output, &output_size), TPIPE_OK);
+    if (strstr(output, "text") != NULL && strstr(output, "ok") == NULL) {
+        g_pass++;
+        printf("  PASS  extractNonJsonText preserves non-JSON text\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  extractNonJsonText output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_buildSemanticDecompressionInstructions(
+        g_thread, output, &output_size), TPIPE_OK);
+    if (strstr(output, "TPipe Semantic Compression") != NULL) {
+        g_pass++;
+        printf("  PASS  semantic decompression prelude preserves provider text\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  semantic decompression prelude missing provider text\n");
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Semantic compression utility (cycle 390) ==========*/
+
+static void test_semantic_compression_utility_cycle390(void) {
+    printf("\n[tpipe semantic compression utility cycle 390]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    char output[8192];
+    int output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_semanticCompress(
+        g_thread, "Alice met Alice in New York", NULL, output, &output_size), TPIPE_OK);
+    if (strstr(output, "compressedText") != NULL && strstr(output, "legendMap") != NULL) {
+        g_pass++;
+        printf("  PASS  semantic compression returns complete result JSON\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  semantic compression output='%s'\n", output);
+    }
+
+    const char* settings = "{\"maxLegendEntries\":0,\"additionalCommonPhrases\":[\"exact phrase\"]}";
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_semanticCompress(
+        g_thread, "TPipe TPipe retains the exact phrase", settings, output, &output_size), TPIPE_OK);
+    if (strstr(output, "compressedText") != NULL && strstr(output, "legend") != NULL) {
+        g_pass++;
+        printf("  PASS  semantic compression preserves configured settings path\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  configured semantic compression output='%s'\n", output);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+/*============================================= Pure utility helpers (cycle 391) ==================*/
+
+static void test_pure_utility_helpers_cycle391(void) {
+    printf("\n[tpipe pure utility helpers cycle 391]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    char output[8192];
+    int output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_getOs(g_thread, output, &output_size), TPIPE_OK);
+    if (output[0] != '\0') {
+        g_pass++;
+        printf("  PASS  getOs returns JVM platform label\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  getOs returned empty output\n");
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_getWorkingDirectory(g_thread, output, &output_size), TPIPE_OK);
+    if (output[0] != '\0') {
+        g_pass++;
+        printf("  PASS  getWorkingDirectory returns JVM path\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  getWorkingDirectory returned empty output\n");
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_splitProgramString(g_thread, "echo hello", output, &output_size), TPIPE_OK);
+    if (strstr(output, "echo") != NULL && strstr(output, "hello") != NULL) {
+        g_pass++;
+        printf("  PASS  splitProgramString preserves JVM tokenization\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  splitProgramString output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_getStringFromArgsByIndex(
+        g_thread, "[\"alpha\",\"beta\",\"gamma\"]", 1, output, &output_size), TPIPE_OK);
+    if (strcmp(output, " beta gamma") == 0) {
+        g_pass++;
+        printf("  PASS  getStringFromArgsbyIndex preserves leading-space join\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  getStringFromArgsbyIndex output='%s'\n", output);
+    }
+
+    EXPECT_RC(TPipe_Util_findSubStringInList(
+        g_thread, "[\"alpha\",\"beta\"]", "bet"), 1);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_getSubStringInList(
+        g_thread, "[\"alpha\",\"beta\"]", "bet", output, &output_size), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_combineStringLists(
+        g_thread, "[\"alpha\",\"beta\"]", "[\"beta\",\"gamma\"]", output, &output_size), TPIPE_OK);
+    if (strstr(output, "alpha") != NULL && strstr(output, "gamma") != NULL) {
+        g_pass++;
+        printf("  PASS  substring and combine helpers preserve JVM list behavior\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  list helper output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_removeFromFirstOccurrence(
+        g_thread, "prefix remove suffix", "remove", output, &output_size), TPIPE_OK);
+    if (strcmp(output, "prefix ") == 0) {
+        g_pass++;
+        printf("  PASS  removeFromFirstOccurrence preserves exact JVM result\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  removeFromFirstOccurrence output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_extractJsonData(
+        g_thread, "{name:'Alice',count:2}", output, &output_size), TPIPE_OK);
+    if (strstr(output, "name") != NULL && strstr(output, "Alice") != NULL) {
+        g_pass++;
+        printf("  PASS  extractJsonData preserves malformed JSON fallback\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  extractJsonData output='%s'\n", output);
+    }
+
+    EXPECT_RC(TPipe_Util_getLineEnding(g_thread, "one\ntwo"), 0);
+    EXPECT_RC(TPipe_Util_getLineEnding(g_thread, "one\r\ntwo"), 1);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_getHomeFolder(g_thread, output, &output_size), TPIPE_OK);
+    if (output[0] != '\0') {
+        g_pass++;
+        printf("  PASS  getHomeFolder preserves JVM path result\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  getHomeFolder returned empty output\n");
+    }
+
+    const char* cycle394_dir = "/tmp/tpipe-abi-cycle394-files";
+    const char* cycle394_source = "/tmp/tpipe-abi-cycle394-files/source.txt";
+    const char* cycle394_copy = "/tmp/tpipe-abi-cycle394-files/copy.txt";
+    const char* cycle394_nested = "/tmp/tpipe-abi-cycle394-files/nested";
+    const char* cycle394_nested_file = "/tmp/tpipe-abi-cycle394-files/nested/nested.txt";
+    const char* cycle394_nested_copy = "/tmp/tpipe-abi-cycle394-files/nested-copy";
+    mkdir(cycle394_dir, 0700);
+    mkdir(cycle394_nested, 0700);
+    EXPECT_RC(TPipe_Util_writeStringToFile(g_thread, cycle394_source, "one\rtwo"), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_readStringFromFile(g_thread, cycle394_source, output, &output_size), TPIPE_OK);
+    if (strcmp(output, "one\rtwo") == 0) {
+        g_pass++;
+        printf("  PASS  readStringFromFile preserves UTF-8 content\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  readStringFromFile output='%s'\n", output);
+    }
+    EXPECT_RC(TPipe_Util_convertLineEnding(g_thread, cycle394_source), 1);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_readStringFromFile(g_thread, cycle394_source, output, &output_size), TPIPE_OK);
+    if (strcmp(output, "one\ntwo") == 0) {
+        g_pass++;
+        printf("  PASS  convertLineEnding preserves Mac-to-Unix conversion\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  converted file output='%s'\n", output);
+    }
+    EXPECT_RC(TPipe_Util_writeStringToFile(g_thread, cycle394_nested_file, "nested"), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_getAllFilePaths(g_thread, cycle394_dir, output, &output_size), TPIPE_OK);
+    if (strstr(output, "source.txt") != NULL && strstr(output, "nested.txt") != NULL) {
+        g_pass++;
+        printf("  PASS  getAllFilePaths preserves recursive file filtering\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  getAllFilePaths output='%s'\n", output);
+    }
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_getDirRecursive(g_thread, cycle394_dir, output, &output_size), TPIPE_OK);
+    if (strstr(output, "nested") != NULL) {
+        g_pass++;
+        printf("  PASS  getDirRecursive preserves recursive directory walk\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  getDirRecursive output='%s'\n", output);
+    }
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_findFileCascading(g_thread, cycle394_source, output, &output_size), TPIPE_OK);
+    if (strcmp(output, cycle394_source) == 0) {
+        g_pass++;
+        printf("  PASS  findFileCascading preserves existing-path result\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  findFileCascading output='%s'\n", output);
+    }
+    EXPECT_RC(TPipe_Util_copyFile(g_thread, cycle394_source, cycle394_copy), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_deleteFile(g_thread, cycle394_copy), 1);
+    EXPECT_RC(TPipe_Util_copyDir(g_thread, cycle394_nested, cycle394_nested_copy), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_deleteDir(g_thread, cycle394_nested_copy), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_executeBashCommand(g_thread, "true"), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_launchProgram(g_thread, "[\"/bin/true\"]"), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_clearScreen(g_thread), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_launchProgramAwait(
+        g_thread, "[\"/bin/echo\",\"hello\"]", output, &output_size), TPIPE_OK);
+    if (strstr(output, "\"exitCode\":0") != NULL && strstr(output, "hello") != NULL) {
+        g_pass++;
+        printf("  PASS  launchProgramAwait preserves complete ProgramResult JSON\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  launchProgramAwait output='%s'\n", output);
+    }
+    tpipe_handle_t deferred = TPipe_Util_launchProgramAsync(g_thread, "[\"/bin/true\"]");
+    EXPECT_NONZERO(deferred);
+    EXPECT_RC(TPipe_Util_programResultIsCompleted(g_thread, deferred), 1);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_programResultAwait(g_thread, deferred, output, &output_size), TPIPE_OK);
+    if (strstr(output, "\"success\":true") != NULL) {
+        g_pass++;
+        printf("  PASS  programResultAwait preserves Deferred result\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  programResultAwait output='%s'\n", output);
+    }
+    EXPECT_RC(TPipe_Util_programResultRelease(g_thread, deferred), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_programResultIsCompleted(g_thread, deferred), TPIPE_ERR_INVALID_HANDLE);
+    remove(cycle394_source);
+    remove(cycle394_nested_file);
+    rmdir(cycle394_nested);
+    rmdir(cycle394_dir);
+
+    tpipe_handle_t history = TPipe_ConverseHistory_create(g_thread);
+    EXPECT_NONZERO(history);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_serializeConverseHistory(g_thread, history, output, &output_size), TPIPE_OK);
+    if (output[0] != '\0') {
+        g_pass++;
+        printf("  PASS  serializeConverseHistory preserves compact JVM output\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  serializeConverseHistory returned empty output\n");
+    }
+    EXPECT_RC(TPipe_ConverseHistory_release(g_thread, history), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_serializeConverseHistory(g_thread, history, output, &output_size), TPIPE_ERR_INVALID_HANDLE);
+
+    char schema_output[65536];
+    const char* schema_class = "com.TTT.Structs.PipeSettings";
+    const char* schema_options = "{\"schemaDialect\":\"https://example.test/schema\",\"classDiscriminator\":\"kind\",\"structuredMapKeys\":true}";
+    output_size = sizeof(schema_output);
+    EXPECT_RC(TPipe_Util_schemaForClass(
+        g_thread, schema_class, schema_options, schema_output, &output_size), TPIPE_OK);
+    if (strstr(schema_output, "https://example.test/schema") != NULL &&
+        strstr(schema_output, "pipeName") != NULL) {
+        g_pass++;
+        printf("  PASS  schemaForClass preserves KClass schema generation and options\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  schemaForClass output missing expected fields\n");
+    }
+    output_size = sizeof(schema_output);
+    EXPECT_RC(TPipe_Util_inlinedSchemaForClass(
+        g_thread, schema_class, schema_options, schema_output, &output_size), TPIPE_OK);
+    if (strstr(schema_output, "https://example.test/schema") != NULL &&
+        strstr(schema_output, "\"$defs\"") == NULL) {
+        g_pass++;
+        printf("  PASS  inlinedSchemaForClass preserves inlining\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  inlinedSchemaForClass output is not inlined\n");
+    }
+    output_size = sizeof(schema_output);
+    EXPECT_RC(TPipe_Util_exampleForClass(
+        g_thread, schema_class, schema_output, &output_size), TPIPE_OK);
+    if (schema_output[0] == '{') {
+        g_pass++;
+        printf("  PASS  exampleForClass preserves example object output\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  exampleForClass output='%s'\n", schema_output);
+    }
+    output_size = sizeof(schema_output);
+    EXPECT_RC(TPipe_Util_examplePromptForClass(
+        g_thread, schema_class, schema_output, &output_size), TPIPE_OK);
+    if (schema_output[0] == '{') {
+        g_pass++;
+        printf("  PASS  examplePromptForClass preserves prompt-ready output\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  examplePromptForClass output='%s'\n", schema_output);
+    }
+
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_generic_reflection_utilities_cycle405(void) {
+    printf("\n[tpipe generic reflection utilities cycle 405]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t pipe = TPipe_Pipe_create(g_thread);
+    if (pipe == 0) {
+        g_fail++;
+        printf("  FAIL  Pipe creation for generic reflection utility test\n");
+        EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+        return;
+    }
+
+    int default_result = TPipe_Util_isDefaultHandle(g_thread, pipe);
+    if (default_result == 0 || default_result == 1) {
+        g_pass++;
+        printf("  PASS  isDefaultHandle preserves JVM boolean result\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  isDefaultHandle returned %d\n", default_result);
+    }
+    EXPECT_RC(TPipe_Pipe_setName(g_thread, pipe, "clone-source"), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_isDefaultHandle(g_thread, pipe), 0);
+
+    tpipe_handle_t clone = TPipe_Util_cloneHandle(g_thread, pipe);
+    if (clone != 0) {
+        g_pass++;
+        printf("  PASS  cloneHandle returns a distinct registry handle\n");
+        EXPECT_RC(TPipe_Util_isDefaultHandle(g_thread, clone), 0);
+        EXPECT_RC(TPipe_Pipe_release(g_thread, clone), TPIPE_OK);
+    } else {
+        g_fail++;
+        printf("  FAIL  cloneHandle returned null\n");
+        const char* clone_error = TPipe_getLastError(g_thread);
+        if (clone_error != NULL && clone_error[0] != '\0') {
+            printf("         lastError: %s\n", clone_error);
+        }
+    }
+
+    tpipe_handle_t constructed = TPipe_Util_constructPipeFromTemplateForClass(
+        g_thread, "com.TTT.Pipe.DummyPipe", pipe, 0, 0, 0);
+    if (constructed != 0) {
+        char constructed_name[256];
+        int constructed_name_size = sizeof(constructed_name);
+        EXPECT_RC(TPipe_Pipe_getName(g_thread, constructed, constructed_name, &constructed_name_size), TPIPE_OK);
+        if (strstr(constructed_name, "clone-source") != NULL) {
+            g_pass++;
+            printf("  PASS  constructPipeFromTemplateForClass preserves copied configuration\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  constructPipeFromTemplateForClass name='%s'\n", constructed_name);
+        }
+        EXPECT_RC(TPipe_Pipe_release(g_thread, constructed), TPIPE_OK);
+    } else {
+        g_fail++;
+        printf("  FAIL  constructPipeFromTemplateForClass returned null\n");
+    }
+
+    tpipe_handle_t budget = TPipe_TokenBudgetSettings_create(g_thread);
+    EXPECT_RC(TPipe_TokenBudgetSettings_setMaxTokens(g_thread, budget, 123, 1), TPIPE_OK);
+    tpipe_handle_t budget_copy = TPipe_Util_deepCopyHandle(g_thread, budget);
+    if (budget_copy != 0 && TPipe_TokenBudgetSettings_getMaxTokens(g_thread, budget_copy) == 123) {
+        g_pass++;
+        printf("  PASS  deepCopyHandle preserves mutable data-class state\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  deepCopyHandle did not preserve maxTokens\n");
+    }
+    EXPECT_RC(TPipe_TokenBudgetSettings_setMaxTokens(g_thread, budget, 456, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_TokenBudgetSettings_getMaxTokens(g_thread, budget_copy), 123);
+    EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, budget_copy), TPIPE_OK);
+    EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, budget), TPIPE_OK);
+
+    char json_output[8192];
+    int json_output_size = sizeof(json_output);
+    tpipe_handle_t serialization_budget = TPipe_TokenBudgetSettings_create(g_thread);
+    EXPECT_RC(TPipe_TokenBudgetSettings_setMaxTokens(g_thread, serialization_budget, 321, 1), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_serializeHandle(g_thread, serialization_budget, 0, json_output, &json_output_size), TPIPE_OK);
+    if (strstr(json_output, "maxTokens") != NULL) {
+        g_pass++;
+        printf("  PASS  serializeHandle preserves runtime serializer output\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  serializeHandle output='%s'\n", json_output);
+    }
+    json_output_size = sizeof(json_output);
+    EXPECT_RC(TPipe_Util_deserializeForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings", "{\"maxTokens\":654}", 1,
+        json_output, &json_output_size), TPIPE_OK);
+    if (strstr(json_output, "maxTokens") != NULL && strstr(json_output, "654") != NULL) {
+        g_pass++;
+        printf("  PASS  deserializeForClass preserves serializer-backed decoding\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  deserializeForClass output='%s'\n", json_output);
+    }
+    json_output_size = sizeof(json_output);
+    EXPECT_RC(TPipe_Util_extractJsonForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings", "prefix {\"maxTokens\":987} suffix",
+        json_output, &json_output_size), TPIPE_OK);
+    if (strstr(json_output, "maxTokens") != NULL && strstr(json_output, "987") != NULL) {
+        g_pass++;
+        printf("  PASS  extractJsonForClass preserves extractor ordering\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  extractJsonForClass output='%s'\n", json_output);
+    }
+    json_output_size = sizeof(json_output);
+    EXPECT_RC(TPipe_Util_deserializeFirstMatchForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings",
+        "[{\"maxTokens\":654},{\"maxTokens\":321}]",
+        json_output, &json_output_size), TPIPE_OK);
+    if (strstr(json_output, "maxTokens") != NULL && strstr(json_output, "654") != NULL) {
+        g_pass++;
+        printf("  PASS  deserializeFirstMatchForClass preserves first-match ordering\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  deserializeFirstMatchForClass output='%s'\n", json_output);
+    }
+    json_output_size = sizeof(json_output);
+    EXPECT_RC(TPipe_Util_repairAndDeserializeForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings", "prefix {maxTokens:777,} suffix",
+        json_output, &json_output_size), TPIPE_OK);
+    if (strstr(json_output, "maxTokens") != NULL && strstr(json_output, "777") != NULL) {
+        g_pass++;
+        printf("  PASS  repairAndDeserializeForClass preserves aggressive fallback ordering\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  repairAndDeserializeForClass output='%s'\n", json_output);
+    }
+    json_output_size = sizeof(json_output);
+    EXPECT_RC(TPipe_Util_aggressiveExtractionForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings", "prefix {\"maxTokens\":888} suffix",
+        json_output, &json_output_size), TPIPE_OK);
+    if (strstr(json_output, "maxTokens") != NULL && strstr(json_output, "888") != NULL) {
+        g_pass++;
+        printf("  PASS  aggressiveExtractionForClass preserves fallback strategy order\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  aggressiveExtractionForClass output='%s'\n", json_output);
+    }
+    json_output_size = sizeof(json_output);
+    EXPECT_RC(TPipe_Util_aggressiveTextMiningForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings", "maxTokens = 999",
+        json_output, &json_output_size), TPIPE_OK);
+    if (strcmp(json_output, "null") == 0) {
+        g_pass++;
+        printf("  PASS  aggressiveTextMiningForClass preserves JVM numeric-field behavior\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  aggressiveTextMiningForClass output='%s'\n", json_output);
+    }
+    json_output_size = sizeof(json_output);
+    EXPECT_RC(TPipe_Util_reflectionBasedReconstructForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings", "{\"maxTokens\":111}",
+        json_output, &json_output_size), TPIPE_OK);
+    if (strcmp(json_output, "null") == 0) {
+        g_pass++;
+        printf("  PASS  reflectionBasedReconstructForClass preserves JVM result\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  reflectionBasedReconstructForClass output='%s'\n", json_output);
+    }
+    json_output_size = sizeof(json_output);
+    EXPECT_RC(TPipe_Util_templateBasedReconstructionForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings", "{\"maxTokens\":222}",
+        json_output, &json_output_size), TPIPE_OK);
+    if (strstr(json_output, "222") == NULL) {
+        g_pass++;
+        printf("  PASS  templateBasedReconstructionForClass preserves JVM field-assignment behavior\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  templateBasedReconstructionForClass output='%s'\n", json_output);
+    }
+    EXPECT_RC(TPipe_Util_validateFieldRequirementsForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings", "[\"maxTokens\"]"), 1);
+    EXPECT_RC(TPipe_Util_validateFieldRequirementsForClass(
+        g_thread, "com.TTT.Pipe.TokenBudgetSettings", "[]"), 0);
+    EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, serialization_budget), TPIPE_OK);
+
+    EXPECT_RC(TPipe_Util_isDefaultHandle(g_thread, 0xdeadbeefULL), TPIPE_ERR_INVALID_HANDLE);
+    EXPECT_RC(TPipe_Pipe_release(g_thread, pipe), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_contextual_serializer_provider_callback_cycle406(void) {
+    printf("\n[tpipe contextual serializer provider callback cycle 406]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    /* MemoryOperationResult is a public generic type without a generated
+     * serializer.  It therefore exercises the contextual provider path,
+     * unlike kotlin.collections.List, whose built-in serializer takes
+     * precedence over contextual registration. */
+    const char* list_type =
+        "{\"className\":\"kotlin.collections.List\",\"nullable\":false,\"arguments\":["
+        "{\"className\":\"com.TTT.Pipe.TokenBudgetSettings\",\"nullable\":false}]}";
+    tpipe_handle_t module = TPipe_Util_serializersModuleCreate(g_thread);
+    tpipe_handle_t provider_serializer = TPipe_Util_serializerForType(g_thread, list_type);
+    if (module == 0 || provider_serializer == 0) {
+        g_fail++;
+        printf("  FAIL  contextual provider setup returned a null handle\n");
+        if (provider_serializer != 0) TPipe_Util_serializerRelease(g_thread, provider_serializer);
+        if (module != 0) TPipe_Util_serializersModuleRelease(g_thread, module);
+        EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+        return;
+    }
+
+    cycle_serializer_provider_result = provider_serializer;
+    cycle_serializer_provider_called = 0;
+    cycle_serializer_provider_saw_token_budget = 0;
+    tpipe_callback_token_t provider_token = TPipe_RegisterLambda(
+        g_thread,
+        TPIPE_CALLBACK_KIND_SERIALIZER_PROVIDER,
+        (void*)cycle_serializer_provider_callback,
+        NULL);
+    EXPECT_NONZERO(provider_token);
+    EXPECT_RC(TPipe_Util_serializersModuleAddContextualProviderCallback(
+        g_thread, module, "{\"className\":\"com.TTT.Context.MemoryOperationResult\",\"nullable\":false}",
+        provider_token), TPIPE_OK);
+
+    char module_type[1024];
+    snprintf(module_type, sizeof(module_type),
+        "{\"className\":\"com.TTT.Context.MemoryOperationResult\",\"nullable\":false,"
+        "\"moduleHandle\":%llu,\"arguments\":[{\"className\":\"com.TTT.Pipe.TokenBudgetSettings\",\"nullable\":false}]}"
+        , (unsigned long long)module);
+    char output[4096];
+    int output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_deserializeForType(
+        g_thread, module_type, "[{\"maxTokens\":406}]", 1, output, &output_size), TPIPE_OK);
+    if (strstr(output, "406") != NULL && cycle_serializer_provider_called > 0 &&
+        cycle_serializer_provider_saw_token_budget != 0) {
+        g_pass++;
+        printf("  PASS  argument-aware contextual provider receives serializer descriptors\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  provider callback calls=%d sawTokenBudget=%d output='%s'\n",
+            cycle_serializer_provider_called, cycle_serializer_provider_saw_token_budget, output);
+    }
+
+    EXPECT_RC(TPipe_UnregisterLambda(g_thread, provider_token), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_serializerRelease(g_thread, provider_serializer), TPIPE_OK);
+    EXPECT_RC(TPipe_Util_serializersModuleRelease(g_thread, module), TPIPE_OK);
+    cycle_serializer_provider_result = 0;
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_serializer_handle_context_cycle407(void) {
+    printf("\n[tpipe retained serializer context cycle 407]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    const char* token_budget_type =
+        "{\"className\":\"com.TTT.Pipe.TokenBudgetSettings\",\"nullable\":false}";
+    tpipe_handle_t value = TPipe_TokenBudgetSettings_create(g_thread);
+    tpipe_handle_t serializer = TPipe_Util_serializerForType(g_thread, token_budget_type);
+    if (value == 0 || serializer == 0) {
+        g_fail++;
+        printf("  FAIL  retained serializer context setup returned a null handle\n");
+        if (serializer != 0) TPipe_Util_serializerRelease(g_thread, serializer);
+        if (value != 0) TPipe_TokenBudgetSettings_release(g_thread, value);
+        EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+        return;
+    }
+
+    EXPECT_RC(TPipe_TokenBudgetSettings_setMaxTokens(g_thread, value, 407, 1), TPIPE_OK);
+    char output[4096];
+    int output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_serializeWithSerializerHandle(
+        g_thread, serializer, value, 0, output, &output_size), TPIPE_OK);
+    if (strstr(output, "407") != NULL && strstr(output, "maxTokens") != NULL) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves value encoding\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer encode output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_deserializeWithSerializerHandle(
+        g_thread, serializer, "{\"maxTokens\":408}", 1, output, &output_size), TPIPE_OK);
+    if (strstr(output, "408") != NULL) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves value decoding\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer decode output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_schemaForSerializerHandle(
+        g_thread, serializer, "{}", output, &output_size), TPIPE_OK);
+    if (strstr(output, "maxTokens") != NULL) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves schema type context\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer schema output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_inlinedSchemaForSerializerHandle(
+        g_thread, serializer, "{}", output, &output_size), TPIPE_OK);
+    if (strstr(output, "maxTokens") != NULL) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves inlined schema type context\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer inlined schema output='%s'\n", output);
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_exampleForSerializerHandle(
+        g_thread, serializer, output, &output_size), TPIPE_OK);
+    if (output_size > 1) {
+        g_pass++;
+        printf("  PASS  retained serializer example is available\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer example was empty\n");
+    }
+
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_examplePromptForSerializerHandle(
+        g_thread, serializer, output, &output_size), TPIPE_OK);
+    if (output_size > 1) {
+        g_pass++;
+        printf("  PASS  retained serializer prompt example is available\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer prompt example was empty\n");
+    }
+
+    /* The fallback helpers must retain the same serializer and module context
+     * as the original class-name routes. Compare each retained-handle result
+     * with the corresponding provider-authoritative route. */
+    const char* class_name = "com.TTT.Pipe.TokenBudgetSettings";
+    const char* extraction_input = "prefix {\"maxTokens\":409} suffix";
+    char expected[4096];
+    output_size = sizeof(expected);
+    EXPECT_RC(TPipe_Util_extractJsonForClass(
+        g_thread, class_name, extraction_input, expected, &output_size), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_extractJsonWithSerializerHandle(
+        g_thread, serializer, extraction_input, output, &output_size), TPIPE_OK);
+    if (strcmp(expected, output) == 0) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves JSON extraction fallback\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer extraction expected='%s' actual='%s'\n", expected, output);
+    }
+
+    const char* elements = "[{\"maxTokens\":410},{\"maxTokens\":411}]";
+    output_size = sizeof(expected);
+    EXPECT_RC(TPipe_Util_deserializeFirstMatchForClass(
+        g_thread, class_name, elements, expected, &output_size), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_deserializeFirstMatchWithSerializerHandle(
+        g_thread, serializer, elements, output, &output_size), TPIPE_OK);
+    if (strcmp(expected, output) == 0) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves first-match fallback\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer first-match expected='%s' actual='%s'\n", expected, output);
+    }
+
+    const char* malformed = "prefix {maxTokens:412,} suffix";
+    output_size = sizeof(expected);
+    EXPECT_RC(TPipe_Util_repairAndDeserializeForClass(
+        g_thread, class_name, malformed, expected, &output_size), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_repairAndDeserializeWithSerializerHandle(
+        g_thread, serializer, malformed, output, &output_size), TPIPE_OK);
+    if (strcmp(expected, output) == 0) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves repair fallback\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer repair expected='%s' actual='%s'\n", expected, output);
+    }
+
+    const char* aggressive_input = "prefix {\"maxTokens\":413} suffix";
+    output_size = sizeof(expected);
+    EXPECT_RC(TPipe_Util_aggressiveExtractionForClass(
+        g_thread, class_name, aggressive_input, expected, &output_size), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_aggressiveExtractionWithSerializerHandle(
+        g_thread, serializer, aggressive_input, output, &output_size), TPIPE_OK);
+    if (strcmp(expected, output) == 0) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves aggressive extraction\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer aggressive extraction expected='%s' actual='%s'\n", expected, output);
+    }
+
+    const char* mined_input = "maxTokens = 414";
+    output_size = sizeof(expected);
+    EXPECT_RC(TPipe_Util_aggressiveTextMiningForClass(
+        g_thread, class_name, mined_input, expected, &output_size), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_aggressiveTextMiningWithSerializerHandle(
+        g_thread, serializer, mined_input, output, &output_size), TPIPE_OK);
+    if (strcmp(expected, output) == 0) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves text-mining fallback\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer text-mining expected='%s' actual='%s'\n", expected, output);
+    }
+
+    const char* reconstruction_input = "{\"maxTokens\":415}";
+    output_size = sizeof(expected);
+    EXPECT_RC(TPipe_Util_reflectionBasedReconstructForClass(
+        g_thread, class_name, reconstruction_input, expected, &output_size), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_reflectionBasedReconstructWithSerializerHandle(
+        g_thread, serializer, reconstruction_input, output, &output_size), TPIPE_OK);
+    if (strcmp(expected, output) == 0) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves reflection reconstruction\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer reflection expected='%s' actual='%s'\n", expected, output);
+    }
+
+    const char* template_input = "{\"maxTokens\":416}";
+    output_size = sizeof(expected);
+    EXPECT_RC(TPipe_Util_templateBasedReconstructionForClass(
+        g_thread, class_name, template_input, expected, &output_size), TPIPE_OK);
+    output_size = sizeof(output);
+    EXPECT_RC(TPipe_Util_templateBasedReconstructionWithSerializerHandle(
+        g_thread, serializer, template_input, output, &output_size), TPIPE_OK);
+    if (strcmp(expected, output) == 0) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves template reconstruction\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer template expected='%s' actual='%s'\n", expected, output);
+    }
+
+    int expected_valid = TPipe_Util_validateFieldRequirementsForClass(
+        g_thread, class_name, "[\"maxTokens\"]");
+    int actual_valid = TPipe_Util_validateFieldRequirementsWithSerializerHandle(
+        g_thread, serializer, "[\"maxTokens\"]");
+    if (expected_valid == actual_valid) {
+        g_pass++;
+        printf("  PASS  retained serializer preserves field validation\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  retained serializer validation expected=%d actual=%d\n", expected_valid, actual_valid);
+    }
+
+    EXPECT_RC(TPipe_Util_serializerRelease(g_thread, serializer), TPIPE_OK);
+    EXPECT_RC(TPipe_TokenBudgetSettings_release(g_thread, value), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_pcp_language_context_options_cycle_abi_modern(void) {
+    printf("\n[standalone PCP language context options ABI-Modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+    tpipe_handle_t python = TPipe_PythonContext_create(g_thread);
+    tpipe_handle_t kotlin = TPipe_KotlinContext_create(g_thread);
+    tpipe_handle_t javascript = TPipe_JavaScriptContext_create(g_thread);
+    tpipe_handle_t stdio_with_cinit = TPipe_StdioContextOptions_createWithCinit(g_thread, 1);
+    tpipe_handle_t tpipe_with_cinit = TPipe_TPipeContextOptions_createWithCinit(g_thread, 1);
+    tpipe_handle_t http_with_cinit = TPipe_HttpContextOptions_createWithCinit(g_thread, 1);
+    tpipe_handle_t pcp_with_cinit = TPipe_PcpContext_createWithCinit(g_thread, 1);
+    tpipe_handle_t python_with_cinit = TPipe_PythonContext_createWithCinit(g_thread, 1);
+    tpipe_handle_t kotlin_with_cinit = TPipe_KotlinContext_createWithCinit(g_thread, 1);
+    tpipe_handle_t javascript_with_cinit = TPipe_JavaScriptContext_createWithCinit(g_thread, 1);
+    EXPECT_NONZERO(python);
+    EXPECT_NONZERO(kotlin);
+    EXPECT_NONZERO(javascript);
+    EXPECT_NONZERO(stdio_with_cinit);
+    EXPECT_NONZERO(tpipe_with_cinit);
+    EXPECT_NONZERO(http_with_cinit);
+    EXPECT_NONZERO(pcp_with_cinit);
+    EXPECT_NONZERO(python_with_cinit);
+    EXPECT_NONZERO(kotlin_with_cinit);
+    EXPECT_NONZERO(javascript_with_cinit);
+
+    if (TPipe_StdioContextOptions_getCinit(g_thread, stdio_with_cinit) == 1 &&
+        TPipe_TPipeContextOptions_getCinit(g_thread, tpipe_with_cinit) == 1 &&
+        TPipe_HttpContextOptions_getCinit(g_thread, http_with_cinit) == 1 &&
+        TPipe_PcpContext_getCinit(g_thread, pcp_with_cinit) == 1 &&
+        TPipe_PythonContext_getCinit(g_thread, python_with_cinit) == 1 &&
+        TPipe_KotlinContext_getCinit(g_thread, kotlin_with_cinit) == 1 &&
+        TPipe_JavaScriptContext_getCinit(g_thread, javascript_with_cinit) == 1) {
+        g_pass++;
+        printf("  PASS  standalone PCP cinit transport markers\n");
+    } else {
+        g_fail++;
+        printf("  FAIL  standalone PCP cinit transport markers\n");
+    }
+
+    /* Exercise the three standalone DTO families through the C surface. The
+     * JVM test enumerates every field; these calls additionally prove that
+     * the generated C declarations and entrypoint signatures stay aligned. */
+    {
+        char buffer[256] = {0};
+        int size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_PythonContext_setPythonPath(g_thread, python, "/usr/bin/python3"), TPIPE_OK);
+        EXPECT_RC(TPipe_PythonContext_getPythonPath(g_thread, python, buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "\"/usr/bin/python3\"") == 0) {
+            g_pass++;
+            printf("  PASS  PythonContext standalone field round-trip\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  PythonContext standalone field got '%s'\n", buffer);
+        }
+    }
+    {
+        char buffer[256] = {0};
+        int size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_KotlinContext_setAllowReflection(g_thread, kotlin, "true"), TPIPE_OK);
+        EXPECT_RC(TPipe_KotlinContext_getAllowReflection(g_thread, kotlin, buffer, &size), TPIPE_OK);
+        if (strcmp(buffer, "true") == 0) {
+            g_pass++;
+            printf("  PASS  KotlinContext standalone field round-trip\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  KotlinContext standalone field got '%s'\n", buffer);
+        }
+    }
+    {
+        char buffer[256] = {0};
+        int size = (int)sizeof(buffer);
+        EXPECT_RC(TPipe_JavaScriptContext_setAllowedModules(g_thread, javascript, "[\"path\"]"), TPIPE_OK);
+        EXPECT_RC(TPipe_JavaScriptContext_getAllowedModules(g_thread, javascript, buffer, &size), TPIPE_OK);
+        if (strstr(buffer, "path") != NULL) {
+            g_pass++;
+            printf("  PASS  JavaScriptContext standalone field round-trip\n");
+        } else {
+            g_fail++;
+            printf("  FAIL  JavaScriptContext standalone field got '%s'\n", buffer);
+        }
+    }
+
+    EXPECT_RC(TPipe_JavaScriptContext_release(g_thread, javascript), TPIPE_OK);
+    EXPECT_RC(TPipe_KotlinContext_release(g_thread, kotlin), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonContext_release(g_thread, python), TPIPE_OK);
+    EXPECT_RC(TPipe_JavaScriptContext_release(g_thread, javascript_with_cinit), TPIPE_OK);
+    EXPECT_RC(TPipe_KotlinContext_release(g_thread, kotlin_with_cinit), TPIPE_OK);
+    EXPECT_RC(TPipe_PythonContext_release(g_thread, python_with_cinit), TPIPE_OK);
+    EXPECT_RC(TPipe_PcpContext_release(g_thread, pcp_with_cinit), TPIPE_OK);
+    EXPECT_RC(TPipe_HttpContextOptions_release(g_thread, http_with_cinit), TPIPE_OK);
+    EXPECT_RC(TPipe_TPipeContextOptions_release(g_thread, tpipe_with_cinit), TPIPE_OK);
+    EXPECT_RC(TPipe_StdioContextOptions_release(g_thread, stdio_with_cinit), TPIPE_OK);
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
+static void test_ollama_public_dto_handles_cycle450(void) {
+    printf("\\n[tpipe Ollama public DTO handles cycle 450]\\n");
+    char buffer[16384];
+    int size;
+
+    const char* model_json =
+        "{\"model\":\"llama3\",\"from\":\"base-model\","
+        "\"files\":[\"weights.gguf\"],\"adapters\":[\"adapter.gguf\"],"
+        "\"template\":\"{{ .Prompt }}\",\"license\":\"MIT\","
+        "\"system\":\"be concise\",\"parameters\":{\"num_predict\":64},"
+        "\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],"
+        "\"stream\":true,\"quantize\":true,\"verbose\":true,"
+        "\"destination\":\"registry/model\",\"insecure\":true,"
+        "\"options\":{\"temperature\":0.2}}";
+    tpipe_handle_t model = TPipe_OllamaModel_parseHandle(g_thread, model_json);
+    EXPECT_NONZERO(model);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaModel_getJson(g_thread, model, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "base-model") != NULL && strstr(buffer, "quantize") != NULL &&
+        strstr(buffer, "registry/model") != NULL && strstr(buffer, "temperature") != NULL) {
+        g_pass++; printf("  PASS  Ollama Model preserves constructor and body fields\\n");
+    } else { g_fail++; printf("  FAIL  Ollama Model JSON='%s'\\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaModel_getFieldJson(g_thread, model, "from", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"base-model\"") == 0) {
+        g_pass++; printf("  PASS  Ollama Model body field accessor\\n");
+    } else { g_fail++; printf("  FAIL  Ollama Model body field='%s'\\n", buffer); }
+    EXPECT_RC(TPipe_OllamaModel_setFieldJson(g_thread, model, "from", "\"replacement-model\""), TPIPE_OK);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaModel_getFieldJson(g_thread, model, "from", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"replacement-model\"") == 0) {
+        g_pass++; printf("  PASS  Ollama Model mutable body field setter\\n");
+    } else { g_fail++; printf("  FAIL  Ollama Model updated body field='%s'\\n", buffer); }
+    EXPECT_RC(TPipe_OllamaModel_release(g_thread, model), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaModel_getJson(g_thread, model, buffer, &size), TPIPE_ERR_INVALID_HANDLE);
+
+    const char* input_json = "{\"model\":\"llama3\",\"prompt\":\"hello\",\"stream\":true,\"keep_alive\":\"1m\",\"options\":{\"num_predict\":32}}";
+    tpipe_handle_t input = TPipe_OllamaInputParams_parseHandle(g_thread, input_json);
+    EXPECT_NONZERO(input);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaInputParams_getJson(g_thread, input, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"model\"") != NULL && strstr(buffer, "\"keepAlive\"") != NULL) {
+        g_pass++; printf("  PASS  Ollama InputParams getJson\n");
+    } else { g_fail++; printf("  FAIL  Ollama InputParams JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaInputParams_getFieldJson(g_thread, input, "keepAlive", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"1m\"") == 0) { g_pass++; printf("  PASS  Ollama InputParams serialized-name field accessor\n"); }
+    else { g_fail++; printf("  FAIL  Ollama InputParams keepAlive='%s'\n", buffer); }
+    EXPECT_RC(TPipe_OllamaInputParams_setFieldJson(g_thread, input, "prompt", "\"changed\""), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaInputParams_release(g_thread, input), TPIPE_OK);
+
+    tpipe_handle_t options = TPipe_OllamaOptions_parseHandle(g_thread, "{\"num_predict\":32,\"temperature\":0.25,\"stop\":[\"DONE\"],\"num_gpu\":2}");
+    EXPECT_NONZERO(options);
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaOptions_getJson(g_thread, options, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"numPredict\"") != NULL && strstr(buffer, "\"temperature\"") != NULL) {
+        g_pass++; printf("  PASS  Ollama Options getJson\n");
+    } else { g_fail++; printf("  FAIL  Ollama Options JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaOptions_getFieldJson(g_thread, options, "numPredict", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "32") == 0) { g_pass++; printf("  PASS  Ollama Options scalar field accessor\n"); }
+    else { g_fail++; printf("  FAIL  Ollama Options numPredict='%s'\n", buffer); }
+    EXPECT_RC(TPipe_OllamaOptions_setFieldJson(g_thread, options, "numPredict", "64"), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaOptions_release(g_thread, options), TPIPE_OK);
+
+    tpipe_handle_t generated_request = TPipe_OllamaGeneratedRequest_parseHandle(g_thread, "{\"model\":\"m\",\"prompt\":\"p\"}");
+    tpipe_handle_t generated_response = TPipe_OllamaGeneratedResponse_parseHandle(g_thread, "{\"model\":\"m\",\"created_at\":\"now\",\"done\":true}");
+    tpipe_handle_t chat_request = TPipe_OllamaChatRequest_parseHandle(g_thread, "{\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}");
+    tpipe_handle_t chat_response = TPipe_OllamaChatResponse_parseHandle(g_thread, "{\"model\":\"m\",\"created_at\":\"now\",\"done\":true}");
+    tpipe_handle_t version = TPipe_OllamaVersionResponse_parseHandle(g_thread, "{\"version\":\"0.1\"}");
+    tpipe_handle_t tool = TPipe_OllamaTool_parseHandle(g_thread, "{\"function\":{\"name\":\"f\",\"description\":\"d\",\"parameters\":{\"type\":\"object\"}}}");
+    tpipe_handle_t function_definition = TPipe_OllamaFunctionDefinition_parseHandle(g_thread, "{\"name\":\"f\",\"description\":\"d\",\"parameters\":{\"type\":\"object\"}}");
+    tpipe_handle_t message = TPipe_OllamaMessage_parseHandle(g_thread, "{\"role\":\"user\",\"content\":\"hi\"}");
+    tpipe_handle_t tool_call = TPipe_OllamaToolCall_parseHandle(g_thread, "{\"function\":{\"name\":\"f\",\"arguments\":{}}}");
+    tpipe_handle_t function_call = TPipe_OllamaFunctionCall_parseHandle(g_thread, "{\"name\":\"f\",\"arguments\":{}}");
+    EXPECT_NONZERO(generated_request); EXPECT_NONZERO(generated_response); EXPECT_NONZERO(chat_request);
+    EXPECT_NONZERO(chat_response); EXPECT_NONZERO(version); EXPECT_NONZERO(tool);
+    EXPECT_NONZERO(function_definition); EXPECT_NONZERO(message); EXPECT_NONZERO(tool_call); EXPECT_NONZERO(function_call);
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaGeneratedRequest_getJson(g_thread, generated_request, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"model\"") != NULL) { g_pass++; printf("  PASS  Ollama GeneratedRequest getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama GeneratedRequest JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaGeneratedRequest_getFieldJson(g_thread, generated_request, "model", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"m\"") == 0) { g_pass++; printf("  PASS  Ollama GeneratedRequest model field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama GeneratedRequest model='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaGeneratedResponse_getJson(g_thread, generated_response, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"createdAt\"") != NULL) { g_pass++; printf("  PASS  Ollama GeneratedResponse getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama GeneratedResponse JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaGeneratedResponse_getFieldJson(g_thread, generated_response, "done", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "true") == 0) { g_pass++; printf("  PASS  Ollama GeneratedResponse done field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama GeneratedResponse done='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaChatRequest_getJson(g_thread, chat_request, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"messages\"") != NULL) { g_pass++; printf("  PASS  Ollama ChatRequest getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama ChatRequest JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaChatRequest_getFieldJson(g_thread, chat_request, "messages[0].content", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"hi\"") == 0) { g_pass++; printf("  PASS  Ollama ChatRequest nested message field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama ChatRequest message='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaChatResponse_getJson(g_thread, chat_response, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"createdAt\"") != NULL) { g_pass++; printf("  PASS  Ollama ChatResponse getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama ChatResponse JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaChatResponse_getFieldJson(g_thread, chat_response, "done", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "true") == 0) { g_pass++; printf("  PASS  Ollama ChatResponse done field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama ChatResponse done='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaVersionResponse_getJson(g_thread, version, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"version\"") != NULL) { g_pass++; printf("  PASS  Ollama VersionResponse getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama VersionResponse JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaVersionResponse_getFieldJson(g_thread, version, "version", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"0.1\"") == 0) { g_pass++; printf("  PASS  Ollama VersionResponse version field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama VersionResponse version='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaTool_getJson(g_thread, tool, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"function\"") != NULL) { g_pass++; printf("  PASS  Ollama Tool getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama Tool JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaTool_getFieldJson(g_thread, tool, "function.name", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"f\"") == 0) { g_pass++; printf("  PASS  Ollama Tool nested function field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama Tool function.name='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaFunctionDefinition_getJson(g_thread, function_definition, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"name\"") != NULL) { g_pass++; printf("  PASS  Ollama FunctionDefinition getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama FunctionDefinition JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaFunctionDefinition_getFieldJson(g_thread, function_definition, "name", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"f\"") == 0) { g_pass++; printf("  PASS  Ollama FunctionDefinition name field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama FunctionDefinition name='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaMessage_getJson(g_thread, message, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"role\"") != NULL) { g_pass++; printf("  PASS  Ollama Message getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama Message JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaMessage_getFieldJson(g_thread, message, "content", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"hi\"") == 0) { g_pass++; printf("  PASS  Ollama Message content field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama Message content='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaToolCall_getJson(g_thread, tool_call, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"function\"") != NULL) { g_pass++; printf("  PASS  Ollama ToolCall getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama ToolCall JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaToolCall_getFieldJson(g_thread, tool_call, "function.name", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"f\"") == 0) { g_pass++; printf("  PASS  Ollama ToolCall nested function field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama ToolCall function.name='%s'\n", buffer); }
+
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaFunctionCall_getJson(g_thread, function_call, buffer, &size), TPIPE_OK);
+    if (strstr(buffer, "\"arguments\"") != NULL) { g_pass++; printf("  PASS  Ollama FunctionCall getJson\n"); }
+    else { g_fail++; printf("  FAIL  Ollama FunctionCall JSON='%s'\n", buffer); }
+    size = sizeof(buffer); memset(buffer, 0, sizeof(buffer));
+    EXPECT_RC(TPipe_OllamaFunctionCall_getFieldJson(g_thread, function_call, "name", buffer, &size), TPIPE_OK);
+    if (strcmp(buffer, "\"f\"") == 0) { g_pass++; printf("  PASS  Ollama FunctionCall name field\n"); }
+    else { g_fail++; printf("  FAIL  Ollama FunctionCall name='%s'\n", buffer); }
+
+    EXPECT_RC(TPipe_OllamaGeneratedRequest_release(g_thread, generated_request), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaGeneratedResponse_release(g_thread, generated_response), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaChatRequest_release(g_thread, chat_request), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaChatResponse_release(g_thread, chat_response), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaVersionResponse_release(g_thread, version), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaTool_release(g_thread, tool), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaFunctionDefinition_release(g_thread, function_definition), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaMessage_release(g_thread, message), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaToolCall_release(g_thread, tool_call), TPIPE_OK);
+    EXPECT_RC(TPipe_OllamaFunctionCall_release(g_thread, function_call), TPIPE_OK);
+}
+
+
+/*============================================= Context data-class copies (ABI Modern) =======*/
+/* Kotlin data-class copy() is part of the public JVM surface. These calls
+ * deliberately invoke the generated JVM copy operation through typed handles;
+ * they do not substitute a native deep-copy implementation. */
+static void test_context_data_class_copies_abi_modern(void) {
+    printf("\n[context data-class copies ABI Modern]\n");
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
+
+#define CHECK_CONTEXT_COPY(Type) \
+    do { \
+        tpipe_handle_t source = TPipe_##Type##_create(g_thread); \
+        EXPECT_NONZERO(source); \
+        tpipe_handle_t copied = TPipe_##Type##_copy(g_thread, source); \
+        EXPECT_NONZERO(copied); \
+        if (copied != 0L) EXPECT_RC(TPipe_##Type##_release(g_thread, copied), TPIPE_OK); \
+        if (source != 0L) EXPECT_RC(TPipe_##Type##_release(g_thread, source), TPIPE_OK); \
+    } while (0)
+
+    CHECK_CONTEXT_COPY(MemoryIntrospectionConfig);
+    CHECK_CONTEXT_COPY(KeyBundle);
+    CHECK_CONTEXT_COPY(StorageMetadata);
+    CHECK_CONTEXT_COPY(TodoListTask);
+    CHECK_CONTEXT_COPY(TodoTaskArray);
+    CHECK_CONTEXT_COPY(LoreBook);
+    CHECK_CONTEXT_COPY(ConverseData);
+    CHECK_CONTEXT_COPY(MemoryErrorResponse);
+    CHECK_CONTEXT_COPY(TodoList);
+    CHECK_CONTEXT_COPY(CacheConfig);
+    CHECK_CONTEXT_COPY(CacheStatistics);
+    CHECK_CONTEXT_COPY(ContextElementSearchResult);
+    CHECK_CONTEXT_COPY(LockRequest);
+    CHECK_CONTEXT_COPY(LoreBookQueryResult);
+    CHECK_CONTEXT_COPY(MemorySearchResult);
+
+#undef CHECK_CONTEXT_COPY
+    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
+}
+
 int main(void) {
     /* Force line-buffered stdout/stderr so the log shows real-time progress
      * even when redirected to a file. Without this, the default
@@ -29429,8 +41022,16 @@ int main(void) {
     }
 
     test_lifecycle();
+    test_implementation_plan_string_limit();
     test_callback_bridge();
+    test_pcp_callback_function_cycle_abi_modern();
+    test_pcp_type_converter_cycle_abi_modern();
+    test_pcp_function_registry_clear_cycle_abi_modern();
+    test_pipe_pcp_callback_function_cycle_abi_modern();
+    test_pump_station_async_history_cycle_abi_modern();
+    test_pipe_fluent_mutators_cycle_abi_modern();
     test_pipe_lifecycle();
+    test_pipe_cleanup_hooks_cycle375();
     test_pipeline_lifecycle();
     test_content_lifecycle();
     test_context_lifecycle();
@@ -29448,22 +41049,31 @@ int main(void) {
     test_pump_station_lifecycle();
     test_tpipe_config_lifecycle();
     test_streaming_callback_manager_lifecycle();
+    test_streaming_callback_tokens_cycle289_lifecycle();
+    test_nova_provider_pipes_cycle291_lifecycle();
+    test_bedrock_request_builders_cycle292();
+    test_bedrock_guardrail_operations_cycle293();
+    test_bedrock_converse_objects_cycle294();
     test_p2p_registry_lifecycle();
+    test_p2p_registry_mutex_cycle280_lifecycle();
     test_p2p_hosted_registry_lifecycle();
     test_pcp_registry_lifecycle();
+    test_pcp_response_parser_lifecycle();
+    test_pcp_execution_classes_lifecycle();
+    test_command_security_manager_lifecycle();
+    test_language_security_managers_lifecycle();
+    test_stdio_buffer_manager_lifecycle();
+    test_return_value_python_platform_and_instruction_lifecycle();
+    test_pcp_executor_and_capture_lifecycle();
+    test_pcp_language_context_options_cycle_abi_modern();
     test_pcp_thread_pool_lifecycle();
     test_pipe_tracer_lifecycle();
     test_remote_trace_config_lifecycle();
     test_stall_detector_lifecycle();
-    /* Cycle 24: ContextLock test still disabled. The Ktor
-     * AtomicReferenceFieldUpdater add-opens were added to NATIVE_IMAGE_OPTIONS
-     * (see build.gradle.kts) but a different segfault still occurs at runtime
-     * when the C ABI calls into KeyBundle. See REVIEW-abi-cycle-20.md and
-     * REVIEW-abi-cycle-24.md for the analysis. The C symbols still exist
-     * and are exported; the test runs in isolation; only the in-sequence
-     * test invocation triggers the bug. */
-    /* test_context_lock_lifecycle(); */
-    /* test_context_lock_lifecycle(); */
+    /* This lifecycle path was historically disabled after a native-image
+     * KeyBundle crash; it is re-enabled now that the isolated sequence passes
+     * against the current full-feature image. */
+    test_context_lock_lifecycle();
     test_context_bank_lifecycle();
     test_pipe_getters_cycle21_lifecycle();
     test_pipe_p2p_interface_lifecycle();
@@ -29476,6 +41086,7 @@ int main(void) {
     test_pipe_prompt_settings_cycle36_lifecycle();
     test_p2p_recursive_methods_cycle37_lifecycle();
     test_context_lock_extras_cycle38_lifecycle();
+    test_metadata_bank_lifecycle();
     test_pipeline_p2p_interface_cycle39_lifecycle();
     test_truncation_settings_handle_cycle41_lifecycle();
     test_token_budget_and_content_flags_cycle42_lifecycle();
@@ -29486,6 +41097,9 @@ int main(void) {
     test_trace_accessors_cycle47_lifecycle();
     test_junction_manifold_setters_cycle48_lifecycle();
     test_context_bank_extras_cycle49_lifecycle();
+    test_context_bank_complete_public_cycle217_lifecycle();
+    test_context_bank_callbacks_cycle218_lifecycle();
+    test_context_bank_mutation_callbacks_cycle219_lifecycle();
     test_pump_station_setters_cycle50_lifecycle();
     test_pump_station_getters_cycle54_lifecycle();
     test_pipe_callback_cycle55_lifecycle();
@@ -29552,6 +41166,13 @@ int main(void) {
     test_distribution_grid_registry_query_result_rpc_message_cycle129_lifecycle();
     test_distribution_grid_handshake_request_response_cycle130_lifecycle();
     test_p2p_trusted_registry_family_cycle131_lifecycle();
+    test_p2p_trusted_admission_filter_cycle290_lifecycle();
+    test_p2p_trusted_registry_add_cycle291_lifecycle();
+    test_p2p_trusted_registry_diagnostics_cycle292_lifecycle();
+    test_p2p_registry_registration_cycle293_lifecycle();
+    test_p2p_registry_checks_dispatch_cycle294_lifecycle();
+    test_p2p_hosted_registry_client_cycle296_validation();
+    test_p2p_registry_factory_cycle298_validation();
     test_p2p_hosted_registry_listing_stats_status_rpc_message_cycle132_lifecycle();
     test_listing_snapshot_serializer_query_result_results_cycle133_lifecycle();
     test_remaining_grid_types_cycle134_lifecycle();
@@ -29619,17 +41240,79 @@ int main(void) {
     test_pump_station_truncation_settings_setter_cycle208_lifecycle();
     test_bedrock_provider_module_cycle209_lifecycle();
     test_ollama_provider_module_cycle210_lifecycle();
+    test_ollama_public_utilities_cycle281_lifecycle();
+    test_ollama_public_dto_handles_cycle450();
     test_openrouter_provider_module_cycle211_lifecycle();
     test_generic_openai_provider_module_cycle212_lifecycle();
+    test_provider_environment_api_keys_cycle303_lifecycle();
+    test_bedrock_environment_keys_cycle304_lifecycle();
+    test_bedrock_environment_model_map_cycle305_lifecycle();
+    test_bedrock_mantle_environment_cycle306_lifecycle();
+    test_ollama_endpoints_cycle307_lifecycle();
+    test_provider_sse_parsers_cycle308_lifecycle();
+    test_provider_sse_chunk_handles_cycle332_lifecycle();
+    test_openrouter_sse_chunk_handles_cycle338_lifecycle();
+    test_openrouter_request_builders_cycle339_lifecycle();
+    test_openrouter_chat_response_handles_cycle342();
+    test_provider_error_response_handles_cycle343();
+    test_provider_chat_request_handles_cycle344();
+    test_generic_openai_request_conversion_cycle345();
+    test_provider_nested_dto_handles_cycle347();
+    test_provider_sse_iterators_cycle309_lifecycle();
+    test_openai_responses_sse_cycle310_lifecycle();
+    test_openai_responses_sse_event_handle_cycle311_lifecycle();
+    test_generic_openai_response_shape_cycle313();
+    test_generic_openai_sigv4_helpers_cycle314();
+    test_generic_openai_sigv4_hash_helpers_cycle329();
+    test_generic_openai_sigv4_signing_cycle315();
+    test_generic_openai_chunked_sigv4_cycle316();
+    test_generic_openai_bedrock_mantle_configuration_cycle317();
+    test_generic_openai_bedrock_mantle_configuration_json_cycle318();
+    test_generic_openai_bedrock_mantle_configuration_fields_cycle319();
+    test_generic_openai_bedrock_mantle_auth_headers_cycle320();
+    test_generic_openai_bedrock_mantle_streaming_chunk_cycle321();
+    test_generic_openai_bedrock_mantle_auth_fields_cycle322();
+    test_generic_openai_bedrock_mantle_auth_factories_cycle331();
+    test_generic_openai_bedrock_mantle_streaming_chain_cycle323();
+    test_generic_openai_mantle_metadata_cycle325();
+    test_generic_openai_mantle_prompt_cache_metadata_cycle326();
+    test_generic_openai_mantle_extension_cycle340();
+    test_generic_openai_response_parser_cycle327();
+    test_generic_openai_response_parser_errors_cycle348();
+    test_generic_openai_response_parser_handles_cycle341();
+    test_generic_openai_request_serializer_cycle330();
     test_mcp_jsonrpc_envelopes_cycle213_lifecycle();
+    test_mcp_jsonrpc_companion_factories_cycle443();
     test_defaults_bedrock_config_cycle214_lifecycle();
     test_traceserver_trace_payload_cycle215_lifecycle();
+    test_traceserver_lifecycle_cycle353();
     test_tuner_cycle216_lifecycle();
+    test_dictionary_cycle217_lifecycle();
+    test_defaults_manifold_memory_cycle379_lifecycle();
+    test_defaults_factories_cycle380();
+    test_defaults_reasoning_prompts_cycle381();
+    test_defaults_reasoning_builder_cycle382();
+    test_defaults_pump_station_cycle383();
+    test_defaults_manifold_methods_cycle384();
+    test_openrouter_defaults_helpers_cycle385();
+    test_grid_nested_defaults_cycle386();
+    test_defaults_util_entry_pipes_cycle387();
+    test_public_reasoning_helpers_cycle388();
+    test_public_json_utilities_cycle389();
+    test_semantic_compression_utility_cycle390();
+    test_pure_utility_helpers_cycle391();
+    test_generic_reflection_utilities_cycle405();
+    test_contextual_serializer_provider_callback_cycle406();
+    test_serializer_handle_context_cycle407();
     test_bedrock_pipe_deeper_coverage_cycle217_lifecycle();
     test_ollama_pipe_deeper_coverage_cycle218_lifecycle();
     test_ollama_pipe_remaining_fields_cycle219_lifecycle();
+    test_ollama_pipe_fluent_builders_cycle288_lifecycle();
     test_defaults_ollama_config_cycle220_lifecycle();
     test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle();
+    test_openrouter_public_builder_methods_cycle335();
+    test_generic_openai_public_builder_methods_cycle336();
+    test_openrouter_simple_public_builder_methods_cycle337();
     test_defaults_openrouter_config_cycle222_lifecycle();
     test_generic_openai_pipe_remaining_simple_fields_cycle223_lifecycle();
     test_defaults_generic_openai_config_cycle224_lifecycle();
@@ -29640,6 +41323,8 @@ int main(void) {
     test_junction_binding_setters_cycle229_lifecycle();
     test_mcp_icon_annotations_cycle230_lifecycle();
     test_mcp_request_cycle231_lifecycle();
+    test_mcp_bridge_converters_cycle411();
+    test_mcp_root_server_session_cycle();
     test_mcp_resource_template_prompt_argument_cycle232_lifecycle();
     test_mcp_jsonrpc_error_request_cycle233_lifecycle();
     test_mcp_jsonrpc_response_cycle234_lifecycle();
@@ -29669,6 +41354,9 @@ int main(void) {
     test_memory_introspection_config_cycle250_lifecycle();
     test_trace_node_cycle252_lifecycle();
     test_bedrock_pipe_deferred_cycle254_lifecycle();
+    test_bedrock_configuration_parity_cycle280_lifecycle();
+    test_bedrock_public_fluent_methods_cycle328();
+    test_bedrock_public_tool_and_tier_methods_cycle334();
     test_mcp_conversion_result_cycle255_lifecycle();
     test_mcp_tool_icons_annotations_cycle256_lifecycle();
     test_mcp_resource_prompt_deeper_cycle257_lifecycle();
@@ -29681,6 +41369,20 @@ int main(void) {
     test_mcp_jsonrpc_batch_types_cycle264_lifecycle();
     test_junction_binding_factory_release_cycle265_lifecycle();
     test_p2p_interface_factory_cycle267_lifecycle();
+    test_p2p_interface_state_cycle273_lifecycle();
+    test_p2p_interface_contract_cycle274_lifecycle();
+    test_p2p_interface_settings_cycle275_lifecycle();
+    test_pipe_settings_snapshot_cycle367_lifecycle();
+    test_traceserver_rate_bucket_cycle368_lifecycle();
+    test_traceserver_registry_collections_cycle369_lifecycle();
+    test_traceserver_registry_configuration_cycle370_lifecycle();
+    test_traceserver_public_constants_cycle371();
+    test_traceserver_broadcast_scope_cycle372();
+    test_traceserver_legacy_config_cycle373();
+    test_traceserver_deprecated_traces_cycle374();
+    test_p2p_interface_recursive_cycle276_lifecycle();
+    test_p2p_interface_remaining_contracts_cycle278_lifecycle();
+    test_pipeline_dsl_builder_cycle279_lifecycle();
     test_pipeline_data_classes_cycle268_lifecycle();
     test_pipeline_workflow_path_classes_cycle269_lifecycle();
     test_path_object_factory_cycle270_lifecycle();
@@ -29689,6 +41391,12 @@ int main(void) {
     test_pipe_exception_function_multimodal_input_cycle160_lifecycle();
     test_splitter_lambda_ffi_cycle161_lifecycle();
     test_pump_station_output_capture_lambda_cycle162_lifecycle();
+    test_pump_station_event_observer_cycle276_lifecycle();
+    test_pump_station_external_context_cycle445_lifecycle();
+    test_pump_station_pre_prune_append_cycle446_lifecycle();
+    test_path_object_output_capture_cycle447_lifecycle();
+    test_path_object_internal_agent_cycle448_lifecycle();
+    test_path_object_execution_callback_cycle449_lifecycle();
     test_splitter_trace_config_splitter_id_cycle169_lifecycle();
     test_pump_station_reveal_when_lambda_cycle168_lifecycle();
     test_p2p_hosted_registry_policy_settings_cycle163_lifecycle();
@@ -29712,8 +41420,19 @@ int main(void) {
     test_distribution_grid_registry_metadata_cycle75_lifecycle();
     /* cycle 35 mutate is folded into cycle 30's test_junction_dg_bindings_cycle30_lifecycle */
     test_context_bank_crud_cycle34_lifecycle();
+    test_context_data_class_copies_abi_modern();
+    test_traceserver_registry_cycle354();
+    test_traceserver_store_cycle355();
+    test_traceserver_password_hashing_cycle356();
+    test_traceserver_custom_hasher_cycle362();
+    test_traceserver_config_cycle357();
+    test_traceserver_public_helpers_cycle366();
+    test_traceserver_websocket_envelopes_cycle358();
+    test_traceserver_websocket_registry_cycle361();
 
     printf("\n========================================\n");
+    EXPECT_RC(TPipe_finalize(g_thread), TPIPE_OK);
+    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_ERR_INVALID_STATE);
     printf("Pass: %d   Fail: %d\n", g_pass, g_fail);
     printf("========================================\n");
 

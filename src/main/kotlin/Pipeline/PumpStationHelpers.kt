@@ -1,10 +1,12 @@
 package com.TTT.Pipeline
 
 import com.TTT.Context.ContextWindow
+import com.TTT.Context.ConverseHistory
 import com.TTT.Debug.PipeTracer
 import com.TTT.Debug.TraceEvent
 import com.TTT.Debug.TraceEventType
 import com.TTT.Debug.TracePhase
+import com.TTT.Enums.PumpStationLatestContentPosition
 import com.TTT.Pipe.MultimodalContent
 import com.TTT.PipeContextProtocol.PcPRequest
 import com.TTT.Util.extractAllJsonObjects
@@ -896,15 +898,23 @@ internal fun PumpStation.buildDispatchFooter(): String = DEFAULT_DISPATCH_FOOTER
  * - miniBank: current
  * - metadata: taskState, phase, turnIndex, etc.
  */
-internal fun PumpStation.buildTurnContent(): MultimodalContent
+internal fun PumpStation.buildTurnContent(): MultimodalContent = buildTurnContent(turnHistory)
+
+internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalContent
 {
+    val transportedHistory = when(historyTransportInternal)
+    {
+        com.TTT.Enums.PumpStationHistoryTransport.ContextOnly,
+        com.TTT.Enums.PumpStationHistoryTransport.TextAndContext -> history
+        com.TTT.Enums.PumpStationHistoryTransport.TextOnly -> ConverseHistory()
+    }
     val newContext = contextWindow.copy().apply {
         loreBookKeys = contextWindow.loreBookKeys.toMutableMap()
         contextElements = contextWindow.contextElements.toMutableList()
-        converseHistory = turnHistory
+        converseHistory = transportedHistory
     }
     val content = MultimodalContent(
-        text = buildUserMessageForTurn(),
+        text = buildUserMessageForTurn(history),
         binaryContent = taskState.latestContent?.binaryContent ?: mutableListOf(),
         context = newContext,
         miniBankContext = miniBank,
@@ -924,11 +934,69 @@ internal fun PumpStation.buildTurnContent(): MultimodalContent
 }
 
 /**
+ * Build dispatch input with optional latest-output placement and deduplication.
+ *
+ * @return Dispatch content assembled from the configured prompt controls.
+ */
+internal fun PumpStation.buildDispatchContent(): MultimodalContent
+{
+    val baseContent = buildTurnContent()
+    val latestText = taskState.latestContent?.text.orEmpty()
+
+    if(!latestContentInjectionEnabledInternal || latestText.isBlank())
+    {
+        return baseContent
+    }
+
+    if(deduplicateLatestContentAgainstHistoryInternal &&
+        turnHistory.history.any { it.content.text == latestText })
+    {
+        return baseContent
+    }
+
+    val latestBlock = "[LATEST PRIOR AGENT OUTPUT]\n$latestText\n[/LATEST PRIOR AGENT OUTPUT]"
+    val historyMarker = "[CONVERSATION HISTORY]"
+    val historyEndMarker = "[/CONVERSATION HISTORY]"
+    val historyStart = baseContent.text.indexOf(historyMarker)
+    val historyEnd = if(historyStart >= 0) baseContent.text.indexOf(historyEndMarker, historyStart) else -1
+
+    // Relative placements fall back to a suffix if history markers are absent.
+    val updatedText = when(latestContentPositionInternal)
+    {
+        PumpStationLatestContentPosition.Prefix -> "$latestBlock\n\n${baseContent.text}"
+        PumpStationLatestContentPosition.BeforeHistory ->
+            if(historyStart >= 0)
+            {
+                baseContent.text.substring(0, historyStart) + latestBlock + "\n\n" +
+                    baseContent.text.substring(historyStart)
+            }
+
+            else baseContent.text + "\n\n" + latestBlock
+
+        PumpStationLatestContentPosition.AfterHistory ->
+            if(historyEnd >= 0)
+            {
+                val insertionPoint = historyEnd + historyEndMarker.length
+                baseContent.text.substring(0, insertionPoint) + "\n\n" + latestBlock +
+                    baseContent.text.substring(insertionPoint)
+            }
+
+            else baseContent.text + "\n\n" + latestBlock
+
+        PumpStationLatestContentPosition.Suffix -> baseContent.text + "\n\n" + latestBlock
+    }
+
+    return baseContent.copy(text = updatedText)
+}
+
+/**
  * Build the user-message text for a turn. The system prompt carries
  * personality/systemTask/userGuidelines/entryUserPrompt; the user message
  * just carries the conversational content.
  */
-internal fun PumpStation.buildUserMessageForTurn(): String
+internal fun PumpStation.buildUserMessageForTurn(): String = buildUserMessageForTurn(turnHistory)
+
+internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory): String
 {
     val originalInputPrefix = taskState.originalInput?.text.orEmpty().let { if (it.isNotBlank()) "$it\n\n" else "" }
     val summaryPrefix = if (turnSummary.isNotBlank()) "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n" else ""
@@ -950,27 +1018,39 @@ internal fun PumpStation.buildUserMessageForTurn(): String
     // which the rest of the codebase uses for embedded-history payloads (see
     // Pipe.kt:2091, 5479, 5726). Empty history is skipped to keep the
     // no-history case identical to the previous behavior.
-    val historyBlock = if (turnHistory.history.isNotEmpty())
+    val historyBlock = if(historyTransportInternal != com.TTT.Enums.PumpStationHistoryTransport.ContextOnly &&
+        history.history.isNotEmpty())
     {
-        "\n\n[CONVERSATION HISTORY]\n" + serializeConverseHistory(turnHistory) + "\n[/CONVERSATION HISTORY]"
+        "\n\n[CONVERSATION HISTORY]\n" + serializeConverseHistory(history) + "\n[/CONVERSATION HISTORY]"
     }
     else ""
     return originalInputPrefix + summaryPrefix + phaseQuestion + historyBlock
 }
 
 /**
- * Build the MultimodalContent for the goal agent. Deeper than buildTurnContent:
- * includes rawTurnHistory (full event log) in the context, so the goal agent
- * can do a thorough deep verification.
+ * Build the goal-agent content using the configured history source and transport.
+ *
+ * @param history Explicit history override used by the no-goal post-goal path.
+ * @return Goal-validation content assembled with the selected history.
  */
-internal fun PumpStation.buildGoalContent(): MultimodalContent
+internal fun PumpStation.buildGoalContent(): MultimodalContent = buildGoalContent(goalHistoryForValidation())
+
+internal fun PumpStation.buildGoalContent(history: ConverseHistory): MultimodalContent
 {
-    val base = buildTurnContent()
-    // Override the converseHistory in-place so metadata set on `base` survives
-    base.context.converseHistory = rawTurnHistory
+    val base = buildTurnContent(history)
     base.metadata["judgeVerdict"] = "isComplete=true"
     base.metadata["rawHistorySize"] = rawTurnHistory.history.size
     return base
+}
+
+/** Select the retained history configured for goal validation. */
+private fun PumpStation.goalHistoryForValidation(): ConverseHistory
+{
+    return when(goalHistorySourceInternal)
+    {
+        com.TTT.Enums.PumpStationGoalHistorySource.Curated -> turnHistory
+        com.TTT.Enums.PumpStationGoalHistorySource.Full -> rawTurnHistory
+    }
 }
 
 //=========================================Error Messages======================================================
@@ -998,11 +1078,19 @@ internal fun PumpStation.buildInvalidPathRequestMessage(details: Map<String, Any
 {
     val output = details["output"] ?: "(no output)"
     val available = (details["availablePaths"] as? List<*>)?.joinToString(", ") ?: "(none)"
+    val outputDetails = if (failurePolicy.retainRejectedDispatchOutputInTurnHistory)
+    {
+        "Output: $output"
+    }
+    else
+    {
+        "The rejected dispatch output was omitted from this agent-facing notice."
+    }
     return """
 [Harness Notice] Your dispatch output was not a valid PathRequest.
 
 What you did: Returned output that doesn't match the PathRequest schema.
-Output: $output
+$outputDetails
 
 Available paths: $available
 
@@ -1036,10 +1124,18 @@ internal fun PumpStation.buildPathSchemaFallbackMessage(details: Map<String, Any
 {
     val pathName = details["pathName"] ?: "(unknown)"
     val output = details["output"] ?: "(no output)"
+    val outputDetails = if (failurePolicy.retainRejectedDispatchOutputInTurnHistory)
+    {
+        "What you did: Returned `pathSchema` as: $output"
+    }
+    else
+    {
+        "The rejected `pathSchema` value was omitted from this agent-facing notice."
+    }
     return """
 [Harness Notice] Your dispatch output's pathSchema did not deserialize as a valid PathRequest JSON object.
 
-What you did: Returned `pathSchema` as: $output
+$outputDetails
 Why it's a problem: The path LLM would receive this literal string as its prompt and research it instead of the topic.
 What to do instead: Return a pathName in your dispatch JSON. Leave `pathSchema` blank or return it as a valid JSON object. The path's own `pathSchema` (defined on the path at registration time) is the canonical source of truth and will be used as the authoritative schema for path "$pathName".
 """.trimIndent()

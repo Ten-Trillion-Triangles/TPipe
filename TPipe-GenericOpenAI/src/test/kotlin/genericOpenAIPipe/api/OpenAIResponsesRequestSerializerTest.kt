@@ -18,7 +18,9 @@ import genericOpenAIPipe.mantle.MantleGpt56CacheBoundary
 import genericOpenAIPipe.mantle.MantleGpt56PromptCacheMetadata
 import genericOpenAIPipe.mantle.MantleMetadataKeys
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions
 
@@ -459,5 +461,51 @@ class OpenAIResponsesRequestSerializerTest
         Assertions.assertThrows(IllegalStateException::class.java) {
             serializer.serialize(request, ApiMode.OpenAIResponses, options)
         }
+    }
+
+    @Test
+    fun responsesWirePolicyControlsCodexCompatibleRequestShape()
+    {
+        val request = GenericOpenAIChatRequest(
+            model = "gpt-test",
+            messages = listOf(ChatMessage(role = "user", content = MessageContent.TextContent("hi"))),
+            temperature = 0.7,
+            topP = 0.8,
+            maxTokens = 64,
+            user = "local-user",
+        )
+        val policy = OpenAIResponsesWirePolicy(
+            emitMaxOutputTokens = false,
+            emitSamplingParameters = false,
+            emitUser = false,
+            store = false,
+            include = listOf("reasoning.encrypted_content"),
+            messageItemType = "message",
+            forceStreaming = true,
+            emitEmptyToolsWhenNone = true,
+            emptyToolChoice = "auto",
+            emptyParallelToolCalls = false,
+        )
+
+        val json = serializer.serialize(
+            request,
+            ApiMode.OpenAIResponses,
+            RequestSerializationOptions(responsesPolicy = policy),
+        )
+        val parsed = deserialize<JsonObject>(json)
+
+        Assertions.assertNotNull(parsed)
+        Assertions.assertFalse(parsed!!.containsKey("max_output_tokens"))
+        Assertions.assertFalse(parsed.containsKey("temperature"))
+        Assertions.assertFalse(parsed.containsKey("top_p"))
+        Assertions.assertFalse(parsed.containsKey("user"))
+        Assertions.assertEquals(false, (parsed["store"] as JsonPrimitive).booleanOrNull)
+        Assertions.assertEquals("reasoning.encrypted_content", ((parsed["include"] as JsonArray).first() as JsonPrimitive).content)
+        Assertions.assertEquals(true, (parsed["stream"] as JsonPrimitive).booleanOrNull)
+        Assertions.assertTrue(parsed["tools"] is JsonArray)
+        Assertions.assertEquals("auto", (parsed["tool_choice"] as JsonPrimitive).content)
+        Assertions.assertEquals(false, (parsed["parallel_tool_calls"] as JsonPrimitive).booleanOrNull)
+        val message = ((parsed["input"] as JsonArray).first() as JsonObject)
+        Assertions.assertEquals("message", (message["type"] as JsonPrimitive).content)
     }
 }

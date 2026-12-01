@@ -2,6 +2,7 @@ package com.TTT.PipeContextProtocol
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -77,5 +78,24 @@ class WireFormatBackcompatTest
         assertEquals("stdout-text", deserialized.outputBuffer!!.stdout)
         assertEquals("stderr-text", deserialized.outputBuffer!!.stderr)
         assertEquals(23L, deserialized.outputBuffer!!.totalBytes)
+    }
+
+    @Test
+    fun nativeOutputIsTransientAndDoesNotChangeWireFormat()
+    {
+        val result = PcpRequestResult(
+            success = true,
+            output = "serialized output",
+            executionTimeMs = 1L,
+            transport = Transport.Tpipe,
+        ).apply {
+            nativeOutput = Any()
+        }
+
+        val encoded = com.TTT.Util.serialize(result)
+        val decoded = com.TTT.Util.deserialize<PcpRequestResult>(encoded)!!
+
+        assertFalse(encoded.contains("nativeOutput"))
+        assertNull(decoded.nativeOutput)
     }
 }

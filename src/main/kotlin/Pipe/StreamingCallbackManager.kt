@@ -59,6 +59,13 @@ class StreamingCallbackManager(
     fun getCallbacks(): List<suspend (String) -> Unit> = callbacks.toList()
 
     /**
+     * Returns a read-only snapshot of callbacks invoked after a stream completes.
+     * The snapshot is used by the native ABI bridge when a C host configures a
+     * provider from an existing callback manager.
+     */
+    fun getCompleteCallbacks(): List<suspend () -> Unit> = completionCallbacks.toList()
+
+    /**
      * Removes a specific callback from the manager.
      *
      * @param callback The callback to remove

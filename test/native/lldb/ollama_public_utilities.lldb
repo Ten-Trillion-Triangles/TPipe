@@ -1,0 +1,14 @@
+# LLDB probe for Ollama provider JSON routes and C streaming-callback delivery.
+# The Make target selects the executable so OLLAMA_UTILITIES_BIN overrides apply.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --name TPipe_OllamaPipe_getVersionJson
+breakpoint command add 1 -o "continue"
+
+run
+process status
+
+# Expected result: the single probed route below resolves and is hit once the
+# fixture drives getVersionJson through the stub provider.
+script target=lldb.debugger.GetSelectedTarget(); locations=[bp.GetLocationAtIndex(i) for bp in target.breakpoint_iter() for i in range(bp.GetNumLocations())]; resolved=[location for location in locations if location.IsResolved()]; hit=[location for location in resolved if location.GetHitCount()>0]; coverage_ok=(len(resolved)==1 and len(hit)==1); print("Ollama public-utilities ABI coverage: resolved=%d/1, hit=%d/1" % (len(resolved), len(hit)))
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

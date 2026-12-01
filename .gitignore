@@ -95,3 +95,4 @@ aws/
 
 # Git worktree directory (skill: using-git-worktrees)
 /.worktrees
+*.hprof

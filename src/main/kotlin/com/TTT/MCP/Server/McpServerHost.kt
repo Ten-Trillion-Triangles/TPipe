@@ -6,10 +6,55 @@ import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.server.StdioServerTransport
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.asSink
 import kotlinx.io.asSource
 import kotlinx.io.buffered
+import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+
+/**
+ * Holds an already-closed stdin at the first EOF until the SDK session has been returned and its close callback is
+ * attached. This removes an EOF-vs-callback race for native `/dev/null` hosts without changing normal stream reads.
+ */
+private class SessionInputStream(private val delegate: InputStream) : InputStream() {
+    private val eofGate = CountDownLatch(1)
+
+    fun releaseInitialEof() = eofGate.countDown()
+
+    override fun read(): Int {
+        val value = try {
+            delegate.read()
+        } catch (t: Throwable) {
+            // Hold an immediate input failure until createSession() has returned
+            // and the host has installed the session close callback.
+            eofGate.await()
+            throw t
+        }
+        if (value == -1) eofGate.await()
+        return value
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        val count = try {
+            delegate.read(buffer, offset, length)
+        } catch (t: Throwable) {
+            eofGate.await()
+            throw t
+        }
+        if (count == -1) eofGate.await()
+        return count
+    }
+
+    override fun close() {
+        // A transport may close the wrapper while its reader is blocked on the
+        // initial EOF gate. Always release that gate so exceptional transport
+        // teardown cannot strand the host coroutine.
+        eofGate.countDown()
+        delegate.close()
+    }
+}
 
 /**
  * Core MCP server wrapper using the MCP Kotlin SDK.
@@ -53,18 +98,27 @@ class McpServerHost(
      * Suitable for one-shot stdio mode where the MCP client sends requests and stdin closes after.
      */
     suspend fun runOnce() {
+        val input = SessionInputStream(System.`in`)
         val transport = StdioServerTransport(
-            System.`in`.asSource().buffered(),
+            input.asSource().buffered(),
             System.out.asSink().buffered()
         )
-        server.createSession(transport)
-        // createSession starts transport message loop in background.
-        // Block current thread until the server is closed (stdin EOF triggers transport close).
-        runBlocking {
-            server.onClose { }
-            // Wait indefinitely - the transport runs until stdin EOF or error,
-            // then close is called on the transport, triggering server close callbacks.
-            Thread.currentThread().join()
+        try {
+            val session = server.createSession(transport)
+            val closed = CompletableDeferred<Unit>()
+            session.onClose { closed.complete(Unit) }
+            input.releaseInitialEof()
+            // The transport closes the session on stdin EOF or error. Awaiting that
+            // lifecycle signal preserves the blocking host contract while allowing
+            // one-shot callers to return after EOF instead of joining the thread forever.
+            closed.await()
+        } finally {
+            input.releaseInitialEof()
+            try {
+                transport.close()
+            } catch (_: Throwable) {
+                // Preserve the original failure while still attempting best-effort transport cleanup.
+            }
         }
     }
 
@@ -73,15 +127,25 @@ class McpServerHost(
      * Suitable for interactive stdio mode where the MCP client sends multiple requests.
      */
     suspend fun runLoop() {
+        val input = SessionInputStream(System.`in`)
         val transport = StdioServerTransport(
-            System.`in`.asSource().buffered(),
+            input.asSource().buffered(),
             System.out.asSink().buffered()
         )
-        server.createSession(transport)
-        // Same as runOnce for stdio - block until stdin closes
-        runBlocking {
-            server.onClose { }
-            Thread.currentThread().join()
+        try {
+            val session = server.createSession(transport)
+            val closed = CompletableDeferred<Unit>()
+            session.onClose { closed.complete(Unit) }
+            input.releaseInitialEof()
+            // Interactive mode remains open until the same transport close/EOF signal.
+            closed.await()
+        } finally {
+            input.releaseInitialEof()
+            try {
+                transport.close()
+            } catch (_: Throwable) {
+                // Preserve the original failure while still attempting best-effort transport cleanup.
+            }
         }
     }
 

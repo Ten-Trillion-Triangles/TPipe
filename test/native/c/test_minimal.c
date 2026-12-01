@@ -1,4 +1,5 @@
 #include "graalvm_abi.h"
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +17,7 @@ int main(void) {
     if (TPipe_init(g_thread, NULL) != 0) { fprintf(stderr, "init1 failed\n"); return 1; }
     printf("init1 ok\n");
     tpipe_handle_t pipeline = TPipe_Pipeline_create(g_thread);
-    printf("pipeline=%ld\n", (long)pipeline);
+    printf("pipeline=%" PRIu64 "\n", pipeline);
     TPipe_Pipeline_setUpdateGlobalContext(g_thread, pipeline, 1);
     TPipe_Pipeline_setPipelineContainer(g_thread, pipeline, "marker");
     TPipe_Pipeline_clearPipeMetadata(g_thread, pipeline);
@@ -29,7 +30,7 @@ int main(void) {
     if (TPipe_init(g_thread, NULL) != 0) { fprintf(stderr, "init2 failed\n"); return 1; }
     printf("init2 ok\n");
     tpipe_handle_t m = TPipe_Manifold_create(g_thread);
-    printf("manifold=%ld\n", (long)m);
+    printf("manifold=%" PRIu64 "\n", m);
     TPipe_Manifold_release(g_thread, m);
     printf("manifold release ok\n");
     TPipe_shutdown(g_thread);

@@ -1,9 +1,11 @@
 package com.TTT.Context
 
 import com.TTT.Enums.ContextWindowSettings
+import com.TTT.Pipe.LoreBookTokenAccounting
 import com.TTT.Pipe.TruncationSettings
 import com.TTT.Util.combine
 import com.TTT.Util.deepCopy
+import com.TTT.Util.serialize
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import java.util.ArrayDeque
@@ -202,7 +204,8 @@ data class ContextWindow(
         alwaysSplitIfWholeWordExists: Boolean = false,
         countSubWordsIfSplit: Boolean = false,
         nonWordSplitCount: Int = 4,
-        tokenCountingBias: Double = 0.0
+        tokenCountingBias: Double = 0.0,
+        loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly
     ): List<String> {
         // Step 1: Find all lorebook keys that match substrings in the input text (includes aliases)
         val matchingKeys = findMatchingLoreBookKeys(text)
@@ -285,11 +288,19 @@ data class ContextWindow(
         // Step 6: Select entries that fit within token budget, respecting priority order
         for((key, loreBook, _) in candidates)
         {
-            // Calculate token cost of this lorebook value using Dictionary tokenizer
-            val valueTokens = Dictionary.countTokens(
-                loreBook.value, countSubWordsInFirstWord, favorWholeWords, 
-                countOnlyFirstWordFound, splitForNonWordChar, alwaysSplitIfWholeWordExists, 
-                countSubWordsIfSplit, nonWordSplitCount, tokenCountingBias
+            val valueTokens = calculateLoreBookTokenCost(
+                key,
+                loreBook,
+                selected,
+                loreBookTokenAccounting,
+                countSubWordsInFirstWord,
+                favorWholeWords,
+                countOnlyFirstWordFound,
+                splitForNonWordChar,
+                alwaysSplitIfWholeWordExists,
+                countSubWordsIfSplit,
+                nonWordSplitCount,
+                tokenCountingBias
             )
             
             // Only add if it fits within remaining token budget
@@ -329,7 +340,8 @@ data class ContextWindow(
         alwaysSplitIfWholeWordExists: Boolean = false,
         countSubWordsIfSplit: Boolean = false,
         nonWordSplitCount: Int = 4,
-        tokenCountingBias: Double = 0.0
+        tokenCountingBias: Double = 0.0,
+        loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly
     ): List<String>
     {
         val matchingKeys = findMatchingLoreBookKeysSuspend(text)
@@ -405,8 +417,11 @@ data class ContextWindow(
 
         for((key, loreBook, _) in candidates)
         {
-            val valueTokens = Dictionary.countTokens(
-                loreBook.value,
+            val valueTokens = calculateLoreBookTokenCost(
+                key,
+                loreBook,
+                selected,
+                loreBookTokenAccounting,
                 countSubWordsInFirstWord,
                 favorWholeWords,
                 countOnlyFirstWordFound,
@@ -425,6 +440,137 @@ data class ContextWindow(
         }
 
         return selected
+    }
+
+    /** Calculates token usage for a complete LoreBook selection under the configured accounting policy. */
+    private fun calculateLoreBookSelectionTokenCost(
+        selectedKeys: List<String>,
+        loreBookTokenAccounting: LoreBookTokenAccounting,
+        countSubWordsInFirstWord: Boolean,
+        favorWholeWords: Boolean,
+        countOnlyFirstWordFound: Boolean,
+        splitForNonWordChar: Boolean,
+        alwaysSplitIfWholeWordExists: Boolean,
+        countSubWordsIfSplit: Boolean,
+        nonWordSplitCount: Int,
+        tokenCountingBias: Double
+    ): Int
+    {
+        val selectedEntries = selectedKeys.mapNotNull { key -> loreBookKeys[key]?.let { key to it } }
+
+        return when(loreBookTokenAccounting)
+        {
+            LoreBookTokenAccounting.ValueOnly -> selectedEntries.sumOf { (_, loreBook) ->
+                Dictionary.countTokens(
+                    loreBook.value,
+                    countSubWordsInFirstWord,
+                    favorWholeWords,
+                    countOnlyFirstWordFound,
+                    splitForNonWordChar,
+                    alwaysSplitIfWholeWordExists,
+                    countSubWordsIfSplit,
+                    nonWordSplitCount,
+                    tokenCountingBias
+                )
+            }
+            LoreBookTokenAccounting.SerializedEntry -> selectedEntries.sumOf { (_, loreBook) ->
+                Dictionary.countTokens(
+                    serialize(loreBook),
+                    countSubWordsInFirstWord,
+                    favorWholeWords,
+                    countOnlyFirstWordFound,
+                    splitForNonWordChar,
+                    alwaysSplitIfWholeWordExists,
+                    countSubWordsIfSplit,
+                    nonWordSplitCount,
+                    tokenCountingBias
+                )
+            }
+            LoreBookTokenAccounting.FullContextSerialized -> {
+                val serializedContext = ContextWindow().apply { loreBookKeys.putAll(selectedEntries) }
+                Dictionary.countTokens(
+                    serialize(serializedContext),
+                    countSubWordsInFirstWord,
+                    favorWholeWords,
+                    countOnlyFirstWordFound,
+                    splitForNonWordChar,
+                    alwaysSplitIfWholeWordExists,
+                    countSubWordsIfSplit,
+                    nonWordSplitCount,
+                    tokenCountingBias
+                )
+            }
+        }
+    }
+
+    /** Calculates the incremental token cost of adding a LoreBook entry to an existing selection. */
+    private fun calculateLoreBookTokenCost(
+        key: String,
+        loreBook: LoreBook,
+        selectedKeys: List<String>,
+        loreBookTokenAccounting: LoreBookTokenAccounting,
+        countSubWordsInFirstWord: Boolean,
+        favorWholeWords: Boolean,
+        countOnlyFirstWordFound: Boolean,
+        splitForNonWordChar: Boolean,
+        alwaysSplitIfWholeWordExists: Boolean,
+        countSubWordsIfSplit: Boolean,
+        nonWordSplitCount: Int,
+        tokenCountingBias: Double
+    ): Int
+    {
+        return when(loreBookTokenAccounting)
+        {
+            LoreBookTokenAccounting.ValueOnly -> Dictionary.countTokens(
+                loreBook.value,
+                countSubWordsInFirstWord,
+                favorWholeWords,
+                countOnlyFirstWordFound,
+                splitForNonWordChar,
+                alwaysSplitIfWholeWordExists,
+                countSubWordsIfSplit,
+                nonWordSplitCount,
+                tokenCountingBias
+            )
+            LoreBookTokenAccounting.SerializedEntry -> Dictionary.countTokens(
+                serialize(loreBook),
+                countSubWordsInFirstWord,
+                favorWholeWords,
+                countOnlyFirstWordFound,
+                splitForNonWordChar,
+                alwaysSplitIfWholeWordExists,
+                countSubWordsIfSplit,
+                nonWordSplitCount,
+                tokenCountingBias
+            )
+            LoreBookTokenAccounting.FullContextSerialized -> {
+                val currentTokens = calculateLoreBookSelectionTokenCost(
+                    selectedKeys,
+                    loreBookTokenAccounting,
+                    countSubWordsInFirstWord,
+                    favorWholeWords,
+                    countOnlyFirstWordFound,
+                    splitForNonWordChar,
+                    alwaysSplitIfWholeWordExists,
+                    countSubWordsIfSplit,
+                    nonWordSplitCount,
+                    tokenCountingBias
+                )
+                val candidateTokens = calculateLoreBookSelectionTokenCost(
+                    selectedKeys + key,
+                    loreBookTokenAccounting,
+                    countSubWordsInFirstWord,
+                    favorWholeWords,
+                    countOnlyFirstWordFound,
+                    splitForNonWordChar,
+                    alwaysSplitIfWholeWordExists,
+                    countSubWordsIfSplit,
+                    nonWordSplitCount,
+                    tokenCountingBias
+                )
+                (candidateTokens - currentTokens).coerceAtLeast(0)
+            }
+        }
     }
 
     /**
@@ -453,7 +599,8 @@ data class ContextWindow(
         alwaysSplitIfWholeWordExists: Boolean = false,
         countSubWordsIfSplit: Boolean = false,
         nonWordSplitCount: Int = 4,
-        tokenCountingBias: Double = 0.0
+        tokenCountingBias: Double = 0.0,
+        loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly
     ): List<String>
     {
         if(maxTokens <= 0) return listOf()
@@ -468,27 +615,25 @@ data class ContextWindow(
             alwaysSplitIfWholeWordExists,
             countSubWordsIfSplit,
             nonWordSplitCount,
-            tokenCountingBias
+            tokenCountingBias,
+            loreBookTokenAccounting
         )
 
         val selectedKeys = priorityKeys.toMutableList()
         val selectedSet = selectedKeys.toMutableSet()
 
-        var usedTokens = selectedKeys.sumOf { key ->
-            val loreBook = loreBookKeys[key]
-            if(loreBook == null) return@sumOf 0
-            Dictionary.countTokens(
-                loreBook.value,
-                countSubWordsInFirstWord,
-                favorWholeWords,
-                countOnlyFirstWordFound,
-                splitForNonWordChar,
-                alwaysSplitIfWholeWordExists,
-                countSubWordsIfSplit,
-                nonWordSplitCount,
-                tokenCountingBias
-            )
-        }
+        var usedTokens = calculateLoreBookSelectionTokenCost(
+            selectedKeys,
+            loreBookTokenAccounting,
+            countSubWordsInFirstWord,
+            favorWholeWords,
+            countOnlyFirstWordFound,
+            splitForNonWordChar,
+            alwaysSplitIfWholeWordExists,
+            countSubWordsIfSplit,
+            nonWordSplitCount,
+            tokenCountingBias
+        )
 
         if(usedTokens >= maxTokens) return selectedKeys
 
@@ -504,8 +649,11 @@ data class ContextWindow(
             val dependencyStatus = checkKeyDependencies(selectedSet)
             if(dependencyStatus[key] != true) continue
 
-            val tokenCost = Dictionary.countTokens(
-                loreBook.value,
+            val tokenCost = calculateLoreBookTokenCost(
+                key,
+                loreBook,
+                selectedKeys,
+                loreBookTokenAccounting,
                 countSubWordsInFirstWord,
                 favorWholeWords,
                 countOnlyFirstWordFound,
@@ -556,7 +704,8 @@ data class ContextWindow(
         alwaysSplitIfWholeWordExists: Boolean = false,
         countSubWordsIfSplit: Boolean = false,
         nonWordSplitCount: Int = 4,
-        tokenCountingBias: Double = 0.0
+        tokenCountingBias: Double = 0.0,
+        loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly
     ): List<String>
     {
         if(maxTokens <= 0) return listOf()
@@ -571,27 +720,25 @@ data class ContextWindow(
             alwaysSplitIfWholeWordExists,
             countSubWordsIfSplit,
             nonWordSplitCount,
-            tokenCountingBias
+            tokenCountingBias,
+            loreBookTokenAccounting
         )
 
         val selectedKeys = priorityKeys.toMutableList()
         val selectedSet = selectedKeys.toMutableSet()
 
-        var usedTokens = selectedKeys.sumOf { key ->
-            val loreBook = loreBookKeys[key]
-            if(loreBook == null) return@sumOf 0
-            Dictionary.countTokens(
-                loreBook.value,
-                countSubWordsInFirstWord,
-                favorWholeWords,
-                countOnlyFirstWordFound,
-                splitForNonWordChar,
-                alwaysSplitIfWholeWordExists,
-                countSubWordsIfSplit,
-                nonWordSplitCount,
-                tokenCountingBias
-            )
-        }
+        var usedTokens = calculateLoreBookSelectionTokenCost(
+            selectedKeys,
+            loreBookTokenAccounting,
+            countSubWordsInFirstWord,
+            favorWholeWords,
+            countOnlyFirstWordFound,
+            splitForNonWordChar,
+            alwaysSplitIfWholeWordExists,
+            countSubWordsIfSplit,
+            nonWordSplitCount,
+            tokenCountingBias
+        )
 
         if(usedTokens >= maxTokens) return selectedKeys
 
@@ -613,8 +760,11 @@ data class ContextWindow(
             val dependencyStatus = checkKeyDependencies(selectedSet)
             if(dependencyStatus[key] != true) continue
 
-            val tokenCost = Dictionary.countTokens(
-                loreBook.value,
+            val tokenCost = calculateLoreBookTokenCost(
+                key,
+                loreBook,
+                selectedKeys,
+                loreBookTokenAccounting,
                 countSubWordsInFirstWord,
                 favorWholeWords,
                 countOnlyFirstWordFound,
@@ -656,7 +806,8 @@ data class ContextWindow(
             settings.alwaysSplitIfWholeWordExists,
             settings.countSubWordsIfSplit,
             settings.nonWordSplitCount,
-            settings.tokenCountingBias
+            settings.tokenCountingBias,
+            settings.loreBookTokenAccounting
         )
     }
 
@@ -680,7 +831,8 @@ data class ContextWindow(
             settings.alwaysSplitIfWholeWordExists,
             settings.countSubWordsIfSplit,
             settings.nonWordSplitCount,
-            settings.tokenCountingBias
+            settings.tokenCountingBias,
+            settings.loreBookTokenAccounting
         )
     }
     
@@ -704,7 +856,8 @@ data class ContextWindow(
             settings.alwaysSplitIfWholeWordExists,
             settings.countSubWordsIfSplit,
             settings.nonWordSplitCount,
-            settings.tokenCountingBias
+            settings.tokenCountingBias,
+            settings.loreBookTokenAccounting
         )
     }
 
@@ -728,7 +881,8 @@ data class ContextWindow(
             settings.alwaysSplitIfWholeWordExists,
             settings.countSubWordsIfSplit,
             settings.nonWordSplitCount,
-            settings.tokenCountingBias
+            settings.tokenCountingBias,
+            settings.loreBookTokenAccounting
         )
     }
     
@@ -1031,7 +1185,8 @@ data class ContextWindow(
         settings: com.TTT.Pipe.TruncationSettings,
         fillMode: Boolean = false,
         fillAndSplitMode: Boolean = false,
-        preserveTextMatches: Boolean = false
+        preserveTextMatches: Boolean = false,
+        loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly
     ) {
         selectAndTruncateContext(
             text,
@@ -1048,7 +1203,8 @@ data class ContextWindow(
             settings.tokenCountingBias,
             fillMode,
             fillAndSplitMode,
-            preserveTextMatches
+            preserveTextMatches,
+            settings.loreBookTokenAccounting
         )
     }
 
@@ -1069,7 +1225,8 @@ data class ContextWindow(
         settings: com.TTT.Pipe.TruncationSettings,
         fillMode: Boolean = false,
         fillAndSplitMode: Boolean = false,
-        preserveTextMatches: Boolean = false
+        preserveTextMatches: Boolean = false,
+        loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly
     )
     {
         selectAndTruncateContextSuspend(
@@ -1087,7 +1244,8 @@ data class ContextWindow(
             settings.tokenCountingBias,
             fillMode,
             fillAndSplitMode,
-            preserveTextMatches
+            preserveTextMatches,
+            settings.loreBookTokenAccounting
         )
     }
 
@@ -1122,7 +1280,8 @@ data class ContextWindow(
         tokenCountingBias: Double = 0.0,
         fillMode: Boolean = false,
         fillAndSplitMode: Boolean = false,
-        preserveTextMatches: Boolean = false
+        preserveTextMatches: Boolean = false,
+        loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly
     )
     {
 
@@ -1154,24 +1313,22 @@ data class ContextWindow(
                 alwaysSplitIfWholeWordExists,
                 countSubWordsIfSplit,
                 nonWordSplitCount,
-                tokenCountingBias
+                tokenCountingBias,
+                loreBookTokenAccounting
             )
 
-            val lorebookTokensUsed = selectedLorebookKeys.sumOf { key ->
-                val loreBook = loreBookKeys[key]
-                if(loreBook == null) return@sumOf 0
-                Dictionary.countTokens(
-                    loreBook.value,
-                    countSubWordsInFirstWord,
-                    favorWholeWords,
-                    countOnlyFirstWordFound,
-                    splitForNonWordChar,
-                    alwaysSplitIfWholeWordExists,
-                    countSubWordsIfSplit,
-                    nonWordSplitCount,
-                    tokenCountingBias
-                )
-            }
+            val lorebookTokensUsed = calculateLoreBookSelectionTokenCost(
+                selectedLorebookKeys,
+                loreBookTokenAccounting,
+                countSubWordsInFirstWord,
+                favorWholeWords,
+                countOnlyFirstWordFound,
+                splitForNonWordChar,
+                alwaysSplitIfWholeWordExists,
+                countSubWordsIfSplit,
+                nonWordSplitCount,
+                tokenCountingBias
+            )
 
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
 
@@ -1231,7 +1388,8 @@ data class ContextWindow(
             val selectedLorebookKeys = selectLoreBookContext(
                 text, multipliedTokenBudget,
                 countSubWordsInFirstWord, favorWholeWords, countOnlyFirstWordFound,
-                splitForNonWordChar, alwaysSplitIfWholeWordExists, countSubWordsIfSplit, nonWordSplitCount, tokenCountingBias
+                splitForNonWordChar, alwaysSplitIfWholeWordExists, countSubWordsIfSplit, nonWordSplitCount, tokenCountingBias,
+                loreBookTokenAccounting
             )
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
         }
@@ -1258,7 +1416,8 @@ data class ContextWindow(
             val selectedLorebookKeys = selectLoreBookContext(
                 text, lorebookBudget,
                 countSubWordsInFirstWord, favorWholeWords, countOnlyFirstWordFound,
-                splitForNonWordChar, alwaysSplitIfWholeWordExists, countSubWordsIfSplit, nonWordSplitCount, tokenCountingBias
+                splitForNonWordChar, alwaysSplitIfWholeWordExists, countSubWordsIfSplit, nonWordSplitCount, tokenCountingBias,
+                loreBookTokenAccounting
             )
 
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
@@ -1289,7 +1448,8 @@ data class ContextWindow(
             val selectedLorebookKeys = selectLoreBookContext(
                 text, lorebookBudget,
                 countSubWordsInFirstWord, favorWholeWords, countOnlyFirstWordFound,
-                splitForNonWordChar, alwaysSplitIfWholeWordExists, countSubWordsIfSplit, nonWordSplitCount, tokenCountingBias
+                splitForNonWordChar, alwaysSplitIfWholeWordExists, countSubWordsIfSplit, nonWordSplitCount, tokenCountingBias,
+                loreBookTokenAccounting
             )
 
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
@@ -1336,7 +1496,8 @@ data class ContextWindow(
             val selectedLorebookKeys = selectLoreBookContext(
                 text, lorebookBudget,
                 countSubWordsInFirstWord, favorWholeWords, countOnlyFirstWordFound,
-                splitForNonWordChar, alwaysSplitIfWholeWordExists, countSubWordsIfSplit, nonWordSplitCount, tokenCountingBias
+                splitForNonWordChar, alwaysSplitIfWholeWordExists, countSubWordsIfSplit, nonWordSplitCount, tokenCountingBias,
+                loreBookTokenAccounting
             )
 
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
@@ -1377,7 +1538,8 @@ data class ContextWindow(
         tokenCountingBias: Double = 0.0,
         fillMode: Boolean = false,
         fillAndSplitMode: Boolean = false,
-        preserveTextMatches: Boolean = false
+        preserveTextMatches: Boolean = false,
+        loreBookTokenAccounting: LoreBookTokenAccounting = LoreBookTokenAccounting.ValueOnly
     )
     {
         if(totalTokenBudget == 0) return
@@ -1408,24 +1570,22 @@ data class ContextWindow(
                 alwaysSplitIfWholeWordExists,
                 countSubWordsIfSplit,
                 nonWordSplitCount,
-                tokenCountingBias
+                tokenCountingBias,
+                loreBookTokenAccounting
             )
 
-            val lorebookTokensUsed = selectedLorebookKeys.sumOf { key ->
-                val loreBook = loreBookKeys[key]
-                if(loreBook == null) return@sumOf 0
-                Dictionary.countTokens(
-                    loreBook.value,
-                    countSubWordsInFirstWord,
-                    favorWholeWords,
-                    countOnlyFirstWordFound,
-                    splitForNonWordChar,
-                    alwaysSplitIfWholeWordExists,
-                    countSubWordsIfSplit,
-                    nonWordSplitCount,
-                    tokenCountingBias
-                )
-            }
+            val lorebookTokensUsed = calculateLoreBookSelectionTokenCost(
+                selectedLorebookKeys,
+                loreBookTokenAccounting,
+                countSubWordsInFirstWord,
+                favorWholeWords,
+                countOnlyFirstWordFound,
+                splitForNonWordChar,
+                alwaysSplitIfWholeWordExists,
+                countSubWordsIfSplit,
+                nonWordSplitCount,
+                tokenCountingBias
+            )
 
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
 
@@ -1523,7 +1683,8 @@ data class ContextWindow(
                 alwaysSplitIfWholeWordExists,
                 countSubWordsIfSplit,
                 nonWordSplitCount,
-                tokenCountingBias
+                tokenCountingBias,
+                loreBookTokenAccounting
             )
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
         }
@@ -1570,7 +1731,8 @@ data class ContextWindow(
                 alwaysSplitIfWholeWordExists,
                 countSubWordsIfSplit,
                 nonWordSplitCount,
-                tokenCountingBias
+                tokenCountingBias,
+                loreBookTokenAccounting
             )
 
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
@@ -1621,7 +1783,8 @@ data class ContextWindow(
                 alwaysSplitIfWholeWordExists,
                 countSubWordsIfSplit,
                 nonWordSplitCount,
-                tokenCountingBias
+                tokenCountingBias,
+                loreBookTokenAccounting
             )
 
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
@@ -1699,7 +1862,8 @@ data class ContextWindow(
                 alwaysSplitIfWholeWordExists,
                 countSubWordsIfSplit,
                 nonWordSplitCount,
-                tokenCountingBias
+                tokenCountingBias,
+                loreBookTokenAccounting
             )
 
             loreBookKeys = loreBookKeys.filterKeys { it in selectedLorebookKeys }.toMutableMap()
@@ -2273,6 +2437,230 @@ data class ContextWindow(
         if(!isContextLocked()) return emptySet()
         return ContextLock.getLockedKeysForContext(this)
     }
+
+    /** Preserves the JVM descriptor used before LoreBook token-accounting policies were added. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectLoreBookContext(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectLoreBookContext(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting suspend selector JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectLoreBookContextSuspend(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectLoreBookContextSuspend(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting fill selector JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectAndFillLoreBookContext(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectAndFillLoreBookContext(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting suspend fill selector JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectAndFillLoreBookContextSuspend(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectAndFillLoreBookContextSuspend(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting context-truncation JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectAndTruncateContext(
+        text: String,
+        totalTokenBudget: Int,
+        multiplyWindowSizeBy: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContext(
+        text,
+        totalTokenBudget,
+        multiplyWindowSizeBy,
+        truncateSettings,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting suspend context-truncation JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectAndTruncateContextSuspend(
+        text: String,
+        totalTokenBudget: Int,
+        multiplyWindowSizeBy: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContextSuspend(
+        text,
+        totalTokenBudget,
+        multiplyWindowSizeBy,
+        truncateSettings,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the settings-based truncation JVM descriptor and honors the policy on the supplied settings. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectAndTruncateContext(
+        text: String,
+        totalTokenBudget: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        settings: TruncationSettings,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContext(
+        text,
+        totalTokenBudget,
+        truncateSettings,
+        settings,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        settings.loreBookTokenAccounting
+    )
+
+    /** Preserves the settings-based suspend truncation JVM descriptor and honors the supplied policy. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectAndTruncateContextSuspend(
+        text: String,
+        totalTokenBudget: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        settings: TruncationSettings,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContextSuspend(
+        text,
+        totalTokenBudget,
+        truncateSettings,
+        settings,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        settings.loreBookTokenAccounting
+    )
 
 }
 

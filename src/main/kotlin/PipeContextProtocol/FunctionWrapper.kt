@@ -1,5 +1,7 @@
 package com.TTT.PipeContextProtocol
 
+import java.lang.reflect.InvocationTargetException
+import kotlinx.coroutines.CancellationException
 import kotlin.reflect.*
 import kotlin.reflect.full.*
 
@@ -28,6 +30,26 @@ abstract class NativeFunction
      * @return True if the function is valid and can be invoked, false otherwise
      */
     abstract fun validate(): Boolean
+}
+
+/**
+ * Native-function wrapper for an implementation resolved at runtime.
+ * Validation is still performed by [FunctionInvoker] before this handler runs.
+ *
+ * @param signature Function metadata advertised to PCP callers.
+ * @param handler Dynamic implementation receiving string-compatible arguments.
+ */
+class DynamicFunction(
+    override val signature: FunctionSignature,
+    private val handler: DynamicFunctionHandler,
+) : NativeFunction()
+{
+    override suspend fun invoke(parameters: Map<String, Any?>): Any?
+    {
+        return handler(parameters.mapValues { (_, value) -> value?.toString() ?: "" })
+    }
+
+    override fun validate(): Boolean = signature.name.isNotBlank()
 }
 
 /**
@@ -101,6 +123,70 @@ class KotlinFunction(
 }
 
 /**
+ * Wrapper for an instance [KFunction] with an explicitly retained receiver.
+ *
+ * Kotlin reflection represents a member function discovered from a class as an
+ * unbound function whose instance parameter must be supplied to [KFunction.callBy].
+ * The receiver is therefore kept here, rather than reconstructed by the ABI or
+ * by the function invoker. This preserves member defaults, suspend invocation,
+ * parameter names, and exception behavior on the original JVM reflection path.
+ */
+class BoundKotlinFunction(
+    private val receiver: Any,
+    private val function: KFunction<*>,
+    override val signature: FunctionSignature,
+) : NativeFunction()
+{
+    override suspend fun invoke(parameters: Map<String, Any?>): Any?
+    {
+        val instanceParameter = function.instanceParameter
+            ?: throw IllegalStateException("Bound function '${function.name}' has no instance receiver")
+        if(function.extensionReceiverParameter != null)
+        {
+            throw IllegalStateException(
+                "Extension functions are not supported for native binding (${function.name}).",
+            )
+        }
+
+        val callArguments = mutableMapOf<KParameter, Any?>(instanceParameter to receiver)
+        function.valueParameters.forEach { kParameter ->
+            val name = kParameter.name ?: return@forEach
+            if(parameters.containsKey(name))
+            {
+                callArguments[kParameter] = parameters[name]
+            }
+        }
+
+        return if(function.isSuspend)
+        {
+            function.callSuspendBy(callArguments)
+        }
+        else
+        {
+            function.callBy(callArguments)
+        }
+    }
+
+    override fun validate(): Boolean
+    {
+        return try
+        {
+            function.instanceParameter != null &&
+                function.extensionReceiverParameter == null &&
+                function.valueParameters.size == signature.parameters.size &&
+                function.instanceParameter!!.type.classifier is KClass<*> &&
+                function.instanceParameter!!.type.classifier.let { classifier ->
+                    (classifier as KClass<*>).java.isAssignableFrom(receiver.javaClass)
+                }
+        }
+        catch(_: Exception)
+        {
+            false
+        }
+    }
+}
+
+/**
  * Wrapper for lambda expressions and function objects.
  * Provides simplified binding for functional programming patterns with
  * explicit signature definition for type safety.
@@ -122,11 +208,43 @@ class LambdaFunction<T>(
             else throw IllegalArgumentException("Required parameter '${paramInfo.name}' not provided")
         }.toTypedArray()
         
+        if(lambda is NativeCallbackLambda)
+        {
+            return lambda.invokeValues(orderedParams.toList())
+        }
+
         // Use reflection to invoke the lambda
         val invokeMethod = lambda!!::class.java.methods.find { it.name == "invoke" }
             ?: throw IllegalStateException("Lambda function does not have invoke method")
-        
-        return invokeMethod.invoke(lambda, *orderedParams)
+        // Kotlin lambdas are commonly emitted as non-public synthetic classes. The public
+        // invoke method is still the lambda's callable contract, so make that method
+        // accessible before invoking it. Without this, a lambda registered from another
+        // package fails with IllegalAccessException even though its signature is valid.
+        invokeMethod.isAccessible = true
+        return try
+        {
+            invokeMethod.invoke(lambda, *orderedParams)
+        }
+        catch(e: InvocationTargetException)
+        {
+            val cause = e.targetException ?: e.cause
+            var causeType: Class<*>? = cause?.javaClass
+            var isContextAccessDenied = false
+            while(causeType != null)
+            {
+                if(causeType.name == "com.TTT.Context.ContextAccessDeniedException")
+                {
+                    isContextAccessDenied = true
+                    break
+                }
+                causeType = causeType.superclass
+            }
+            if(cause != null && (cause is CancellationException || isContextAccessDenied))
+            {
+                throw cause
+            }
+            throw e
+        }
     }
     
     /**
