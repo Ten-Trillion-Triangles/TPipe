@@ -15,6 +15,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -67,6 +68,26 @@ class CodexModelCatalogClient(
         val catalog = fetchWithRecovery()
         cachedCatalog = catalog
         catalog.models
+    }
+
+    /** Refresh through the original JVM cache/auth path for the native C facade. */
+    @JvmName("refreshModelsForNativeAbi")
+    internal suspend fun refreshModelsForNativeAbi(forceRefresh: Boolean) {
+        listModels(forceRefresh)
+    }
+
+    /** Return the normalized model snapshot as JSON without triggering another request. */
+    @JvmName("modelsJsonForNativeAbi")
+    internal suspend fun modelsJsonForNativeAbi(): String = cacheMutex.withLock {
+        cachedCatalog?.let { catalog ->
+        JsonArray(catalog.models.map(CodexModelInfo::toNativeAbiJson)).toString()
+        } ?: "null"
+    }
+
+    /** Return the last successful catalog metadata, or JSON null before a successful refresh. */
+    @JvmName("lastCatalogJsonForNativeAbi")
+    internal suspend fun lastCatalogJsonForNativeAbi(): String = cacheMutex.withLock {
+        cachedCatalog?.toNativeAbiJson()?.toString() ?: "null"
     }
 
     private suspend fun fetchWithRecovery(): CodexModelCatalog
@@ -171,3 +192,40 @@ class CodexModelCatalogClient(
 
     private fun JsonObject.boolean(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
 }
+
+/** Encode every normalized public Codex model field without reflective getter discovery. */
+private fun CodexModelInfo.toNativeAbiJson(): JsonObject = JsonObject(
+    linkedMapOf(
+        "slug" to JsonPrimitive(slug),
+        "displayName" to (displayName?.let(::JsonPrimitive) ?: JsonNull),
+        "description" to (description?.let(::JsonPrimitive) ?: JsonNull),
+        "visibility" to (visibility?.let(::JsonPrimitive) ?: JsonNull),
+        "priority" to (priority?.let(::JsonPrimitive) ?: JsonNull),
+        "defaultReasoningLevel" to (defaultReasoningLevel?.let(::JsonPrimitive) ?: JsonNull),
+        "supportedReasoningLevels" to JsonArray(supportedReasoningLevels.map(::JsonPrimitive)),
+        "contextWindow" to (contextWindow?.let(::JsonPrimitive) ?: JsonNull),
+        "maxContextWindow" to (maxContextWindow?.let(::JsonPrimitive) ?: JsonNull),
+        "effectiveContextWindowPercent" to (effectiveContextWindowPercent?.let(::JsonPrimitive) ?: JsonNull),
+        "inputModalities" to JsonArray(inputModalities.map(::JsonPrimitive)),
+        "supportsVerbosity" to (supportsVerbosity?.let(::JsonPrimitive) ?: JsonNull),
+        "serviceTiers" to JsonArray(serviceTiers.map { tier ->
+            JsonObject(
+                linkedMapOf(
+                    "id" to JsonPrimitive(tier.id),
+                    "name" to (tier.name?.let(::JsonPrimitive) ?: JsonNull),
+                    "description" to (tier.description?.let(::JsonPrimitive) ?: JsonNull),
+                ),
+            )
+        }),
+        "defaultServiceTier" to (defaultServiceTier?.let(::JsonPrimitive) ?: JsonNull),
+    ),
+)
+
+/** Encode catalog metadata alongside the complete normalized model list. */
+private fun CodexModelCatalog.toNativeAbiJson(): JsonObject = JsonObject(
+    linkedMapOf(
+        "models" to JsonArray(models.map(CodexModelInfo::toNativeAbiJson)),
+        "etag" to (etag?.let(::JsonPrimitive) ?: JsonNull),
+        "fetchedAtMillis" to JsonPrimitive(fetchedAtMillis),
+    ),
+)

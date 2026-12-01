@@ -42,6 +42,23 @@ class UtilCloneInstanceTest
     }
 
     @Test
+    fun `cloneInstance preserves deepCopy aliasing when a data class also implements a collection`() {
+        val element = CollectionElement().apply { value = "shared-by-deepCopy" }
+        val original = CollectionDataClassHolder().apply {
+            value = CollectionDataClass(mutableListOf(element))
+        }
+
+        val clone = cloneInstance(original)
+        val clonedItems = clone.value as List<*>
+
+        // deepCopyInternal handles List before data classes, so the historical clone result is
+        // a detached list whose non-data-class elements remain aliased by reference.
+        assertTrue(clone.value !is CollectionDataClass)
+        assertEquals(1, clonedItems.size)
+        assertTrue(clonedItems.single() === element)
+    }
+
+    @Test
     fun `cloneInstance skips properties annotated with @RuntimeState`() {
         val original = WithRuntimeState(configField = "hello", runtimeCounter = 42)
 
@@ -141,6 +158,20 @@ class UtilCloneInstanceTest
         val serialized: String = "",
         @kotlinx.serialization.Transient val nonSerialized: String = ""
     )
+
+    class CollectionDataClassHolder
+    {
+        var value: Any = "default"
+    }
+
+    class CollectionElement()
+    {
+        var value: String = "default"
+    }
+
+    data class CollectionDataClass(
+        val items: MutableList<Any>,
+    ) : MutableList<Any> by items
 
     class NoNoArgCtor(val required: String)
 

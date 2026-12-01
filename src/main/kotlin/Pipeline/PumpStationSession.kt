@@ -1,7 +1,7 @@
 package com.TTT.Pipeline
 
-import com.TTT.Pipe.MultimodalContent
 import com.TTT.P2P.P2PInterface
+import com.TTT.Pipe.MultimodalContent
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.sync.Mutex
@@ -10,32 +10,23 @@ import java.util.IdentityHashMap
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
-/** Marks the callback owned by [PumpStationSession] for compatibility-aware propagation. */
+/** Identifies the callback owned by a session during recursive propagation. */
 internal interface SessionStreamingCallbackMarker
 
 /**
- * Propagate a session callback only to implementations that expose the
- * callback-specific removal contract. Ordinary developer callbacks retain the
- * legacy propagation behaviour, including propagation to third-party P2P
- * implementations that predate the removal method.
+ * Avoid installing session-owned callbacks into legacy P2P implementations
+ * that cannot remove a specific callback. Ordinary callbacks keep the legacy
+ * recursive propagation behavior.
  */
 internal fun P2PInterface.setStreamingCallbackForSession(callback: suspend (String) -> Unit)
 {
-    if (
-        callback !is SessionStreamingCallbackMarker ||
-        supportsStreamingCallbackRemoval()
-    )
+    if (callback !is SessionStreamingCallbackMarker || supportsStreamingCallbackRemoval())
     {
         setStreamingCallbackRecursive(callback)
     }
 }
 
-/**
- * Retained UI/runtime facade for one PumpStation execution.
- *
- * Execution is serialized per session, while controls intentionally bypass the
- * execution mutex so a caller can steer or interrupt a blocked execution.
- */
+/** Retained runtime facade for one PumpStation execution and its live updates. */
 class PumpStationSession internal constructor(
     private val root: PumpStation,
     val sessionId: String = UUID.randomUUID().toString()
@@ -94,7 +85,7 @@ class PumpStationSession internal constructor(
         }
     }
 
-    /** Non-blocking producer/consumer boundary for session updates. */
+    /** Non-blocking consumer channel for event and stream updates. */
     val updates: ReceiveChannel<PumpStationSessionUpdate> get() = updateChannel
 
     init
@@ -104,7 +95,7 @@ class PumpStationSession internal constructor(
         attachStation(root, emptyList(), streamingCallback = rootCallback)
     }
 
-    /** Execute content while preserving one in-flight execution per session. */
+    /** Execute content while serializing executions issued through this session. */
     suspend fun execute(content: MultimodalContent): MultimodalContent =
         executionMutex.withLock { root.executeLocal(content) }
 
@@ -156,7 +147,7 @@ class PumpStationSession internal constructor(
         root.interruptNow(text)
     }
 
-    /** Return the current value-only foreground route. */
+    /** Return the current value-only foreground control route. */
     fun currentControlRoute(): PumpStationControlRoute = root.getActiveControlRoute()
 
     /** Abort the root and every owned descendant without taking the execution mutex. */
@@ -165,10 +156,7 @@ class PumpStationSession internal constructor(
         root.abortRecursive()
     }
 
-    /**
-     * Detach only this session's observers and callback. Closing does not abort
-     * or cancel PumpStation execution.
-     */
+    /** Detach this session's subscriptions and callbacks without aborting execution. */
     override fun close()
     {
         if (!closed.compareAndSet(false, true)) return

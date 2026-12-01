@@ -2072,6 +2072,7 @@ public final class openrouterPipe/OpenRouterPipe : com/TTT/Pipe/Pipe {
 	public final fun setLogprobs (Z)LopenrouterPipe/OpenRouterPipe;
 	public final fun setMetadata (Lkotlinx/serialization/json/JsonObject;)LopenrouterPipe/OpenRouterPipe;
 	public final fun setMinP (D)LopenrouterPipe/OpenRouterPipe;
+	public final fun setModalities (Ljava/util/List;)LopenrouterPipe/OpenRouterPipe;
 	public final fun setOpenRouterRepetitionPenalty (D)LopenrouterPipe/OpenRouterPipe;
 	public final fun setOpenRouterTitle (Ljava/lang/String;)LopenrouterPipe/OpenRouterPipe;
 	public final fun setOpenRouterTopK (I)LopenrouterPipe/OpenRouterPipe;

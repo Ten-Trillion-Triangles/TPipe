@@ -5,6 +5,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import java.util.Collections
+import java.util.LinkedHashSet
+import kotlin.jvm.JvmSynthetic
 
 /**
  * Provider-neutral identity for an execution that is using TPipe context.
@@ -149,12 +152,41 @@ data class ContextAccessRights(
  * @param rights [ContextAccessRights] carried by this scope.
  * @param enforcementMode [ContextAccessEnforcementMode] for resources without authorization metadata.
  */
-class ContextAccessScope internal constructor(
+class ContextAccessScope private constructor(
     val principal: ExecutionPrincipal,
-    internal val rights: ContextAccessRights,
+    @get:JvmSynthetic internal val rights: ContextAccessRights,
     val enforcementMode: ContextAccessEnforcementMode
 )
 {
+    companion object
+    {
+        /** Create an immutable scope snapshot for TPipe's Kotlin implementation. */
+        @JvmSynthetic
+        internal fun create(
+            principal: ExecutionPrincipal,
+            rights: ContextAccessRights,
+            enforcementMode: ContextAccessEnforcementMode
+        ): ContextAccessScope
+        {
+            return ContextAccessScope(principal, immutableRights(rights), enforcementMode)
+        }
+
+        private fun immutableRights(rights: ContextAccessRights): ContextAccessRights
+        {
+            fun immutableSelectors(selectors: Set<ContextResourceSelector>): Set<ContextResourceSelector> =
+                Collections.unmodifiableSet(LinkedHashSet(selectors))
+
+            return ContextAccessRights(
+                readableResources = immutableSelectors(rights.readableResources),
+                writableResources = immutableSelectors(rights.writableResources),
+                creatableResources = immutableSelectors(rights.creatableResources),
+                deletableResources = immutableSelectors(rights.deletableResources),
+                enumerableResources = immutableSelectors(rights.enumerableResources),
+                delegable = rights.delegable
+            )
+        }
+    }
+
     /**
      * Narrow this scope without consulting ambient execution state.
      *
@@ -365,7 +397,7 @@ object ContextAccess
         enforcementMode: ContextAccessEnforcementMode
     ): ContextAccessScope
     {
-        return ContextAccessScope(principal, immutableRights(rights), enforcementMode)
+        return ContextAccessScope.create(principal, rights, enforcementMode)
     }
 
     /**
@@ -380,7 +412,7 @@ object ContextAccess
         requested: ContextAccessRights
     ): ContextAccessScope
     {
-        return ContextAccessScope(
+        return ContextAccessScope.create(
             scope.principal,
             intersectRights(scope.rights, requested),
             scope.enforcementMode
@@ -402,7 +434,7 @@ object ContextAccess
         resolver: ContextResourceContainmentResolver
     ): ContextAccessScope
     {
-        return ContextAccessScope(
+        return ContextAccessScope.create(
             scope.principal,
             intersectRightsForResources(scope.rights, requested, resolver),
             scope.enforcementMode
@@ -443,7 +475,7 @@ object ContextAccess
         }
 
         return installScope(
-            ContextAccessScope(
+            ContextAccessScope.create(
                 principal,
                 intersectRights(ambient.rights, requested),
                 ambient.enforcementMode
@@ -462,7 +494,7 @@ object ContextAccess
     fun <T> withScope(scope: ContextAccessScope, block: () -> T): T
     {
         val effectiveScope = currentScope()?.let { ambient ->
-            ContextAccessScope(
+            ContextAccessScope.create(
                 ambient.principal,
                 intersectRights(ambient.rights, scope.rights),
                 stricterMode(ambient.enforcementMode, scope.enforcementMode)
@@ -481,7 +513,7 @@ object ContextAccess
     suspend fun <T> withCoroutineScope(scope: ContextAccessScope, block: suspend () -> T): T
     {
         val effectiveScope = currentScope()?.let { ambient ->
-            ContextAccessScope(
+            ContextAccessScope.create(
                 ambient.principal,
                 intersectRights(ambient.rights, scope.rights),
                 stricterMode(ambient.enforcementMode, scope.enforcementMode)
@@ -548,7 +580,7 @@ object ContextAccess
         }
 
         return withContext(scopeThreadLocal.asContextElement(
-            ContextAccessScope(
+            ContextAccessScope.create(
                 principal,
                 intersectRights(ambient.rights, requested),
                 ambient.enforcementMode
@@ -593,12 +625,12 @@ object ContextAccess
         }
 
         val childScope = attenuateForResources(
-            ContextAccessScope(ambient.principal, ambient.rights, ambient.enforcementMode),
+            ContextAccessScope.create(ambient.principal, ambient.rights, ambient.enforcementMode),
             requested,
             resolver
         )
         return withContext(scopeThreadLocal.asContextElement(
-            ContextAccessScope(principal, childScope.rights, childScope.enforcementMode)
+            ContextAccessScope.create(principal, childScope.rights, childScope.enforcementMode)
         ))
         {
             block()
@@ -766,21 +798,4 @@ object ContextAccess
         }
     }
 
-    /**
-     * Copy selector collections so a scope cannot be broadened through a caller's mutable set.
-     *
-     * @param rights Rights to copy.
-     * @return An immutable-set snapshot of [rights].
-     */
-    private fun immutableRights(rights: ContextAccessRights): ContextAccessRights
-    {
-        return ContextAccessRights(
-            readableResources = rights.readableResources.toSet(),
-            writableResources = rights.writableResources.toSet(),
-            creatableResources = rights.creatableResources.toSet(),
-            deletableResources = rights.deletableResources.toSet(),
-            enumerableResources = rights.enumerableResources.toSet(),
-            delegable = rights.delegable
-        )
-    }
 }

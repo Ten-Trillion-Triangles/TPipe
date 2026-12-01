@@ -6,6 +6,8 @@ logback-version = "1.4.14"
 dokka-version = "2.0.0"
 aws-sdk-kotlin = "1.8.47"
 smithy-kotlin = "1.7.9"
+graalvm-version = "24.0.2"
+graalvm-buildtools-version = "0.10.6"
 
 [libraries]
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor-version" }
@@ -15,6 +17,10 @@ ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor-
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback-version" }
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor-version" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin-version" }
+graalvm-sdk = { module = "org.graalvm.sdk:graal-sdk", version.ref = "graalvm-version" }
+graalvm-nativeimage = { module = "org.graalvm.sdk:nativeimage", version.ref = "graalvm-version" }
+graalvm-word = { module = "org.graalvm.sdk:word", version.ref = "graalvm-version" }
+graalvm-collections = { module = "org.graalvm.sdk:collections", version.ref = "graalvm-version" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin-version" }
@@ -22,3 +28,4 @@ ktor = { id = "io.ktor.plugin", version.ref = "ktor-version" }
 kotlin-plugin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin-version" }
 shadow = { id = "com.gradleup.shadow", version = "8.3.6" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka-version" }
+graalvm-native = { id = "org.graalvm.buildtools.native", version.ref = "graalvm-buildtools-version" }

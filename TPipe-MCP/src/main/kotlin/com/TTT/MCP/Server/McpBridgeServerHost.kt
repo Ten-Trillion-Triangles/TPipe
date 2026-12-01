@@ -13,11 +13,55 @@ import io.modelcontextprotocol.kotlin.sdk.server.StdioServerTransport
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.delay
 import kotlinx.io.asSink
 import kotlinx.io.asSource
 import kotlinx.io.buffered
+import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+
+/**
+ * Holds an already-closed stdin until the SDK session close callback is installed, preventing the native `/dev/null`
+ * one-shot fixture from racing past the callback while leaving ordinary stream behavior unchanged.
+ */
+private class SessionInputStream(private val delegate: InputStream) : InputStream() {
+    private val eofGate = CountDownLatch(1)
+
+    fun releaseInitialEof() = eofGate.countDown()
+
+    override fun read(): Int {
+        val value = try {
+            delegate.read()
+        } catch (t: Throwable) {
+            // Hold an immediate input failure until createSession() has returned
+            // and the host has installed the session close callback.
+            eofGate.await()
+            throw t
+        }
+        if (value == -1) eofGate.await()
+        return value
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        val count = try {
+            delegate.read(buffer, offset, length)
+        } catch (t: Throwable) {
+            eofGate.await()
+            throw t
+        }
+        if (count == -1) eofGate.await()
+        return count
+    }
+
+    override fun close() {
+        // A transport may close the wrapper while its reader is blocked on the
+        // initial EOF gate. Always release that gate so exceptional transport
+        // teardown cannot strand the host coroutine.
+        eofGate.countDown()
+        delegate.close()
+    }
+}
 
 /**
  * Unified MCP bridge server that combines TPipe-MCP bridge with MCP server functionality.
@@ -123,32 +167,46 @@ class McpBridgeServerHost(
 
     suspend fun runOnce() {
         PcpRegistry.updateGlobalContext(pcpContext)
+        val input = SessionInputStream(System.`in`)
         val transport = StdioServerTransport(
-            System.`in`.asSource().buffered(),
+            input.asSource().buffered(),
             System.out.asSink().buffered()
         )
-        server.createSession(transport)
-        runBlocking {
-            server.onClose { }
-            Thread.currentThread().join()
+        try {
+            val session = server.createSession(transport)
+            val closed = CompletableDeferred<Unit>()
+            session.onClose { closed.complete(Unit) }
+            input.releaseInitialEof()
+            closed.await()
+        } finally {
+            input.releaseInitialEof()
+            try {
+                transport.close()
+            } catch (_: Throwable) {
+                // Preserve the original failure while still attempting best-effort transport cleanup.
+            }
         }
     }
 
     suspend fun runLoop() {
         PcpRegistry.updateGlobalContext(pcpContext)
+        val input = SessionInputStream(System.`in`)
         val transport = StdioServerTransport(
-            System.`in`.asSource().buffered(),
+            input.asSource().buffered(),
             System.out.asSink().buffered()
         )
-        server.createSession(transport)
-        runBlocking {
-            server.onClose { }
+        try {
+            val session = server.createSession(transport)
+            val closed = CompletableDeferred<Unit>()
+            session.onClose { closed.complete(Unit) }
+            input.releaseInitialEof()
+            closed.await()
+        } finally {
+            input.releaseInitialEof()
             try {
-                while (true) {
-                    delay(1000)
-                }
-            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-                // Expected when shutdown() is called
+                transport.close()
+            } catch (_: Throwable) {
+                // Preserve the original failure while still attempting best-effort transport cleanup.
             }
         }
     }

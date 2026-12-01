@@ -1,6 +1,5 @@
 package com.TTT.Pipeline
 
-import com.TTT.Context.ContextAccessDeniedException
 import com.TTT.Context.ContextAccess
 import com.TTT.Context.ContextAccessScope
 import com.TTT.Context.ConverseData
@@ -139,15 +138,11 @@ internal suspend fun PumpStation.refreshAgentInstances()
  */
 internal fun PumpStation.refreshPipelinesPrompts()
 {
-    val judgePrompt = customJudgeSystemPrompt ?: buildJudgeSystemPrompt()
-    val dispatchPrompt = customDispatchSystemPrompt ?: buildDispatchSystemPrompt()
-    val goalPrompt = customGoalSystemPrompt ?: buildGoalSystemPrompt()
-
-    applyPromptsToPipeline(judgeAgent, judgePrompt, buildJudgeFooter())
-    applyPromptsToPipeline(dispatchAgent, dispatchPrompt, buildDispatchFooter())
+    applyPromptsToPipeline(judgeAgent, buildJudgeSystemPrompt(), buildJudgeFooter())
+    applyPromptsToPipeline(dispatchAgent, buildDispatchSystemPrompt(), buildDispatchFooter())
     if (goalAgent is Pipeline)
 {
-        applyPromptsToPipeline(goalAgent as Pipeline, goalPrompt, null)
+        applyPromptsToPipeline(goalAgent as Pipeline, buildGoalSystemPrompt(), null)
     }
 }
 
@@ -158,6 +153,14 @@ internal fun PumpStation.applyPromptsToPipeline(
 )
 {
     if (agent == null) return
+    // Prompt application can be the first operation that needs the pipeline's
+    // ownership chain. Attach an otherwise-unparented agent before applying
+    // the prompt so dispatch harness-mode injection can reach this station.
+    // Preserve explicit nesting supplied by the caller.
+    if (agent.getParentP2PInterface() == null)
+    {
+        agent.setParentInterface(this)
+    }
     val pipes = agent.getPipes()
     for (pipe in pipes)
     {
@@ -590,13 +593,6 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         turnIndex = taskState.turnIndex
     ))
 
-    // Build the dispatch input from buildTurnContent() so the conversation
-    // history (which now includes the prior judge verdict + path outputs) is
-    // embedded in the user message text. Prepend the latestContent text —
-    // when present, it is the most recent prior agent's output (judge verdict
-    // on the previous turn, or path output on turn 0) and gives the dispatch
-    // LLM direct context without forcing it to re-parse the serialized
-    // history block.
     val baseInput = buildDispatchContent()
     val input = preValidationDispatchFunctionInternal?.invoke(baseInput, contextWindow, miniBank, this)
         ?.let { baseInput.copy(miniBankContext = it) } ?: baseInput
@@ -1069,7 +1065,6 @@ private fun PumpStation.launchAsyncPath(
     val seq = asyncSeqCounterInternal.incrementAndGet()
     val turnIndexSnapshot = taskState.turnIndex
     val dispatcher = asyncScope
-    val accessScope = ContextAccess.currentScope()
 
     val launchOn: kotlinx.coroutines.CoroutineScope =
         if (asyncJobsScopedToStationInternal) dispatcher
@@ -1082,6 +1077,7 @@ private fun PumpStation.launchAsyncPath(
     // AllPathsSettled join blocks until it (and any siblings) settle.
     bumpInFlightPath(+1)
 
+    val accessScope = ContextAccess.currentScope()
     launchOn.launch {
         try
         {
@@ -1123,10 +1119,6 @@ private fun PumpStation.launchAsyncPath(
         }
         catch (e: Throwable)
         {
-            if(e is ContextAccessDeniedException)
-            {
-                throw e
-            }
             emitEventInternal(PathFailed(
                 runId = taskState.runId,
                 turnIndex = turnIndexSnapshot,
@@ -3044,7 +3036,6 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
         permits = maxConcurrentBackgroundAgentsInternal.coerceAtLeast(1)
     )
     val dispatcher = asyncScope
-    val accessScope = ContextAccess.currentScope()
 
     for (slot in additionalHarnessAgentSlotsInternal)
 {
@@ -3060,6 +3051,7 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
             else kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.GlobalScope.coroutineContext)
 
         val slotJob = backgroundMutex.withLock {
+            val accessScope = ContextAccess.currentScope()
             val launched = launchOn.launch {
                 try
                 {
@@ -3101,10 +3093,6 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
                 }
                 catch (e: Exception)
                 {
-                    if(e is ContextAccessDeniedException)
-                    {
-                        throw e
-                    }
                     // Isolate failures
                 }
             }
@@ -3401,8 +3389,9 @@ internal suspend fun PumpStation.runPostGoalHook(inputContent: MultimodalContent
 //=========================================Group M: Main Loop Wiring================================================
 // The keystone methods that wire all phase helpers into a single harness loop.
 // runPreInitPhase runs once at the start, runHarnessLoop drives the turn loop,
-// runTurn runs a single iteration, and runFinalizationPhase emits
-// completion/failure before returning the final content.
+// runTurn runs a single iteration, runFinalizationPhase emits completion/failure
+// and returns the final content, and drainBackgroundEventQueue flushes queued
+// events to the synchronous observer.
 
 //=========================================Pre-Init Phase===========================================================
 
@@ -3746,7 +3735,7 @@ internal fun PumpStation.pruneRawTurnHistory()
 //=========================================Finalization Phase======================================================
 
 /**
- * Finalization phase. Awaits in-flight
+ * Finalization phase. Drains any pending background events, awaits in-flight
  * background jobs (bounded by [memoryUpdateTimeoutMs]), and runs a final
  * compaction if the context fill ratio is still above [compactionThreshold].
  * Emits either [HarnessCompleted] or [HarnessFailed] based on whether
@@ -3868,6 +3857,31 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent
     // lastPathResult (e.g. tests that wire paths without going through invokePath).
     return taskState.lastPathResult ?: (taskState.latestContent ?: MultimodalContent())
 }
+
+//=========================================Background Event Drain=================================================
+
+/**
+ * Drain all events currently buffered in [backgroundEventQueue] and dispatch
+ * each to the synchronous [eventObserver]. Runs synchronously (no coroutine
+ * suspension) so it can be called from the finalization phase on the same
+ * thread that produced the events.
+ */
+internal fun PumpStation.drainBackgroundEventQueue()
+{
+    val observer = eventObserverInternal ?: return
+    while (true)
+{
+        val result = backgroundEventQueueInternal.tryReceive()
+        if (result.isSuccess)
+{
+            observer(result.getOrThrow())
+        } else
+        {
+            break
+        }
+    }
+}
+
 
 /**
  * Read token usage from a [P2PInterface] when it is a [Pipeline]. Returns null for opaque

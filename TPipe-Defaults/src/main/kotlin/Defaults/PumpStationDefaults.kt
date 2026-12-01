@@ -2,6 +2,7 @@ package Defaults
 
 import Defaults.providers.OpenRouterDefaults
 import Defaults.providers.CodexDefaults
+import Defaults.providers.ManagedCodexValue
 import com.TTT.Debug.TraceConfig
 import com.TTT.P2P.KillSwitch
 import com.TTT.Pipeline.DEFAULT_DISPATCH_PROMPT
@@ -126,13 +127,25 @@ object PumpStationDefaults
     fun withCodex(
         configuration: CodexConfiguration,
         configure: PumpStationBuilder<PumpStationStage.Initial>.() -> Unit = {}
-    ): PumpStation
+    ): PumpStation = withCodexManaged(configuration, configure).value
+
+    /** Native bridge variant that returns the auth owner alongside the otherwise identical station. */
+    @JvmName("withCodexManagedForNativeAbi")
+    internal fun withCodexManagedForNativeAbi(
+        configuration: CodexConfiguration,
+        configure: PumpStationBuilder<PumpStationStage.Initial>.() -> Unit,
+    ): ManagedCodexValue<PumpStation> = withCodexManaged(configuration, configure)
+
+    private fun withCodexManaged(
+        configuration: CodexConfiguration,
+        configure: PumpStationBuilder<PumpStationStage.Initial>.() -> Unit,
+    ): ManagedCodexValue<PumpStation>
     {
         require(configuration.validate()) { "Invalid Codex configuration: $configuration" }
+        val authManager = CodexDefaults.createAuthManager(configuration)
         return try
         {
-            val authManager = CodexDefaults.createAuthManager(configuration)
-            pumpStation("codex-defaults") {
+            val station = pumpStation("codex-defaults") {
                 judgeAgent = buildCodexPipeline(configuration, authManager, DEFAULT_JUDGE_PROMPT)
                 dispatchAgent = buildCodexPipeline(configuration, authManager, DEFAULT_DISPATCH_PROMPT)
 
@@ -148,9 +161,11 @@ object PumpStationDefaults
                 tracingConfiguration = TraceConfig(enabled = true)
                 configure()
             }
+            ManagedCodexValue(station, authManager)
         }
         catch(e: Exception)
         {
+            CodexDefaults.closeAuthManagerForNativeAbi(authManager)
             throw RuntimeException("Failed to create Codex PumpStation: ${e.message}", e)
         }
     }

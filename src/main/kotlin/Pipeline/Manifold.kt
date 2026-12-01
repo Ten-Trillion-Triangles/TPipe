@@ -1,7 +1,6 @@
 package com.TTT.Pipeline
 
 import com.TTT.Context.ContextAccess
-import com.TTT.Context.ContextAccessDeniedException
 import com.TTT.Context.ContextWindow
 import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ConverseRole
@@ -245,6 +244,7 @@ class Manifold : P2PInterface
             workerComponent.setStreamingCallbackForSession(callback)
         }
     }
+
     override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
     {
         managerPipeline.removeStreamingCallbackRecursive(callback)
@@ -259,7 +259,7 @@ class Manifold : P2PInterface
     override fun clearStreamingCallbacksRecursive()
     {
         managerPipeline.clearStreamingCallbacksRecursive()
-        for(workerComponent in workerComponents)
+        for (workerComponent in workerComponents)
         {
             workerComponent.clearStreamingCallbacksRecursive()
         }
@@ -1113,12 +1113,12 @@ class Manifold : P2PInterface
     }
 
     /**
-     * Sets stable implementation guidance for the manifold's manager control pipes.
-     * Blank values clear the plan.
+     * Set stable implementation guidance for the manager's control pipes.
+     * Blank text and null clear the overlay.
      *
-     * @param plan Implementation guidance, or null to clear it.
-     * @return This Manifold instance for method chaining.
-     * @throws IllegalStateException if the manifold is executing.
+     * @param plan Guidance text, or null to clear it.
+     * @return This Manifold for chaining.
+     * @throws IllegalStateException if this manifold is executing.
      */
     fun setImplementationPlan(plan: String?): Manifold
     {
@@ -1147,9 +1147,9 @@ class Manifold : P2PInterface
     }
 
     /**
-     * Returns the normalized implementation plan, or null when disabled.
+     * Return the normalized implementation plan, or null when disabled.
      *
-     * @return The active implementation plan, or null when disabled.
+     * @return The active plan, or null when no plan is configured.
      */
     fun getImplementationPlan(): String? = implementationPlan
 
@@ -1409,8 +1409,7 @@ class Manifold : P2PInterface
                 ?.applySystemPrompt()
         }
 
-        // Rehydrate the transient implementation-plan overlay after initialization
-        // has attached the manager's P2P descriptors and prompt context.
+        // Prompt initialization above rebuilds from raw prompts; restore the transient overlay afterward.
         applyImplementationPlanToManagerPipes()
 
         validateWorkerPipelineOverflowProtection()
@@ -1481,10 +1480,7 @@ class Manifold : P2PInterface
         return managerPipeline.getPipes().firstOrNull()
     }
 
-    /**
-     * Resolve the manager pipes that control manifold orchestration.
-     * Targets are kept in manager-pipeline order and deduplicated by identity.
-     */
+    /** Resolve the manager pipes that control manifold orchestration. */
     private fun getImplementationPlanTargetPipes(): List<Pipe>
     {
         val managerPipes = managerPipeline.getPipes()
@@ -1504,9 +1500,7 @@ class Manifold : P2PInterface
     private fun applyImplementationPlanToManagerPipes()
     {
         getImplementationPlanTargetPipes().forEach { pipe ->
-            pipe
-                .setImplementationPlanOverlay(implementationPlan)
-                .applySystemPrompt()
+            pipe.setImplementationPlanOverlay(implementationPlan).applySystemPrompt()
         }
     }
 
@@ -1660,9 +1654,10 @@ class Manifold : P2PInterface
      * @return The final processed content after all agent interactions are complete
      * @throws Exception When converse history extraction fails - required for tracking agent interactions
      */
-    suspend fun execute(content: MultimodalContent): MultimodalContent
+    suspend fun execute(content: MultimodalContent) : MultimodalContent
     {
-        return ContextAccess.withCurrentScope {
+        return ContextAccess.withCurrentScope()
+        {
             implementationPlanLifecycleGuard.beginExecution()
             try
             {
@@ -1675,12 +1670,7 @@ class Manifold : P2PInterface
         }
     }
 
-    /**
-     * Executes the existing manager-worker orchestration after lifecycle tracking is active.
-     *
-     * @param content The initial task content to process.
-     * @return The final processed content after all agent interactions are complete.
-     */
+    /** Execute the manager-worker loop while implementation-plan mutation is guarded. */
     private suspend fun executeInternal(content: MultimodalContent): MultimodalContent
     {
         /**
@@ -2337,11 +2327,6 @@ class Manifold : P2PInterface
             catch(e: com.TTT.P2P.KillSwitchException)
             {
                 // KillSwitchException must never be caught — it must propagate to terminate the agent
-                throw e
-            }
-            catch(e: ContextAccessDeniedException)
-            {
-                // Protected ContextBank failures must retain their typed security contract.
                 throw e
             }
             catch(e: Exception)

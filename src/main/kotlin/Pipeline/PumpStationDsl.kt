@@ -4,7 +4,6 @@ import com.TTT.Context.ConverseData
 import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ContextWindow
 import com.TTT.Context.MiniBank
-import com.TTT.Config.TPipeConfig
 import com.TTT.Debug.TraceConfig
 import com.TTT.Debug.TraceDetailLevel
 import com.TTT.Debug.TraceFormat
@@ -188,25 +187,17 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var goalAgent: P2PInterface? = null
 
     /**
-     * Optional agent that fires after the goal agent passes (or when no goal
-     * agent is configured and the harness is exiting through [runExitFlow]).
-     * Receives the harness's pruned [turnHistory] (the same view judge/dispatch
-     * see) as its input — not the goal agent's output. The goal agent's job is
-     * to loop back and update turn history on compliance failure; the post-goal
-     * surface needs the full run context to do its work (schema enforcement,
-     * output shaping, cross-turn reasoning). May set
-     * [MultimodalContent.terminatePipeline] on its result to signal failure.
-     * Fires on every successful exit through [runExitFlow] — broad coverage
-     * including the no-goal-agent and passPipeline-routed paths — but NOT on
-     * the [PumpStationExitReason.GoalValidationFailed] failure-exhaustion halt
-     * path or the [MultimodalContent.terminatePipeline] direct halt path.
-     * Output becomes the harness's final deliverable; a non-passing agent
-     * halts the harness with [PumpStationExitReason.JudgeComplete] (does NOT
-     * re-loop — post-success-only semantic).
-     *
-     * Path output is NOT in the inline history by default; if your post-goal
-     * agent needs the path's actual [MultimodalContent], read it from
-     * `taskState.lastPathResult` inside a [postGoalFunction] lambda.
+     * Optional agent that fires after the goal agent passes (or when no goal agent is
+     * configured and the harness is exiting through [runExitFlow]). Receives the
+     * goal agent's output (or the harness's exit-flow content when no goal agent is
+     * configured) as its input and may set [MultimodalContent.terminatePipeline] on
+     * its result to signal failure. Fires on every successful exit through
+     * [runExitFlow] — broad coverage including the no-goal-agent and passPipeline-
+     * routed paths — but NOT on the [PumpStationExitReason.GoalValidationFailed]
+     * failure-exhaustion halt path or the [MultimodalContent.terminatePipeline] direct
+     * halt path. Output becomes the harness's final deliverable; a non-passing agent
+     * halts the harness with [PumpStationExitReason.JudgeComplete] (does NOT re-loop
+     * — post-success-only semantic).
      */
     var postGoalAgent: P2PInterface? = null
 
@@ -605,11 +596,6 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var maxRepairPromptTokens: Int = 500
 
     /**
-     * Failure recovery policy for common failure modes.
-     */
-    var failurePolicy: PumpStationFailurePolicy = PumpStationFailurePolicy()
-
-    /**
      * If true, throw error and exit PumpStation when dispatch agent generates invalid JSON
      * for a path request. This property delegates to [failurePolicy] so the DSL
      * and runtime share one authoritative value.
@@ -626,21 +612,20 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      */
     var requirePathSelectionRationale: Boolean = true
 
-    /**
-     * Whether raw rejected dispatch output may appear in durable turn-history
-     * recovery notices supplied to future agents.
-     */
+    /** Whether raw rejected output appears in future-agent turn-history notices. */
     var retainRejectedDispatchOutputInTurnHistory: Boolean
         get() = failurePolicy.retainRejectedDispatchOutputInTurnHistory
         set(value) { failurePolicy.retainRejectedDispatchOutputInTurnHistory = value }
 
-    /**
-     * Whether raw rejected dispatch output is echoed in the immediate repair
-     * prompt sent back to the dispatch agent.
-     */
+    /** Whether raw rejected output is included in the immediate repair prompt. */
     var includeRejectedDispatchOutputInRepairPrompt: Boolean
         get() = failurePolicy.includeRejectedDispatchOutputInRepairPrompt
         set(value) { failurePolicy.includeRejectedDispatchOutputInRepairPrompt = value }
+
+    /**
+     * Failure recovery policy for common failure modes.
+     */
+    var failurePolicy: PumpStationFailurePolicy = PumpStationFailurePolicy()
 
 //=========================================Loop Guards==============================================================
 
@@ -843,19 +828,13 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     /**
      * DITL function fired after the goal agent passes (or when no goal agent is
      * configured and the harness is exiting through [runExitFlow]). Synchronous
-     * transformation: receives the harness's pruned [turnHistory] content (the
-     * same input [postGoalAgent] will see) and returns a possibly-modified
+     * transformation: receives the goal agent's output (or the harness's exit-flow
+     * content when no goal agent is configured) and returns a possibly-modified
      * [MultimodalContent]. Precedes [postGoalAgent] when both are configured —
      * the agent receives the function's return value. Fires on every successful
      * exit through [runExitFlow] (broad coverage); does NOT fire on the
-     * [PumpStationExitReason.GoalValidationFailed] failure-exhaustion halt path
-     * or the [MultimodalContent.terminatePipeline] direct halt path.
-     *
-     * Use this lambda to read `taskState.lastPathResult` and inject the path's
-     * actual output into the post-goal agent's input — the inline
-     * [CONVERSATION HISTORY] block does not contain the path's
-     * [MultimodalContent] directly (path execution stores a serialized form,
-     * not the raw object).
+     * [PumpStationExitReason.GoalValidationFailed] failure-exhaustion halt path or
+     * the [MultimodalContent.terminatePipeline] direct halt path.
      */
     var postGoalFunction: (suspend (MultimodalContent, PumpStation) -> MultimodalContent)? = null
 
@@ -893,13 +872,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         promptBlock.block()
     }
 
-    /**
-     * Configure stable implementation guidance for judge, dispatch, and goal agents.
-     * Blank values clear the plan.
-     *
-     * @param plan Implementation guidance, or null to clear it.
-     * @return This builder for method chaining.
-     */
+    /** Configure stable implementation guidance for judge, dispatch, and goal agents. */
     fun implementationPlan(plan: String?): PumpStationBuilder<S>
     {
         val targetBuilder = resolveActiveBuilder()
@@ -1294,12 +1267,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         summaryAgent = source.summaryAgent
         goalAgent = source.goalAgent
         postGoalAgent = source.postGoalAgent
+        postGoalFunction = source.postGoalFunction
         preInitAgent = source.preInitAgent
         pathSafetyAgent = source.pathSafetyAgent
         healthAgent = source.healthAgent
         judgeAgentBuilderFunction = source.judgeAgentBuilderFunction
         dispatchAgentBuilderFunction = source.dispatchAgentBuilderFunction
-        postGoalFunction = source.postGoalFunction
         interventionAgentBuilderFunction = source.interventionAgentBuilderFunction
         lorebookAgentBuilderFunction = source.lorebookAgentBuilderFunction
         summaryAgentBuilderFunction = source.summaryAgentBuilderFunction
@@ -2932,7 +2905,7 @@ class PumpStationTracingDsl
      * @param path Destination directory; defaults to the active instance's trace directory.
      * @return This DSL for method chaining.
      */
-    fun autoExport(enabled: Boolean = true, path: String = TPipeConfig.getTraceDir()): PumpStationTracingDsl
+    fun autoExport(enabled: Boolean = true, path: String = com.TTT.Config.TPipeConfig.getTraceDir()): PumpStationTracingDsl
     {
         config = config.copy(autoExport = enabled, exportPath = path)
         return this
@@ -2999,7 +2972,7 @@ class SteeringPolicyBuilder
     private val persistentOverlays: MutableMap<PumpStationPausePhase, MultimodalContent> = mutableMapOf()
     private val oneShotInstructions: MutableMap<PumpStationPausePhase, MutableList<MultimodalContent>> = mutableMapOf()
 
-    /** Routing mode for momentary steering controls. */
+    /** Routing mode for phase steering controls issued against this station. */
     var targetMode: PumpStationControlTargetMode = PumpStationControlTargetMode.DeepestActive
 
     /**

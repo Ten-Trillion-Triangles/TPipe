@@ -6,6 +6,7 @@ import com.TTT.P2P.P2PInterface
 import com.TTT.Pipeline.Pipeline
 import com.TTT.Context.ConverseHistory
 import com.TTT.Pipe.DummyPipe
+import org.graalvm.nativeimage.ImageInfo
 import kotlinx.coroutines.*
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -14,6 +15,9 @@ import kotlinx.io.*
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.modules.EmptySerializersModule
+import kotlinx.serialization.modules.SerializersModule
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.IdentityHashMap
@@ -23,6 +27,8 @@ import kotlin.reflect.KProperty1
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.jvm.isAccessible
+
+private val defaultSerializersModule: SerializersModule = EmptySerializersModule()
 
 enum class LineEnding {
     Unix,
@@ -134,6 +140,299 @@ inline fun <reified T> deserialize(jsonString: String, useRepair: Boolean = true
         }
         return null
     }
+}
+
+/** Serializer-backed form used by the native ABI when the concrete type arrives as a class name. */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun <T> deserializeWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    jsonString: String,
+    useRepair: Boolean = true,
+    serializersModule: SerializersModule = defaultSerializersModule,
+): T?
+{
+    val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        isLenient = true
+        encodeDefaults = true
+        explicitNulls = false
+        coerceInputValues = true
+        allowSpecialFloatingPointValues = true
+        allowStructuredMapKeys = true
+        useArrayPolymorphism = false
+        useAlternativeNames = true
+        allowTrailingComma = true
+        allowComments = true
+        decodeEnumsCaseInsensitive = true
+        this.serializersModule = serializersModule
+    }
+    if(jsonString.isEmpty()) return null
+    return try {
+        json.decodeFromString(serializer, jsonString)
+    }
+    catch(_: Exception)
+    {
+        if(useRepair) repairWithSerializer(serializer, kClass, jsonString, serializersModule) else null
+    }
+}
+
+/** Serializer-backed equivalent of the original repair and aggressive fallback sequence. */
+@OptIn(ExperimentalSerializationApi::class)
+private fun <T> repairWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    malformedJson: String,
+    serializersModule: SerializersModule,
+): T?
+{
+    val repaired = repairJsonString(malformedJson)
+    val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        isLenient = true
+        encodeDefaults = true
+        explicitNulls = false
+        coerceInputValues = true
+        allowSpecialFloatingPointValues = true
+        allowStructuredMapKeys = true
+        useArrayPolymorphism = false
+        useAlternativeNames = true
+        allowTrailingComma = true
+        allowComments = true
+        decodeEnumsCaseInsensitive = true
+        this.serializersModule = serializersModule
+    }
+    // Preserve the JVM helper's control flow: it evaluates the repaired decode,
+    // then returns the aggressive-extraction result rather than the local result.
+    try { json.decodeFromString(serializer, repaired) }
+    catch(_: Exception) { }
+
+    return aggressiveExtractionWithSerializer(serializer, kClass, malformedJson, serializersModule)
+}
+
+/** ABI-facing serializer form of [repairAndDeserialize]. */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun <T> repairAndDeserializeWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    malformedJson: String,
+    serializersModule: SerializersModule = defaultSerializersModule,
+): T? = repairWithSerializer(serializer, kClass, malformedJson, serializersModule)
+
+/** Serializer-backed equivalent of the original aggressive-extraction strategy ordering. */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun <T> aggressiveExtractionWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    malformedJson: String,
+    serializersModule: SerializersModule = defaultSerializersModule,
+): T?
+{
+    reconstructFromSerializer(serializer, kClass, malformedJson, serializersModule)?.let { return it }
+    val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        coerceInputValues = true
+        this.serializersModule = serializersModule
+    }
+    extractAllJsonObjects(malformedJson).forEach { jsonElement ->
+        try {
+            val jsonString = Json.encodeToString(JsonElement.serializer(), jsonElement)
+            return json.decodeFromString(serializer, jsonString)
+        }
+        catch(_: Exception) { }
+    }
+    mineTextWithSerializer(serializer, kClass, malformedJson, serializersModule)?.let { return it }
+    return templateFromSerializer(serializer, kClass, malformedJson, serializersModule)
+}
+
+/** Reflection reconstruction used by [repairWithSerializer], retaining the original field conversion rules. */
+@OptIn(ExperimentalSerializationApi::class)
+private fun <T> reconstructFromSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    malformedJson: String,
+    serializersModule: SerializersModule,
+): T?
+{
+    val extracted = extractJsonData(malformedJson)
+    if(extracted.isEmpty()) return null
+    return try {
+        val reconstructed = mutableMapOf<String, Any?>()
+        kClass.java.declaredFields.forEach { field ->
+            extracted[field.name]?.let { value ->
+                reconstructed[field.name] = when(field.type) {
+                    Boolean::class.java -> value.lowercase() == "true"
+                    Int::class.java -> value.toIntOrNull()
+                    Double::class.java -> value.toDoubleOrNull()
+                    Float::class.java -> value.toFloatOrNull()
+                    Long::class.java -> value.toLongOrNull()
+                    String::class.java -> value
+                    else -> if(value.startsWith("{") && value.endsWith("}")) extractJsonData(value) else value
+                }
+            }
+        }
+        val json = Json {
+            prettyPrint = true
+            ignoreUnknownKeys = true
+            isLenient = true
+            encodeDefaults = true
+            explicitNulls = false
+            coerceInputValues = true
+            allowSpecialFloatingPointValues = true
+            allowStructuredMapKeys = true
+            allowComments = true
+            useArrayPolymorphism = true
+            decodeEnumsCaseInsensitive = true
+            useAlternativeNames = true
+            allowTrailingComma = true
+            this.serializersModule = serializersModule
+        }
+        json.decodeFromString(serializer, Json.encodeToString(reconstructed))
+    }
+    catch(_: Exception) { null }
+}
+
+/** ABI-facing serializer form of [reflectionBasedReconstruct]. */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun <T> reflectionBasedReconstructWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    malformedJson: String,
+    serializersModule: SerializersModule = defaultSerializersModule,
+): T? = reconstructFromSerializer(serializer, kClass, malformedJson, serializersModule)
+
+/** Serializer-backed form of the original aggressive text-mining fallback. */
+@OptIn(ExperimentalSerializationApi::class)
+private fun <T> mineTextWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    text: String,
+    serializersModule: SerializersModule,
+): T?
+{
+    val reconstructed = mutableMapOf<String, Any?>()
+    kClass.java.declaredFields.forEach { field ->
+        val patterns = listOf(
+            Regex("${field.name}[\"'\\s]*[:=][\"'\\s]*([^,}\\]\\n]+)", RegexOption.IGNORE_CASE),
+            Regex("\\\"${field.name}\\\"[\\s]*:[\\s]*\\\"([^\\\"]*)", RegexOption.IGNORE_CASE),
+            Regex("${field.name}[\\s]*=[\\s]*([^,\\n]+)", RegexOption.IGNORE_CASE),
+            Regex("${field.name}[\\s]*is[\\s]*([^,\\n]+)", RegexOption.IGNORE_CASE),
+        )
+        patterns.firstNotNullOfOrNull { pattern ->
+            pattern.find(text)?.groupValues?.getOrNull(1)?.trim()?.removeSurrounding("\"", "'")
+                ?.takeIf { it.isNotEmpty() }
+        }?.let { reconstructed[field.name] = it }
+    }
+    if(reconstructed.isEmpty()) return null
+    return try {
+        val json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+            coerceInputValues = true
+            this.serializersModule = serializersModule
+        }
+        json.decodeFromString(serializer, Json.encodeToString(reconstructed))
+    }
+    catch(_: Exception) { null }
+}
+
+/** ABI-facing serializer form of [aggressiveTextMining]. */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun <T> aggressiveTextMiningWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    text: String,
+    serializersModule: SerializersModule = defaultSerializersModule,
+): T? = mineTextWithSerializer(serializer, kClass, text, serializersModule)
+
+/** Serializer-backed form of the original template reconstruction fallback. */
+@OptIn(ExperimentalSerializationApi::class)
+private fun <T> templateFromSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    text: String,
+    serializersModule: SerializersModule,
+): T?
+{
+    return try {
+        val constructor = kClass.java.getDeclaredConstructor().also { it.isAccessible = true }
+        val instance = constructor.newInstance()
+        val extracted = extractJsonData(text)
+        if(extracted.isEmpty() || !validateSerializerFields(serializer, extracted.keys)) return null
+        kClass.java.declaredFields.forEach { field ->
+            field.isAccessible = true
+            extracted[field.name]?.let { value ->
+                try {
+                    when(field.type) {
+                        String::class.java -> field.set(instance, value)
+                        Boolean::class.java -> field.set(instance, value.lowercase() == "true")
+                        Int::class.java -> field.set(instance, value.toIntOrNull() ?: 0)
+                        Double::class.java -> field.set(instance, value.toDoubleOrNull() ?: 0.0)
+                    }
+                }
+                catch(_: Exception) { }
+            }
+        }
+        instance as T
+    }
+    catch(_: Exception) { null }
+}
+
+/** ABI-facing serializer form of [templateBasedReconstruction]. */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun <T> templateBasedReconstructionWithSerializer(
+    serializer: KSerializer<T>,
+    kClass: KClass<*>,
+    text: String,
+    serializersModule: SerializersModule = defaultSerializersModule,
+): T? = templateFromSerializer(serializer, kClass, text, serializersModule)
+
+/** Matches [validateFieldRequirements] using an explicitly supplied serializer descriptor. */
+internal fun validateSerializerFields(serializer: KSerializer<*>, extractedFields: Set<String>): Boolean
+{
+    return try {
+        val descriptor = serializer.descriptor
+        val required = (0 until descriptor.elementsCount)
+            .filterNot(descriptor::isElementOptional)
+            .map(descriptor::getElementName)
+            .toSet()
+        val optional = (0 until descriptor.elementsCount)
+            .filter(descriptor::isElementOptional)
+            .map(descriptor::getElementName)
+            .toSet()
+        if(required.isNotEmpty()) required.all(extractedFields::contains) else optional.any(extractedFields::contains)
+    }
+    catch(_: Exception) { false }
+}
+
+/** Serialize a runtime value with the same JSON options as the original reified [serialize]. */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun <T> serializeWithSerializer(
+    serializer: KSerializer<T>,
+    value: T,
+    encodeDefaultsValue: Boolean = false,
+    serializersModule: SerializersModule = defaultSerializersModule,
+): String
+{
+    val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        isLenient = true
+        encodeDefaults = encodeDefaultsValue
+        explicitNulls = true
+        coerceInputValues = true
+        allowSpecialFloatingPointValues = true
+        allowStructuredMapKeys = true
+        allowComments = true
+        useArrayPolymorphism = false
+        decodeEnumsCaseInsensitive = true
+        useAlternativeNames = true
+        this.serializersModule = serializersModule
+    }
+    return try { json.encodeToString(serializer, value) } catch(_: Exception) { "" }
 }
 
 
@@ -538,6 +837,225 @@ inline fun <reified T : Any> T.deepCopy(): T
 }
 
 /**
+internal fun takeObservedDeepCopy(
+    source: Any,
+    declaredType: KClass<*> = source::class,
+    allowManualFallback: Boolean = false,
+): Any? = deepCopyObservationScope.get()?.observation?.take(source, declaredType, allowManualFallback)
+
+/**
+ * Maximum recursion depth for [deepCopyInternal] before bailing out to a shared-by-reference
+ * fallback. Higher than [CLONE_RECURSION_CAP] because deepCopy runs on whole-content graphs
+ * (MultimodalContent -> context/miniBank/tools -> nested maps -> snapshot levels) where 16 is too
+ * tight; 64 still bounds any blowup while leaving generous headroom.
+ */
+private const val DEEP_COPY_RECURSION_CAP: Int = 64
+ * The journal is scoped to an ABI operation and does not change the ordinary JVM deep-copy path.
+ */
+internal class DeepCopyObservation {
+    internal class Node internal constructor(
+        val source: Any,
+        val declaredType: KClass<*>,
+        val isDataClass: Boolean,
+    ) {
+        val children: MutableList<Node> = mutableListOf()
+        val memberValues: MutableMap<String, Any?> = linkedMapOf()
+        var copy: Any? = null
+        var resume: (() -> Any?)? = null
+        var completed: Boolean = false
+        var consumed: Boolean = false
+    }
+
+    private val roots: MutableList<Node> = mutableListOf()
+    private val activePath: MutableList<Node> = mutableListOf()
+    private var firstFailureNode: Node? = null
+    private var firstReflectionFailure: Throwable? = null
+
+    internal fun enter(source: Any, declaredType: KClass<*>): Node {
+        // deepCopyInternal handles collections before it considers data classes. Avoid asking Kotlin reflection
+        // to classify the implementation class of EmptyList/EmptySet/EmptyMap: Native Image may not register
+        // those Kotlin runtime classes, and the answer cannot change this collection-copy branch.
+        val isDataClass = when (source) {
+            is List<*>, is Set<*>, is Map<*, *> -> false
+            else -> declaredType.isData
+        }
+        val node = Node(source, declaredType, isDataClass)
+        (activePath.lastOrNull()?.children ?: roots).add(node)
+        activePath.add(node)
+        return node
+    }
+
+    internal fun complete(node: Node, copy: Any?) {
+        node.copy = copy
+        node.resume = null
+        node.completed = true
+    }
+
+    /** Retain a constructed data-class instance so a failed body-property pass need not rerun its constructor. */
+    internal fun construct(node: Node, copy: Any, resume: () -> Any?) {
+        node.copy = copy
+        node.resume = resume
+        // Constructor-argument clones are already embedded in this instance. Do not let a
+        // later body-property occurrence of the same source object consume one of them.
+        node.children.forEach(::consumeSubtree)
+    }
+
+    internal fun leave(node: Node) {
+        check(activePath.lastOrNull() === node) { "Deep-copy observation stack is unbalanced" }
+        activePath.removeAt(activePath.lastIndex)
+    }
+
+    /** Cache a successful property read so replay does not repeat observable getters. */
+    internal fun memberValue(node: Node, name: String, read: () -> Any?): Any? {
+        if (node.memberValues.containsKey(name)) return node.memberValues[name]
+        return read().also { node.memberValues[name] = it }
+    }
+
+    /** Record the first missing-registration failure at its originating traversal node. */
+    internal fun noteFailure(node: Node, failure: Throwable) {
+        if (firstFailureNode == null) {
+            firstFailureNode = node
+            firstReflectionFailure = failure
+        }
+    }
+
+    /** Reuse one same-declared-type occurrence and discard its copied descendants. */
+    /**
+     * Reuse a recorded copy for this exact source/declared-type occurrence.
+     *
+     * @param allowManualFallback Return null for the exact data class whose reflective access failed, so an
+     * ABI-owned manual copier can take over. Other failed custom data classes still surface their original error.
+     */
+    internal fun take(
+        source: Any,
+        declaredType: KClass<*>,
+        allowManualFallback: Boolean = false,
+    ): Any? {
+        val completedNode = findReusable(roots, source, declaredType)
+        if (completedNode != null) {
+            val copy = completedNode.copy
+            consumeSubtree(completedNode)
+            return copy
+        }
+        val incompleteNode = findIncomplete(roots, source, declaredType)
+        if (incompleteNode != null && containsFirstFailure(incompleteNode)) {
+            if (allowManualFallback) return null
+            throw firstReflectionFailure ?: error("Missing reflection failure was not retained")
+        }
+        if (allowManualFallback && isFailedDataClass(source, declaredType)) return null
+
+        val node = findResumable(roots, source, declaredType)
+        if (node == null) {
+            if (!allowManualFallback) throwFailedDataClass(source, declaredType)
+            return null
+        }
+        if (containsFirstFailure(node)) {
+            if (allowManualFallback) return null
+            throw firstReflectionFailure ?: error("Missing reflection failure was not retained")
+        }
+        val copy = if (node.completed) {
+            node.copy
+        } else {
+            node.resume?.invoke() ?: return null
+        }
+        if (!node.completed) complete(node, copy)
+        consumeSubtree(node)
+        return copy
+    }
+
+    /** Find the incomplete node whose property values can be replayed after a constructor failure. */
+    internal fun nodeForReplay(source: Any, declaredType: KClass<*>): Node? =
+        findIncomplete(roots, source, declaredType)
+
+    private fun findReusable(nodes: List<Node>, source: Any, declaredType: KClass<*>): Node? {
+        for (node in nodes) {
+            if (node.consumed) continue
+            if (node.completed && node.source === source && node.declaredType == declaredType) return node
+            findReusable(node.children, source, declaredType)?.let { return it }
+        }
+        return null
+    }
+
+    private fun findResumable(nodes: List<Node>, source: Any, declaredType: KClass<*>): Node? {
+        for (node in nodes) {
+            if (node.consumed) continue
+            if (!node.completed && node.resume != null && node.source === source && node.declaredType == declaredType) {
+                return node
+            }
+            findResumable(node.children, source, declaredType)?.let { return it }
+        }
+        return null
+    }
+
+    private fun findIncomplete(nodes: List<Node>, source: Any, declaredType: KClass<*>): Node? {
+        for (node in nodes) {
+            if (node.consumed) continue
+            if (!node.completed && node.source === source && node.declaredType == declaredType) return node
+            findIncomplete(node.children, source, declaredType)?.let { return it }
+        }
+        return null
+    }
+
+    private fun throwFailedDataClass(source: Any, declaredType: KClass<*>) {
+        if (isFailedDataClass(source, declaredType)) {
+            throw firstReflectionFailure ?: error("Missing reflection failure was not retained")
+        }
+    }
+
+    private fun isFailedDataClass(source: Any, declaredType: KClass<*>): Boolean {
+        val failedNode = firstFailureNode ?: return false
+        return failedNode.source === source && failedNode.declaredType == declaredType && failedNode.isDataClass
+    }
+
+    private fun containsFirstFailure(node: Node): Boolean {
+        val failedNode = firstFailureNode ?: return false
+        if (!failedNode.isDataClass) return false
+        return containsNode(node, failedNode)
+    }
+
+    private fun containsNode(node: Node, sought: Node): Boolean =
+        node === sought || node.children.any { child -> containsNode(child, sought) }
+
+    private fun consumeSubtree(node: Node) {
+        node.consumed = true
+        node.children.forEach(::consumeSubtree)
+    }
+}
+
+private data class DeepCopyObservationScope(
+    val observation: DeepCopyObservation,
+    val recording: Boolean,
+)
+
+private val deepCopyObservationScope = ThreadLocal<DeepCopyObservationScope?>()
+
+/** Run one ABI operation with copy-attempt observation or fallback replay enabled. */
+internal fun <T> withDeepCopyObservation(
+    observation: DeepCopyObservation,
+    recording: Boolean,
+    block: () -> T,
+): T {
+    val previous = deepCopyObservationScope.get()
+    deepCopyObservationScope.set(DeepCopyObservationScope(observation, recording))
+    return try {
+        block()
+    } finally {
+        if (previous == null) deepCopyObservationScope.remove() else deepCopyObservationScope.set(previous)
+    }
+}
+
+/**
+ * Take a completed or resumable clone for the same declared Kotlin type from the ABI fallback journal.
+ *
+ * @param allowManualFallback Let a known ABI copier handle the exact TPipe value whose reflection access failed.
+ */
+internal fun takeObservedDeepCopy(
+    source: Any,
+    declaredType: KClass<*> = source::class,
+    allowManualFallback: Boolean = false,
+): Any? = deepCopyObservationScope.get()?.observation?.take(source, declaredType, allowManualFallback)
+
+/**
  * Maximum recursion depth for [deepCopyInternal] before bailing out to a shared-by-reference
  * fallback. Higher than [CLONE_RECURSION_CAP] because deepCopy runs on whole-content graphs
  * (MultimodalContent -> context/miniBank/tools -> nested maps -> snapshot levels) where 16 is too
@@ -561,17 +1079,32 @@ fun deepCopyInternal(
     depth: Int = 0
 ): Any?
 {
-    // Past the cap, share by reference rather than risk overflow or exponential blowup.
-    if(depth > DEEP_COPY_RECURSION_CAP) return obj
+    if (obj == null) return null
+    if (depth > DEEP_COPY_RECURSION_CAP) return obj
 
-    return when
-    {
-        obj == null -> null
+    val currentObservationScope = deepCopyObservationScope.get()
+    if (currentObservationScope == null) {
+        visited[obj]?.let { return it }
+    }
+    val replayNode = if (currentObservationScope != null && !currentObservationScope.recording) {
+        currentObservationScope.observation.take(obj, kClass)?.let { return it }
+        currentObservationScope.observation.nodeForReplay(obj, kClass)
+    } else null
 
-        // Short-circuit on identity: a node already being (or already fully) copied in this call tree
-        // resolves to the in-flight / completed copy. This is the cycle guard and the DAG collider.
-        visited[obj] != null -> visited[obj]
+    val observationScope = currentObservationScope?.takeIf { it.recording }
+    val trackResult = observationScope != null &&
+        (obj is List<*> || obj is Set<*> || obj is Map<*, *> || kClass.isData)
+    val observationNode = if (trackResult) observationScope!!.observation.enter(obj, kClass) else null
+    val dataClassObservationNode = observationNode ?: replayNode
+    val dataClassObservation = when {
+        observationNode != null -> observationScope!!.observation
+        replayNode != null -> currentObservationScope!!.observation
+        else -> null
+    }
 
+    return try {
+        val result = when
+        {
         // Primitive types, strings, and enum singletons are immutable
         obj is String || obj is Number || obj is Boolean || obj is Char || obj is Enum<*> -> obj
 
@@ -580,7 +1113,7 @@ fun deepCopyInternal(
         obj is List<*> ->
         {
             val newList = mutableListOf<Any?>()
-            visited[obj] = newList
+            if (currentObservationScope == null) visited[obj] = newList
             for(item in obj)
             {
                 newList.add(deepCopyInternal(item, item?.let { it::class } ?: Any::class, visited, depth + 1))
@@ -590,7 +1123,7 @@ fun deepCopyInternal(
         obj is Set<*> ->
         {
             val newSet = mutableSetOf<Any?>()
-            visited[obj] = newSet
+            if (currentObservationScope == null) visited[obj] = newSet
             for(item in obj)
             {
                 newSet.add(deepCopyInternal(item, item?.let { it::class } ?: Any::class, visited, depth + 1))
@@ -600,106 +1133,194 @@ fun deepCopyInternal(
         obj is Map<*, *> ->
         {
             val newMap = mutableMapOf<Any?, Any?>()
-            visited[obj] = newMap
+            if (currentObservationScope == null) visited[obj] = newMap
             obj.forEach { (key, value) ->
                 newMap[key] = deepCopyInternal(value, value?.let { it::class } ?: Any::class, visited, depth + 1)
             }
             newMap
         }
-
         // Handle data classes
         kClass.isData ->
         {
             val constructor = kClass.primaryConstructor!!
-
             val constructorParamNames = constructor.parameters.map { it.name }.toSet()
-            val mutableBodyProperties = kClass.memberProperties
-                .filterIsInstance<KMutableProperty1<Any, Any?>>()
-                .filter { it.name !in constructorParamNames }
 
-            // Fast path (the common case): the class exposes a no-arg constructor. Creating the instance
-            // FIRST and registering it in [visited] BEFORE any field copy is what terminates back-edges
-            // that run through a constructor parameter (e.g. a data class whose body map holds the
-            // data class itself). Registering after the copy — as the fallback below does — would let
-            // such a cycle recurse to the depth cap before it is ever recorded.
-            val noArgConstructor: java.lang.reflect.Constructor<*>? = try
-            {
-                val c = kClass.java.getDeclaredConstructor()
-                c.isAccessible = true
-                c
-            }
-            catch(_: Exception)
-            {
-                null
-            }
-
-            if(noArgConstructor != null)
-            {
-                val newInstance = noArgConstructor.newInstance()
-                visited[obj] = newInstance
-
-                // Copy exactly the property set the original algorithm copied — primary-constructor
-                // parameters plus mutable body properties not in the constructor — through the
-                // declared instance fields (final `val` fields are writable via reflection after
-                // setAccessible). Fields are collected up the class hierarchy so inherited
-                // properties are covered too; synthetic fields are skipped.
-                val targetFieldNames = constructorParamNames +
-                    mutableBodyProperties.map { it.name }.toSet()
-                val targetFields = mutableSetOf<java.lang.reflect.Field>()
-                var c: Class<*>? = kClass.java
-                while(c != null && c != Any::class.java)
-                {
-                    for(field in c.declaredFields)
-                    {
-                        if(field.isSynthetic) continue
-                        if(java.lang.reflect.Modifier.isStatic(field.modifiers)) continue
-                        if(field.name in targetFieldNames) targetFields.add(field)
-                    }
-                    c = c.superclass
-                }
-                targetFields.forEach { field ->
-                    field.isAccessible = true
-                    @Suppress("UNCHECKED_CAST")
-                    val originalValue = field.get(obj) as Any?
-                    val copiedValue = deepCopyInternal(originalValue, originalValue?.let { it::class } ?: Any::class, visited, depth + 1)
-                    field.set(newInstance, copiedValue)
-                }
-
-                newInstance
-            }
-
-            // Fallback: no no-arg constructor available — copy via the primary constructor as the
-            // original implementation did. Pre-registration is not possible here, so residual cycles
-            // are bounded by [DEEP_COPY_RECURSION_CAP].
-            else
+            if(dataClassObservation != null)
             {
                 val args = constructor.parameters.associateWith { param ->
                     val property = kClass.memberProperties.find { it.name == param.name } as? KProperty1<Any, *>
                         ?: throw IllegalArgumentException("Property ${param.name} not found")
 
                     property.isAccessible = true
-                    val value = property.get(obj)
+                    val value = if(dataClassObservationNode != null) {
+                        dataClassObservation.memberValue(dataClassObservationNode, property.name) { property.get(obj) }
+                    } else {
+                        property.get(obj)
+                    }
                     deepCopyInternal(value, param.type.classifier as? KClass<*> ?: Any::class, visited, depth + 1)
                 }
 
                 val newInstance = constructor.callBy(args)
-                visited[obj] = newInstance
-
-                mutableBodyProperties.forEach { property ->
-                    property.isAccessible = true
-                    val value = property.get(obj)
-                    val copiedValue = deepCopyInternal(value, property.returnType.classifier as? KClass<*> ?: Any::class, visited, depth + 1)
-                    property.set(newInstance, copiedValue)
+                // Preserve JVM order: construct the copy before enumerating mutable body properties.
+                var bodyProperties: List<KMutableProperty1<Any, Any?>>? = null
+                val copiedBodyProperties = mutableSetOf<String>()
+                val resumeBodyCopy: () -> Any = {
+                    val properties = bodyProperties ?: kClass.memberProperties
+                        .filterIsInstance<KMutableProperty1<Any, Any?>>()
+                        .filter { it.name !in constructorParamNames }
+                        .also { bodyProperties = it }
+                    properties.forEach { property ->
+                        if(property.name !in copiedBodyProperties) {
+                            property.isAccessible = true
+                            val value = if(dataClassObservationNode != null) {
+                                dataClassObservation.memberValue(dataClassObservationNode, property.name) {
+                                    property.get(obj)
+                                }
+                            } else {
+                                property.get(obj)
+                            }
+                            val copiedValue = deepCopyInternal(
+                                value,
+                                property.returnType.classifier as? KClass<*> ?: Any::class,
+                                visited,
+                                depth + 1
+                            )
+                            property.set(newInstance, copiedValue)
+                            copiedBodyProperties += property.name
+                        }
+                    }
+                    newInstance
                 }
+                if(observationNode != null) {
+                    observationScope!!.observation.construct(observationNode, newInstance, resumeBodyCopy)
+                }
+                resumeBodyCopy()
 
                 newInstance
+            }
+            else
+            {
+                val mutableBodyProperties = kClass.memberProperties
+                    .filterIsInstance<KMutableProperty1<Any, Any?>>()
+                    .filter { it.name !in constructorParamNames }
+
+                val noArgConstructor: java.lang.reflect.Constructor<*>? = try
+                {
+                    val c = kClass.java.getDeclaredConstructor()
+                    c.isAccessible = true
+                    c
+                }
+                catch(_: Exception)
+                {
+                    null
+                }
+
+                if(noArgConstructor != null)
+                {
+                    val newInstance = noArgConstructor.newInstance()
+                    visited[obj] = newInstance
+
+                    val targetFieldNames = constructorParamNames +
+                        mutableBodyProperties.map { it.name }.toSet()
+                    val targetFields = mutableSetOf<java.lang.reflect.Field>()
+                    var c: Class<*>? = kClass.java
+                    while(c != null && c != Any::class.java)
+                    {
+                        for(field in c.declaredFields)
+                        {
+                            if(field.isSynthetic) continue
+                            if(java.lang.reflect.Modifier.isStatic(field.modifiers)) continue
+                            if(field.name in targetFieldNames) targetFields.add(field)
+                        }
+                        c = c.superclass
+                    }
+                    targetFields.forEach { field ->
+                        field.isAccessible = true
+                        @Suppress("UNCHECKED_CAST")
+                        val originalValue = field.get(obj) as Any?
+                        val copiedValue = deepCopyInternal(originalValue, originalValue?.let { it::class } ?: Any::class, visited, depth + 1)
+                        field.set(newInstance, copiedValue)
+                    }
+
+                    newInstance
+                }
+                else
+                {
+                    val args = constructor.parameters.associateWith { param ->
+                        val property = kClass.memberProperties.find { it.name == param.name } as? KProperty1<Any, *>
+                            ?: throw IllegalArgumentException("Property ${param.name} not found")
+
+                        property.isAccessible = true
+                        val value = property.get(obj)
+                        deepCopyInternal(value, param.type.classifier as? KClass<*> ?: Any::class, visited, depth + 1)
+                    }
+
+                    val newInstance = constructor.callBy(args)
+                    visited[obj] = newInstance
+
+                    mutableBodyProperties.forEach { property ->
+                        property.isAccessible = true
+                        val value = property.get(obj)
+                        val copiedValue = deepCopyInternal(value, property.returnType.classifier as? KClass<*> ?: Any::class, visited, depth + 1)
+                        property.set(newInstance, copiedValue)
+                    }
+
+                    newInstance
+                }
             }
         }
 
         // Return as-is for other types
         else -> obj
+        }
+
+        if (observationNode != null) observationScope!!.observation.complete(observationNode, result)
+        result
+    } catch (failure: org.graalvm.nativeimage.MissingReflectionRegistrationError) {
+        if (observationNode != null) observationScope!!.observation.noteFailure(observationNode, failure)
+        throw failure
+    } catch (failure: java.lang.reflect.InvocationTargetException) {
+        var cause: Throwable = failure
+        while (cause is java.lang.reflect.InvocationTargetException && cause.targetException !== cause) {
+            cause = cause.targetException
+        }
+        val registrationFailure = cause as? org.graalvm.nativeimage.MissingReflectionRegistrationError
+        if (observationNode != null && registrationFailure != null) {
+            observationScope!!.observation.noteFailure(observationNode, registrationFailure)
+            throw registrationFailure
+        }
+        throw failure
+    } finally {
+        if (observationNode != null) observationScope!!.observation.leave(observationNode)
     }
 }
+
+/**
+ * Deep-copy an opaque ABI value using its concrete runtime class as the root type.
+ *
+ * C handles do not carry Kotlin's reified call-site type, so ABI handle operations deliberately use the actual
+ * target class. This differs from calling the inline [deepCopy] extension on a value statically upcast to `Any` or
+ * an interface: that JVM call supplies the declared type and therefore returns the same reference for a non-data
+ * class root. Use [deepCopyForNativeAbiAs] when the bridge has the original declared root type and must reproduce
+ * that call-site behavior exactly.
+ *
+ * The implementation still delegates to [deepCopyInternal], retaining Kotlin data-class detection,
+ * actual mutable-property selection, declared-type boundaries for recursive members, and collection/alias behavior.
+ *
+ * @param obj Value to copy, or null.
+ * @return The original JVM deep-copy result using the runtime root class.
+ */
+internal fun deepCopyForNativeAbi(obj: Any?): Any? = obj?.let { deepCopyInternal(it, it::class) }
+
+/**
+ * Deep-copy a value with an explicitly supplied root type, matching [deepCopy]'s reified call-site semantics.
+ *
+ * @param obj Value to copy, or null.
+ * @param rootType The Kotlin type used by the original caller at the root of the copy.
+ * @return The [deepCopyInternal] result for that declared root type.
+ */
+internal fun deepCopyForNativeAbiAs(obj: Any?, rootType: KClass<*>): Any? =
+    obj?.let { deepCopyInternal(it, rootType) }
 
 /** Maximum recursion depth for [cloneValueBounded] before bailing out to a shared-by-reference fallback. */
 private const val CLONE_RECURSION_CAP: Int = 16
@@ -974,10 +1595,12 @@ private fun cloneValueBounded(value: Any, visited: MutableMap<Any, Any>, depth: 
         // P2PInterface implementations (Pipeline, Manifold, Junction, DistributionGrid, etc.) — recursive clone
         value is com.TTT.P2P.P2PInterface -> cloneInstanceWith(value, visited)
 
-        // Data classes — use existing deepCopy
-        value::class.isData -> value.deepCopy()
+        // Preserve JVM data-class precedence. In Native Image, Kotlin reflection may not have metadata
+        // for a runtime collection implementation (for example EmptyMap); treat that specific failed
+        // classification as a non-data value so the collection cases below still provide the fallback.
+        isDataClassForClone(value) -> value.deepCopy()
 
-        // Mutable collections — deep copy contents
+        // Collections are the fallback when a runtime implementation lacks Kotlin data-class metadata.
         value is MutableList<*> -> value.map { item -> if(item != null) cloneValueBounded(item, visited, depth + 1) else null }.toMutableList()
         value is List<*> -> value.map { item -> if(item != null) cloneValueBounded(item, visited, depth + 1) else null }
         value is MutableSet<*> -> value.map { item -> if(item != null) cloneValueBounded(item, visited, depth + 1) else null }.toMutableSet()
@@ -1005,6 +1628,22 @@ private fun cloneValueBounded(value: Any, visited: MutableMap<Any, Any>, depth: 
             }
         }
     }
+}
+
+/** Preserve data-class precedence while avoiding Kotlin metadata lookup on stdlib collection implementations. */
+private fun isDataClassForClone(value: Any): Boolean
+{
+    // Kotlin's EmptyMap/EmptyList/EmptySet implementations can throw KotlinReflectionInternalError in
+    // Native Image because their implementation metadata is not part of the application reflection set.
+    // They are collection values, not user data classes; classify them directly without weakening metadata
+    // failures for application classes or changing data classes that implement collection interfaces.
+    if (ImageInfo.inImageCode() &&
+        (value is Collection<*> || value is Map<*, *>) &&
+        value.javaClass.name.startsWith("kotlin.collections."))
+    {
+        return false
+    }
+    return value::class.isData
 }
 
 /**
@@ -1175,6 +1814,72 @@ inline fun <reified T : Any> constructPipeFromTemplate(
     return newPipeInstance as? T
 }
 
+/** Runtime-class form of [constructPipeFromTemplate] used by the native ABI class-name boundary. */
+internal fun constructPipeFromTemplateWithClass(
+    kClass: KClass<*>,
+    template: Pipe,
+    copyFunctions: Boolean = false,
+    copyPipes: Boolean = false,
+    copyMetadata: Boolean = false,
+): Any?
+{
+    val newPipeInstance = try {
+        kClass.java.getDeclaredConstructor().newInstance()
+    }
+    catch(_: Exception) {
+        null
+    } ?: return null
+
+    kClass.memberProperties.forEach { prop ->
+        if(prop is KMutableProperty1<*, *>)
+        {
+            val isTransient = prop.annotations.any {
+                it.annotationClass.qualifiedName?.contains("Transient") == true
+            }
+            if(!isTransient)
+            {
+                try {
+                    prop.isAccessible = true
+                    @Suppress("UNCHECKED_CAST")
+                    val value = (prop as KProperty1<Any, Any?>).get(template)
+                    val copiedValue = value?.deepCopy()
+                    @Suppress("UNCHECKED_CAST")
+                    (prop as KMutableProperty1<Any, Any?>).set(newPipeInstance, copiedValue)
+                }
+                catch(_: Exception) { }
+            }
+        }
+    }
+
+    val newPipe = newPipeInstance as? Pipe ?: return newPipeInstance
+    if(copyFunctions)
+    {
+        template.validatorFunction?.let { newPipe.validatorFunction = it }
+        template.transformationFunction?.let { newPipe.transformationFunction = it }
+        template.preValidationFunction?.let { newPipe.preValidationFunction = it }
+        template.preValidationMiniBankFunction?.let { newPipe.preValidationMiniBankFunction = it }
+        template.preInvokeFunction?.let { newPipe.preInvokeFunction = it }
+        template.preInitFunction?.let { newPipe.preInitFunction = it }
+        template.onFailure?.let { newPipe.onFailure = it }
+        template.postGenerateFunction?.let { newPipe.postGenerateFunction = it }
+    }
+    if(copyMetadata)
+    {
+        for(metadata in template.pipeMetadata)
+        {
+            newPipe.pipeMetadata[metadata.key] = metadata.value
+        }
+    }
+    if(copyPipes)
+    {
+        template.validatorPipe?.let { newPipe.validatorPipe = it }
+        template.transformationPipe?.let { newPipe.transformationPipe = it }
+        template.branchPipe?.let { newPipe.branchPipe = it }
+        template.reasoningPipe?.let { newPipe.reasoningPipe = it }
+    }
+    return newPipe
+}
+
 
 /**
  * Returns the user's home folder. Or the document folder on Windows.
@@ -1244,29 +1949,30 @@ fun copyDir(starPath : String, destPath : String)
     File(starPath).copyRecursively(
         File(destPath),
         overwrite = true,
-        onError = { file, exception ->
-            when(exception)
-            {
-                is AccessDeniedException -> {
-                    println("Error copying $file: Permission denied")
-                    OnErrorAction.SKIP
-                }
-                is IOException -> {
-                    println("Error copying $file: I/O error: ${exception.message}")
-                    OnErrorAction.SKIP // Or consider retrying with a delay
-                }
-                is SecurityException -> {
-                    println("Error copying $file: Security violation: ${exception.message}")
-                    OnErrorAction.SKIP // Or log and skip, depending on the severity
-                }
-                else -> {
-                    println("Unexpected error copying $file: ${exception.message}")
-                    OnErrorAction.SKIP // Log the error and terminate to prevent further issues
-                }
-            }
-        }
+        onError = { file, exception -> copyDirectoryErrorAction(file, exception) }
     )
 }
+
+private fun copyDirectoryErrorAction(file: File, exception: Throwable): OnErrorAction =
+    when(exception)
+    {
+        is AccessDeniedException -> {
+            println("Error copying $file: Permission denied")
+            OnErrorAction.SKIP
+        }
+        is IOException -> {
+            println("Error copying $file: I/O error: ${exception.message}")
+            OnErrorAction.SKIP // Or consider retrying with a delay
+        }
+        is SecurityException -> {
+            println("Error copying $file: Security violation: ${exception.message}")
+            OnErrorAction.SKIP // Or log and skip, depending on the severity
+        }
+        else -> {
+            println("Unexpected error copying $file: ${exception.message}")
+            OnErrorAction.SKIP // Log the error and terminate to prevent further issues
+        }
+    }
 
 
 
@@ -1845,4 +2551,3 @@ fun createContainerPtrAsPipeline(ptr: P2PInterface, dummyPipe: DummyPipe? = null
         add(internalPipe)
     }
 }
-

@@ -19,11 +19,19 @@ import com.TTT.P2P.P2PTrustedRegistrySource
 import com.TTT.P2P.SupportedContentTypes
 import com.TTT.P2P.DefaultP2PHostedRegistryPolicy
 import com.TTT.PipeContextProtocol.Transport
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class P2PRegistryTrustedRegistrySourceTest
@@ -230,6 +238,166 @@ class P2PRegistryTrustedRegistrySourceTest
             }
             finally
             {
+                P2PRegistry.clearTrustedRegistryImportState()
+                P2PRegistry.remove(transport)
+            }
+        }
+    }
+
+    @Test
+    fun trustedSourceAutoRefreshStopCompletesCancelledJob()
+    {
+        runBlocking {
+            val refreshJobField = P2PRegistry::class.java.getDeclaredField("trustedRegistryRefreshJob")
+                .apply { isAccessible = true }
+            val refreshScopeField = P2PRegistry::class.java.getDeclaredField("trustedRegistryRefreshScope")
+                .apply { isAccessible = true }
+
+            try
+            {
+                P2PRegistry.startTrustedRegistryAutoRefresh(3_600_000L)
+                val refreshJob = refreshJobField.get(P2PRegistry) as? Job
+                val refreshScope = refreshScopeField.get(P2PRegistry) as kotlinx.coroutines.CoroutineScope
+
+                assertTrue(refreshJob != null)
+                yield()
+                P2PRegistry.stopTrustedRegistryAutoRefresh()
+
+                assertTrue(refreshJob.isCompleted)
+                assertFalse(refreshScope.coroutineContext[Job]?.isActive == true)
+            }
+            finally
+            {
+                P2PRegistry.clearTrustedRegistryImportState()
+            }
+        }
+    }
+
+    @Test
+    fun trustedSourceAdmissionCallbackCanStopItsOwnRefresh()
+    {
+        runBlocking {
+            val transport = P2PTransport(Transport.Tpipe, "trusted-source-reentrant-stop")
+            val callbackReturned = CompletableDeferred<Unit>()
+            var refreshJob: Job? = null
+
+            try
+            {
+                val hostedRegistry = hostedRegistry(transport)
+                registerHostedRegistry(hostedRegistry, transport)
+                publishAgentListing(transport, "reentrant-stop-agent", "Reentrant Stop Agent")
+                P2PRegistry.addTrustedRegistrySource(
+                    P2PTrustedRegistrySource(
+                        sourceId = "reentrant-stop-source",
+                        transport = transport,
+                        admissionFilter = { _, _ ->
+                            P2PRegistry.stopTrustedRegistryAutoRefresh()
+                            callbackReturned.complete(Unit)
+                            null
+                        },
+                    ),
+                )
+
+                P2PRegistry.startTrustedRegistryAutoRefresh(10L)
+                val refreshJobField = P2PRegistry::class.java.getDeclaredField("trustedRegistryRefreshJob")
+                    .apply { isAccessible = true }
+                refreshJob = refreshJobField.get(P2PRegistry) as? Job
+                assertTrue(refreshJob != null)
+
+                withTimeout(5_000L) { callbackReturned.await() }
+                withTimeout(5_000L) {
+                    while (refreshJob?.isCompleted != true) delay(5L)
+                }
+
+                assertTrue(refreshJob?.isCompleted == true)
+                assertFalse(P2PRegistry.isTrustedRegistryAutoRefreshRunning())
+            }
+            finally
+            {
+                P2PRegistry.clearTrustedRegistryImportState()
+                P2PRegistry.remove(transport)
+            }
+        }
+    }
+
+    @Test
+    fun trustedSourceAdmissionCallbackCanReenterStopWhileExternalStopJoins()
+    {
+        runBlocking {
+            val transport = P2PTransport(Transport.Tpipe, "trusted-source-external-reentrant-stop")
+            val callbackEntered = CountDownLatch(1)
+            val allowCallbackToStop = CountDownLatch(1)
+            val callbackStopCompleted = CountDownLatch(1)
+            val stopperCompleted = CountDownLatch(1)
+            val stopperFailure = AtomicReference<Throwable?>(null)
+            var stopper: Thread? = null
+
+            try
+            {
+                val hostedRegistry = hostedRegistry(transport)
+                registerHostedRegistry(hostedRegistry, transport)
+                publishAgentListing(transport, "external-reentrant-stop-agent", "External Reentrant Stop Agent")
+                P2PRegistry.addTrustedRegistrySource(
+                    P2PTrustedRegistrySource(
+                        sourceId = "external-reentrant-stop-source",
+                        transport = transport,
+                        admissionFilter = { _, _ ->
+                            callbackEntered.countDown()
+                            allowCallbackToStop.await(5, TimeUnit.SECONDS)
+                            P2PRegistry.stopTrustedRegistryAutoRefresh()
+                            callbackStopCompleted.countDown()
+                            null
+                        },
+                    ),
+                )
+                P2PRegistry.startTrustedRegistryAutoRefresh(10L)
+                assertTrue(callbackEntered.await(5, TimeUnit.SECONDS), "refresh callback did not start")
+
+                val externalStopper = Thread {
+                    try
+                    {
+                        P2PRegistry.stopTrustedRegistryAutoRefresh()
+                    }
+                    catch (failure: Throwable)
+                    {
+                        stopperFailure.set(failure)
+                    }
+                    finally
+                    {
+                        stopperCompleted.countDown()
+                    }
+                }.apply {
+                    isDaemon = true
+                }
+                stopper = externalStopper
+                externalStopper.start()
+
+                val waitDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                while (externalStopper.state != Thread.State.WAITING &&
+                    externalStopper.state != Thread.State.TIMED_WAITING &&
+                    System.nanoTime() < waitDeadline
+                ) {
+                    Thread.yield()
+                }
+                assertTrue(
+                    externalStopper.state == Thread.State.WAITING ||
+                        externalStopper.state == Thread.State.TIMED_WAITING,
+                    "external stop did not reach its wait for refresh completion",
+                )
+
+                allowCallbackToStop.countDown()
+                assertTrue(
+                    callbackStopCompleted.await(5, TimeUnit.SECONDS),
+                    "callback could not re-enter stop while external stop was waiting",
+                )
+                assertTrue(stopperCompleted.await(5, TimeUnit.SECONDS), "external stop did not complete")
+                assertNull(stopperFailure.get(), stopperFailure.get()?.message)
+                assertFalse(P2PRegistry.isTrustedRegistryAutoRefreshRunning())
+            }
+            finally
+            {
+                allowCallbackToStop.countDown()
+                stopper?.takeIf { it.isAlive }?.interrupt()
                 P2PRegistry.clearTrustedRegistryImportState()
                 P2PRegistry.remove(transport)
             }

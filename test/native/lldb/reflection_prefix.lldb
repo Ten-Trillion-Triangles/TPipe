@@ -1,0 +1,11 @@
+# LLDB coverage for configured-prefix reflection and declared-root deep-copy.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipeAbiTest_customReflectionDeepCopy$'
+breakpoint command add 1 -o "continue"
+breakpoint set --func-regex '^TPipe_Util_deepCopyHandleAs$'
+breakpoint command add 2 -o "continue"
+
+run
+process status
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); fixture=target.FindBreakpointByID(1); declared=target.FindBreakpointByID(2); fixture_hits=fixture.GetHitCount() if fixture.IsValid() else 0; declared_hits=declared.GetHitCount() if declared.IsValid() else 0; status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=1 if fixture_hits < 1 or declared_hits < 2 else status; print("LLDB breakpoint hits: reflection fixture=%d, declared-root deep-copy=%d" % (fixture_hits, declared_hits)); ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

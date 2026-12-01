@@ -37,6 +37,15 @@ object ProcessName {
     private var lastAppliedLabel: String? = null
 
     /**
+     * Original writable capacity of argv[0]. Reusing the cached boundary is
+     * necessary because set() terminates the current label with NUL bytes;
+     * rescanning after a shorter rename would otherwise make a later longer
+     * rename fail even though the original argv storage is still available.
+     */
+    @Volatile
+    private var argv0Capacity: Long? = null
+
+    /**
      * Rewrites the OS-visible process label. Safe to call multiple times — the
      * most recent label wins. Returns true if the OS accepted the rename, false
      * if the platform is unsupported, glibc does not export the lookup symbol,
@@ -51,7 +60,9 @@ object ProcessName {
 
         val result = runCatching {
             val nameSegment = readProgramInvocationNameSegment() ?: return@runCatching false
-            val capacity = findContiguousCapacity(nameSegment)
+            val capacity = argv0Capacity ?: findContiguousCapacity(nameSegment).also {
+                argv0Capacity = it
+            }
             if (capacity < sanitized.length.toLong()) {
                 return@runCatching false
             }
@@ -71,6 +82,25 @@ object ProcessName {
      * logging and for tests that want to assert the rename actually took effect.
      */
     fun currentLabel(): String? = lastAppliedLabel
+
+    /** Capture the current process label so a failed transactional init can restore it. */
+    fun snapshot(): String? {
+        lastAppliedLabel?.let { return it }
+        return runCatching {
+            val segment = readProgramInvocationNameSegment() ?: return@runCatching null
+            if (argv0Capacity == null) {
+                argv0Capacity = findContiguousCapacity(segment)
+            }
+            val bytes = ByteArray(4096)
+            var length = 0
+            while (length < bytes.size) {
+                val value = segment.get(ValueLayout.JAVA_BYTE, length.toLong())
+                if (value.toInt() == 0) break
+                bytes[length++] = value
+            }
+            if (length == 0) null else String(bytes, 0, length, Charsets.UTF_8)
+        }.getOrNull()
+    }
 
     private fun sanitize(rawLabel: String): String {
         return rawLabel

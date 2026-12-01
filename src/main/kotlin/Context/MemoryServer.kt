@@ -307,13 +307,7 @@ object MemoryServer
                         MemoryErrorType.badRequest,
                         "Missing resource key"
                     )
-                    val exists = when(kind)
-                    {
-                        ContextResourceKind.CONTEXT_WINDOW -> ContextBank.contextWindowExistsLocallySuspend(key)
-                        ContextResourceKind.TODO_LIST -> ContextBank.todoListExistsLocallySuspend(key)
-                        ContextResourceKind.BANKED_CONTEXT -> true
-                    }
-                    call.respond(exists)
+                    call.respond(ContextBank.localResourceExistsSuspend(kind, key))
                 }
 
                 get("/{kind}/{key}")

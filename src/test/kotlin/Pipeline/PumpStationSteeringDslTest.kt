@@ -50,6 +50,26 @@ class PumpStationSteeringDslTest
     }
 
     @Test
+    fun `steering and interrupt policies configure control routing`()
+    {
+        val station = pumpStation("control-routing-${System.nanoTime()}") {
+            dispatchAgent = Pipeline()
+            path("noop") {
+                setExecutionFunction { content, _, _, _ -> content }
+            }
+            steeringPolicy {
+                targetMode = PumpStationControlTargetMode.Local
+            }
+            interruptPolicy {
+                targetMode = PumpStationControlTargetMode.Local
+            }
+        }
+
+        assertEquals(PumpStationControlTargetMode.Local, station.getSteeringTargetMode())
+        assertEquals(PumpStationControlTargetMode.Local, station.getInterruptTargetMode())
+    }
+
+    @Test
     fun `persistentOverlay seeds the initial overlay visible at first drain`() = runTest {
         val station = buildMinimalStation {
             steeringPolicy {

@@ -483,11 +483,12 @@ class Pipeline : P2PInterface
             pipe.propagateStreamingCallback(callback)
         }
     }
+
     override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
     {
         for (pipe in getPipes())
         {
-            pipe.removeStreamingCallbackRecursive(callback)
+            pipe.removeStreamingCallbackRecursively(callback)
         }
     }
 
@@ -495,12 +496,11 @@ class Pipeline : P2PInterface
 
     override fun clearStreamingCallbacksRecursive()
     {
-        for(pipe in getPipes())
+        for (pipe in getPipes())
         {
             pipe.clearStreamingCallbacksRecursively()
         }
     }
-
     override fun enableStallDetectorRecursive(
         config: StreamingStallConfig,
         callback: StallCallback?

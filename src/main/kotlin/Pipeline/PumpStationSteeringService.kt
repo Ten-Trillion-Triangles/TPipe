@@ -36,6 +36,9 @@ class PumpStationSteeringService(
     private val persistentOverlays: MutableMap<PumpStationPausePhase, MultimodalContent> = ConcurrentHashMap()
     private val nextSequence = AtomicLong()
 
+    private fun sequenced(content: MultimodalContent): SequencedOneShot =
+        SequencedOneShot(nextSequence.getAndIncrement(), content)
+
     init
     {
         // Seed initial persistent overlays from configuration
@@ -46,9 +49,6 @@ class PumpStationSteeringService(
             contents.forEach { channel.trySend(sequenced(it)) }
         }
     }
-
-    private fun sequenced(content: MultimodalContent): SequencedOneShot =
-        SequencedOneShot(nextSequence.getAndIncrement(), content)
 
     /**
      * Enqueue a one-shot instruction. It fires at the next occurrence of [phase],
@@ -62,10 +62,7 @@ class PumpStationSteeringService(
         }
     }
 
-    /**
-     * Enqueue a one-shot instruction for the next boundary reached, regardless
-     * of which [PumpStationPausePhase] that boundary represents.
-     */
+    /** Enqueue a one-shot instruction for the next phase boundary reached. */
     suspend fun enqueueNextBoundary(content: MultimodalContent)
     {
         mutex.withLock {
@@ -127,17 +124,12 @@ class PumpStationSteeringService(
         return drained
     }
 
-    /**
-     * Drain the persistent overlay for [phase], followed by explicit-phase and
-     * next-boundary one-shots in their global enqueue order. The explicit and
-     * next-boundary queues are consumed atomically with respect to producers.
-     */
+    /** Atomically drain phase-specific and next-boundary entries in enqueue order. */
     internal suspend fun drainForBoundary(phase: PumpStationPausePhase): List<MultimodalContent>
     {
         val drained = mutableListOf<MultimodalContent>()
         mutex.withLock {
             persistentOverlays[phase]?.let { drained.add(it) }
-
             val oneShots = mutableListOf<SequencedOneShot>()
             drainInto(oneShotQueues[phase], oneShots)
             drainInto(nextBoundaryQueue, oneShots)
@@ -156,14 +148,7 @@ class PumpStationSteeringService(
         while (true)
         {
             val result = channel.tryReceive()
-            if (result.isSuccess)
-            {
-                target.add(result.getOrThrow())
-            }
-            else
-            {
-                return
-            }
+            if (result.isSuccess) target.add(result.getOrThrow()) else return
         }
     }
 

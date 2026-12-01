@@ -1,6 +1,7 @@
 package com.TTT.Pipeline
 
-/** Value-only attribution for a PumpStation session update. */
+@kotlinx.serialization.Serializable
+/** Value-only attribution for one PumpStation session update. */
 data class PumpStationSessionSource(
     val runId: String,
     val depth: Int,
@@ -8,6 +9,7 @@ data class PumpStationSessionSource(
 )
 
 /** Common metadata carried by every session update. */
+@kotlinx.serialization.Serializable
 sealed interface PumpStationSessionUpdate
 {
     val sequence: Long
@@ -15,7 +17,8 @@ sealed interface PumpStationSessionUpdate
     val source: PumpStationSessionSource
 }
 
-/** A PumpStation event observed by a session. */
+/** A PumpStation lifecycle event observed by a session. */
+@kotlinx.serialization.Serializable
 data class PumpStationSessionEventUpdate(
     override val sequence: Long,
     override val sessionId: String,
@@ -24,6 +27,7 @@ data class PumpStationSessionEventUpdate(
 ) : PumpStationSessionUpdate
 
 /** A streamed text chunk observed by a session. */
+@kotlinx.serialization.Serializable
 data class PumpStationSessionStreamUpdate(
     override val sequence: Long,
     override val sessionId: String,

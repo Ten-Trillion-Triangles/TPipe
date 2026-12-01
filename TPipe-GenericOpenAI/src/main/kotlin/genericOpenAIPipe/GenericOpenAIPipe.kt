@@ -49,6 +49,7 @@ import kotlinx.coroutines.runBlocking
 private const val RETRY_BACKOFF_MILLIS: Long = 100L
 private const val DEFAULT_STREAMING_CONNECT_TIMEOUT_MS: Int = 30_000
 private const val DEFAULT_STREAMING_READ_TIMEOUT_MS: Int = 120_000
+private const val ABI_HTTP_CLIENT_SHUTDOWN_TIMEOUT_MS: Long = 10_000L
 
 /**
  * Test-friendly abstraction over [java.net.HttpURLConnection] for the streaming-direct
@@ -1155,6 +1156,74 @@ class GenericOpenAIPipe : Pipe()
         super.abort()
     }
 
+    /**
+     * Close active streaming and HTTP resources when the native ABI releases
+     * this pipe. Ktor close is asynchronous, so cancel in-flight client work
+     * and bound the synchronous wait before Graal tears down isolate threads.
+     */
+    private fun closeHttpClientForAbiRelease()
+    {
+        var cleanupFailure: Throwable? = null
+        val connection = activeStreamingConnection
+        if(connection != null)
+        {
+            try
+            {
+                connection.close()
+                if(activeStreamingConnection === connection)
+                {
+                    activeStreamingConnection = null
+                }
+            }
+            catch(t: Throwable)
+            {
+                cleanupFailure = t
+            }
+        }
+
+        if(ownsHttpClient)
+        {
+            val client = httpClient
+            var clientCleanupCompleted = false
+            try
+            {
+                client?.close()
+                if(client != null)
+                {
+                    val clientJob = client.coroutineContext[kotlinx.coroutines.Job]
+                    if(clientJob != null)
+                    {
+                        kotlinx.coroutines.runBlocking {
+                            clientJob.cancel()
+                            kotlinx.coroutines.withTimeout(ABI_HTTP_CLIENT_SHUTDOWN_TIMEOUT_MS) {
+                                clientJob.join()
+                            }
+                        }
+                    }
+                }
+                clientCleanupCompleted = true
+            }
+            catch(t: Throwable)
+            {
+                if(cleanupFailure == null)
+                {
+                    cleanupFailure = t
+                }
+                else
+                {
+                    cleanupFailure.addSuppressed(t)
+                }
+            }
+            if(clientCleanupCompleted)
+            {
+                httpClient = null
+                ownsHttpClient = false
+            }
+        }
+
+        cleanupFailure?.let { throw it }
+    }
+
 //=========================================Generation Methods=========================================================
 
     /**
@@ -2069,16 +2138,16 @@ class GenericOpenAIPipe : Pipe()
                                     usage.cacheReadInputTokens?.let { if(it > 0) totalCacheReadTokens = maxOf(totalCacheReadTokens, it) }
                                     usage.cacheCreationInputTokens?.let { if(it > 0) totalCacheCreationTokens = maxOf(totalCacheCreationTokens, it) }
                                 }
-                                if(parsed.stopReason != null)
+                                if(!parsed.stopReason.isNullOrBlank() && parsed.stopReason != "null")
                                 {
                                     streamingFinishReason = parsed.stopReason
+                                    break@lineLoop
                                 }
                             }
                             else if(lastEventType == "message_start")
                             {
                                 AnthropicSseParser.parseAnthropicUsageInfo(dataLine)?.let { usage ->
                                     if(usage.inputTokens > 0) totalInputTokens = maxOf(totalInputTokens, usage.inputTokens)
-                                    if(usage.outputTokens > 0) totalOutputTokens = maxOf(totalOutputTokens, usage.outputTokens)
                                     usage.cacheReadInputTokens?.let { if(it > 0) totalCacheReadTokens = maxOf(totalCacheReadTokens, it) }
                                     usage.cacheCreationInputTokens?.let { if(it > 0) totalCacheCreationTokens = maxOf(totalCacheCreationTokens, it) }
                                 }

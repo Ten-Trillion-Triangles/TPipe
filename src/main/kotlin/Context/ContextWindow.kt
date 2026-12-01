@@ -66,26 +66,33 @@ data class ContextWindow(
     fun findMatchingLoreBookKeys(text: String): List<String>
     {
         val lowerText = text.lowercase()
-        val matchingKeys = mutableListOf<String>()
+        val matchingKeys = mutableSetOf<String>()
         
         loreBookKeys.forEach { (key, loreBook) ->
-            val matchingTerms = (listOf(key) + loreBook.aliasKeys)
-                .map { term -> term.lowercase() }
-                .distinct()
-            val hitCount = matchingTerms.sumOf { term ->
-                countSubstringOccurrences(lowerText, term)
-            }
-
-            if(hitCount > 0 && canSelectLoreBookKey(key))
+            // Check main key
+            if(lowerText.contains(key.lowercase()))
             {
-                repeat(hitCount)
+                // Check if key is locked before adding
+                if(canSelectLoreBookKey(key))
                 {
                     matchingKeys.add(key)
                 }
             }
+            
+            // Check alias keys
+            loreBook.aliasKeys.forEach { alias ->
+                if(lowerText.contains(alias.lowercase()))
+                {
+                    // Check if key is locked before adding
+                    if(canSelectLoreBookKey(key))
+                    {
+                        matchingKeys.add(key)
+                    }
+                }
+            }
         }
         
-        return matchingKeys
+        return matchingKeys.toList()
     }
 
     /**
@@ -98,26 +105,29 @@ data class ContextWindow(
     suspend fun findMatchingLoreBookKeysSuspend(text: String): List<String>
     {
         val lowerText = text.lowercase()
-        val matchingKeys = mutableListOf<String>()
+        val matchingKeys = mutableSetOf<String>()
 
         loreBookKeys.forEach { (key, loreBook) ->
-            val matchingTerms = (listOf(key) + loreBook.aliasKeys)
-                .map { term -> term.lowercase() }
-                .distinct()
-            val hitCount = matchingTerms.sumOf { term ->
-                countSubstringOccurrences(lowerText, term)
-            }
-
-            if(hitCount > 0 && canSelectLoreBookKeySuspend(key))
+            if(lowerText.contains(key.lowercase()))
             {
-                repeat(hitCount)
+                if(canSelectLoreBookKeySuspend(key))
                 {
                     matchingKeys.add(key)
                 }
             }
+
+            loreBook.aliasKeys.forEach { alias ->
+                if(lowerText.contains(alias.lowercase()))
+                {
+                    if(canSelectLoreBookKeySuspend(key))
+                    {
+                        matchingKeys.add(key)
+                    }
+                }
+            }
         }
 
-        return matchingKeys
+        return matchingKeys.toList()
     }
 
     /**
@@ -127,24 +137,6 @@ data class ContextWindow(
      */
     fun countAndSortKeyHits(hitKeys: List<String>): List<Pair<String, Int>> {
         return hitKeys.groupingBy { it }.eachCount().toList().sortedByDescending { it.second }
-    }
-
-    /**
-     * Counts non-overlapping occurrences of a term in normalized scan text.
-     */
-    private fun countSubstringOccurrences(text: String, term: String): Int
-    {
-        if(term.isEmpty()) return 0
-
-        var searchStartIndex = 0
-        var occurrenceCount = 0
-        while(true)
-        {
-            val matchIndex = text.indexOf(term, searchStartIndex)
-            if(matchIndex < 0) return occurrenceCount
-            occurrenceCount++
-            searchStartIndex = matchIndex + term.length
-        }
     }
 
     /**
@@ -269,7 +261,7 @@ data class ContextWindow(
         }
         
         // Step 3: Count how many times each key appears and convert to map for lookup
-        val keyHitCounts = countAndSortKeyHits(matchingKeys).toMap()
+        val keyHitCounts = countAndSortKeyHits(dependencyEligibleKeys.toList()).toMap()
         
         // Step 3.5: Filter out keys whose dependencies are not satisfied
         val dependencyStatus = checkKeyDependencies(dependencyEligibleKeys)
@@ -296,7 +288,6 @@ data class ContextWindow(
         // Step 6: Select entries that fit within token budget, respecting priority order
         for((key, loreBook, _) in candidates)
         {
-            // Calculate token cost of this lorebook value using Dictionary tokenizer
             val valueTokens = calculateLoreBookTokenCost(
                 key,
                 loreBook,
@@ -398,7 +389,7 @@ data class ContextWindow(
             }
         }
 
-        val keyHitCounts = countAndSortKeyHits(matchingKeys).toMap()
+        val keyHitCounts = countAndSortKeyHits(dependencyEligibleKeys.toList()).toMap()
         val dependencyStatus = checkKeyDependencies(dependencyEligibleKeys)
         val eligibleKeys = dependencyEligibleKeys.filter { key ->
             dependencyStatus[key] == true
@@ -451,9 +442,7 @@ data class ContextWindow(
         return selected
     }
 
-    /**
-     * Calculates token usage for a complete LoreBook selection under the configured accounting policy.
-     */
+    /** Calculates token usage for a complete LoreBook selection under the configured accounting policy. */
     private fun calculateLoreBookSelectionTokenCost(
         selectedKeys: List<String>,
         loreBookTokenAccounting: LoreBookTokenAccounting,
@@ -467,9 +456,7 @@ data class ContextWindow(
         tokenCountingBias: Double
     ): Int
     {
-        val selectedEntries = selectedKeys.mapNotNull { key ->
-            loreBookKeys[key]?.let { loreBook -> key to loreBook }
-        }
+        val selectedEntries = selectedKeys.mapNotNull { key -> loreBookKeys[key]?.let { key to it } }
 
         return when(loreBookTokenAccounting)
         {
@@ -500,9 +487,7 @@ data class ContextWindow(
                 )
             }
             LoreBookTokenAccounting.FullContextSerialized -> {
-                val serializedContext = ContextWindow().apply {
-                    loreBookKeys.putAll(selectedEntries)
-                }
+                val serializedContext = ContextWindow().apply { loreBookKeys.putAll(selectedEntries) }
                 Dictionary.countTokens(
                     serialize(serializedContext),
                     countSubWordsInFirstWord,
@@ -518,9 +503,7 @@ data class ContextWindow(
         }
     }
 
-    /**
-     * Calculates the incremental token cost of adding a LoreBook entry to an existing selection.
-     */
+    /** Calculates the incremental token cost of adding a LoreBook entry to an existing selection. */
     private fun calculateLoreBookTokenCost(
         key: String,
         loreBook: LoreBook,
@@ -2529,6 +2512,230 @@ data class ContextWindow(
         if(!isContextLocked()) return emptySet()
         return ContextLock.getLockedKeysForContext(this)
     }
+
+    /** Preserves the JVM descriptor used before LoreBook token-accounting policies were added. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectLoreBookContext(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectLoreBookContext(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting suspend selector JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectLoreBookContextSuspend(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectLoreBookContextSuspend(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting fill selector JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectAndFillLoreBookContext(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectAndFillLoreBookContext(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting suspend fill selector JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectAndFillLoreBookContextSuspend(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectAndFillLoreBookContextSuspend(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting context-truncation JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectAndTruncateContext(
+        text: String,
+        totalTokenBudget: Int,
+        multiplyWindowSizeBy: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContext(
+        text,
+        totalTokenBudget,
+        multiplyWindowSizeBy,
+        truncateSettings,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting suspend context-truncation JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectAndTruncateContextSuspend(
+        text: String,
+        totalTokenBudget: Int,
+        multiplyWindowSizeBy: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContextSuspend(
+        text,
+        totalTokenBudget,
+        multiplyWindowSizeBy,
+        truncateSettings,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the settings-based truncation JVM descriptor and honors the policy on the supplied settings. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectAndTruncateContext(
+        text: String,
+        totalTokenBudget: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        settings: TruncationSettings,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContext(
+        text,
+        totalTokenBudget,
+        truncateSettings,
+        settings,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        settings.loreBookTokenAccounting
+    )
+
+    /** Preserves the settings-based suspend truncation JVM descriptor and honors the supplied policy. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectAndTruncateContextSuspend(
+        text: String,
+        totalTokenBudget: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        settings: TruncationSettings,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContextSuspend(
+        text,
+        totalTokenBudget,
+        truncateSettings,
+        settings,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        settings.loreBookTokenAccounting
+    )
 
 }
 

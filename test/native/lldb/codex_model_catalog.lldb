@@ -1,0 +1,10 @@
+# Verify the Codex model catalog's local HTTP, cache, JSON, and lifecycle routes.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(init|shutdown|finalize|CodexConfig_(create|release|setCredentialStorePath|setImportCodexCliCredentialsIfMissing|setCliAuthFile)|CodexOAuthCredentials_createFromJson|CodexCredentialStore_(createForPath|save|release)|CodexAuthManager_(createFromConfig|release)|CodexModelCatalog_(createFromAuthManager|refreshModels|getModelsJson|getLastCatalogJson|release))$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+breakpoint list 1
+script process=lldb.debugger.GetSelectedTarget().GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

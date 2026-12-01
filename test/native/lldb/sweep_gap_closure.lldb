@@ -1,0 +1,25 @@
+# LLDB coverage for the sweep-gap closure fixture (2026-10-24 deep-dive).
+# Every one of the 17 new native entrypoints the fixture calls must resolve in
+# the image and be hit, so a passing run proves the whole new surface is
+# reachable from native rather than merely compiled.
+#
+# The 17 symbols are:
+#   P2P recursive streaming-callback removal trio (3)
+#   Util semantic-compression corpus audit (1)
+#   Secure scope-aware memory-introspection tool family (11)
+#   ContextAccess denial-reason enumeration (2)
+#
+# Run this against the all-feature image, where all 17 resolve and the fixture
+# exercises every body (resolved=17, hit=17). The fixture's own exit status
+# carries the functional verdict, and this script additionally forces a
+# non-zero exit when any of the 17 entrypoints is unresolved or un-hit.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(P2PInterface_(removeStreamingCallbackRecursive|clearStreamingCallbacksRecursive|supportsStreamingCallbackRemoval)|Util_auditSemanticCompressionCorpus|SecureMemoryIntrospectionTools_(listPageKeysJson|getLorebookEntryJson|getLorebookJson|queryLorebookJson|simulateLorebookTriggerJson|searchMemoryJson|updateLorebookEntryJson|deleteLorebookEntryJson|getTodoListJson|updateTodoListJson|registerAndEnable)|ContextAccess_(denialReasonOrdinal|denialReasonName))$'
+breakpoint command add 1 -o "continue"
+
+run
+process status
+breakpoint list 1
+script bp=lldb.debugger.GetSelectedTarget().FindBreakpointByID(1); locations=[bp.GetLocationAtIndex(i) for i in range(bp.GetNumLocations())] if bp.IsValid() else []; resolved=[location for location in locations if location.IsResolved()]; hit=sum(1 for location in resolved if location.GetHitCount()>0); bp_coverage_ok=(len(resolved)==17 and hit==17); print("sweep-gap-closure breakpoint coverage: resolved=%d/17, hit=%d/17" % (len(resolved), hit))
+script process=lldb.debugger.GetSelectedTarget().GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if bp_coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

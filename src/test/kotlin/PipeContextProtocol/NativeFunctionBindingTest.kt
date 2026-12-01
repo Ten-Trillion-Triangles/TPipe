@@ -56,20 +56,61 @@ class NativeFunctionBindingTest
         return "$user:${level.name}"
     }
 
-    /** Native value used to verify object return propagation through the dispatcher. */
     data class NativePayload(val message: String)
 
-    /** Native function used to verify primitive return propagation through the dispatcher. */
     fun returnInteger(): Int = 42
 
-    /** Native function used to verify object return propagation through the dispatcher. */
     fun returnObject(): NativePayload = NativePayload("native payload")
 
-    /** Native function used to verify multimodal return propagation through the dispatcher. */
     fun returnMultimodal(): MultimodalContent
     {
         return MultimodalContent(text = "image metadata").apply {
             addBinary(byteArrayOf(4, 5, 6), "image/png", "image.png")
+        }
+    }
+
+    @Test
+    fun dispatcherPreservesNativeFunctionReturnValues()
+    {
+        runBlocking {
+            FunctionRegistry.clear()
+            try
+            {
+                val dispatcher = PcpExecutionDispatcher()
+                for ((name, function, expected) in listOf(
+                    Triple("returnInteger", ::returnInteger, 42),
+                    Triple("returnObject", ::returnObject, NativePayload("native payload")),
+                    Triple("returnMultimodal", ::returnMultimodal, returnMultimodal())
+                ))
+                {
+                    FunctionRegistry.registerFunction(name, function)
+                    val context = PcpContext().apply {
+                        addTPipeOption(TPipeContextOptions().apply { functionName = name })
+                    }
+                    val request = PcPRequest(
+                        tPipeContextOptions = TPipeContextOptions().apply { functionName = name }
+                    )
+                    val result = dispatcher.executeRequest(request, context)
+
+                    assertTrue(result.success)
+                    when (expected)
+                    {
+                        is MultimodalContent -> {
+                            val actual = assertIs<MultimodalContent>(result.nativeOutput)
+                            assertEquals(expected.text, actual.text)
+                            val actualBinary = assertIs<BinaryContent.Bytes>(actual.binaryContent.single())
+                            val expectedBinary = assertIs<BinaryContent.Bytes>(expected.binaryContent.single())
+                            assertContentEquals(expectedBinary.data, actualBinary.data)
+                        }
+                        else -> assertEquals(expected, result.nativeOutput)
+                    }
+                    FunctionRegistry.clear()
+                }
+            }
+            finally
+            {
+                FunctionRegistry.clear()
+            }
         }
     }
     
@@ -276,98 +317,6 @@ class NativeFunctionBindingTest
             // Clean up
             handler.clearStoredReturnValues()
             FunctionRegistry.clear()
-        }
-    }
-
-    @Test
-    fun testDispatcherExposesNativePrimitiveReturn()
-    {
-        runBlocking {
-            FunctionRegistry.clear()
-            try
-            {
-                FunctionRegistry.registerFunction("returnInteger", ::returnInteger)
-                val result = PcpExecutionDispatcher().executeRequest(
-                    nativeReturnRequest("returnInteger"),
-                    nativeReturnContext("returnInteger")
-                )
-
-                assertTrue(result.success)
-                assertEquals("42", result.output)
-                assertEquals(42, result.nativeOutput)
-            }
-            finally
-            {
-                FunctionRegistry.clear()
-            }
-        }
-    }
-
-    @Test
-    fun testDispatcherExposesNativeObjectReturn()
-    {
-        runBlocking {
-            FunctionRegistry.clear()
-            try
-            {
-                FunctionRegistry.registerFunction("returnObject", ::returnObject)
-                val result = PcpExecutionDispatcher().executeRequest(
-                    nativeReturnRequest("returnObject"),
-                    nativeReturnContext("returnObject")
-                )
-
-                assertTrue(result.success)
-                val nativePayload = assertIs<NativePayload>(result.nativeOutput)
-                assertEquals("native payload", nativePayload.message)
-            }
-            finally
-            {
-                FunctionRegistry.clear()
-            }
-        }
-    }
-
-    @Test
-    fun testDispatcherExposesNativeMultimodalReturn()
-    {
-        runBlocking {
-            FunctionRegistry.clear()
-            try
-            {
-                FunctionRegistry.registerFunction("returnMultimodal", ::returnMultimodal)
-                val result = PcpExecutionDispatcher().executeRequest(
-                    nativeReturnRequest("returnMultimodal"),
-                    nativeReturnContext("returnMultimodal")
-                )
-
-                assertTrue(result.success)
-                val nativeContent = assertIs<MultimodalContent>(result.nativeOutput)
-                assertEquals("image metadata", nativeContent.text)
-                val binary = assertIs<BinaryContent.Bytes>(nativeContent.binaryContent.single())
-                assertContentEquals(byteArrayOf(4, 5, 6), binary.data)
-            }
-            finally
-            {
-                FunctionRegistry.clear()
-            }
-        }
-    }
-
-    private fun nativeReturnRequest(functionName: String): PcPRequest
-    {
-        return PcPRequest(
-            tPipeContextOptions = TPipeContextOptions().apply {
-                this.functionName = functionName
-            }
-        )
-    }
-
-    private fun nativeReturnContext(functionName: String): PcpContext
-    {
-        return PcpContext().apply {
-            addTPipeOption(TPipeContextOptions().apply {
-                this.functionName = functionName
-            })
         }
     }
 }

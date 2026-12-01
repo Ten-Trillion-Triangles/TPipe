@@ -1,6 +1,5 @@
 package com.TTT.PipeContextProtocol
 
-import com.TTT.Context.ContextAccessDeniedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 
@@ -24,20 +23,35 @@ class FunctionInvoker
     suspend fun invoke(functionName: String, parameters: Map<String, String>): InvocationResult 
     {
         val startTime = System.currentTimeMillis()
-        
-        return try 
+        val nativeFunction = FunctionRegistry.getFunction(functionName)
+            ?: return InvocationResult(
+                success = false,
+                returnValue = null,
+                returnValueAsString = "",
+                executionTimeMs = System.currentTimeMillis() - startTime,
+                error = "Function '$functionName' not found in registry"
+            )
+        return invoke(nativeFunction, parameters, startTime)
+    }
+
+    /**
+     * Invoke one retained function object using the same validation and conversion path as name lookup.
+     * The overload is used by ABI object handles so a caller can retain the exact JVM wrapper returned
+     * by [FunctionRegistry.getFunction] without making the native bridge reimplement PCP semantics.
+     */
+    suspend fun invoke(
+        nativeFunction: NativeFunction,
+        parameters: Map<String, String>,
+    ): InvocationResult = invoke(nativeFunction, parameters, System.currentTimeMillis())
+
+    private suspend fun invoke(
+        nativeFunction: NativeFunction,
+        parameters: Map<String, String>,
+        startTime: Long,
+    ): InvocationResult {
+        return try
         {
-            // Lookup function in registry
-            val nativeFunction = FunctionRegistry.getFunction(functionName)
-                ?: return InvocationResult(
-                    success = false,
-                    returnValue = null,
-                    returnValueAsString = "",
-                    executionTimeMs = System.currentTimeMillis() - startTime,
-                    error = "Function '$functionName' not found in registry"
-                )
-            
-            // Validate parameters against signature
+            // Validate parameters against the function signature.
             val validationResult = validateParameters(nativeFunction.signature, parameters)
             if(!validationResult.isValid)
             {
@@ -63,15 +77,15 @@ class FunctionInvoker
                 )
             }
             
-            // Convert parameters to native types
+            // Convert parameters to native types.
             val convertedParams = convertParameters(nativeFunction.signature, parameters)
-            
-            // Invoke the function
+
+            // Invoke the function.
             val returnValue = nativeFunction.invoke(convertedParams)
-            
-            // Convert return value back to string
+
+            // Convert return value back to string.
             val returnValueString = convertReturnValue(returnValue, nativeFunction.signature.returnType)
-            
+
             InvocationResult(
                 success = true,
                 returnValue = returnValue,
@@ -79,17 +93,20 @@ class FunctionInvoker
                 executionTimeMs = System.currentTimeMillis() - startTime,
                 error = null
             )
-        } 
-        catch(e: CancellationException)
-        {
-            throw e
         }
-        catch(e: ContextAccessDeniedException)
+        catch(e: CancellationException)
         {
             throw e
         }
         catch(e: Exception)
         {
+            // ContextAccessDeniedException is a committed-main type whose owning
+            // ContextAccess module is still being reconciled into this worktree.
+            // Compare its JVM binary name here so the denial still crosses the
+            // invoker boundary unchanged without adding a temporary duplicate type
+            // or depending on Kotlin reflection.
+            if(e.javaClass.name == "com.TTT.Context.ContextAccessDeniedException") throw e
+
             InvocationResult(
                 success = false,
                 returnValue = null,
@@ -186,6 +203,7 @@ class FunctionInvoker
      */
     private fun convertReturnValue(returnValue: Any?, returnTypeInfo: ReturnTypeInfo): String 
     {
+        if(returnValue is NativeDynamicCallbackResult) return returnValue.toString()
         if(returnValue == null) return ""
         
         val converter = typeConverters.find { it.canConvert(returnTypeInfo.type, returnTypeInfo.kotlinType) }

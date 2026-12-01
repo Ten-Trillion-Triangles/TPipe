@@ -10,7 +10,7 @@ import com.TTT.PipeContextProtocol.PcpContext
  * @return The current PcpContext of this Pipe
  */
 val Pipe.pcpContext: PcpContext
-    get() = this.javaClass.getDeclaredField("pcpContext").let { field ->
+    get() = Pipe::class.java.getDeclaredField("pcpContext").let { field ->
         field.isAccessible = true
         field.get(this) as PcpContext
     }

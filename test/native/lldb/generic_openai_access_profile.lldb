@@ -1,0 +1,10 @@
+# LLDB coverage for C-owned GenericOpenAI auth and recovery callbacks.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^(TPipe_(RegisterLambda|ReleaseLambda|Util_deepCopyHandle|Pipe_setUserPrompt|GenericOpenAIPipe_(setAccessProfileJson|setStreamingTimeouts|execute|getAPIKey|release)|GenericOpenAIEnv_setApiKey)|c_headers_callback|c_recovery_callback)$'
+breakpoint command add 1 -o "continue"
+
+run
+breakpoint list
+process status
+script process=lldb.debugger.GetSelectedTarget().GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

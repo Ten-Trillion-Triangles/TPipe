@@ -40,6 +40,9 @@ class PumpStationInterruptService
     private val nextBoundaryQueue = Channel<SequencedInterrupt>(capacity = Channel.UNLIMITED)
     private val nextSequence = AtomicLong()
 
+    private fun sequenced(content: MultimodalContent): SequencedInterrupt =
+        SequencedInterrupt(nextSequence.getAndIncrement(), content)
+
     /**
      * Enqueue an interrupt for [phase]. Thread-safe. May be called from any
      * coroutine or thread concurrently with the running loop.
@@ -52,19 +55,13 @@ class PumpStationInterruptService
         }
     }
 
-    /**
-     * Enqueue an interrupt for the next boundary reached, regardless of its
-     * eventual [PumpStationPausePhase].
-     */
+    /** Enqueue an interrupt for the next phase boundary reached. */
     suspend fun enqueueNextBoundary(content: MultimodalContent)
     {
         mutex.withLock {
             nextBoundaryQueue.send(sequenced(content))
         }
     }
-
-    private fun sequenced(content: MultimodalContent): SequencedInterrupt =
-        SequencedInterrupt(nextSequence.getAndIncrement(), content)
 
     /**
      * Drain the first entry for [phase] and return it. Returns null if the
@@ -105,11 +102,7 @@ class PumpStationInterruptService
         return drained
     }
 
-    /**
-     * Drain all explicit interrupts for [phase] and all next-boundary
-     * interrupts in their global enqueue order. Both queues are consumed
-     * atomically with respect to producers.
-     */
+    /** Atomically drain phase-specific and next-boundary interrupts in enqueue order. */
     internal suspend fun drainAllForBoundary(phase: PumpStationPausePhase): List<MultimodalContent>
     {
         val drained = mutableListOf<SequencedInterrupt>()
@@ -130,14 +123,7 @@ class PumpStationInterruptService
         while (true)
         {
             val result = channel.tryReceive()
-            if (result.isSuccess)
-            {
-                target.add(result.getOrThrow())
-            }
-            else
-            {
-                return
-            }
+            if (result.isSuccess) target.add(result.getOrThrow()) else return
         }
     }
 

@@ -2,6 +2,7 @@ package com.TTT.P2P
 
 import com.TTT.Pipe.TokenBudgetSettings
 import com.TTT.Pipe.TruncationSettings
+import kotlinx.serialization.Serializable
 
 /**
  * Data class denoting requirements for a TPipe agent to accept a request and connection from another TPipe agent or
@@ -40,6 +41,7 @@ import com.TTT.Pipe.TruncationSettings
  * connection will be accepted. If it returns false, the connection will be refused. This is useful for implementing
  * authentication mechanisms such as JWTs or other forms of authentication.
  */
+@Serializable
 data class P2PRequirements(
     var requireConverseInput: Boolean = false,
     var allowAgentDuplication: Boolean = false,

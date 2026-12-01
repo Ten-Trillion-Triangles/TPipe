@@ -110,33 +110,24 @@ interface P2PInterface
 
     /**
      * Removes one recursively propagated streaming callback from this interface
-     * and any descendants that support callback-specific removal.
-     *
-     * The default is intentionally empty so existing P2P implementations remain
+     * and any descendants that support callback-specific removal. The default
+     * is intentionally empty so existing P2P implementations remain
      * source-compatible.
-     *
-     * @param callback Suspendable callback to remove
      */
     fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit) {}
 
     /**
-     * Whether [removeStreamingCallbackRecursive] is implemented by this
-     * object. Legacy P2P implementations inherit `false`, allowing retained
-     * session callbacks to avoid entering an object that cannot later remove
-     * them.
+     * Whether this object implements [removeStreamingCallbackRecursive].
+     * Legacy implementations inherit `false` so retained session callbacks
+     * are not installed where they cannot later be detached.
      */
     fun supportsStreamingCallbackRemoval(): Boolean = false
 
     /**
-     * Removes recursively propagated streaming callbacks and disables streaming
-     * on every descendant that supports it.
-     *
-     * The default is intentionally empty so existing P2P implementations remain
-     * source-compatible. Stateful TPipe containers and adapters override it.
+     * Clears recursively propagated streaming callbacks. Stateful TPipe
+     * containers override this; legacy implementations remain no-op.
      */
-    fun clearStreamingCallbacksRecursive()
-    {
-    }
+    fun clearStreamingCallbacksRecursive() {}
 
     /**
      * Enables stall detection on every leaf pipe in this interface's

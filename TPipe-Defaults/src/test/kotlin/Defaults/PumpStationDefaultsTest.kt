@@ -6,6 +6,7 @@ import com.TTT.Pipeline.PumpStationMemoryManagementMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -118,6 +119,17 @@ class PumpStationDefaultsTest
 
         assertNotNull(station.getJudgeAgent())
         assertNotNull(station.getDispatchAgent())
+    }
+
+    @Test
+    fun `withCodex preserves required path failure when caller does not configure a path`()
+    {
+        val failure = assertFailsWith<RuntimeException> {
+            PumpStationDefaults.withCodex(CodexConfiguration(model = "gpt-5-codex", pipeCount = 1))
+        }
+
+        assertEquals("Failed to create Codex PumpStation: At least one path is required", failure.message)
+        assertIs<IllegalArgumentException>(failure.cause)
     }
 
     @Test

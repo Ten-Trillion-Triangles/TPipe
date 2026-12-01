@@ -34,7 +34,7 @@ fun PcpContext.bindFunction(name: String, function: KFunction<*>): PcpContext
 fun PcpContext.bindDynamicFunction(
     name: String,
     signature: FunctionSignature,
-    handler: DynamicFunctionHandler
+    handler: DynamicFunctionHandler,
 ): PcpContext
 {
     FunctionRegistry.registerDynamicFunction(name, signature, handler)

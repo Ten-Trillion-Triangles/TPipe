@@ -293,9 +293,9 @@ object MemoryClient
     /**
      * Retrieve authorization metadata for a remote ContextBank resource.
      *
-     * @param kind [ContextResourceKind] being inspected.
+     * @param kind Resource kind being inspected.
      * @param key Resource key.
-     * @return [ContextResourceMetadata] when enrolled, or a typed not-found result otherwise.
+     * @return Typed result containing the enrolled metadata.
      */
     suspend fun getResourceMetadata(
         kind: ContextResourceKind,
@@ -316,10 +316,10 @@ object MemoryClient
     /**
      * Persist authorization metadata for a remote ContextBank resource.
      *
-     * @param kind [ContextResourceKind] whose metadata is being written.
-     * @param key Remote ContextBank storage key.
-     * @param metadata [ContextResourceMetadata] to persist.
-     * @return Typed success or failure for the metadata write.
+     * @param kind Resource kind being written.
+     * @param key Remote ContextBank key.
+     * @param metadata Metadata to persist.
+     * @return Typed success or failure for the write.
      */
     suspend fun putResourceMetadata(
         kind: ContextResourceKind,
@@ -339,9 +339,9 @@ object MemoryClient
     /**
      * Delete authorization metadata for a remote ContextBank resource.
      *
-     * @param kind [ContextResourceKind] whose metadata is being deleted.
-     * @param key Remote ContextBank storage key.
-     * @return Typed success or failure for the metadata deletion.
+     * @param kind Resource kind being deleted.
+     * @param key Remote ContextBank key.
+     * @return Typed success or failure for the deletion.
      */
     suspend fun deleteResourceMetadata(
         kind: ContextResourceKind,
@@ -357,11 +357,11 @@ object MemoryClient
     }
 
     /**
-     * Check remote resource presence without retrieving its protected value.
+     * Check remote payload presence without retrieving the protected value.
      *
-     * @param kind [ContextResourceKind] being checked.
+     * @param kind Resource kind being checked.
      * @param key Resource key.
-     * @return Typed presence result.
+     * @return Typed result containing whether the payload exists.
      */
     suspend fun resourceExists(
         kind: ContextResourceKind,

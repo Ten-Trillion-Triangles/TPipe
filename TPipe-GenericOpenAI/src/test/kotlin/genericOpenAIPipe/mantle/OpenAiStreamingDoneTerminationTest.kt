@@ -11,6 +11,11 @@ import org.junit.jupiter.api.Test
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Regression tests for the GenericOpenAIPipe OpenAI Chat Completions
@@ -41,6 +46,52 @@ import java.io.OutputStream
  */
 class OpenAiStreamingDoneTerminationTest
 {
+    @Test
+    fun abortClosesAnActiveDirectStreamingConnection() = runBlocking<Unit>
+    {
+        val body = "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"partial\"}}]}\n\n"
+        val factory = BlockingSocketConnectionFactory(body.toByteArray(Charsets.UTF_8))
+        val pipe = GenericOpenAIPipe()
+            .setApiKey("test-key")
+            .setBaseUrl("https://bedrock-mantle.us-east-1.api.aws/openai/v1")
+            .setApiMode(ApiMode.OpenAI)
+        pipe.setModel("google.gemma-4-31b")
+        pipe.setStreamingEnabled(true)
+        pipe.injectStreamingConnectionFactoryForTest(factory)
+        pipe.initForTest()
+
+        val generationResult = AtomicReference<Result<String>?>(null)
+        val generationThread = Thread {
+            runBlocking { generationResult.set(runCatching { pipe.generateTextForTest("hi") }) }
+        }
+        generationThread.start()
+        try
+        {
+            val readBlocked = withContext(Dispatchers.IO) {
+                factory.awaitBlockedRead(15, TimeUnit.SECONDS)
+            }
+            val resultState = generationResult.get()?.toString() ?: "still running"
+            Assertions.assertTrue(
+                readBlocked,
+                "The test stream should be parked waiting for the next SSE line; " +
+                    "connectionOpened=${factory.lastConnection != null}, generation=$resultState, " +
+                    "thread=${generationThread.state}, stack=${generationThread.stackTrace.take(12).joinToString(" <- ") { it.methodName }}"
+            )
+
+            pipe.abortForTest()
+
+            generationThread.join(2_000)
+            Assertions.assertFalse(generationThread.isAlive, "abort() should unblock the direct streaming read")
+            Assertions.assertTrue(factory.lastConnection?.isClosed() == true)
+        }
+        finally
+        {
+            pipe.abortForTest()
+            generationThread.interrupt()
+            generationThread.join(2_000)
+        }
+    }
+
     /**
      * RED test: `data: [DONE]` after the final content delta must
      * terminate the streaming loop within milliseconds, not after
@@ -194,6 +245,10 @@ private class BlockingSocketConnectionFactory(
     private val statusCode: Int = 200
 ) : HttpStreamingConnectionFactory
 {
+    private val connectionOpened = CountDownLatch(1)
+    var lastConnection: BlockingSocketConnection? = null
+        private set
+
     var capturedUrl: String = ""
         private set
     var capturedMethod: String = ""
@@ -218,7 +273,20 @@ private class BlockingSocketConnectionFactory(
         // shape is identical: socket reads block past the SSE
         // terminal sentinel because the parser only knows how to
         // stop on socket EOF.
-        return BlockingSocketConnection(responseBody, statusCode, 5_000L)
+        return BlockingSocketConnection(responseBody, statusCode, 5_000L).also {
+            lastConnection = it
+            connectionOpened.countDown()
+        }
+    }
+
+    fun awaitBlockedRead(timeout: Long, unit: TimeUnit): Boolean
+    {
+        val timeoutNanos = unit.toNanos(timeout)
+        val startedAt = System.nanoTime()
+        if(!connectionOpened.await(timeout, unit)) return false
+        val remainingNanos = timeoutNanos - (System.nanoTime() - startedAt)
+        return remainingNanos > 0 &&
+            lastConnection?.awaitBlockedRead(remainingNanos, TimeUnit.NANOSECONDS) == true
     }
 }
 
@@ -241,6 +309,11 @@ private class BlockingSocketConnection(
     override val outputStream: OutputStream = ByteArrayOutputStream()
     override val inputStream: InputStream get() = input
 
+    fun awaitBlockedRead(timeout: Long, unit: TimeUnit): Boolean =
+        (input as BlockingInputStream).awaitBlockedRead(timeout, unit)
+
+    fun isClosed(): Boolean = (input as BlockingInputStream).isClosed()
+
     override fun disconnect()
     {
         try { input.close() } catch(_: Exception) {}
@@ -261,6 +334,11 @@ private class BlockingInputStream(
     @Volatile private var closed = false
     private val lock = Any()
     private val createdAtMs = System.currentTimeMillis()
+    private val blockedRead = CountDownLatch(1)
+
+    fun awaitBlockedRead(timeout: Long, unit: TimeUnit): Boolean = blockedRead.await(timeout, unit)
+
+    fun isClosed(): Boolean = closed
 
     override fun read(): Int
     {
@@ -278,6 +356,7 @@ private class BlockingInputStream(
             // relies on as the only deadline when the parser fails to
             // recognize the SSE terminal sentinel).
             val waitStart = System.currentTimeMillis()
+            blockedRead.countDown()
             synchronized(lock) {
                 try { (lock as java.lang.Object).wait(readTimeoutMs) }
                 catch(e: InterruptedException) { Thread.currentThread().interrupt() }
@@ -312,6 +391,7 @@ private class BlockingInputStream(
                 return copy
             }
             val waitStart = System.currentTimeMillis()
+            blockedRead.countDown()
             synchronized(lock) {
                 try { (lock as java.lang.Object).wait(readTimeoutMs) }
                 catch(e: InterruptedException) { Thread.currentThread().interrupt() }
