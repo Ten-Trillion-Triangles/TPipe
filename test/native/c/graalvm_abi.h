@@ -10685,6 +10685,69 @@ int TPipe_PumpStation_setGatewayStages(graal_isolatethread_t* thread, tpipe_hand
 int TPipe_PumpStation_getGatewayStagesJson(graal_isolatethread_t* thread, tpipe_handle_t station_handle, char* buffer, int* buffer_size);
 int TPipe_PumpStation_getGatewayStageIndex(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
+/* =========================================================================
+ * Main 8108b982 Catch-up — Slice C (Providers: GenericOpenAI / Ollama / OpenRouter)
+ * ========================================================================= */
+
+/* genericOpenAIPipe.mantle.MantleServiceTier */
+#define TPIPE_MANTLE_SERVICE_TIER_STANDARD 0
+#define TPIPE_MANTLE_SERVICE_TIER_PRIORITY 1
+#define TPIPE_MANTLE_SERVICE_TIER_FLEX     2
+
+/* C1: TPipe-GenericOpenAI Mantle Service Tier */
+int TPipe_GenericOpenAI_mantleServiceTierToWireValue(graal_isolatethread_t* thread, int ordinal, char* buffer, int* buffer_size);
+int TPipe_GenericOpenAIPipe_setBedrockMantleServiceTier(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal, int has_value);
+int TPipe_GenericOpenAIPipe_getBedrockMantleServiceTier(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_ordinal, int* out_has_value);
+int TPipe_GenericOpenAIPipe_getLastResponseServiceTier(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_GenericOpenAIPipe_setLastResponseServiceTier(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+
+/* C2: TPipe-Ollama OLL-A..I */
+int TPipe_OllamaPipe_setThinkLevel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* level);
+int TPipe_OllamaPipe_disableThink(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OllamaPipe_getThinkLevel(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OllamaPipe_setDraftNumPredict(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_OllamaPipe_getDraftNumPredict(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_OllamaPipe_getLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_setTopLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int count);
+int TPipe_OllamaPipe_getTopLogprobs(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
+int TPipe_OllamaPipe_embeddingsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* input, int has_input, int dimensions, int has_dimensions, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_OllamaEndpoints_getEmbedEndpoint(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_OllamaEmbedRequest_normalizeJson(graal_isolatethread_t* thread, const char* json, char* buffer, int* buffer_size);
+int TPipe_OllamaEmbedResponse_normalizeJson(graal_isolatethread_t* thread, const char* json, char* buffer, int* buffer_size);
+int TPipe_OllamaChatRequest_normalizeJson(graal_isolatethread_t* thread, const char* json, char* buffer, int* buffer_size);
+
+/* C3: TPipe-OpenRouter OR-A..L */
+int TPipe_OpenRouterPipe_setFlatReasoningEffort(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* effort);
+int TPipe_OpenRouterPipe_getFlatReasoningEffort(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OpenRouterPipe_setStreamOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, int include_usage);
+int TPipe_OpenRouterPipe_getStreamOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OpenRouterPipe_setImageConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_OpenRouterPipe_getImageConfigJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OpenRouterPipe_setPredictionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_OpenRouterPipe_getPredictionJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OpenRouterPipe_setPromptCacheKey(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* key);
+int TPipe_OpenRouterPipe_getPromptCacheKey(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OpenRouterPipe_setPromptCacheOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_OpenRouterPipe_getPromptCacheOptionsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OpenRouterPipe_setMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_OpenRouterPipe_getMetadataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OpenRouterPipe_setFallbackModelsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* models_json);
+int TPipe_OpenRouterPipe_getFallbackModelsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OpenRouterPipe_setStopServerToolsWhenJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+int TPipe_OpenRouterPipe_getStopServerToolsWhenJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_OpenRouterPipe_setResponsesMode(graal_isolatethread_t* thread, tpipe_handle_t handle, int enabled);
+int TPipe_OpenRouterPipe_getResponsesMode(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OpenRouterPipe_setContextLengthFromCatalog(graal_isolatethread_t* thread, tpipe_handle_t handle, int context_length);
+int TPipe_OpenRouterPipe_fetchModelCatalogJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_OpenRouterPipe_fetchModelInfoJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* model_id, char* buffer, int* buffer_size, int* out_has_response);
+tpipe_handle_t TPipe_OpenRouterToolCallAccumulator_create(graal_isolatethread_t* thread);
+int TPipe_OpenRouterToolCallAccumulator_addDeltaJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* delta_json);
+int TPipe_OpenRouterToolCallAccumulator_getResultJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_OpenRouterToolCallAccumulator_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_OpenRouterResponses_serializeChatRequestJson(graal_isolatethread_t* thread, const char* chat_request_json, int stream, char* buffer, int* buffer_size);
+int TPipe_OpenRouterResponses_parseAndFlattenJson(graal_isolatethread_t* thread, const char* response_json, char* buffer, int* buffer_size);
+
 #ifdef __cplusplus
 }
 #endif

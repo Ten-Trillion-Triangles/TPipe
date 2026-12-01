@@ -81367,3 +81367,844 @@ fun pumpStationGetGatewayStageIndex(handle: TpipeHandle): Int {
     val station = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
     return station.getGatewayStageIndex()
 }
+
+// =========================================================================
+// Main 8108b982 Catch-up — Slice C (Providers: GenericOpenAI / Ollama / OpenRouter)
+// =========================================================================
+
+@Suppress("UNCHECKED_CAST")
+private fun sliceCDecodeProviderSerializable(className: String, jsonText: String): Any {
+    val type = Class.forName(className)
+    val companion = type.getField("Companion").get(null)
+    val serializer = companion.javaClass.getMethod("serializer").invoke(companion)
+        as kotlinx.serialization.DeserializationStrategy<Any>
+    val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        coerceInputValues = true
+        explicitNulls = false
+    }
+    return json.decodeFromString(serializer, jsonText)
+}
+
+@Suppress("UNCHECKED_CAST")
+private fun sliceCEncodeProviderSerializable(className: String, value: Any): String {
+    val type = Class.forName(className)
+    val companion = type.getField("Companion").get(null)
+    val serializer = companion.javaClass.getMethod("serializer").invoke(companion)
+        as kotlinx.serialization.SerializationStrategy<Any>
+    val json = Json {
+        encodeDefaults = false
+        explicitNulls = false
+    }
+    return json.encodeToString(serializer, value)
+}
+
+private fun sliceCReadField(target: Any, fieldName: String): Any? {
+    val field = target.javaClass.getDeclaredField(fieldName)
+    field.isAccessible = true
+    return field.get(target)
+}
+
+private fun sliceCParseJsonObject(bytes: ByteArray): JsonObject? = try {
+    Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)) as? JsonObject
+} catch (_: Throwable) {
+    null
+}
+
+// ---- C1: TPipe-GenericOpenAI Mantle Service Tier ----
+
+@JvmName("genericOpenAIMantleServiceTierToWireValue")
+fun genericOpenAIMantleServiceTierToWireValue(ordinal: Int, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    return try {
+        val enumCls = Class.forName("genericOpenAIPipe.mantle.MantleServiceTier")
+        val constants = enumCls.enumConstants ?: return -1
+        if (ordinal < 0 || ordinal >= constants.size) return -5
+        val tier = constants[ordinal]
+        val wire = enumCls.getMethod("toWireValue").invoke(tier) as String
+        copyStringOut(wire, buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("genericOpenAIPipeSetBedrockMantleServiceTier")
+fun genericOpenAIPipeSetBedrockMantleServiceTier(handle: TpipeHandle, ordinal: Int, hasValue: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE)?.target ?: return -2
+    return try {
+        val enumCls = Class.forName("genericOpenAIPipe.mantle.MantleServiceTier")
+        val tier: Any? = if (hasValue == 0) {
+            null
+        } else {
+            val constants = enumCls.enumConstants ?: return -1
+            if (ordinal < 0 || ordinal >= constants.size) return -5
+            constants[ordinal]
+        }
+        pipe.javaClass.getMethod("setBedrockMantleServiceTier", enumCls).invoke(pipe, tier)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("genericOpenAIPipeGetBedrockMantleServiceTier")
+fun genericOpenAIPipeGetBedrockMantleServiceTier(handle: TpipeHandle, outOrdinal: IntArray, outHasValue: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE)?.target ?: return -2
+    return try {
+        val tier = sliceCReadField(pipe, "bedrockMantleServiceTier") as? Enum<*>
+        if (tier == null) {
+            outOrdinal[0] = 0
+            outHasValue[0] = 0
+        } else {
+            outOrdinal[0] = tier.ordinal
+            outHasValue[0] = 1
+        }
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("genericOpenAIPipeGetLastResponseServiceTier")
+fun genericOpenAIPipeGetLastResponseServiceTier(
+    handle: TpipeHandle,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasValue: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE)?.target ?: return -2
+    return try {
+        val value = pipe.javaClass.getMethod("getLastResponseServiceTier").invoke(pipe) as? String
+        if (value == null) {
+            outHasValue[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasValue[0] = 1
+            copyStringOut(value, buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("genericOpenAIPipeSetLastResponseServiceTier")
+fun genericOpenAIPipeSetLastResponseServiceTier(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE)?.target ?: return -2
+    return try {
+        val arg: String? = if (hasValue == 0) null else value?.toString(Charsets.UTF_8)
+        val field = pipe.javaClass.getDeclaredField("lastResponseServiceTier")
+        field.isAccessible = true
+        field.set(pipe, arg)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+// ---- C2: TPipe-Ollama OLL-A..I ----
+
+@JvmName("ollamaPipeSetThinkLevel")
+fun ollamaPipeSetThinkLevel(handle: TpipeHandle, level: ByteArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("setThinkLevel", String::class.java).invoke(pipe, level.toString(Charsets.UTF_8))
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaPipeDisableThink")
+fun ollamaPipeDisableThink(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("disableThink").invoke(pipe)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaPipeGetThinkLevel")
+fun ollamaPipeGetThinkLevel(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray, outHasValue: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        val level = sliceCReadField(pipe, "thinkLevel") as? String
+        if (level == null) {
+            outHasValue[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasValue[0] = 1
+            copyStringOut(level, buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaPipeSetDraftNumPredict")
+fun ollamaPipeSetDraftNumPredict(handle: TpipeHandle, value: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("setDraftNumPredict", Int::class.javaPrimitiveType).invoke(pipe, value)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaPipeGetDraftNumPredict")
+fun ollamaPipeGetDraftNumPredict(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        val v = sliceCReadField(pipe, "draftNumPredict") as? Int
+        if (v == null) {
+            outValue[0] = 0
+            outHasValue[0] = 0
+        } else {
+            outValue[0] = v
+            outHasValue[0] = 1
+        }
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaPipeSetLogprobs")
+fun ollamaPipeSetLogprobs(handle: TpipeHandle, enabled: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("setLogprobs", Boolean::class.javaPrimitiveType).invoke(pipe, enabled != 0)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaPipeGetLogprobs")
+fun ollamaPipeGetLogprobs(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        val v = sliceCReadField(pipe, "logprobs") as? Boolean
+        if (v == null) {
+            outValue[0] = 0
+            outHasValue[0] = 0
+        } else {
+            outValue[0] = if (v) 1 else 0
+            outHasValue[0] = 1
+        }
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaPipeSetTopLogprobs")
+fun ollamaPipeSetTopLogprobs(handle: TpipeHandle, count: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("setTopLogprobs", Int::class.javaPrimitiveType).invoke(pipe, count)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaPipeGetTopLogprobs")
+fun ollamaPipeGetTopLogprobs(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        val v = sliceCReadField(pipe, "topLogprobs") as? Int
+        if (v == null) {
+            outValue[0] = 0
+            outHasValue[0] = 0
+        } else {
+            outValue[0] = v
+            outHasValue[0] = 1
+        }
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaPipeEmbeddingsJson")
+fun ollamaPipeEmbeddingsJson(
+    handle: TpipeHandle,
+    input: ByteArray?,
+    hasInput: Int,
+    dimensions: Int,
+    hasDimensions: Int,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasResponse: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_PIPE)?.target ?: return -2
+    return try {
+        val inputArg: String? = if (hasInput == 0) null else input?.toString(Charsets.UTF_8)
+        val dimArg: Int? = if (hasDimensions == 0) null else dimensions
+        val result = runBlocking {
+            invokeProviderSuspendWithArgs(
+                pipe,
+                "embeddings",
+                arrayOf<Class<*>>(String::class.java, Int::class.javaObjectType),
+                arrayOf<Any?>(inputArg, dimArg),
+            )
+        }
+        if (result == null) {
+            outHasResponse[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasResponse[0] = 1
+            copyStringOut(sliceCEncodeProviderSerializable("env.EmbedResponse", result), buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaEndpointsGetEmbedEndpoint")
+fun ollamaEndpointsGetEmbedEndpoint(buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    return try {
+        val cls = Class.forName("env.Endpoints")
+        val instance = cls.getField("INSTANCE").get(null)
+        val url = cls.getMethod("getEmbedEndpoint").invoke(instance) as String
+        copyStringOut(url, buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaEmbedRequestNormalizeJson")
+fun ollamaEmbedRequestNormalizeJson(json: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val decoded = try {
+        sliceCDecodeProviderSerializable("env.EmbedRequest", json.toString(Charsets.UTF_8))
+    } catch (_: Throwable) {
+        return -5
+    }
+    return try {
+        copyStringOut(sliceCEncodeProviderSerializable("env.EmbedRequest", decoded), buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaEmbedResponseNormalizeJson")
+fun ollamaEmbedResponseNormalizeJson(json: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val decoded = try {
+        sliceCDecodeProviderSerializable("env.EmbedResponse", json.toString(Charsets.UTF_8))
+    } catch (_: Throwable) {
+        return -5
+    }
+    return try {
+        copyStringOut(sliceCEncodeProviderSerializable("env.EmbedResponse", decoded), buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("ollamaChatRequestNormalizeJson")
+fun ollamaChatRequestNormalizeJson(json: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val decoded = try {
+        sliceCDecodeProviderSerializable("env.ChatRequest", json.toString(Charsets.UTF_8))
+    } catch (_: Throwable) {
+        return -5
+    }
+    return try {
+        copyStringOut(sliceCEncodeProviderSerializable("env.ChatRequest", decoded), buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+// ---- C3: TPipe-OpenRouter OR-A..L ----
+
+@JvmName("openRouterPipeSetFlatReasoningEffort")
+fun openRouterPipeSetFlatReasoningEffort(handle: TpipeHandle, effort: ByteArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("setFlatReasoningEffort", String::class.java).invoke(pipe, effort.toString(Charsets.UTF_8))
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeGetFlatReasoningEffort")
+fun openRouterPipeGetFlatReasoningEffort(
+    handle: TpipeHandle,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasValue: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        val v = sliceCReadField(pipe, "flatReasoningEffort") as? String
+        if (v == null) {
+            outHasValue[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasValue[0] = 1
+            copyStringOut(v, buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeSetStreamOptions")
+fun openRouterPipeSetStreamOptions(handle: TpipeHandle, includeUsage: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("setStreamOptions", Boolean::class.javaPrimitiveType).invoke(pipe, includeUsage != 0)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeGetStreamOptionsJson")
+fun openRouterPipeGetStreamOptionsJson(
+    handle: TpipeHandle,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasValue: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        val v = sliceCReadField(pipe, "streamOptions")
+        if (v == null) {
+            outHasValue[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasValue[0] = 1
+            copyStringOut(sliceCEncodeProviderSerializable("env.StreamOptions", v), buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+private fun openRouterSetJsonObjectField(handle: TpipeHandle, methodName: String, json: ByteArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    val obj = sliceCParseJsonObject(json) ?: return -5
+    return try {
+        pipe.javaClass.getMethod(methodName, JsonObject::class.java).invoke(pipe, obj)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+private fun openRouterGetJsonObjectField(
+    handle: TpipeHandle,
+    fieldName: String,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasValue: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        val v = sliceCReadField(pipe, fieldName) as? JsonObject
+        if (v == null) {
+            outHasValue[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasValue[0] = 1
+            copyStringOut(v.toString(), buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeSetImageConfigJson")
+fun openRouterPipeSetImageConfigJson(handle: TpipeHandle, json: ByteArray): Int =
+    openRouterSetJsonObjectField(handle, "setImageConfig", json)
+
+@JvmName("openRouterPipeGetImageConfigJson")
+fun openRouterPipeGetImageConfigJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray, outHasValue: IntArray): Int =
+    openRouterGetJsonObjectField(handle, "openRouterImageConfig", buffer, bufferSize, outHasValue)
+
+@JvmName("openRouterPipeSetPredictionJson")
+fun openRouterPipeSetPredictionJson(handle: TpipeHandle, json: ByteArray): Int =
+    openRouterSetJsonObjectField(handle, "setPrediction", json)
+
+@JvmName("openRouterPipeGetPredictionJson")
+fun openRouterPipeGetPredictionJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray, outHasValue: IntArray): Int =
+    openRouterGetJsonObjectField(handle, "openRouterPrediction", buffer, bufferSize, outHasValue)
+
+@JvmName("openRouterPipeSetPromptCacheKey")
+fun openRouterPipeSetPromptCacheKey(handle: TpipeHandle, key: ByteArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("setPromptCacheKey", String::class.java).invoke(pipe, key.toString(Charsets.UTF_8))
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeGetPromptCacheKey")
+fun openRouterPipeGetPromptCacheKey(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray, outHasValue: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        val v = sliceCReadField(pipe, "promptCacheKey") as? String
+        if (v == null) {
+            outHasValue[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasValue[0] = 1
+            copyStringOut(v, buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeSetPromptCacheOptionsJson")
+fun openRouterPipeSetPromptCacheOptionsJson(handle: TpipeHandle, json: ByteArray): Int =
+    openRouterSetJsonObjectField(handle, "setPromptCacheOptions", json)
+
+@JvmName("openRouterPipeGetPromptCacheOptionsJson")
+fun openRouterPipeGetPromptCacheOptionsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray, outHasValue: IntArray): Int =
+    openRouterGetJsonObjectField(handle, "promptCacheOptions", buffer, bufferSize, outHasValue)
+
+@JvmName("openRouterPipeSetMetadataJson")
+fun openRouterPipeSetMetadataJson(handle: TpipeHandle, json: ByteArray): Int =
+    openRouterSetJsonObjectField(handle, "setMetadata", json)
+
+@JvmName("openRouterPipeGetMetadataJson")
+fun openRouterPipeGetMetadataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray, outHasValue: IntArray): Int =
+    openRouterGetJsonObjectField(handle, "openRouterMetadata", buffer, bufferSize, outHasValue)
+
+@JvmName("openRouterPipeSetFallbackModelsJson")
+fun openRouterPipeSetFallbackModelsJson(handle: TpipeHandle, modelsJson: ByteArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    val models = parseStringListJson(modelsJson) ?: return -5
+    return try {
+        pipe.javaClass.getMethod("setFallbackModels", List::class.java).invoke(pipe, models)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeGetFallbackModelsJson")
+fun openRouterPipeGetFallbackModelsJson(
+    handle: TpipeHandle,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasValue: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        @Suppress("UNCHECKED_CAST")
+        val models = sliceCReadField(pipe, "fallbackModels") as? List<String>
+        if (models == null) {
+            outHasValue[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasValue[0] = 1
+            copyStringOut(encodeStringListJson(models), buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeSetStopServerToolsWhenJson")
+fun openRouterPipeSetStopServerToolsWhenJson(handle: TpipeHandle, json: ByteArray): Int =
+    openRouterSetJsonObjectField(handle, "setStopServerToolsWhen", json)
+
+@JvmName("openRouterPipeGetStopServerToolsWhenJson")
+fun openRouterPipeGetStopServerToolsWhenJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray, outHasValue: IntArray): Int =
+    openRouterGetJsonObjectField(handle, "stopServerToolsWhen", buffer, bufferSize, outHasValue)
+
+@JvmName("openRouterPipeSetResponsesMode")
+fun openRouterPipeSetResponsesMode(handle: TpipeHandle, enabled: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("setResponsesMode", Boolean::class.javaPrimitiveType).invoke(pipe, enabled != 0)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeGetResponsesMode")
+fun openRouterPipeGetResponsesMode(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        val v = sliceCReadField(pipe, "responsesMode") as? Boolean ?: false
+        if (v) 1 else 0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeSetContextLengthFromCatalog")
+fun openRouterPipeSetContextLengthFromCatalog(handle: TpipeHandle, contextLength: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        pipe.javaClass.getMethod("setContextLengthFromCatalog", Int::class.javaPrimitiveType).invoke(pipe, contextLength)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeFetchModelCatalogJson")
+fun openRouterPipeFetchModelCatalogJson(
+    handle: TpipeHandle,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasResponse: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        val result = runBlocking {
+            invokeProviderSuspendWithArgs(pipe, "fetchModelCatalog", emptyArray(), emptyArray())
+        } as? List<*>
+        if (result == null) {
+            outHasResponse[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasResponse[0] = 1
+            val arr = JsonArray(
+                result.filterNotNull().map { model ->
+                    Json.parseToJsonElement(sliceCEncodeProviderSerializable("env.OpenRouterModel", model))
+                },
+            ).toString()
+            copyStringOut(arr, buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterPipeFetchModelInfoJson")
+fun openRouterPipeFetchModelInfoJson(
+    handle: TpipeHandle,
+    modelId: ByteArray,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasResponse: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_PIPE)?.target ?: return -2
+    return try {
+        val result = runBlocking {
+            invokeProviderSuspendWithArgs(
+                pipe,
+                "fetchModelInfo",
+                arrayOf<Class<*>>(String::class.java),
+                arrayOf<Any?>(modelId.toString(Charsets.UTF_8)),
+            )
+        }
+        if (result == null) {
+            outHasResponse[0] = 0
+            copyStringOut("", buffer, bufferSize)
+        } else {
+            outHasResponse[0] = 1
+            copyStringOut(sliceCEncodeProviderSerializable("env.OpenRouterModel", result), buffer, bufferSize)
+        }
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterToolCallAccumulatorCreate")
+fun openRouterToolCallAccumulatorCreate(): TpipeHandle {
+    if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+    return try {
+        val cls = Class.forName("openrouterPipe.ToolCallStreamAccumulator")
+        val instance = cls.getDeclaredConstructor().newInstance()
+        HandleRegistry.allocate(HandleKind.OPEN_ROUTER_TOOL_CALL_ACCUMULATOR, instance)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        TpipeHandle.NULL
+    }
+}
+
+@JvmName("openRouterToolCallAccumulatorAddDeltaJson")
+fun openRouterToolCallAccumulatorAddDeltaJson(handle: TpipeHandle, deltaJson: ByteArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val acc = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_TOOL_CALL_ACCUMULATOR)?.target ?: return -2
+    val delta = try {
+        sliceCDecodeProviderSerializable("env.ChatToolCall", deltaJson.toString(Charsets.UTF_8))
+    } catch (_: Throwable) {
+        return -5
+    }
+    return try {
+        acc.javaClass.getMethod("add", Class.forName("env.ChatToolCall")).invoke(acc, delta)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterToolCallAccumulatorGetResultJson")
+fun openRouterToolCallAccumulatorGetResultJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val acc = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_TOOL_CALL_ACCUMULATOR)?.target ?: return -2
+    return try {
+        val list = acc.javaClass.getMethod("result").invoke(acc) as List<*>
+        val arr = JsonArray(
+            list.filterNotNull().map { call ->
+                Json.parseToJsonElement(sliceCEncodeProviderSerializable("env.ChatToolCall", call))
+            },
+        ).toString()
+        copyStringOut(arr, buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterToolCallAccumulatorRelease")
+fun openRouterToolCallAccumulatorRelease(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.OPEN_ROUTER_TOOL_CALL_ACCUMULATOR) ?: return -2
+    HandleRegistry.release(entry.handle)
+    return 0
+}
+
+@JvmName("openRouterResponsesSerializeChatRequestJson")
+fun openRouterResponsesSerializeChatRequestJson(
+    chatRequestJson: ByteArray,
+    stream: Int,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val req = try {
+        sliceCDecodeProviderSerializable("env.OpenRouterChatRequest", chatRequestJson.toString(Charsets.UTF_8))
+    } catch (_: Throwable) {
+        return -5
+    }
+    return try {
+        val serCls = Class.forName("openrouterPipe.OpenRouterResponsesRequestSerializer")
+        val ser = serCls.getDeclaredConstructor().newInstance()
+        val reqCls = Class.forName("env.OpenRouterChatRequest")
+        val out = serCls.getMethod("serialize", reqCls, Boolean::class.javaPrimitiveType).invoke(ser, req, stream != 0) as String
+        copyStringOut(out, buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("openRouterResponsesParseAndFlattenJson")
+fun openRouterResponsesParseAndFlattenJson(
+    responseJson: ByteArray,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    return try {
+        val parserCls = Class.forName("openrouterPipe.OpenRouterResponsesResponseParser")
+        val parser = parserCls.getDeclaredConstructor().newInstance()
+        val respCls = Class.forName("env.OpenRouterResponsesResponse")
+        val parsed = parserCls.getMethod("parse", String::class.java).invoke(parser, responseJson.toString(Charsets.UTF_8))
+        val flattened = parserCls.getMethod("flatten", respCls).invoke(parser, parsed)
+        val flatCls = flattened.javaClass
+        val text = flatCls.getMethod("getText").invoke(flattened) as String
+        val finishReason = flatCls.getMethod("getFinishReason").invoke(flattened) as String
+        val reasoning = flatCls.getMethod("getReasoning").invoke(flattened) as String
+        val functionCalls = flatCls.getMethod("getFunctionCalls").invoke(flattened) as List<*>
+        val usage = flatCls.getMethod("getUsage").invoke(flattened)
+        val callsArr = JsonArray(
+            functionCalls.filterNotNull().map { fc ->
+                Json.parseToJsonElement(sliceCEncodeProviderSerializable("env.OpenRouterResponsesOutputItem\$FunctionCall", fc))
+            },
+        )
+        val usageEl: JsonElement = if (usage == null) {
+            JsonNull
+        } else {
+            Json.parseToJsonElement(sliceCEncodeProviderSerializable("env.OpenRouterResponsesUsage", usage))
+        }
+        val out = JsonObject(
+            mapOf(
+                "text" to JsonPrimitive(text),
+                "finishReason" to JsonPrimitive(finishReason),
+                "reasoning" to JsonPrimitive(reasoning),
+                "functionCalls" to callsArr,
+                "usage" to usageEl,
+            ),
+        ).toString()
+        copyStringOut(out, buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}

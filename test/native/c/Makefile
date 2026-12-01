@@ -268,6 +268,9 @@ CORE_MAIN_CATCHUP_SLICE_A_SRC = test_core_main_catchup_slice_a.c
 PUMPSTATION_MAIN_CATCHUP_SLICE_B_BIN ?= ../../../build/abi-modern-slice-b/test_pumpstation_main_catchup_slice_b
 PUMPSTATION_MAIN_CATCHUP_SLICE_B_SRC = test_pumpstation_main_catchup_slice_b.c
 
+PROVIDER_MAIN_CATCHUP_SLICE_C_BIN ?= ../../../build/abi-modern-slice-c/test_provider_main_catchup_slice_c
+PROVIDER_MAIN_CATCHUP_SLICE_C_SRC = test_provider_main_catchup_slice_c.c
+
 .PHONY: all clean test feature-selection test-feature-selection p2p-feature-selection test-p2p-feature-selection p2p-pipeline-handles test-p2p-pipeline-handles test-p2p-pipeline-handles-lldb p2p-interface-objects test-p2p-interface-objects test-p2p-interface-objects-lldb reflection-prefix-image reflection-prefix test-reflection-prefix test-reflection-prefix-lldb agent-descriptor test-agent-descriptor bedrock-config test-bedrock-config test-bedrock-config-lldb content-variants test-content-variants deep-copy-root test-deep-copy-root test-deep-copy-root-lldb content-deepcopy test-content-deepcopy test-content-deepcopy-lldb ollama-serve test-ollama-serve test-ollama-serve-lldb ollama-typicalp test-ollama-typicalp test-ollama-typicalp-lldb ollama-endpoints test-ollama-endpoints test-ollama-endpoints-lldb ollama-utilities test-ollama-utilities test-ollama-utilities-lldb ollama-utilities-custom-deallocator test-ollama-utilities-custom-deallocator test-ollama-utilities-custom-deallocator-lldb openrouter-config-extended test-openrouter-config-extended pcp-execution-contexts test-pcp-execution-contexts mcp-json-surface test-mcp-json-surface test-mcp-json-surface-lldb mcp-remaining-routes test-mcp-remaining-routes test-mcp-remaining-routes-lldb trace-provider-configs test-trace-provider-configs test-trace-provider-configs-lldb trace-sink-callback test-trace-sink-callback test-trace-sink-callback-lldb stdio-buffer-routes test-stdio-buffer-routes test-stdio-buffer-routes-lldb context-remaining-routes test-context-remaining-routes test-context-remaining-routes-lldb pipe-remaining-routes test-pipe-remaining-routes test-pipe-remaining-routes-lldb pipe-builder-routes test-pipe-builder-routes test-pipe-builder-routes-lldb junction-remaining-routes test-junction-remaining-routes-lldb junction-remaining-routes test-junction-remaining-routes content-actions test-content-actions trace-auth-cors test-trace-auth-cors pipe-field-strings test-pipe-field-strings test-pipe-field-strings-lldb trace-typed-config test-trace-typed-config test-trace-typed-config-lldb context-memory-selection test-context-memory-selection throwable-callback test-throwable-callback test-throwable-callback-lldb pipeline-remaining-routes test-pipeline-remaining-routes test-pipeline-remaining-routes-lldb junction-dto-remaining-routes test-junction-dto-remaining-routes test-junction-dto-remaining-routes-lldb p2p-query-remaining-routes test-p2p-query-remaining-routes test-p2p-query-remaining-routes-lldb p2p-distribution-dto-remaining-routes test-p2p-distribution-dto-remaining-routes test-p2p-distribution-dto-remaining-routes-lldb distribution-grid-state-remaining-routes test-distribution-grid-state-remaining-routes test-distribution-grid-state-remaining-routes-lldb distribution-grid-defaults-remaining-routes test-distribution-grid-defaults-remaining-routes-lldb dto-remaining-routes test-dto-remaining-routes test-dto-state-remaining-routes test-dto-state-remaining-routes-lldb context-copy-routes test-context-copy-routes test-context-copy-routes-lldb policy-registry-routes test-policy-registry-routes test-policy-registry-routes-lldb mutex-lock-routes test-mutex-lock-routes test-mutex-lock-routes-lldb p2p-hosted-registry-client-tools test-p2p-hosted-registry-client-tools test-p2p-hosted-registry-client-tools-lldb context-lock-isolated test-context-lock-isolated test-context-lock-isolated-lldb test-smoke-lldb
 
 .PHONY: abi-fixed-width-types
@@ -1926,6 +1929,22 @@ test-pumpstation-main-catchup-slice-b-lldb: pumpstation-main-catchup-slice-b
 	LD_LIBRARY_PATH=$(abspath $(dir $(TPIPE_SO))):$$LD_LIBRARY_PATH timeout 600s lldb --no-lldbinit --batch \
 		-o 'platform select host' -o 'file "$(abspath $(PUMPSTATION_MAIN_CATCHUP_SLICE_B_BIN))"' \
 		-s ../lldb/pumpstation_main_catchup_slice_b.lldb
+
+.PHONY: provider-main-catchup-slice-c test-provider-main-catchup-slice-c test-provider-main-catchup-slice-c-lldb
+provider-main-catchup-slice-c: $(PROVIDER_MAIN_CATCHUP_SLICE_C_BIN)
+
+$(PROVIDER_MAIN_CATCHUP_SLICE_C_BIN): $(PROVIDER_MAIN_CATCHUP_SLICE_C_SRC) $(HDR) $(TPIPE_SO)
+	mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -Werror -I. -I$(dir $(TPIPE_SO)) $(PROVIDER_MAIN_CATCHUP_SLICE_C_SRC) -o $@ $(TPIPE_SO) $(LDFLAGS) \
+		-Wl,-rpath,$(abspath $(dir $(TPIPE_SO)))
+
+test-provider-main-catchup-slice-c: provider-main-catchup-slice-c
+	LD_LIBRARY_PATH=$(abspath $(dir $(TPIPE_SO))):$$LD_LIBRARY_PATH timeout 120s $(abspath $(PROVIDER_MAIN_CATCHUP_SLICE_C_BIN))
+
+test-provider-main-catchup-slice-c-lldb: provider-main-catchup-slice-c
+	LD_LIBRARY_PATH=$(abspath $(dir $(TPIPE_SO))):$$LD_LIBRARY_PATH timeout 600s lldb --no-lldbinit --batch \
+		-o 'platform select host' -o 'file "$(abspath $(PROVIDER_MAIN_CATCHUP_SLICE_C_BIN))"' \
+		-s ../lldb/provider_main_catchup_slice_c.lldb
 
 clean:
 	rm -f $(BIN) $(FEATURE_BIN) $(P2P_FEATURE_BIN) $(REFLECTION_PREFIX_BIN) $(AGENT_DESCRIPTOR_BIN) $(BEDROCK_CONFIG_BIN) $(CONTENT_VARIANTS_BIN) $(DEEPCOPY_ROOT_BIN) $(CONTENT_DEEPCOPY_BIN) $(OLLAMA_SERVE_BIN) $(OLLAMA_TYPICALP_BIN) $(OLLAMA_ENDPOINTS_BIN) $(OLLAMA_UTILITIES_BIN) $(OLLAMA_UTILITIES_CUSTOM_DEALLOC_BIN) $(OPENROUTER_CONFIG_EXTENDED_BIN) $(PCP_EXECUTION_CONTEXTS_BIN) $(MCP_JSON_SURFACE_BIN) $(MCP_REMAINING_ROUTES_BIN) $(TRACE_PROVIDER_CONFIGS_BIN) $(CODEX_DEFAULTS_BIN) $(TRACE_SINK_CALLBACK_BIN) $(STDIO_BUFFER_ROUTES_BIN) $(CONTENT_ACTIONS_BIN) $(TRACE_AUTH_CORS_BIN) $(PIPE_FIELD_STRINGS_BIN) $(OUTPUT_BUFFER_STAGING_BIN) $(JUNCTION_WORKFLOW_JSON_BIN) $(TRACE_TYPED_CONFIG_BIN) $(THROWABLE_CALLBACK_BIN) $(P2P_PIPELINE_BIN) $(P2P_INTERFACE_OBJECT_BIN) $(DECLARED_HANDLE_CALLBACK_STRICT_BIN) $(TRACE_STORE_FILE_BACKED_ROUTE_BIN) $(MANIFOLD_REMAINING_ROUTES_BIN) $(PCP_EXECUTOR_EXECUTE_ROUTES_BIN) $(P2P_HOSTED_REGISTRY_CLIENT_TOOLS_BIN) $(CONTAINER_CONTENT_ROUTES_BIN) $(CONTEXT_REMOTE_ROUTES_BIN) $(HOST_ENTRYPOINTS_BIN) $(CONTEXT_LOCK_ISOLATED_BIN) $(HIGHBIT_HANDLE_CYCLE_BIN) $(CONTEXT_ACCESS_BIN) $(LOCAL_CONTEXT_PERSISTENCE_BIN) $(CONTEXT_PERSISTENCE_BACKEND_BIN)

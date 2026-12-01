@@ -2632,6 +2632,7 @@ public final class com/TTT/Native/HandleKind : java/lang/Enum {
 	public static final field OPEN_ROUTER_MODEL_BUILDER Lcom/TTT/Native/HandleKind;
 	public static final field OPEN_ROUTER_PIPE Lcom/TTT/Native/HandleKind;
 	public static final field OPEN_ROUTER_STREAMING_CHUNK Lcom/TTT/Native/HandleKind;
+	public static final field OPEN_ROUTER_TOOL_CALL_ACCUMULATOR Lcom/TTT/Native/HandleKind;
 	public static final field P2P_AGENT_LISTING Lcom/TTT/Native/HandleKind;
 	public static final field P2P_AGENT_LIST_MUTEX Lcom/TTT/Native/HandleKind;
 	public static final field P2P_DESCRIPTOR Lcom/TTT/Native/HandleKind;
@@ -8620,6 +8621,11 @@ public final class com/TTT/Native/NativeBridgeKt {
 	public static final fun distributionGridSetMessageFunctionCallback (JJ)I
 	public static final fun functionRegistryRegisterAlias ([B[B[B[I)I
 	public static final fun functionRegistryRegisterAliasAndRemoveSource ([B[B[B[I)I
+	public static final fun genericOpenAIMantleServiceTierToWireValue (I[B[I)I
+	public static final fun genericOpenAIPipeGetBedrockMantleServiceTier (J[I[I)I
+	public static final fun genericOpenAIPipeGetLastResponseServiceTier (J[B[I[I)I
+	public static final fun genericOpenAIPipeSetBedrockMantleServiceTier (JII)I
+	public static final fun genericOpenAIPipeSetLastResponseServiceTier (J[BI)I
 	public static final fun getJsonRpcBatchRequestRequestsJson (J[B[I)I
 	public static final fun getJsonRpcBatchResponseResponsesJson (J[B[I)I
 	public static final fun junctionBindingCreate ()J
@@ -8688,6 +8694,49 @@ public final class com/TTT/Native/NativeBridgeKt {
 	public static final fun multiConnectorHasMessageFunction (J)I
 	public static final fun multiConnectorSendMessage (J[B[B[I[I)I
 	public static final fun multiConnectorSetMessageFunctionCallback (JJ)I
+	public static final fun ollamaChatRequestNormalizeJson ([B[B[I)I
+	public static final fun ollamaEmbedRequestNormalizeJson ([B[B[I)I
+	public static final fun ollamaEmbedResponseNormalizeJson ([B[B[I)I
+	public static final fun ollamaEndpointsGetEmbedEndpoint ([B[I)I
+	public static final fun ollamaPipeDisableThink (J)I
+	public static final fun ollamaPipeEmbeddingsJson (J[BIII[B[I[I)I
+	public static final fun ollamaPipeGetDraftNumPredict (J[I[I)I
+	public static final fun ollamaPipeGetLogprobs (J[I[I)I
+	public static final fun ollamaPipeGetThinkLevel (J[B[I[I)I
+	public static final fun ollamaPipeGetTopLogprobs (J[I[I)I
+	public static final fun ollamaPipeSetDraftNumPredict (JI)I
+	public static final fun ollamaPipeSetLogprobs (JI)I
+	public static final fun ollamaPipeSetThinkLevel (J[B)I
+	public static final fun ollamaPipeSetTopLogprobs (JI)I
+	public static final fun openRouterPipeFetchModelCatalogJson (J[B[I[I)I
+	public static final fun openRouterPipeFetchModelInfoJson (J[B[B[I[I)I
+	public static final fun openRouterPipeGetFallbackModelsJson (J[B[I[I)I
+	public static final fun openRouterPipeGetFlatReasoningEffort (J[B[I[I)I
+	public static final fun openRouterPipeGetImageConfigJson (J[B[I[I)I
+	public static final fun openRouterPipeGetMetadataJson (J[B[I[I)I
+	public static final fun openRouterPipeGetPredictionJson (J[B[I[I)I
+	public static final fun openRouterPipeGetPromptCacheKey (J[B[I[I)I
+	public static final fun openRouterPipeGetPromptCacheOptionsJson (J[B[I[I)I
+	public static final fun openRouterPipeGetResponsesMode (J)I
+	public static final fun openRouterPipeGetStopServerToolsWhenJson (J[B[I[I)I
+	public static final fun openRouterPipeGetStreamOptionsJson (J[B[I[I)I
+	public static final fun openRouterPipeSetContextLengthFromCatalog (JI)I
+	public static final fun openRouterPipeSetFallbackModelsJson (J[B)I
+	public static final fun openRouterPipeSetFlatReasoningEffort (J[B)I
+	public static final fun openRouterPipeSetImageConfigJson (J[B)I
+	public static final fun openRouterPipeSetMetadataJson (J[B)I
+	public static final fun openRouterPipeSetPredictionJson (J[B)I
+	public static final fun openRouterPipeSetPromptCacheKey (J[B)I
+	public static final fun openRouterPipeSetPromptCacheOptionsJson (J[B)I
+	public static final fun openRouterPipeSetResponsesMode (JI)I
+	public static final fun openRouterPipeSetStopServerToolsWhenJson (J[B)I
+	public static final fun openRouterPipeSetStreamOptions (JI)I
+	public static final fun openRouterResponsesParseAndFlattenJson ([B[B[I)I
+	public static final fun openRouterResponsesSerializeChatRequestJson ([BI[B[I)I
+	public static final fun openRouterToolCallAccumulatorAddDeltaJson (J[B)I
+	public static final fun openRouterToolCallAccumulatorCreate ()J
+	public static final fun openRouterToolCallAccumulatorGetResultJson (J[B[I)I
+	public static final fun openRouterToolCallAccumulatorRelease (J)I
 	public static final fun p2pInterfaceAbortRecursive (J)I
 	public static final fun p2pInterfaceClearKillSwitch (J)I
 	public static final fun p2pInterfaceClearStreamingCallbacksRecursive (J)I
@@ -10603,8 +10652,10 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_GenericOpenAIPipe_getApiModeLocked (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_GenericOpenAIPipe_getApiModeOrdinal (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_GenericOpenAIPipe_getBaseUrl (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_GenericOpenAIPipe_getBedrockMantleServiceTier (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericOpenAIPipe_getCacheControlJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericOpenAIPipe_getFrequencyPenalty (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CDoublePointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_GenericOpenAIPipe_getLastResponseServiceTier (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericOpenAIPipe_getLogprobs (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericOpenAIPipe_getMinP (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CDoublePointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericOpenAIPipe_getModalitiesJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -10633,12 +10684,14 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_GenericOpenAIPipe_setBaseUrlDirect (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_GenericOpenAIPipe_setBedrockMantle (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_GenericOpenAIPipe_setBedrockMantleAuthJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
+	public static fun TPipe_GenericOpenAIPipe_setBedrockMantleServiceTier (Lorg/graalvm/nativeimage/IsolateThread;JII)I
 	public static fun TPipe_GenericOpenAIPipe_setBedrockMantleWithResponses (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_GenericOpenAIPipe_setCacheControlDirect (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;ILorg/graalvm/nativeimage/c/type/CCharPointer;I)I
 	public static fun TPipe_GenericOpenAIPipe_setCacheControlJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
 	public static fun TPipe_GenericOpenAIPipe_setEndpointProfileJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_GenericOpenAIPipe_setFrequencyPenalty (Lorg/graalvm/nativeimage/IsolateThread;JDI)I
 	public static fun TPipe_GenericOpenAIPipe_setFrequencyPenaltyDirect (Lorg/graalvm/nativeimage/IsolateThread;JD)I
+	public static fun TPipe_GenericOpenAIPipe_setLastResponseServiceTier (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
 	public static fun TPipe_GenericOpenAIPipe_setLogprobs (Lorg/graalvm/nativeimage/IsolateThread;JII)I
 	public static fun TPipe_GenericOpenAIPipe_setMinP (Lorg/graalvm/nativeimage/IsolateThread;JDI)I
 	public static fun TPipe_GenericOpenAIPipe_setModalitiesDirectJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
@@ -10712,6 +10765,7 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_GenericOpenAI_SigV4_signRequest (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;ILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;ILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericOpenAI_SigV4_signStreamingRequest (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;ILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericOpenAI_SigV4_uriEncode (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;ILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_GenericOpenAI_mantleServiceTierToWireValue (Lorg/graalvm/nativeimage/IsolateThread;ILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericSse_extractContent (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericSse_extractContentFromLine (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_GenericSse_getChunkFieldJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -11830,6 +11884,7 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_NovaPipe_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaChatRequest_getFieldJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaChatRequest_getJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OllamaChatRequest_normalizeJson (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaChatRequest_parseHandle (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;)J
 	public static fun TPipe_OllamaChatRequest_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaChatResponse_getFieldJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -11852,10 +11907,13 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OllamaConfig_setTimeout (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_OllamaConfig_setUseHttps (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OllamaConfig_validate (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_OllamaEmbedRequest_normalizeJson (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OllamaEmbedResponse_normalizeJson (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaEndpoints_getChat (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaEndpoints_getCopy (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaEndpoints_getCreate (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaEndpoints_getDelete (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OllamaEndpoints_getEmbedEndpoint (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaEndpoints_getEmbeddings (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaEndpoints_getGenerate (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaEndpoints_getList (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -11920,13 +11978,17 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OllamaOptions_setFieldJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OllamaPipe_create (Lorg/graalvm/nativeimage/IsolateThread;)J
 	public static fun TPipe_OllamaPipe_disableStreaming (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_OllamaPipe_disableThink (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_OllamaPipe_embeddingsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;IIILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_enableStreaming (Lorg/graalvm/nativeimage/IsolateThread;JII)I
 	public static fun TPipe_OllamaPipe_enableStreamingWithCallbackToken (Lorg/graalvm/nativeimage/IsolateThread;JJII)I
 	public static fun TPipe_OllamaPipe_enableThink (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaPipe_execute (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_OllamaPipe_getDraftNumPredict (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getFrequencyPenalty (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CFloatPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getIP (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getKeepAlive (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OllamaPipe_getLogprobs (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getLowVram (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getMainGpu (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getMinP (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CFloatPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -11944,6 +12006,8 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OllamaPipe_getRepeatLastN (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getRunningModelsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getThink (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_OllamaPipe_getThinkLevel (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OllamaPipe_getTopLogprobs (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getTypicalP (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CFloatPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaPipe_getUseChatApi (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaPipe_getUseMlock (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -11954,11 +12018,13 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OllamaPipe_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaPipe_serve (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaPipe_setBatchSizeBuilder (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_OllamaPipe_setDraftNumPredict (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OllamaPipe_setFrequencyPenalty (Lorg/graalvm/nativeimage/IsolateThread;JFI)I
 	public static fun TPipe_OllamaPipe_setFrequencyPenaltyBuilder (Lorg/graalvm/nativeimage/IsolateThread;JF)I
 	public static fun TPipe_OllamaPipe_setGpuSettingsBuilder (Lorg/graalvm/nativeimage/IsolateThread;JIII)I
 	public static fun TPipe_OllamaPipe_setIP (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OllamaPipe_setKeepAlive (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_OllamaPipe_setLogprobs (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OllamaPipe_setLowVram (Lorg/graalvm/nativeimage/IsolateThread;JII)I
 	public static fun TPipe_OllamaPipe_setLowVramBuilder (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OllamaPipe_setMainGpu (Lorg/graalvm/nativeimage/IsolateThread;JII)I
@@ -11986,6 +12052,8 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OllamaPipe_setRepeatLastNBuilder (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OllamaPipe_setStreamingCallbackToken (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_OllamaPipe_setThink (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_OllamaPipe_setThinkLevel (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_OllamaPipe_setTopLogprobs (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OllamaPipe_setTypicalP (Lorg/graalvm/nativeimage/IsolateThread;JFI)I
 	public static fun TPipe_OllamaPipe_setTypicalPBuilder (Lorg/graalvm/nativeimage/IsolateThread;JF)I
 	public static fun TPipe_OllamaPipe_setUseChatApi (Lorg/graalvm/nativeimage/IsolateThread;JI)I
@@ -12105,12 +12173,18 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OpenRouterModelBuilder_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OpenRouterPipe_create (Lorg/graalvm/nativeimage/IsolateThread;)J
 	public static fun TPipe_OpenRouterPipe_execute (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_OpenRouterPipe_fetchModelCatalogJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_fetchModelInfoJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getAPIKey (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getBaseUrl (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getCacheControlJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getFallbackModelsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getFlatReasoningEffort (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getFrequencyPenalty (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CDoublePointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getHttpReferer (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getImageConfigJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getLogprobs (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getMetadataJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getMinP (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CDoublePointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getModalitiesJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getOpenRouterTitle (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -12118,12 +12192,18 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OpenRouterPipe_getOpenRouterUser (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getParallelToolCalls (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getPluginsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getPredictionJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getPromptCacheKey (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getPromptCacheOptionsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getProviderPreferencesJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getReasoningConfigJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getRepetitionPenalty (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CDoublePointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getResponseFormatJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getResponsesMode (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OpenRouterPipe_getServiceTier (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getSessionId (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getStopServerToolsWhenJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterPipe_getStreamOptionsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getStructuredOutputs (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getToolChoice (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterPipe_getToolsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -12137,12 +12217,17 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OpenRouterPipe_setBaseUrlDirect (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setCacheControlDirect (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setCacheControlJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
+	public static fun TPipe_OpenRouterPipe_setContextLengthFromCatalog (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_OpenRouterPipe_setFallbackModelsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_OpenRouterPipe_setFlatReasoningEffort (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setFrequencyPenalty (Lorg/graalvm/nativeimage/IsolateThread;JDI)I
 	public static fun TPipe_OpenRouterPipe_setFrequencyPenaltyDirect (Lorg/graalvm/nativeimage/IsolateThread;JD)I
 	public static fun TPipe_OpenRouterPipe_setHttpReferer (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setHttpRefererDirect (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_OpenRouterPipe_setImageConfigJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setLogprobs (Lorg/graalvm/nativeimage/IsolateThread;JII)I
 	public static fun TPipe_OpenRouterPipe_setLogprobsDirect (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_OpenRouterPipe_setMetadataJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setMinP (Lorg/graalvm/nativeimage/IsolateThread;JDI)I
 	public static fun TPipe_OpenRouterPipe_setMinPDirect (Lorg/graalvm/nativeimage/IsolateThread;JD)I
 	public static fun TPipe_OpenRouterPipe_setModalitiesDirectJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
@@ -12158,6 +12243,9 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OpenRouterPipe_setParallelToolCallsDirect (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OpenRouterPipe_setPluginsDirectJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setPluginsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
+	public static fun TPipe_OpenRouterPipe_setPredictionJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_OpenRouterPipe_setPromptCacheKey (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_OpenRouterPipe_setPromptCacheOptionsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setProviderPreferencesDirectJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setProviderPreferencesJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
 	public static fun TPipe_OpenRouterPipe_setReasoningConfigDirectJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
@@ -12166,10 +12254,13 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OpenRouterPipe_setRepetitionPenalty (Lorg/graalvm/nativeimage/IsolateThread;JDI)I
 	public static fun TPipe_OpenRouterPipe_setResponseFormatDirectJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;I)I
 	public static fun TPipe_OpenRouterPipe_setResponseFormatJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
+	public static fun TPipe_OpenRouterPipe_setResponsesMode (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OpenRouterPipe_setServiceTier (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
 	public static fun TPipe_OpenRouterPipe_setServiceTierDirect (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterPipe_setSessionId (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
 	public static fun TPipe_OpenRouterPipe_setSessionIdDirect (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_OpenRouterPipe_setStopServerToolsWhenJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_OpenRouterPipe_setStreamOptions (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OpenRouterPipe_setStreamingCallbackToken (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_OpenRouterPipe_setStreamingEnabledDirect (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OpenRouterPipe_setStructuredOutputs (Lorg/graalvm/nativeimage/IsolateThread;JII)I
@@ -12185,6 +12276,8 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OpenRouterPipe_setVerbosity (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
 	public static fun TPipe_OpenRouterPipe_setVerbosityDirect (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OpenRouterRequestBuilderFactory_getBuilder (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;)J
+	public static fun TPipe_OpenRouterResponses_parseAndFlattenJson (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterResponses_serializeChatRequestJson (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;ILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterSse_extractContent (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterSse_extractContentFromLine (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterSse_getChunkFieldJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -12194,6 +12287,10 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OpenRouterSse_parseChunkJson (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterSse_parseLineJson (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OpenRouterSse_releaseChunk (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_OpenRouterToolCallAccumulator_addDeltaJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_OpenRouterToolCallAccumulator_create (Lorg/graalvm/nativeimage/IsolateThread;)J
+	public static fun TPipe_OpenRouterToolCallAccumulator_getResultJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_OpenRouterToolCallAccumulator_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_P2PAgentListing_clearFactoryCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_P2PAgentListing_create (Lorg/graalvm/nativeimage/IsolateThread;)J
 	public static fun TPipe_P2PAgentListing_getConcurrencyMode (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I

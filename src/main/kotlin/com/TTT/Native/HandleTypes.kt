@@ -1402,4 +1402,7 @@ enum class HandleKind {
 
     /** An ABI gateway stage builder; appended to preserve packed handle ordinals. */
     PUMP_STATION_GATEWAY_STAGE,
+
+    /** An `openrouterPipe.ToolCallStreamAccumulator`; appended to preserve packed handle ordinals. */
+    OPEN_ROUTER_TOOL_CALL_ACCUMULATOR,
 }
