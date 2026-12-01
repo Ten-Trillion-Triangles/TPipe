@@ -31,6 +31,8 @@ data class OpenAIResponsesRequest(
     @SerialName("top_p")
     val topP: Double? = null,
     val stream: Boolean = false,
+    val store: Boolean? = null,
+    val include: List<String>? = null,
     val tools: List<OpenAIResponsesTool>? = null,
     @SerialName("tool_choice")
     val toolChoice: String? = null,
@@ -39,8 +41,6 @@ data class OpenAIResponsesRequest(
     val text: OpenAIResponsesTextConfig? = null,
     val reasoning: OpenAIResponsesReasoning? = null,
     val user: String? = null,
-    val store: Boolean? = null,
-    val include: List<String>? = null,
     /**
      * Bedrock Mantle GPT-5.6 prompt cache top-level options. Null on every
      * non-Mantle-GPT-5.6 target so the wire shape is unchanged. Populated by
