@@ -1,23 +1,31 @@
 package com.TTT.Pipe
 
 /**
- * Normalize developer-supplied implementation guidance before attaching it to a pipe.
- * Blank values disable the overlay.
+ * Normalize a developer-supplied implementation plan before it is attached to a pipe.
  *
- * @param plan Guidance text, or null to disable it.
- * @return The trimmed guidance, or null when disabled.
+ * Blank plans are treated as disabled so callers can clear a plan with either null or
+ * whitespace-only input.
+ *
+ * @param plan The plan to normalize, or null to disable it.
+ * @return The trimmed plan, or null when the plan is blank.
  */
 internal fun normalizeImplementationPlan(plan: String?): String? =
     plan?.trim()?.takeIf { it.isNotEmpty() }
 
 /**
- * Compose an implementation-plan block with a raw system prompt without mutating that prompt.
+ * Compose the stable implementation-plan block with an existing raw system prompt.
  *
- * @param basePrompt The caller-owned system prompt.
- * @param implementationPlan Normalized or raw plan text; blank values are ignored.
- * @return The base prompt with one stable plan block appended when enabled.
+ * The raw prompt is never modified by this helper. Rebuilding from that raw value keeps
+ * repeated prompt refreshes idempotent.
+ *
+ * @param basePrompt The raw system prompt to preserve.
+ * @param implementationPlan The optional plan to append.
+ * @return The raw prompt with the normalized plan appended when enabled.
  */
-internal fun composeImplementationPlanPrompt(basePrompt: String, implementationPlan: String?): String
+internal fun composeImplementationPlanPrompt(
+    basePrompt: String,
+    implementationPlan: String?
+): String
 {
     val normalizedPlan = normalizeImplementationPlan(implementationPlan) ?: return basePrompt
     val planBlock = "Implementation plan:\n$normalizedPlan"

@@ -1,18 +1,27 @@
 package com.TTT.Pipeline
 
-/** Tracks active container runs and rejects implementation-plan changes until they finish. */
+/**
+ * Tracks active container executions and prevents implementation-plan mutation while a
+ * container is running.
+ *
+ * The monitor is intentionally held while a mutation callback runs so checking the active
+ * count and applying the associated configuration change is one atomic operation.
+ */
 internal class ImplementationPlanLifecycleGuard
 {
     private val monitor = Any()
-    private var activeExecutions = 0
+    private var activeExecutions: Int = 0
 
-    /** Record that one container execution has entered its guarded region. */
+    /** Mark one container execution as active. */
     fun beginExecution()
     {
-        synchronized(monitor) { activeExecutions++ }
+        synchronized(monitor)
+        {
+            activeExecutions++
+        }
     }
 
-    /** Record completion of one guarded execution. */
+    /** Mark one container execution as complete. */
     fun endExecution()
     {
         synchronized(monitor)
@@ -25,11 +34,11 @@ internal class ImplementationPlanLifecycleGuard
     }
 
     /**
-     * Run a mutation atomically when no execution is active.
+     * Run a configuration mutation only when no execution is active.
      *
-     * @param block Configuration mutation to perform.
-     * @return The block result.
-     * @throws IllegalStateException if any execution is active.
+     * @param block The mutation to run while holding the lifecycle monitor.
+     * @return The value returned by [block].
+     * @throws IllegalStateException when the container is executing.
      */
     fun <T> mutateBetweenExecutions(block: () -> T): T
     {
@@ -42,6 +51,6 @@ internal class ImplementationPlanLifecycleGuard
         }
     }
 
-    /** Return whether at least one guarded execution is active. */
+    /** Return whether at least one execution is active. */
     fun isExecutionActive(): Boolean = synchronized(monitor) { activeExecutions > 0 }
 }

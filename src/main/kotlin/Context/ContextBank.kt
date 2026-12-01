@@ -12,8 +12,8 @@ import com.TTT.Util.serialize
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
@@ -110,12 +110,6 @@ object ContextBank
      */
     private val pageMutexes = ConcurrentHashMap<String, Mutex>()
 
-    /** Client-side create serialization that never blocks the server's local page mutex. */
-    private val remoteCreateMutexes = ConcurrentHashMap<String, Mutex>()
-
-    /** Client-side todo create serialization that never blocks the server's local todo mutex. */
-    private val remoteTodoCreateMutexes = ConcurrentHashMap<String, Mutex>()
-
     /**
      * Per-todo locks that allow unrelated todo keys to be read and mutated concurrently.
      */
@@ -148,17 +142,9 @@ object ContextBank
     private val writeBackFunctions = ConcurrentHashMap<String, WriteBackFunction>()
 
     /**
-     * Return whether this operation would use the configured remote memory path.
-     *
-     * @param mode Storage mode for the resource.
-     * @param skipRemote Whether the caller explicitly bypasses remote storage.
+     * Resolve the configured backend while retaining compatibility with callers
+     * that still configure the legacy remote-memory flags directly.
      */
-    private fun shouldUseRemoteContextStorage(mode: StorageMode, skipRemote: Boolean): Boolean
-    {
-        return !skipRemote && (mode == StorageMode.REMOTE || TPipeConfig.useRemoteMemoryGlobally)
-    }
-
-    /** Resolve a caller-installed persistence backend or the legacy HTTP adapter. */
     private fun remotePersistenceBackendOrNull(): ContextPersistenceBackend?
     {
         return ContextPersistenceRegistry.get()
@@ -172,7 +158,9 @@ object ContextBank
             }
     }
 
-    /** Resolve the active persistence backend or explain why remote storage is unavailable. */
+    /**
+     * Resolve the active backend or fail with an actionable configuration error.
+     */
     private fun requireRemotePersistenceBackend(): ContextPersistenceBackend
     {
         return remotePersistenceBackendOrNull()
@@ -182,137 +170,87 @@ object ContextBank
     }
 
     /**
-     * Return whether any known page is explicitly configured for remote storage.
-     *
-     * This is used by page-agnostic compatibility APIs, such as lock listings,
-     * that cannot receive a page key from their caller.
-     *
-     * @return True when at least one page has [StorageMode.REMOTE] metadata.
+     * Return whether a call should use the configured remote persistence backend.
      */
-    fun hasRemoteStorageMode(): Boolean
+    private fun shouldUseRemotePersistence(mode: StorageMode, skipRemote: Boolean): Boolean
     {
-        return storageMetadata.values.any { it.storageMode == StorageMode.REMOTE }
+        return !skipRemote && (mode == StorageMode.REMOTE || TPipeConfig.useRemoteMemoryGlobally)
     }
 
     /**
-     * Check for a locally stored payload without reading it or invoking callbacks.
+     * Resolve authorization metadata for a resource without touching its
+     * value. Unscoped callers deliberately skip this lookup to preserve the
+     * historical ContextBank path and its performance characteristics.
      *
-     * @param kind Resource kind to locate.
+     * @param kind [ContextResourceKind] whose metadata is requested.
      * @param key ContextBank key for the resource.
-     * @return True when a local payload, disk file, or retrieval binding exists.
+     * @param mode [StorageMode] used to locate the resource.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     * @param operation [ContextAccessOperation] that will consume the metadata.
+     * @return Valid resource metadata, or `null` when no sidecar is enrolled.
      */
-    private fun resourceExistsLocally(kind: ContextResourceKind, key: String): Boolean
-    {
-        return when(kind)
-        {
-            ContextResourceKind.CONTEXT_WINDOW -> bank.containsKey(key) ||
-                retrievalFunctions.containsKey(key) ||
-                File("${TPipeConfig.getLorebookDir()}/$key.bank").exists()
-            ContextResourceKind.TODO_LIST -> todoList.containsKey(key) ||
-                File("${TPipeConfig.getTodoListDir()}/$key.todo").exists()
-            ContextResourceKind.BANKED_CONTEXT -> true
-        }
-    }
-
-    /**
-     * Read local enrollment metadata while reporting corruption against the
-     * operation that requested it, rather than the metadata store's READ.
-     */
-    private suspend fun localMetadataForOperation(
+    private suspend fun resourceMetadataOrNull(
         kind: ContextResourceKind,
         key: String,
-        operation: ContextAccessOperation
+        mode: StorageMode,
+        skipRemote: Boolean,
+        operation: ContextAccessOperation = ContextAccessOperation.READ
     ): ContextResourceMetadata?
     {
-        return try
+        try
         {
-            LocalContextResourceMetadataStore.getResourceMetadata(kind, key)
-        }
-        catch(exception: ContextAccessDeniedException)
-        {
-            if(exception.operation == operation)
+            val metadata = if(!shouldUseRemotePersistence(mode, skipRemote))
             {
-                throw exception
+                LocalContextResourceMetadataStore.getResourceMetadata(kind, key)
             }
-            throw ContextAccessDeniedException(operation, kind, key, exception.reason)
-        }
-    }
-
-    /** Read remote enrollment metadata without retrieving the protected payload. */
-    private suspend fun remoteMetadataForOperation(
-        kind: ContextResourceKind,
-        key: String,
-        operation: ContextAccessOperation
-    ): ContextResourceMetadata?
-    {
-        val backend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-            ?: throw ContextAccessDeniedException(
-                operation,
-                kind,
-                key,
-                ContextAccessDenialReason.METADATA_UNAVAILABLE
-            )
-        return try
-        {
-            val metadata = backend.getResourceMetadata(kind, key)
-            if(metadata != null && (metadata.resourceKind != kind ||
-                metadata.schemaVersion != ContextResourceMetadata.CURRENT_SCHEMA_VERSION))
+            else
             {
-                throw ContextAccessDeniedException(operation, kind, key, ContextAccessDenialReason.INVALID_METADATA)
+                val backend = remotePersistenceBackendOrNull()
+                if(backend !is ContextResourceMetadataBackend)
+                {
+                    throw ContextAccessDeniedException(
+                        operation,
+                        kind,
+                        key,
+                        ContextAccessDenialReason.METADATA_UNAVAILABLE
+                    )
+                }
+                backend.getResourceMetadata(kind, key)
             }
-            metadata
-        }
-        catch(exception: ContextAccessDeniedException)
-        {
-            if(exception.operation == operation) throw exception
-            throw ContextAccessDeniedException(operation, kind, key, exception.reason)
-        }
-    }
 
-    /** Query remote payload presence on the metadata plane only. */
-    private suspend fun remoteResourceExistsForOperation(
-        kind: ContextResourceKind,
-        key: String,
-        operation: ContextAccessOperation
-    ): Boolean
-    {
-        val backend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-            ?: throw ContextAccessDeniedException(
-                operation,
-                kind,
-                key,
-                ContextAccessDenialReason.METADATA_UNAVAILABLE
-            )
-        return try
-        {
-            when(backend.resourceExists(kind, key))
+            if(metadata != null &&
+                (metadata.schemaVersion != ContextResourceMetadata.CURRENT_SCHEMA_VERSION ||
+                    metadata.resourceKind != kind))
             {
-                true -> true
-                false -> false
-                null -> throw ContextAccessDeniedException(
+                throw ContextAccessDeniedException(
                     operation,
                     kind,
                     key,
-                    ContextAccessDenialReason.METADATA_UNAVAILABLE
+                    ContextAccessDenialReason.INVALID_METADATA
                 )
             }
+            return metadata
         }
-        catch(exception: ContextAccessDeniedException)
+        catch(e: ContextAccessDeniedException)
         {
-            if(exception.operation == operation) throw exception
-            throw ContextAccessDeniedException(operation, kind, key, exception.reason)
+            if(e.operation == operation)
+            {
+                throw e
+            }
+            throw ContextAccessDeniedException(operation, kind, key, e.reason)
         }
     }
 
     /**
-     * Enforce read authority before a resource value, callback, or remote client is consulted.
+     * Enforce the active scope before a value, callback, or backend is read.
      *
-     * @param kind Kind of resource being read.
-     * @param key ContextBank storage key.
-     * @param mode Storage mode for the resource.
-     * @param skipRemote Whether the caller explicitly bypasses remote storage.
+     * @param kind Kind of resource being accessed.
+     * @param key ContextBank key for the resource.
+     * @param operation [ContextAccessOperation] being authorized.
+     * @param mode [StorageMode] used to locate the resource.
+     * @param skipRemote Whether to bypass configured remote persistence.
      */
-    private suspend fun authorizeResourceAccess(
+    private suspend fun authorize(
         kind: ContextResourceKind,
         key: String,
         operation: ContextAccessOperation,
@@ -320,10 +258,12 @@ object ContextBank
         skipRemote: Boolean
     )
     {
-        val scope = ContextAccess.requireScopeOrNull(operation, kind, key) ?: return
-        val remote = shouldUseRemoteContextStorage(mode, skipRemote)
-        val metadata = if(remote) remoteMetadataForOperation(kind, key, operation)
-            else localMetadataForOperation(kind, key, operation)
+        val scope = ContextAccess.requireScopeOrNull(
+            operation,
+            kind,
+            key
+        ) ?: return
+        val metadata = resourceMetadataOrNull(kind, key, mode, skipRemote, operation)
         if(metadata == null)
         {
             if(scope.enforcementMode == ContextAccessEnforcementMode.REQUIRE_ENROLLMENT)
@@ -341,9 +281,7 @@ object ContextBank
         {
             throw ContextAccessDeniedException(operation, kind, key)
         }
-        val exists = if(remote) remoteResourceExistsForOperation(kind, key, operation)
-            else resourceExistsLocally(kind, key)
-        if(!exists)
+        if(!shouldUseRemotePersistence(mode, skipRemote) && !resourceExistsLocally(kind, key))
         {
             throw ContextAccessDeniedException(
                 operation,
@@ -352,39 +290,234 @@ object ContextBank
                 ContextAccessDenialReason.INVALID_METADATA
             )
         }
+        if(shouldUseRemotePersistence(mode, skipRemote))
+        {
+            requireRemoteResourceExists(kind, key, operation)
+        }
     }
 
     /**
-     * Enforce CREATE/WRITE authority before write-back callbacks or storage operations.
+     * Confirm remote resource presence on the metadata plane before allowing a
+     * protected value operation. A missing presence capability fails closed so
+     * an orphaned remote sidecar cannot authorize an operation.
      *
-     * @param kind Kind of resource being changed.
-     * @param key ContextBank storage key.
-     * @param mode Storage mode for the resource.
-     * @param skipRemote Whether the caller explicitly bypasses remote storage.
+     * @param kind [ContextResourceKind] being checked.
+     * @param key ContextBank key for the resource.
+     * @param operation [ContextAccessOperation] being authorized.
      */
-    private suspend fun authorizeResourceMutation(
+    private suspend fun requireRemoteResourceExists(
         kind: ContextResourceKind,
+        key: String,
+        operation: ContextAccessOperation
+    )
+    {
+        val backend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+            ?: throw ContextAccessDeniedException(
+                operation,
+                kind,
+                key,
+                ContextAccessDenialReason.METADATA_UNAVAILABLE
+            )
+        val exists = try
+        {
+            backend.resourceExists(kind, key)
+        }
+
+        catch(e: ContextAccessDeniedException)
+        {
+            throw ContextAccessDeniedException(operation, kind, key, e.reason)
+        }
+
+        when(exists)
+        {
+            true -> Unit
+            false -> throw ContextAccessDeniedException(
+                operation,
+                kind,
+                key,
+                ContextAccessDenialReason.INVALID_METADATA
+            )
+            null -> throw ContextAccessDeniedException(
+                operation,
+                kind,
+                key,
+                ContextAccessDenialReason.METADATA_UNAVAILABLE
+            )
+        }
+    }
+
+    /**
+     * Check that local authorization metadata is attached to a live resource.
+     *
+     * @param kind [ContextResourceKind] being checked.
+     * @param key ContextBank key for the resource.
+     * @return `true` when a payload, file, or retrieval binding exists.
+     */
+    private fun resourceExistsLocally(kind: ContextResourceKind, key: String): Boolean
+    {
+        return when(kind)
+        {
+            ContextResourceKind.CONTEXT_WINDOW -> bank.containsKey(key) ||
+                retrievalFunctions.containsKey(key) ||
+                File("${TPipeConfig.getLorebookDir()}/$key.bank").exists()
+            ContextResourceKind.TODO_LIST -> todoList.containsKey(key) ||
+                File("${TPipeConfig.getTodoListDir()}/$key.todo").exists()
+            ContextResourceKind.BANKED_CONTEXT -> true
+        }
+    }
+
+    /**
+     * Enforce write access for a page mutation. A newly-created local page may
+     * use CREATE, while updates require WRITE. Legacy pages remain shared.
+     *
+     * @param key ContextBank key being mutated.
+     * @param mode [StorageMode] used to locate the resource.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     */
+    private suspend fun authorizeContextMutation(
         key: String,
         mode: StorageMode,
         skipRemote: Boolean
     )
     {
-        val scope = ContextAccess.requireScopeOrNull(ContextAccessOperation.WRITE, kind, key) ?: return
-        val remote = shouldUseRemoteContextStorage(mode, skipRemote)
-        val metadata = if(remote) remoteMetadataForOperation(kind, key, ContextAccessOperation.WRITE)
-            else localMetadataForOperation(kind, key, ContextAccessOperation.WRITE)
+        val scope = ContextAccess.requireScopeOrNull(
+            ContextAccessOperation.WRITE,
+            ContextResourceKind.CONTEXT_WINDOW,
+            key
+        ) ?: return
+        val metadata = resourceMetadataOrNull(
+            ContextResourceKind.CONTEXT_WINDOW,
+            key,
+            mode,
+            skipRemote,
+            ContextAccessOperation.WRITE
+        )
         if(metadata == null)
         {
             if(scope.enforcementMode == ContextAccessEnforcementMode.LEGACY_COMPATIBLE)
             {
                 return
             }
-            val exists = if(remote)
-                remoteResourceExistsForOperation(kind, key, ContextAccessOperation.WRITE)
-                else resourceExistsLocally(kind, key)
+
+            val exists = resourceExistsForAuthorization(
+                ContextResourceKind.CONTEXT_WINDOW,
+                key,
+                mode,
+                skipRemote
+            )
+
             throw ContextAccessDeniedException(
-                if(exists) ContextAccessOperation.WRITE else ContextAccessOperation.CREATE,
-                kind,
+                if(exists == false) ContextAccessOperation.CREATE else ContextAccessOperation.WRITE,
+                ContextResourceKind.CONTEXT_WINDOW,
+                key,
+                ContextAccessDenialReason.METADATA_UNAVAILABLE
+            )
+        }
+
+        // Refuse before consulting the value backend when the caller has no
+        // possible mutation right. The presence check itself is metadata-plane
+        // state and never returns the protected ContextWindow.
+        if(!scope.allows(ContextAccessOperation.CREATE, metadata) &&
+            !scope.allows(ContextAccessOperation.WRITE, metadata))
+        {
+            throw ContextAccessDeniedException(ContextAccessOperation.WRITE, ContextResourceKind.CONTEXT_WINDOW, key)
+        }
+
+        val resourceExists = if(shouldUseRemotePersistence(mode, skipRemote))
+        {
+            val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+                ?: throw ContextAccessDeniedException(
+                    ContextAccessOperation.WRITE,
+                    ContextResourceKind.CONTEXT_WINDOW,
+                    key,
+                    ContextAccessDenialReason.METADATA_UNAVAILABLE
+                )
+
+            try
+            {
+                metadataBackend.resourceExists(ContextResourceKind.CONTEXT_WINDOW, key)
+                    ?: throw ContextAccessDeniedException(
+                        mutationFailureOperation(scope, metadata),
+                        ContextResourceKind.CONTEXT_WINDOW,
+                        key,
+                        ContextAccessDenialReason.METADATA_UNAVAILABLE
+                    )
+            }
+
+            catch(e: ContextAccessDeniedException)
+            {
+                throw ContextAccessDeniedException(
+                    mutationFailureOperation(scope, metadata),
+                    ContextResourceKind.CONTEXT_WINDOW,
+                    key,
+                    e.reason
+                )
+            }
+        }
+
+        else
+        {
+            bank.containsKey(key) || retrievalFunctions.containsKey(key) ||
+                File("${TPipeConfig.getLorebookDir()}/$key.bank").exists()
+        }
+
+        val operation = if(!resourceExists)
+        {
+            ContextAccessOperation.CREATE
+        }
+
+        else
+        {
+            ContextAccessOperation.WRITE
+        }
+
+        if(!scope.allows(operation, metadata))
+        {
+            throw ContextAccessDeniedException(operation, ContextResourceKind.CONTEXT_WINDOW, key)
+        }
+    }
+
+    /**
+     * Enforce write access for a todo-list mutation. Todo creation is treated
+     * as CREATE when no local todo value or file exists.
+     *
+     * @param key ContextBank key being mutated.
+     * @param mode [StorageMode] used to locate the resource.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     */
+    private suspend fun authorizeTodoMutation(
+        key: String,
+        mode: StorageMode,
+        skipRemote: Boolean
+    )
+    {
+        val scope = ContextAccess.requireScopeOrNull(
+            ContextAccessOperation.WRITE,
+            ContextResourceKind.TODO_LIST,
+            key
+        ) ?: return
+        val metadata = resourceMetadataOrNull(
+            ContextResourceKind.TODO_LIST,
+            key,
+            mode,
+            skipRemote,
+            ContextAccessOperation.WRITE
+        )
+        if(metadata == null)
+        {
+            if(scope.enforcementMode == ContextAccessEnforcementMode.LEGACY_COMPATIBLE)
+            {
+                return
+            }
+            val exists = resourceExistsForAuthorization(
+                ContextResourceKind.TODO_LIST,
+                key,
+                mode,
+                skipRemote
+            )
+            throw ContextAccessDeniedException(
+                if(exists == false) ContextAccessOperation.CREATE else ContextAccessOperation.WRITE,
+                ContextResourceKind.TODO_LIST,
                 key,
                 ContextAccessDenialReason.METADATA_UNAVAILABLE
             )
@@ -393,30 +526,65 @@ object ContextBank
         if(!scope.allows(ContextAccessOperation.CREATE, metadata) &&
             !scope.allows(ContextAccessOperation.WRITE, metadata))
         {
-            throw ContextAccessDeniedException(ContextAccessOperation.WRITE, kind, key)
+            throw ContextAccessDeniedException(ContextAccessOperation.WRITE, ContextResourceKind.TODO_LIST, key)
         }
-        val exists = if(remote)
+
+        val resourceExists = if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            val failureOperation = if(scope.allows(ContextAccessOperation.CREATE, metadata) &&
-                !scope.allows(ContextAccessOperation.WRITE, metadata))
+            val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+                ?: throw ContextAccessDeniedException(
+                    ContextAccessOperation.WRITE,
+                    ContextResourceKind.TODO_LIST,
+                    key,
+                    ContextAccessDenialReason.METADATA_UNAVAILABLE
+                )
+            try
             {
-                ContextAccessOperation.CREATE
+                metadataBackend.resourceExists(ContextResourceKind.TODO_LIST, key)
+                    ?: throw ContextAccessDeniedException(
+                        mutationFailureOperation(scope, metadata),
+                        ContextResourceKind.TODO_LIST,
+                        key,
+                        ContextAccessDenialReason.METADATA_UNAVAILABLE
+                    )
             }
-            else
+            catch(e: ContextAccessDeniedException)
             {
-                ContextAccessOperation.WRITE
+                throw ContextAccessDeniedException(
+                    mutationFailureOperation(scope, metadata),
+                    ContextResourceKind.TODO_LIST,
+                    key,
+                    e.reason
+                )
             }
-            remoteResourceExistsForOperation(kind, key, failureOperation)
         }
-        else resourceExistsLocally(kind, key)
-        val operation = if(exists) ContextAccessOperation.WRITE else ContextAccessOperation.CREATE
+        else
+        {
+            todoList.containsKey(key) || File("${TPipeConfig.getTodoListDir()}/$key.todo").exists()
+        }
+        val operation = if(!resourceExists)
+        {
+            ContextAccessOperation.CREATE
+        }
+        else
+        {
+            ContextAccessOperation.WRITE
+        }
         if(!scope.allows(operation, metadata))
         {
-            throw ContextAccessDeniedException(operation, kind, key)
+            throw ContextAccessDeniedException(operation, ContextResourceKind.TODO_LIST, key)
         }
     }
 
-    /** Authorize a trusted, explicitly enrolled resource creation. */
+    /**
+     * Authorize a typed create operation against proposed resource metadata.
+     *
+     * @param kind Kind of resource being created.
+     * @param key ContextBank key for the new resource.
+     * @param metadata Proposed authorization metadata.
+     * @param mode [StorageMode] used to store the resource.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     */
     private fun authorizeCreate(
         kind: ContextResourceKind,
         key: String,
@@ -425,18 +593,47 @@ object ContextBank
         skipRemote: Boolean
     )
     {
-        val scope = ContextAccess.requireScopeOrNull(ContextAccessOperation.CREATE, kind, key)
+        val scope = ContextAccess.requireScopeOrNull(
+            ContextAccessOperation.CREATE,
+            kind,
+            key
+        )
         validateCreationMetadata(kind, key, metadata)
-        if(scope != null && !scope.allows(ContextAccessOperation.CREATE, metadata))
+        if(scope == null) return
+        if(!scope.allows(ContextAccessOperation.CREATE, metadata))
         {
-            throw ContextAccessDeniedException(ContextAccessOperation.CREATE, kind, key)
+            throw ContextAccessDeniedException(
+                ContextAccessOperation.CREATE,
+                kind,
+                key
+            )
+        }
+        if(shouldUseRemotePersistence(mode, skipRemote) &&
+            remotePersistenceBackendOrNull() !is ContextResourceMetadataBackend)
+        {
+            throw ContextAccessDeniedException(
+                ContextAccessOperation.CREATE,
+                kind,
+                key,
+                ContextAccessDenialReason.METADATA_UNAVAILABLE
+            )
         }
     }
 
-    /** Reject unsupported metadata versions before creating or enrolling a value. */
-    private fun validateCreationMetadata(kind: ContextResourceKind, key: String, metadata: ContextResourceMetadata)
+    /**
+     * Reject metadata that this TPipe build cannot safely interpret.
+     *
+     * @param kind Kind of resource being created.
+     * @param key ContextBank key for the new resource.
+     * @param metadata Proposed metadata to validate.
+     */
+    private fun validateCreationMetadata(
+        kind: ContextResourceKind,
+        key: String,
+        metadata: ContextResourceMetadata
+    )
     {
-        if(metadata.schemaVersion != ContextResourceMetadata.CURRENT_SCHEMA_VERSION || metadata.resourceKind != kind)
+        if(metadata.schemaVersion != ContextResourceMetadata.CURRENT_SCHEMA_VERSION)
         {
             throw ContextAccessDeniedException(
                 ContextAccessOperation.CREATE,
@@ -447,7 +644,14 @@ object ContextBank
         }
     }
 
-    /** Reject a typed create if either its payload or sidecar already exists. */
+    /**
+     * Reject creation when either a payload or an enrollment sidecar exists.
+     *
+     * @param kind Kind of resource being created.
+     * @param key ContextBank key for the new resource.
+     * @param mode [StorageMode] used to check for an existing payload.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     */
     private suspend fun ensureResourceDoesNotExist(
         kind: ContextResourceKind,
         key: String,
@@ -455,25 +659,143 @@ object ContextBank
         skipRemote: Boolean
     )
     {
-        val remote = shouldUseRemoteContextStorage(mode, skipRemote)
-        val existingMetadata = if(remote)
-            remoteMetadataForOperation(kind, key, ContextAccessOperation.CREATE)
-            else localMetadataForOperation(kind, key, ContextAccessOperation.CREATE)
-        val exists = if(remote)
-            remoteResourceExistsForOperation(kind, key, ContextAccessOperation.CREATE)
-            else resourceExistsLocally(kind, key)
-        if(existingMetadata != null || exists)
+        val existingMetadata = try
         {
-            throw IllegalStateException("Context resource '$key' already exists and cannot be created again.")
+            if(shouldUseRemotePersistence(mode, skipRemote))
+            {
+                requireMetadataBackendForCreation(kind, key).getResourceMetadata(kind, key)
+            }
+            else
+            {
+                LocalContextResourceMetadataStore.getResourceMetadata(kind, key)
+            }
+        }
+        catch(exception: ContextAccessDeniedException)
+        {
+            throw ContextAccessDeniedException(
+                ContextAccessOperation.CREATE,
+                kind,
+                key,
+                exception.reason
+            )
+        }
+
+        if(existingMetadata != null &&
+            (existingMetadata.schemaVersion != ContextResourceMetadata.CURRENT_SCHEMA_VERSION ||
+                existingMetadata.resourceKind != kind))
+        {
+            throw ContextAccessDeniedException(
+                ContextAccessOperation.CREATE,
+                kind,
+                key,
+                ContextAccessDenialReason.INVALID_METADATA
+            )
+        }
+
+        val resourceExists = resourceExistsForAuthorization(kind, key, mode, skipRemote)
+        if(existingMetadata != null || resourceExists == true)
+        {
+            throw IllegalStateException(
+                "Context resource '$key' already exists and cannot be created again."
+            )
+        }
+        if(shouldUseRemotePersistence(mode, skipRemote) && resourceExists == null)
+        {
+            throw ContextAccessDeniedException(
+                ContextAccessOperation.CREATE,
+                kind,
+                key,
+                ContextAccessDenialReason.METADATA_UNAVAILABLE
+            )
         }
     }
 
     /**
-     * Reject APIs that expose a mutable value reference to scoped callers.
+     * Resolve a remote metadata capability required for enrolled creation.
+     *
+     * @param kind Kind of resource being created.
+     * @param key ContextBank key for the new resource.
+     * @return The configured metadata-capable persistence backend.
      */
-    private fun rejectUnsafeResourceReference(kind: ContextResourceKind, key: String)
+    private fun requireMetadataBackendForCreation(
+        kind: ContextResourceKind,
+        key: String
+    ): ContextResourceMetadataBackend
     {
-        if(ContextAccess.requireScopeOrNull(ContextAccessOperation.READ, kind, key) != null)
+        return remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+            ?: throw ContextAccessDeniedException(
+                ContextAccessOperation.CREATE,
+                kind,
+                key,
+                ContextAccessDenialReason.METADATA_UNAVAILABLE
+            )
+    }
+
+    /**
+     * Select the only possible mutation operation when presence cannot be classified.
+     *
+     * @param scope Scope whose mutation rights are being inspected.
+     * @param metadata Resource metadata used to compare CREATE and WRITE rights.
+     * @return CREATE when only creation is possible; otherwise WRITE.
+     */
+    private fun mutationFailureOperation(
+        scope: ContextAccessScope,
+        metadata: ContextResourceMetadata
+    ): ContextAccessOperation
+    {
+        return if(scope.allows(ContextAccessOperation.CREATE, metadata) &&
+            !scope.allows(ContextAccessOperation.WRITE, metadata))
+        {
+            ContextAccessOperation.CREATE
+        }
+        else
+        {
+            ContextAccessOperation.WRITE
+        }
+    }
+
+    /**
+     * Resolve resource presence without retrieving a protected value.
+     *
+     * @param kind Kind of resource being checked.
+     * @param key ContextBank key for the resource.
+     * @param mode [StorageMode] used to locate the resource.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     * @return `true` or `false` when presence is known, otherwise `null`.
+     */
+    private suspend fun resourceExistsForAuthorization(
+        kind: ContextResourceKind,
+        key: String,
+        mode: StorageMode,
+        skipRemote: Boolean
+    ): Boolean?
+    {
+        if(shouldUseRemotePersistence(mode, skipRemote))
+        {
+            return (remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend)
+                ?.resourceExists(kind, key)
+        }
+        return resourceExistsLocally(kind, key)
+    }
+
+    /**
+     * Reject APIs that would let a secured caller retain a mutable reference.
+     *
+     * @param kind Resource kind whose reference was requested.
+     * @param key ContextBank storage key.
+     * @throws ContextAccessDeniedException When a scope is active.
+     */
+    private fun rejectUnsafeReference(
+        kind: ContextResourceKind,
+        key: String
+    )
+    {
+        val scope = ContextAccess.requireScopeOrNull(
+            ContextAccessOperation.READ,
+            kind,
+            key
+        )
+        if(scope != null)
         {
             throw ContextAccessDeniedException(
                 ContextAccessOperation.READ,
@@ -484,8 +806,15 @@ object ContextBank
         }
     }
 
-    /** Require enumeration authority before consulting a remote key index. */
-    private fun requireRemoteMetadataCapabilityForEnumeration(kind: ContextResourceKind)
+    /**
+     * Reject a secured remote enumeration before the remote key listing is
+     * requested when the backend cannot expose authorization metadata.
+     *
+     * @param kind [ContextResourceKind] being enumerated.
+     */
+    private fun requireRemoteMetadataCapabilityForEnumeration(
+        kind: ContextResourceKind
+    )
     {
         val scope = ContextAccess.requireScopeOrNull(
             ContextAccessOperation.ENUMERATE,
@@ -513,7 +842,16 @@ object ContextBank
         }
     }
 
-    /** Filter local or remote key candidates before returning them to a scoped caller. */
+    /**
+     * Filter keys without exposing protected resources that the current scope
+     * cannot enumerate. Legacy keys with no sidecar remain visible.
+     *
+     * @param keys Candidate keys returned by local or remote storage.
+     * @param kind [ContextResourceKind] represented by [keys].
+     * @param skipRemote Whether to bypass configured remote persistence.
+     * @param forceRemote Whether every key should use remote storage metadata.
+     * @return Keys visible to the active scope.
+     */
     private suspend fun filterVisibleKeys(
         keys: List<String>,
         kind: ContextResourceKind,
@@ -528,20 +866,21 @@ object ContextBank
         ) ?: return keys
         return keys.distinct().filter { key ->
             val mode = if(forceRemote) StorageMode.REMOTE else getStorageMode(key)
-            val remote = shouldUseRemoteContextStorage(mode, skipRemote)
-            val metadata = if(remote)
-                remoteMetadataForOperation(kind, key, ContextAccessOperation.ENUMERATE)
-                else localMetadataForOperation(kind, key, ContextAccessOperation.ENUMERATE)
+            val metadata = resourceMetadataOrNull(
+                kind,
+                key,
+                mode,
+                skipRemote,
+                ContextAccessOperation.ENUMERATE
+            )
             if(metadata == null)
             {
                 scope.enforcementMode == ContextAccessEnforcementMode.LEGACY_COMPATIBLE
             }
             else
             {
-                val exists = if(remote)
-                    remoteResourceExistsForOperation(kind, key, ContextAccessOperation.ENUMERATE)
-                    else resourceExistsLocally(kind, key)
-                exists && scope.allows(ContextAccessOperation.ENUMERATE, metadata)
+                resourceExistsForAuthorization(kind, key, mode, skipRemote) == true &&
+                    scope.allows(ContextAccessOperation.ENUMERATE, metadata)
             }
         }
     }
@@ -555,18 +894,6 @@ object ContextBank
     private fun getPageMutex(key: String): Mutex
     {
         return pageMutexes.computeIfAbsent(key) { Mutex() }
-    }
-
-    /** Resolve a client-only lock for remote create operations. */
-    private fun getRemoteCreateMutex(key: String): Mutex
-    {
-        return remoteCreateMutexes.computeIfAbsent(key) { Mutex() }
-    }
-
-    /** Resolve a client-only lock for remote todo-list creation. */
-    private fun getRemoteTodoCreateMutex(key: String): Mutex
-    {
-        return remoteTodoCreateMutexes.computeIfAbsent(key) { Mutex() }
     }
 
     /**
@@ -714,16 +1041,18 @@ object ContextBank
     }
 
     /**
-     * Resolve the page keys a scoped caller may remove from the cache.
+     * Resolve the page keys that a scoped caller may remove from the cache.
      *
-     * Cache maintenance can be an implicit side effect of reads and writes,
-     * so authorization is evaluated before entering the global cache lock.
+     * Cache maintenance is a side effect of otherwise unrelated reads and
+     * writes, so it must not inherit unrestricted process-wide authority. The
+     * metadata checks happen before taking [cacheMutex]; this keeps sidecar I/O
+     * out of the global cache critical section.
      *
      * @return Authorized cached page keys, or `null` when no scope is active.
      */
     private suspend fun authorizedContextEvictionKeys(): Set<String>?
     {
-        ContextAccess.requireScopeOrNull(
+        val scope = ContextAccess.requireScopeOrNull(
             ContextAccessOperation.DELETE,
             ContextResourceKind.CONTEXT_WINDOW,
             "<eviction>"
@@ -732,11 +1061,12 @@ object ContextBank
         val candidates = storageMetadata.values
             .filter { it.storageMode == StorageMode.DISK_WITH_CACHE && bank.containsKey(it.key) }
         val authorized = mutableSetOf<String>()
+
         for(candidate in candidates)
         {
             try
             {
-                authorizeResourceAccess(
+                authorize(
                     ContextResourceKind.CONTEXT_WINDOW,
                     candidate.key,
                     ContextAccessOperation.DELETE,
@@ -745,26 +1075,29 @@ object ContextBank
                 )
                 authorized += candidate.key
             }
+
             catch(e: CancellationException)
             {
                 throw e
             }
+
             catch(_: Exception)
             {
-                // Protected or unavailable resources must remain cached.
+                // A protected or unavailable resource must remain cached.
             }
         }
+
         return authorized
     }
 
     /**
-     * Resolve the todo keys a scoped caller may remove from the cache.
+     * Resolve the todo keys that a scoped caller may remove from the cache.
      *
      * @return Authorized cached todo keys, or `null` when no scope is active.
      */
     private suspend fun authorizedTodoEvictionKeys(): Set<String>?
     {
-        ContextAccess.requireScopeOrNull(
+        val scope = ContextAccess.requireScopeOrNull(
             ContextAccessOperation.DELETE,
             ContextResourceKind.TODO_LIST,
             "<eviction>"
@@ -777,7 +1110,7 @@ object ContextBank
         {
             try
             {
-                authorizeResourceAccess(
+                authorize(
                     ContextResourceKind.TODO_LIST,
                     candidate.key,
                     ContextAccessOperation.DELETE,
@@ -792,7 +1125,7 @@ object ContextBank
             }
             catch(_: Exception)
             {
-                // Protected or unavailable resources must remain cached.
+                // A protected or unavailable resource must remain cached.
             }
         }
         return authorized
@@ -812,40 +1145,43 @@ object ContextBank
 
     /**
      * Enforce cache eviction policy while holding [cacheMutex].
+     *
+     * @param authorizedKeys Optional keys that the active scope may evict.
      */
     private fun enforceEvictionPolicyLocked(authorizedKeys: Set<String>? = null)
     {
         if(cacheConfig.evictionPolicy == EvictionPolicy.MANUAL)
-            {
+        {
             return
-            }
+        }
 
         while(bank.size > cacheConfig.maxEntries)
-            {
+        {
             if(evictLeastValuableLocked(authorizedKeys) == 0L)
-                {
+            {
                 break
-                }
             }
+        }
 
         var totalBytes = bank.values.sumOf { estimateSize(it) }
 
         while(totalBytes > cacheConfig.maxMemoryBytes && bank.isNotEmpty())
-            {
+        {
             val evictedSize = evictLeastValuableLocked(authorizedKeys)
             if(evictedSize == 0L)
-                {
+            {
                 break
-                }
-            totalBytes -= evictedSize
             }
+            totalBytes -= evictedSize
+        }
     }
 
     /**
      * Evict the least valuable entry from memory based on configured eviction policy.
      * Only evicts entries with DISK_WITH_CACHE storage mode.
      *
-     * @return Size in bytes of the evicted entry, or 0 if nothing was evicted
+     * @param authorizedKeys Optional keys that the active scope may evict.
+     * @return Size in bytes of the evicted entry, or 0 if nothing was evicted.
      */
     private fun evictLeastValuableLocked(authorizedKeys: Set<String>? = null): Long
     {
@@ -855,24 +1191,24 @@ object ContextBank
             .filter { authorizedKeys == null || it.key in authorizedKeys }
 
         if(candidates.isEmpty())
-            {
+        {
             return 0L
-            }
+        }
 
         val toEvict = when(cacheConfig.evictionPolicy)
-            {
+        {
             EvictionPolicy.LRU -> candidates.minByOrNull { it.lastAccessed }
             EvictionPolicy.LFU -> candidates.minByOrNull { it.accessCount }
             EvictionPolicy.FIFO -> candidates.minByOrNull { it.key }
             else -> null
-            }
+        }
 
         if(toEvict != null)
-            {
+        {
             val size = estimateSize(bank[toEvict.key])
             bank.remove(toEvict.key)
             return size
-            }
+        }
 
         return 0L
     }
@@ -892,250 +1228,11 @@ object ContextBank
 
 
     /**
-     * Create and enroll a new [ContextWindow] using explicit authorization metadata.
-     *
-     * @param key Storage key for the new context window.
-     * @param metadata Opaque authorization metadata to enroll with the value.
-     * @param window Initial context window value.
-     * @param mode Storage mode controlling local or remote persistence.
-     * @param skipRemote Whether to bypass configured remote storage.
-     */
-    fun createContextWindow(
-        key: String,
-        metadata: ContextResourceMetadata,
-        window: ContextWindow,
-        mode: StorageMode = StorageMode.MEMORY_ONLY,
-        skipRemote: Boolean = false
-    )
-    {
-        ContextAccess.runBlockingWithCurrentScope {
-            createContextWindowSuspend(key, metadata, window, mode, skipRemote)
-        }
-    }
-
-    /**
-     * Suspend-safe creation of an enrolled context window.
-     *
-     * @param key Storage key for the new context window.
-     * @param metadata Opaque authorization metadata to enroll with the value.
-     * @param window Initial context window value.
-     * @param mode Storage mode controlling local or remote persistence.
-     * @param skipRemote Whether to bypass configured remote storage.
-     */
-    suspend fun createContextWindowSuspend(
-        key: String,
-        metadata: ContextResourceMetadata,
-        window: ContextWindow,
-        mode: StorageMode = StorageMode.MEMORY_ONLY,
-        skipRemote: Boolean = false
-    )
-    {
-        require(key.isNotBlank()) { "Context resource key must not be blank." }
-        validateCreationMetadata(ContextResourceKind.CONTEXT_WINDOW, key, metadata)
-        val activeScope = ContextAccess.requireScopeOrNull(
-            ContextAccessOperation.CREATE,
-            ContextResourceKind.CONTEXT_WINDOW,
-            key
-        )
-        val storedWindow = if(activeScope == null) window else window.deepCopy()
-
-        if(shouldUseRemoteContextStorage(mode, skipRemote))
-        {
-            getRemoteCreateMutex(key).withLock {
-                authorizeCreate(ContextResourceKind.CONTEXT_WINDOW, key, metadata, mode, skipRemote)
-                ensureResourceDoesNotExist(ContextResourceKind.CONTEXT_WINDOW, key, mode, skipRemote)
-                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-                    ?: throw IllegalStateException("Remote persistence backend does not support resource metadata.")
-                metadataBackend.putResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key, metadata)
-                try
-                {
-                    requireRemotePersistenceBackend().putContextWindow(key, storedWindow)
-                }
-                catch(exception: Throwable)
-                {
-                    runCatching {
-                        metadataBackend.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
-                    }
-                    throw exception
-                }
-                updateMetadata(key, mode)
-            }
-            return
-        }
-
-        getPageMutex(key).withLock {
-            authorizeCreate(ContextResourceKind.CONTEXT_WINDOW, key, metadata, mode, skipRemote)
-            ensureResourceDoesNotExist(ContextResourceKind.CONTEXT_WINDOW, key, mode, skipRemote)
-            val bankPath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
-            try
-            {
-                when(mode)
-                {
-                    StorageMode.MEMORY_ONLY -> bank[key] = storedWindow
-                    StorageMode.MEMORY_AND_DISK ->
-                    {
-                        MemoryPersistence.writeMemoryFile(bankPath, serialize(storedWindow))
-                        bank[key] = storedWindow
-                    }
-                    StorageMode.DISK_ONLY -> MemoryPersistence.writeMemoryFile(bankPath, serialize(storedWindow))
-                    StorageMode.DISK_WITH_CACHE ->
-                    {
-                        MemoryPersistence.writeMemoryFile(bankPath, serialize(storedWindow))
-                        bank[key] = storedWindow
-                    }
-                    StorageMode.REMOTE -> Unit
-                }
-                LocalContextResourceMetadataStore.putResourceMetadata(
-                    ContextResourceKind.CONTEXT_WINDOW,
-                    key,
-                    metadata
-                )
-            }
-            catch(exception: Throwable)
-            {
-                bank.remove(key)
-                if(mode != StorageMode.MEMORY_ONLY)
-                {
-                    MemoryPersistence.deleteMemoryFile(bankPath)
-                }
-                runCatching {
-                    LocalContextResourceMetadataStore.deleteResourceMetadata(
-                        ContextResourceKind.CONTEXT_WINDOW,
-                        key
-                    )
-                }
-                throw exception
-            }
-            updateMetadata(key, mode)
-        }
-
-        if(mode == StorageMode.DISK_WITH_CACHE)
-        {
-            enforceEvictionPolicy()
-        }
-    }
-
-    /**
-     * Create and enroll a new [TodoList] using explicit authorization metadata.
-     *
-     * @param key Storage key for the new todo list.
-     * @param metadata Opaque authorization metadata to enroll with the value.
-     * @param todoList Initial todo-list value.
-     * @param mode Storage mode controlling local or remote persistence.
-     * @param skipRemote Whether to bypass configured remote storage.
-     */
-    fun createTodoList(
-        key: String,
-        metadata: ContextResourceMetadata,
-        todoList: TodoList,
-        mode: StorageMode = StorageMode.MEMORY_ONLY,
-        skipRemote: Boolean = false
-    )
-    {
-        ContextAccess.runBlockingWithCurrentScope {
-            createTodoListSuspend(key, metadata, todoList, mode, skipRemote)
-        }
-    }
-
-    /**
-     * Suspend-safe creation of an enrolled [TodoList].
-     *
-     * @param key Storage key for the new todo list.
-     * @param metadata Opaque authorization metadata to enroll with the value.
-     * @param todoList Initial todo-list value.
-     * @param mode Storage mode controlling local or remote persistence.
-     * @param skipRemote Whether to bypass configured remote storage.
-     */
-    suspend fun createTodoListSuspend(
-        key: String,
-        metadata: ContextResourceMetadata,
-        todoList: TodoList,
-        mode: StorageMode = StorageMode.MEMORY_ONLY,
-        skipRemote: Boolean = false
-    )
-    {
-        require(key.isNotBlank()) { "Context resource key must not be blank." }
-        validateCreationMetadata(ContextResourceKind.TODO_LIST, key, metadata)
-        val activeScope = ContextAccess.requireScopeOrNull(
-            ContextAccessOperation.CREATE,
-            ContextResourceKind.TODO_LIST,
-            key
-        )
-        val storedTodoList = if(activeScope == null) todoList else todoList.deepCopy()
-
-        if(shouldUseRemoteContextStorage(mode, skipRemote))
-        {
-            getRemoteTodoCreateMutex(key).withLock {
-                authorizeCreate(ContextResourceKind.TODO_LIST, key, metadata, mode, skipRemote)
-                ensureResourceDoesNotExist(ContextResourceKind.TODO_LIST, key, mode, skipRemote)
-                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-                    ?: throw IllegalStateException("Remote persistence backend does not support resource metadata.")
-                metadataBackend.putResourceMetadata(ContextResourceKind.TODO_LIST, key, metadata)
-                try
-                {
-                    requireRemotePersistenceBackend().putTodoList(key, storedTodoList)
-                }
-                catch(exception: Throwable)
-                {
-                    runCatching {
-                        metadataBackend.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
-                    }
-                    throw exception
-                }
-                updateMetadata(key, mode)
-            }
-            return
-        }
-
-        getTodoMutex(key).withLock {
-            authorizeCreate(ContextResourceKind.TODO_LIST, key, metadata, mode, skipRemote)
-            ensureResourceDoesNotExist(ContextResourceKind.TODO_LIST, key, mode, skipRemote)
-            val todoPath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
-            try
-            {
-                when(mode)
-                {
-                    StorageMode.MEMORY_ONLY -> ContextBank.todoList[key] = storedTodoList
-                    StorageMode.MEMORY_AND_DISK ->
-                    {
-                        MemoryPersistence.writeMemoryFile(todoPath, serialize(storedTodoList))
-                        ContextBank.todoList[key] = storedTodoList
-                    }
-                    StorageMode.DISK_ONLY -> MemoryPersistence.writeMemoryFile(todoPath, serialize(storedTodoList))
-                    StorageMode.DISK_WITH_CACHE ->
-                    {
-                        MemoryPersistence.writeMemoryFile(todoPath, serialize(storedTodoList))
-                        ContextBank.todoList[key] = storedTodoList
-                    }
-                    StorageMode.REMOTE -> Unit
-                }
-                LocalContextResourceMetadataStore.putResourceMetadata(ContextResourceKind.TODO_LIST, key, metadata)
-            }
-            catch(exception: Throwable)
-            {
-                ContextBank.todoList.remove(key)
-                if(mode != StorageMode.MEMORY_ONLY)
-                {
-                    MemoryPersistence.deleteMemoryFile(todoPath)
-                }
-                runCatching {
-                    LocalContextResourceMetadataStore.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
-                }
-                throw exception
-            }
-            updateMetadata(key, mode)
-        }
-
-        if(mode == StorageMode.DISK_WITH_CACHE)
-        {
-            enforceTodoListEvictionPolicy()
-        }
-    }
-
-    /**
      * Retrieve the existing banked context window reference.
      * This is a blocking compatibility wrapper and should not be used from coroutine-heavy internal code.
      * Use [getBankedContextWindowSuspend] internally instead.
+     *
+     * @return The current banked context window reference.
      */
     fun getBankedContextWindow() : ContextWindow
     {
@@ -1146,6 +1243,8 @@ object ContextBank
 
     /**
      * Get a copy of the existing banked context window.
+     *
+     * @return A copy of the banked context window.
      */
     fun copyBankedContextWindow() : ContextWindow?
     {
@@ -1160,7 +1259,7 @@ object ContextBank
      */
     suspend fun getBankedContextWindowSuspend(copy: Boolean = true): ContextWindow
     {
-        authorizeResourceAccess(
+        authorize(
             ContextResourceKind.BANKED_CONTEXT,
             "<banked-context>",
             ContextAccessOperation.READ,
@@ -1169,7 +1268,7 @@ object ContextBank
         )
         if(!copy)
         {
-            rejectUnsafeResourceReference(ContextResourceKind.BANKED_CONTEXT, "<banked-context>")
+            rejectUnsafeReference(ContextResourceKind.BANKED_CONTEXT, "<banked-context>")
         }
         swapMutex.withLock {
             return snapshotContextWindow(bankedContextWindow, copy)
@@ -1179,10 +1278,13 @@ object ContextBank
     /**
      * Retrieve the raw shared banked context window reference.
      * This is unsafe unless the caller guarantees exclusive access.
+     *
+     * @return The shared banked context window reference.
+     * @throws ContextAccessDeniedException When called from a secured scope.
      */
     fun getBankedContextWindowReference() : ContextWindow
     {
-        rejectUnsafeResourceReference(ContextResourceKind.BANKED_CONTEXT, "<banked-context>")
+        rejectUnsafeReference(ContextResourceKind.BANKED_CONTEXT, "<banked-context>")
         return bankedContextWindow
     }
 
@@ -1199,13 +1301,18 @@ object ContextBank
      */
     fun emplace(key: String, window: ContextWindow, mode: StorageMode, skipRemote: Boolean = false)
     {
-        ContextAccess.runBlockingWithCurrentScope {
-            authorizeResourceMutation(ContextResourceKind.CONTEXT_WINDOW, key, mode, skipRemote)
-        }
-        if(!skipRemote && (mode == StorageMode.REMOTE || TPipeConfig.useRemoteMemoryGlobally))
+        if(ContextAccess.currentScope() != null ||
+            ContextAccess.currentUnscopedPolicy() == ContextAccessUnscopedPolicy.DENY)
         {
-            runBlocking {
-                requireRemotePersistenceBackend().putContextWindow(key, window)
+            ContextAccess.runBlockingWithCurrentScope {
+                emplaceSuspend(key, window, mode, skipRemote, useWriteBack = false)
+            }
+            return
+        }
+        if(shouldUseRemotePersistence(mode, skipRemote))
+        {
+            ContextAccess.runBlockingWithCurrentScope {
+                emplaceSuspend(key, window, mode, skipRemote, useWriteBack = false)
             }
             return
         }
@@ -1273,6 +1380,7 @@ object ContextBank
      * @param window Context window to store.
      * @param mode Storage mode controlling memory and disk persistence behavior.
      * @param skipRemote If true, skip remote delegation even if configured.
+     * @param useWriteBack If true, invoke a writeback callback registered for the key.
      */
     suspend fun emplaceSuspend(
         key: String,
@@ -1282,7 +1390,6 @@ object ContextBank
         useWriteBack: Boolean = true
     )
     {
-        authorizeResourceMutation(ContextResourceKind.CONTEXT_WINDOW, key, mode, skipRemote)
         val activeScope = ContextAccess.requireScopeOrNull(
             ContextAccessOperation.WRITE,
             ContextResourceKind.CONTEXT_WINDOW,
@@ -1292,19 +1399,27 @@ object ContextBank
         val writeBackFunction = if(useWriteBack) writeBackFunctions[key] else null
         if(writeBackFunction != null)
         {
-            writeBackFunction(key, storedWindow)
+            getPageMutex(key).withLock {
+                authorizeContextMutation(key, mode, skipRemote)
+                writeBackFunction(key, storedWindow)
+            }
             return
         }
 
-        if(!skipRemote && (mode == StorageMode.REMOTE || TPipeConfig.useRemoteMemoryGlobally))
+        if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            requireRemotePersistenceBackend().putContextWindow(key, storedWindow)
+            getPageMutex(key).withLock {
+                authorizeContextMutation(key, mode, skipRemote)
+                requireRemotePersistenceBackend().putContextWindow(key, storedWindow)
+                updateMetadata(key, mode)
+            }
             return
         }
 
         val bankDir = "${TPipeConfig.getLorebookDir()}/${key}.bank"
 
         getPageMutex(key).withLock {
+            authorizeContextMutation(key, mode, skipRemote)
             when(mode)
             {
                 StorageMode.MEMORY_ONLY ->
@@ -1334,6 +1449,146 @@ object ContextBank
         }
 
         updateMetadata(key, mode)
+
+        if(mode == StorageMode.DISK_WITH_CACHE)
+        {
+            enforceEvictionPolicy()
+        }
+    }
+
+    /**
+     * Create a new ContextWindow and enroll it with authorization metadata.
+     *
+     * This is the preferred creation path for secured callers. Existing
+     * [emplace] APIs remain available for legacy-compatible updates.
+     *
+     * @param key Storage key for the new [ContextWindow].
+     * @param metadata [ContextResourceMetadata] to enroll with the resource.
+     * @param window Initial [ContextWindow] payload.
+     * @param mode [StorageMode] controlling memory, disk, or remote storage.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     */
+    fun createContextWindow(
+        key: String,
+        metadata: ContextResourceMetadata,
+        window: ContextWindow,
+        mode: StorageMode = StorageMode.MEMORY_ONLY,
+        skipRemote: Boolean = false
+    )
+    {
+        ContextAccess.runBlockingWithCurrentScope {
+            createContextWindowSuspend(key, metadata, window, mode, skipRemote)
+        }
+    }
+
+    /**
+     * Suspend-safe creation of an enrolled [ContextWindow].
+     *
+     * @param key Storage key for the new [ContextWindow].
+     * @param metadata [ContextResourceMetadata] to enroll with the resource.
+     * @param window Initial [ContextWindow] payload.
+     * @param mode [StorageMode] controlling memory, disk, or remote storage.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     */
+    suspend fun createContextWindowSuspend(
+        key: String,
+        metadata: ContextResourceMetadata,
+        window: ContextWindow,
+        mode: StorageMode = StorageMode.MEMORY_ONLY,
+        skipRemote: Boolean = false
+    )
+    {
+        require(metadata.resourceKind == ContextResourceKind.CONTEXT_WINDOW)
+        require(key.isNotBlank()) { "Context resource key must not be blank." }
+        validateCreationMetadata(ContextResourceKind.CONTEXT_WINDOW, key, metadata)
+        val activeScope = ContextAccess.requireScopeOrNull(
+            ContextAccessOperation.CREATE,
+            ContextResourceKind.CONTEXT_WINDOW,
+            key
+        )
+        val storedWindow = if(activeScope == null) window else window.deepCopy()
+
+        getPageMutex(key).withLock {
+            authorizeCreate(
+                ContextResourceKind.CONTEXT_WINDOW,
+                key,
+                metadata,
+                mode,
+                skipRemote
+            )
+            ensureResourceDoesNotExist(
+                ContextResourceKind.CONTEXT_WINDOW,
+                key,
+                mode,
+                skipRemote
+            )
+
+            if(shouldUseRemotePersistence(mode, skipRemote))
+            {
+                val backend = requireRemotePersistenceBackend()
+                val metadataBackend = requireMetadataBackendForCreation(
+                    ContextResourceKind.CONTEXT_WINDOW,
+                    key
+                )
+                metadataBackend.putResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key, metadata)
+                try
+                {
+                    backend.putContextWindow(key, storedWindow)
+                }
+                catch(exception: Throwable)
+                {
+                    runCatching {
+                        metadataBackend.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
+                    }
+                    throw exception
+                }
+                updateMetadata(key, mode)
+                return
+            }
+
+            val bankPath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
+            try
+            {
+                when(mode)
+                {
+                    StorageMode.MEMORY_ONLY -> bank[key] = storedWindow
+                    StorageMode.MEMORY_AND_DISK ->
+                    {
+                        MemoryPersistence.writeMemoryFile(bankPath, serialize(storedWindow))
+                        bank[key] = storedWindow
+                    }
+                    StorageMode.DISK_ONLY ->
+                        MemoryPersistence.writeMemoryFile(bankPath, serialize(storedWindow))
+                    StorageMode.DISK_WITH_CACHE ->
+                    {
+                        MemoryPersistence.writeMemoryFile(bankPath, serialize(storedWindow))
+                        bank[key] = storedWindow
+                    }
+                    StorageMode.REMOTE -> Unit
+                }
+                LocalContextResourceMetadataStore.putResourceMetadata(
+                    ContextResourceKind.CONTEXT_WINDOW,
+                    key,
+                    metadata
+                )
+            }
+            catch(exception: Throwable)
+            {
+                bank.remove(key)
+                if(mode != StorageMode.MEMORY_ONLY)
+                {
+                    MemoryPersistence.deleteMemoryFile(bankPath)
+                }
+                runCatching {
+                    LocalContextResourceMetadataStore.deleteResourceMetadata(
+                        ContextResourceKind.CONTEXT_WINDOW,
+                        key
+                    )
+                }
+                throw exception
+            }
+            updateMetadata(key, mode)
+        }
 
         if(mode == StorageMode.DISK_WITH_CACHE)
         {
@@ -1395,17 +1650,18 @@ object ContextBank
      */
     suspend fun deletePersistingBankKeySuspend(key: String, skipRemote: Boolean = false) : Boolean
     {
-        val mode = getStorageMode(key)
-        authorizeResourceAccess(
+        authorize(
             ContextResourceKind.CONTEXT_WINDOW,
             key,
             ContextAccessOperation.DELETE,
-            mode,
+            getStorageMode(key),
             skipRemote
         )
-        if(shouldUseRemoteContextStorage(mode, skipRemote))
+        if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            return requireRemotePersistenceBackend().deleteContextWindow(key)
+            return getPageMutex(key).withLock {
+                requireRemotePersistenceBackend().deleteContextWindow(key)
+            }
         }
 
         val bankDir = "${TPipeConfig.getLorebookDir()}/${key}.bank"
@@ -1427,25 +1683,36 @@ object ContextBank
         }
     }
 
-    /** Check whether a context page exists in its active local or remote store. */
+    /**
+     * Check whether a context page currently exists in memory, as a retrieval binding, or on disk.
+     *
+     * @param key Page key to inspect.
+     * @return True when the page exists in the active local or remote store.
+     */
     suspend fun contextWindowExistsSuspend(key: String): Boolean
     {
-        val mode = getStorageMode(key)
-        authorizeResourceAccess(
+        authorize(
             ContextResourceKind.CONTEXT_WINDOW,
             key,
             ContextAccessOperation.READ,
-            mode,
+            getStorageMode(key),
             skipRemote = false
         )
-        if(shouldUseRemoteContextStorage(mode, skipRemote = false))
+        if(shouldUseRemotePersistence(getStorageMode(key), skipRemote = false))
         {
-            return requireRemotePersistenceBackend().getContextWindow(key) != null
+            return getPageMutex(key).withLock {
+                requireRemotePersistenceBackend().getContextWindow(key) != null
+            }
         }
         return contextWindowExistsLocallySuspend(key)
     }
 
-    /** Check whether a context page exists here without consulting remote persistence. */
+    /**
+     * Check whether a context page exists in this process without consulting a remote backend.
+     *
+     * @param key Page key to inspect.
+     * @return True when the page exists in local memory, retrieval bindings, or on disk.
+     */
     internal suspend fun contextWindowExistsLocallySuspend(key: String): Boolean
     {
         return getPageMutex(key).withLock {
@@ -1474,7 +1741,7 @@ object ContextBank
             key
         )
         val mode = getStorageMode(key)
-        if(shouldUseRemoteContextStorage(mode, skipRemote = false))
+        if(shouldUseRemotePersistence(mode, skipRemote = false))
         {
             return getPageMutex(key).withLock {
                 val backend = remotePersistenceBackendOrNull()
@@ -1517,25 +1784,36 @@ object ContextBank
         }
     }
 
-    /** Check whether a todo list exists in its active local or remote store. */
+    /**
+     * Check whether a todo list currently exists in memory or on disk.
+     *
+     * @param key Todo key to inspect.
+     * @return True when the todo list exists in the active local or remote store.
+     */
     suspend fun todoListExistsSuspend(key: String): Boolean
     {
-        val mode = getStorageMode(key)
-        authorizeResourceAccess(
+        authorize(
             ContextResourceKind.TODO_LIST,
             key,
             ContextAccessOperation.READ,
-            mode,
+            getStorageMode(key),
             skipRemote = false
         )
-        if(shouldUseRemoteContextStorage(mode, skipRemote = false))
+        if(shouldUseRemotePersistence(getStorageMode(key), skipRemote = false))
         {
-            return requireRemotePersistenceBackend().getTodoList(key) != null
+            return getTodoMutex(key).withLock {
+                requireRemotePersistenceBackend().getTodoList(key) != null
+            }
         }
         return todoListExistsLocallySuspend(key)
     }
 
-    /** Check whether a todo list exists here without consulting remote persistence. */
+    /**
+     * Check whether a todo list exists in this process without consulting a remote backend.
+     *
+     * @param key Todo key to inspect.
+     * @return True when the todo list exists in local memory or on disk.
+     */
     internal suspend fun todoListExistsLocallySuspend(key: String): Boolean
     {
         return getTodoMutex(key).withLock {
@@ -1558,37 +1836,25 @@ object ContextBank
      */
     suspend fun deleteContextWindowSuspend(key: String, skipRemote: Boolean = false): Boolean
     {
-        authorizeResourceAccess(
+        authorize(
             ContextResourceKind.CONTEXT_WINDOW,
             key,
             ContextAccessOperation.DELETE,
             getStorageMode(key),
             skipRemote
         )
-        if(shouldUseRemoteContextStorage(getStorageMode(key), skipRemote))
+        if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            val existedRemotely = requireRemotePersistenceBackend().deleteContextWindow(key)
-            (remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend)
-                ?.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
             return getPageMutex(key).withLock {
+                val existedRemotely = requireRemotePersistenceBackend().deleteContextWindow(key)
                 val filePath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
                 val existedInMemory = bank.remove(key) != null
-                // Guard local disk work on actual file presence. An unconditional
-                // delete would create the sidecar lock file even for remote-only
-                // keys, touching local disk during a purely remote operation.
-                val existedOnDisk = if(File(filePath).exists())
-                {
-                    MemoryPersistence.deleteMemoryFile(filePath)
-                } else {
-                    false
-                }
+                val existedOnDisk = MemoryPersistence.deleteMemoryFile(filePath)
                 val existedAsRetrievalBinding = retrievalFunctions.remove(key) != null
                 writeBackFunctions.remove(key)
                 storageMetadata.remove(key)
-                if(LocalContextResourceMetadataStore.sidecarPath(ContextResourceKind.CONTEXT_WINDOW, key).let { File(it).exists() })
-                {
-                    LocalContextResourceMetadataStore.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
-                }
+                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+                metadataBackend?.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
                 existedRemotely || existedInMemory || existedOnDisk || existedAsRetrievalBinding
             }
         }
@@ -1615,34 +1881,23 @@ object ContextBank
      */
     suspend fun deleteTodoListSuspend(key: String, skipRemote: Boolean = false): Boolean
     {
-        authorizeResourceAccess(
+        authorize(
             ContextResourceKind.TODO_LIST,
             key,
             ContextAccessOperation.DELETE,
             getStorageMode(key),
             skipRemote
         )
-        if(shouldUseRemoteContextStorage(getStorageMode(key), skipRemote))
+        if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            val existedRemotely = requireRemotePersistenceBackend().deleteTodoList(key)
-            (remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend)
-                ?.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
             return getTodoMutex(key).withLock {
+                val existedRemotely = requireRemotePersistenceBackend().deleteTodoList(key)
                 val filePath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
                 val existedInMemory = todoList.remove(key) != null
-                // Guard local disk work on actual file presence so a purely remote
-                // delete never creates the sidecar lock file.
-                val existedOnDisk = if(File(filePath).exists())
-                {
-                    MemoryPersistence.deleteMemoryFile(filePath)
-                } else {
-                    false
-                }
+                val existedOnDisk = MemoryPersistence.deleteMemoryFile(filePath)
                 storageMetadata.remove(key)
-                if(LocalContextResourceMetadataStore.sidecarPath(ContextResourceKind.TODO_LIST, key).let { File(it).exists() })
-                {
-                    LocalContextResourceMetadataStore.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
-                }
+                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+                metadataBackend?.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
                 existedRemotely || existedInMemory || existedOnDisk
             }
         }
@@ -1674,7 +1929,7 @@ object ContextBank
         if(activeScope != null)
         {
             ContextAccess.runBlockingWithCurrentScope {
-                authorizeResourceAccess(
+                authorize(
                     ContextResourceKind.CONTEXT_WINDOW,
                     key,
                     ContextAccessOperation.DELETE,
@@ -1715,7 +1970,7 @@ object ContextBank
         {
             ContextAccess.runBlockingWithCurrentScope {
                 bank.keys.forEach { key ->
-                    authorizeResourceAccess(
+                    authorize(
                         ContextResourceKind.CONTEXT_WINDOW,
                         key,
                         ContextAccessOperation.DELETE,
@@ -1849,6 +2104,19 @@ object ContextBank
     }
 
     /**
+     * Return whether any known page is explicitly configured for remote storage.
+     *
+     * This is used by page-agnostic compatibility APIs, such as lock listings,
+     * that cannot receive a page key from their caller.
+     *
+     * @return True when at least one page has [StorageMode.REMOTE] metadata.
+     */
+    fun hasRemoteStorageMode(): Boolean
+    {
+        return storageMetadata.values.any { it.storageMode == StorageMode.REMOTE }
+    }
+
+    /**
      * Thread-safe version of setStorageMode().
      *
      * @param key The context bank key
@@ -1864,6 +2132,8 @@ object ContextBank
 
     /**
      * Update the banked context window with a new context.
+     *
+     * @param newContext New banked context window to store.
      */
     fun updateBankedContext(newContext: ContextWindow)
     {
@@ -1874,6 +2144,8 @@ object ContextBank
 
     /**
      * Safely update the banked context window using mutex.
+     *
+     * @param newContext New banked context window to store.
      */
     suspend fun updateBankedContextWithMutex(newContext: ContextWindow)
     {
@@ -1887,9 +2159,10 @@ object ContextBank
      */
     suspend fun updateBankedContextSuspend(newContext: ContextWindow)
     {
-        authorizeResourceMutation(
+        authorize(
             ContextResourceKind.BANKED_CONTEXT,
             "<banked-context>",
+            ContextAccessOperation.WRITE,
             StorageMode.MEMORY_ONLY,
             skipRemote = true
         )
@@ -1916,6 +2189,9 @@ object ContextBank
 
     /**
      * Function to safely bank swap inside a coroutine or multithreaded environment.
+     *
+     * @param key Page key to load into the banked context window.
+     * @param copy Whether to store a defensive copy.
      * @see swapBank
      */
     suspend fun swapBankWithMutex(key: String, copy: Boolean = true)
@@ -1933,9 +2209,10 @@ object ContextBank
      */
     suspend fun swapBankSuspend(key: String, copy: Boolean = true)
     {
-        authorizeResourceMutation(
+        authorize(
             ContextResourceKind.BANKED_CONTEXT,
             "<banked-context>",
+            ContextAccessOperation.WRITE,
             StorageMode.MEMORY_ONLY,
             skipRemote = true
         )
@@ -1947,6 +2224,11 @@ object ContextBank
 
     /**
      * Safely retrieve a context window from the bank using mutex.
+     *
+     * @param key Page key to retrieve.
+     * @param copy Whether to return a defensive copy.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     * @return The requested context window.
      */
     suspend fun getContextFromBankWithMutex(key: String, copy: Boolean = true, skipRemote: Boolean = false) : ContextWindow
     {
@@ -1957,6 +2239,11 @@ object ContextBank
 
     /**
      * Safely retrieve a todo list from the bank using mutex.
+     *
+     * @param key Todo-list key to retrieve.
+     * @param copy Whether to return a defensive copy.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     * @return The requested todo list.
      */
     suspend fun getPagedTodoListWithMutex(key: String, copy: Boolean = true, skipRemote: Boolean = false) : TodoList
     {
@@ -1974,6 +2261,7 @@ object ContextBank
      * @param copy If true, a deep copy will be made using serialization. Otherwise, return the reference directly.
      * Defaults to true.
      * @param skipRemote If true, skip remote delegation even if configured.
+     * @return The requested context window.
      */
     fun getContextFromBank(key: String, copy: Boolean = true, skipRemote: Boolean = false) : ContextWindow
     {
@@ -1992,17 +2280,16 @@ object ContextBank
      */
     suspend fun getContextFromBankSuspend(key: String, copy: Boolean = true, skipRemote: Boolean = false) : ContextWindow
     {
-        val mode = getStorageMode(key)
-        authorizeResourceAccess(
+        authorize(
             ContextResourceKind.CONTEXT_WINDOW,
             key,
             ContextAccessOperation.READ,
-            mode,
+            getStorageMode(key),
             skipRemote
         )
         if(!copy)
         {
-            rejectUnsafeResourceReference(ContextResourceKind.CONTEXT_WINDOW, key)
+            rejectUnsafeReference(ContextResourceKind.CONTEXT_WINDOW, key)
         }
         retrievalFunctions[key]?.let { function ->
             val context = function(key)
@@ -2011,12 +2298,20 @@ object ContextBank
             return snapshotContextWindow(context, copy)
         }
 
-        if(shouldUseRemoteContextStorage(mode, skipRemote))
+        val mode = getStorageMode(key)
+        if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            return snapshotContextWindow(
-                requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow(),
-                copy
-            )
+            return getPageMutex(key).withLock {
+                if(ContextLock.isPageLockedSuspend(key, skipRemote))
+                {
+                    return@withLock ContextWindow()
+                }
+
+                snapshotContextWindow(
+                    requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow(),
+                    copy
+                )
+            }
         }
 
         if(ContextLock.isPageLockedSuspend(key, skipRemote))
@@ -2051,24 +2346,25 @@ object ContextBank
         block: (ContextWindow) -> Unit
     ): ContextWindow
     {
-        authorizeResourceMutation(
+        authorize(
             ContextResourceKind.CONTEXT_WINDOW,
             key,
+            ContextAccessOperation.WRITE,
             getStorageMode(key),
             skipRemote
         )
-        rejectUnsafeResourceReference(ContextResourceKind.CONTEXT_WINDOW, key)
+        rejectUnsafeReference(ContextResourceKind.CONTEXT_WINDOW, key)
         return withContextWindowReferenceForContextLock(key, skipRemote, block)
     }
 
     /**
-     * Internal ContextLock maintenance path. It keeps the shared reference
-     * behind the page mutex without exposing it to scoped application callers.
+     * Internal lock-maintenance path that preserves ContextLock's independent
+     * metadata semantics without exposing a retained reference to callers.
      *
-     * @param key Page key whose context reference is used.
-     * @param skipRemote Whether configured remote storage should be bypassed.
-     * @param block Internal lock metadata mutation to apply.
-     * @return The context window used by the lock operation.
+     * @param key Page key whose reference is being accessed.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     * @param block Mutation or lock-maintenance operation to apply.
+     * @return The context window used by the lock-maintenance operation.
      */
     internal suspend fun withContextWindowReferenceForContextLock(
         key: String,
@@ -2078,12 +2374,13 @@ object ContextBank
     {
         return getPageMutex(key).withLock {
             val mode = getStorageMode(key)
-            val context = if(shouldUseRemoteContextStorage(mode, skipRemote))
+            val context = if(shouldUseRemotePersistence(mode, skipRemote))
             {
                 if(!skipRemote && ContextLock.isPageLockedSuspend(key, skipRemote))
                 {
                     return@withLock ContextWindow()
                 }
+
                 requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow()
             }
             else
@@ -2111,13 +2408,26 @@ object ContextBank
         block: (ContextWindow) -> Unit
     ): ContextWindow
     {
-        authorizeResourceMutation(ContextResourceKind.CONTEXT_WINDOW, key, mode, skipRemote)
-        if(shouldUseRemoteContextStorage(mode, skipRemote))
+        authorize(
+            ContextResourceKind.CONTEXT_WINDOW,
+            key,
+            ContextAccessOperation.WRITE,
+            mode,
+            skipRemote
+        )
+        if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            val remoteContext = requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow()
-            block(remoteContext)
-            requireRemotePersistenceBackend().putContextWindow(key, remoteContext)
-            return remoteContext.deepCopy()
+            return getPageMutex(key).withLock {
+                if(ContextLock.isPageLockedSuspend(key, skipRemote))
+                {
+                    return@withLock ContextWindow()
+                }
+
+                val remoteContext = requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow()
+                block(remoteContext)
+                requireRemotePersistenceBackend().putContextWindow(key, remoteContext)
+                remoteContext.deepCopy()
+            }
         }
 
         return getPageMutex(key).withLock {
@@ -2165,7 +2475,9 @@ object ContextBank
 
     /**
      * Access function to get all the pages that are stored inside the context bank.
+     *
      * @param skipRemote If true, skip remote keys even if configured.
+     * @return All visible page keys.
      */
     fun getPageKeys(skipRemote: Boolean = false) : List<String>
     {
@@ -2188,23 +2500,34 @@ object ContextBank
             "<enumeration>"
         )
         val localKeys = (bank.keys + retrievalFunctions.keys).distinct()
-        if(!skipRemote && (TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally || hasRemoteStorageMode()))
+        if(!skipRemote &&
+            (TPipeConfig.useRemoteMemoryGlobally ||
+                storageMetadata.values.any { it.storageMode == StorageMode.REMOTE }))
         {
             requireRemoteMetadataCapabilityForEnumeration(ContextResourceKind.CONTEXT_WINDOW)
             val remoteKeys = requireRemotePersistenceBackend().listContextWindowKeys()
-            return filterVisibleKeys(localKeys, ContextResourceKind.CONTEXT_WINDOW, skipRemote) +
-                filterVisibleKeys(remoteKeys, ContextResourceKind.CONTEXT_WINDOW, skipRemote, forceRemote = true)
+            return (filterVisibleKeys(localKeys, ContextResourceKind.CONTEXT_WINDOW, skipRemote) +
+                filterVisibleKeys(remoteKeys, ContextResourceKind.CONTEXT_WINDOW, skipRemote, forceRemote = true)).distinct()
         }
         return filterVisibleKeys(localKeys, ContextResourceKind.CONTEXT_WINDOW, skipRemote)
     }
 
-    /** Return local page keys to ContextLock without applying caller-scoped enumeration filtering. */
+    /**
+     * Return local page keys to [ContextLock] without applying agent authority.
+     *
+     * @return Local page keys known to this process.
+     */
     internal fun getPageKeysForContextLockSuspend(): List<String>
     {
         return (bank.keys + retrievalFunctions.keys).distinct()
     }
 
-    /** Require explicit enumeration authority for strict access-aware tools. */
+    /**
+     * Require explicit enumeration authority for strict access-aware tools.
+     * Legacy enumeration remains filtering-based for compatibility.
+     *
+     * @param kind Resource kind being enumerated.
+     */
     internal fun requireEnumerationAccess(kind: ContextResourceKind)
     {
         val scope = ContextAccess.requireScopeOrNull(
@@ -2221,21 +2544,13 @@ object ContextBank
                 ContextAccessDenialReason.MISSING_PERMISSION
             )
         }
-        val backend = remotePersistenceBackendOrNull()
-        if(backend !is ContextResourceMetadataBackend)
-        {
-            throw ContextAccessDeniedException(
-                ContextAccessOperation.ENUMERATE,
-                kind,
-                "<remote>",
-                ContextAccessDenialReason.METADATA_UNAVAILABLE
-            )
-        }
     }
 
     /**
      * Access function to get all the todo list keys that are stored inside the context bank.
+     *
      * @param skipRemote If true, skip remote keys even if configured.
+     * @return All visible todo-list keys.
      */
     fun getTodoListKeys(skipRemote: Boolean = false) : List<String>
     {
@@ -2258,12 +2573,14 @@ object ContextBank
             "<enumeration>"
         )
         val localKeys = todoList.keys.toList()
-        if(!skipRemote && (TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally || hasRemoteStorageMode()))
+        if(!skipRemote &&
+            (TPipeConfig.useRemoteMemoryGlobally ||
+                storageMetadata.values.any { it.storageMode == StorageMode.REMOTE }))
         {
             requireRemoteMetadataCapabilityForEnumeration(ContextResourceKind.TODO_LIST)
             val remoteKeys = requireRemotePersistenceBackend().listTodoListKeys()
-            return filterVisibleKeys(localKeys, ContextResourceKind.TODO_LIST, skipRemote) +
-                filterVisibleKeys(remoteKeys, ContextResourceKind.TODO_LIST, skipRemote, forceRemote = true)
+            return (filterVisibleKeys(localKeys, ContextResourceKind.TODO_LIST, skipRemote) +
+                filterVisibleKeys(remoteKeys, ContextResourceKind.TODO_LIST, skipRemote, forceRemote = true)).distinct()
         }
         return filterVisibleKeys(localKeys, ContextResourceKind.TODO_LIST, skipRemote)
     }
@@ -2280,13 +2597,14 @@ object ContextBank
     }
 
     /**
-     * Register trusted authorization metadata for a ContextBank resource.
+     * Register the opaque authorization metadata for a ContextBank resource.
      *
-     * Metadata registration does not change the stored payload. It enrolls the
-     * resource so scoped operations can authorize against its opaque identity.
+     * Registration is a trusted-host operation. It does not alter the stored
+     * ContextWindow or TodoList payload and is the explicit action that turns a
+     * legacy-shared resource into a protected resource.
      *
      * @param key ContextBank page or todo key.
-     * @param metadata Versioned resource metadata to persist.
+     * @param metadata Versioned metadata describing the resource.
      */
     fun registerResourceMetadata(key: String, metadata: ContextResourceMetadata)
     {
@@ -2296,20 +2614,25 @@ object ContextBank
     }
 
     /**
-     * Suspend-safe registration of trusted resource authorization metadata.
+     * Suspend-safe registration of authorization metadata.
      *
      * @param key ContextBank page or todo key.
-     * @param metadata Versioned resource metadata to persist.
+     * @param metadata Versioned metadata describing the resource.
      */
     suspend fun registerResourceMetadataSuspend(key: String, metadata: ContextResourceMetadata)
     {
         requireTrustedMetadataAdministration()
         require(key.isNotBlank()) { "Context resource key must not be blank." }
         val mode = getStorageMode(key)
-        if(shouldUseRemoteContextStorage(mode, skipRemote = false))
+        if(shouldUseRemotePersistence(mode, skipRemote = false))
         {
-            val backend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-                ?: throw IllegalStateException("Remote persistence backend does not support resource metadata.")
+            val backend = remotePersistenceBackendOrNull()
+            if(backend !is ContextResourceMetadataBackend)
+            {
+                throw IllegalStateException(
+                    "Remote resource metadata requires a ContextResourceMetadataBackend capability."
+                )
+            }
             backend.putResourceMetadata(metadata.resourceKind, key, metadata)
             return
         }
@@ -2317,11 +2640,13 @@ object ContextBank
     }
 
     /**
-     * Remove authorization metadata and return the resource to legacy-shared behavior.
+     * Remove authorization metadata. Removing a sidecar returns the resource
+     * to legacy-shared behavior; callers should use this only as a trusted
+     * administrative operation.
      *
      * @param key ContextBank page or todo key.
-     * @param kind Resource kind whose metadata should be removed.
-     * @return `true` if a sidecar was deleted.
+     * @param kind Resource kind whose metadata is being removed.
+     * @return `true` when a sidecar was deleted.
      */
     fun deleteResourceMetadata(key: String, kind: ContextResourceKind): Boolean
     {
@@ -2334,28 +2659,34 @@ object ContextBank
      * Suspend-safe removal of resource authorization metadata.
      *
      * @param key ContextBank page or todo key.
-     * @param kind Resource kind whose metadata should be removed.
-     * @return `true` if a sidecar was deleted.
+     * @param kind Resource kind whose metadata is being removed.
+     * @return `true` when a sidecar was deleted.
      */
     suspend fun deleteResourceMetadataSuspend(key: String, kind: ContextResourceKind): Boolean
     {
         requireTrustedMetadataAdministration()
         val mode = getStorageMode(key)
-        if(shouldUseRemoteContextStorage(mode, skipRemote = false))
+        if(shouldUseRemotePersistence(mode, skipRemote = false))
         {
-            val backend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-                ?: throw IllegalStateException("Remote persistence backend does not support resource metadata.")
+            val backend = remotePersistenceBackendOrNull()
+            if(backend !is ContextResourceMetadataBackend)
+            {
+                throw IllegalStateException(
+                    "Remote resource metadata requires a ContextResourceMetadataBackend capability."
+                )
+            }
             return backend.deleteResourceMetadata(kind, key)
         }
         return LocalContextResourceMetadataStore.deleteResourceMetadata(kind, key)
     }
 
     /**
-     * Read resource metadata for trusted host administration without exposing its payload.
+     * Resolve resource metadata for trusted administration and diagnostics.
+     * This method does not expose stored values.
      *
      * @param key ContextBank page or todo key.
      * @param kind Resource kind whose metadata is requested.
-     * @return Metadata, or `null` when the resource has no sidecar.
+     * @return Resource metadata, or `null` when no sidecar exists.
      */
     suspend fun getResourceMetadataSuspend(
         key: String,
@@ -2363,15 +2694,17 @@ object ContextBank
     ): ContextResourceMetadata?
     {
         requireTrustedMetadataAdministration()
-        val mode = getStorageMode(key)
-        if(shouldUseRemoteContextStorage(mode, skipRemote = false))
-        {
-            return remoteMetadataForOperation(kind, key, ContextAccessOperation.READ)
-        }
-        return LocalContextResourceMetadataStore.getResourceMetadata(kind, key)
+        return resourceMetadataOrNull(kind, key, getStorageMode(key), skipRemote = false)
     }
 
-    /** Read this server's local metadata without following configured remote storage. */
+    /**
+     * Read metadata from this process's local sidecar store without consulting remote persistence.
+     * This is used by [MemoryServer], whose metadata routes describe the server's local resources.
+     *
+     * @param key ContextBank page or todo key.
+     * @param kind Resource kind whose metadata is requested.
+     * @return Resource metadata, or `null` when no sidecar exists.
+     */
     internal suspend fun getLocalResourceMetadataSuspend(
         key: String,
         kind: ContextResourceKind
@@ -2381,7 +2714,12 @@ object ContextBank
         return LocalContextResourceMetadataStore.getResourceMetadata(kind, key)
     }
 
-    /** Register metadata in this server's local sidecar store. */
+    /**
+     * Register metadata in this process's local sidecar store without consulting remote persistence.
+     *
+     * @param key ContextBank page or todo key.
+     * @param metadata Versioned metadata describing the resource.
+     */
     internal suspend fun registerLocalResourceMetadataSuspend(
         key: String,
         metadata: ContextResourceMetadata
@@ -2392,7 +2730,13 @@ object ContextBank
         LocalContextResourceMetadataStore.putResourceMetadata(metadata.resourceKind, key, metadata)
     }
 
-    /** Delete metadata from this server's local sidecar store. */
+    /**
+     * Delete metadata from this process's local sidecar store without consulting remote persistence.
+     *
+     * @param key ContextBank page or todo key.
+     * @param kind Resource kind whose metadata is being removed.
+     * @return `true` when a sidecar was deleted.
+     */
     internal suspend fun deleteLocalResourceMetadataSuspend(
         key: String,
         kind: ContextResourceKind
@@ -2402,14 +2746,7 @@ object ContextBank
         return LocalContextResourceMetadataStore.deleteResourceMetadata(kind, key)
     }
 
-    /** Check local payload presence for the MemoryServer metadata plane. */
-    internal suspend fun localResourceExistsSuspend(kind: ContextResourceKind, key: String): Boolean
-    {
-        requireTrustedMetadataAdministration()
-        return resourceExistsLocally(kind, key)
-    }
-
-    /** Metadata changes are trusted-host operations, never execution-scope capabilities. */
+    /** Metadata administration is a host operation, never an agent capability. */
     private fun requireTrustedMetadataAdministration()
     {
         check(ContextAccess.currentScope() == null)
@@ -2419,12 +2756,15 @@ object ContextBank
     }
 
     /**
-     * Require access to a resource without reading its value.
+     * Require access to a resource without loading its value.
      *
-     * @param key ContextBank key.
+     * This is the common authorization hook for higher-level TPipe facilities
+     * such as secure PCP tools. It is a no-op when no opt-in scope is active.
+     *
+     * @param key ContextBank page or todo key.
      * @param kind Resource kind being accessed.
-     * @param operation Requested access operation.
-     * @param skipRemote Whether configured remote storage should be bypassed.
+     * @param operation Operation to authorize.
+     * @param skipRemote Whether remote storage should be bypassed.
      */
     suspend fun requireAccessSuspend(
         key: String,
@@ -2433,12 +2773,16 @@ object ContextBank
         skipRemote: Boolean = false
     )
     {
-        authorizeResourceAccess(kind, key, operation, getStorageMode(key), skipRemote)
+        authorize(kind, key, operation, getStorageMode(key), skipRemote)
     }
 
     /**
      * Get a todo list by it's page key.
+     *
+     * @param key Page key for the todo list.
+     * @param copy If true, return a deep copy instead of the shared reference.
      * @param skipRemote If true, skip remote delegation even if configured.
+     * @return The requested todo list or an empty [TodoList].
      */
     fun getPagedTodoList(key: String, copy: Boolean = true, skipRemote: Boolean = false) : TodoList
     {
@@ -2457,27 +2801,35 @@ object ContextBank
      */
     suspend fun getPagedTodoListSuspend(key: String, copy: Boolean = true, skipRemote: Boolean = false) : TodoList
     {
-        val mode = getStorageMode(key)
-        authorizeResourceAccess(
+        authorize(
             ContextResourceKind.TODO_LIST,
             key,
             ContextAccessOperation.READ,
-            mode,
+            getStorageMode(key),
             skipRemote
         )
         if(!copy)
         {
-            rejectUnsafeResourceReference(ContextResourceKind.TODO_LIST, key)
+            rejectUnsafeReference(ContextResourceKind.TODO_LIST, key)
         }
-        if(shouldUseRemoteContextStorage(mode, skipRemote))
+        if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            return snapshotTodoList(
-                requireRemotePersistenceBackend().getTodoList(key) ?: TodoList(),
-                copy
-            )
+            return getTodoMutex(key).withLock {
+                if(ContextLock.isPageLockedSuspend(key, skipRemote))
+                {
+                    return@withLock TodoList()
+                }
+
+                snapshotTodoList(
+                    requireRemotePersistenceBackend().getTodoList(key) ?: TodoList(),
+                    copy
+                )
+            }
         }
 
         trackAccess(key)
+        val mode = getStorageMode(key)
+
         return getTodoMutex(key).withLock {
             snapshotTodoList(loadTodoListForKeyLocked(key, mode), copy)
         }.also {
@@ -2516,8 +2868,15 @@ object ContextBank
     }
 
     /**
-     * Thread safe emplace call to emplace a todo list. Calls [emplaceTodoList] under the hood while invoking a mutex
-     * lock for safety. Shares the same params as [emplaceTodoList].
+     * Thread-safe emplace call to emplace a todo list. Calls [emplaceTodoList]
+     * under the hood while invoking a mutex lock for safety.
+     *
+     * @param key Bank key to write into.
+     * @param todoList [TodoList] to write into the page.
+     * @param allowUpdatesOnly Whether only existing tasks may be modified.
+     * @param allowCompletionsOnly Whether only completion state may be changed.
+     * @param persistToDisk Whether to persist the list to disk.
+     * @param skipRemote Whether to bypass configured remote persistence.
      */
     suspend fun emplaceWithMutex(
         key: String,
@@ -2624,18 +2983,28 @@ object ContextBank
         skipRemote: Boolean
     )
     {
-        authorizeResourceMutation(ContextResourceKind.TODO_LIST, key, mode, skipRemote)
-        if(shouldUseRemoteContextStorage(mode, skipRemote))
+        val activeScope = ContextAccess.requireScopeOrNull(
+            ContextAccessOperation.WRITE,
+            ContextResourceKind.TODO_LIST,
+            key
+        )
+        var todoListToEmplace = if(activeScope == null) todoList else todoList.deepCopy()
+        if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            requireRemotePersistenceBackend().putTodoList(key, todoList)
+            getTodoMutex(key).withLock {
+                authorizeTodoMutation(key, mode, skipRemote)
+                requireRemotePersistenceBackend().putTodoList(key, todoListToEmplace)
+                updateMetadata(key, mode)
+            }
+
             return
         }
 
         val todoPath = TPipeConfig.getTodoListDir()
         val fullFilePath = "${todoPath}/${key}.todo"
-        var todoListToEmplace = todoList
 
         getTodoMutex(key).withLock {
+            authorizeTodoMutation(key, mode, skipRemote)
             val bankedTasks = ContextBank.todoList[key]
             if(!replaceSnapshot && bankedTasks != null)
             {
@@ -2677,6 +3046,129 @@ object ContextBank
         }
 
         updateMetadata(key, mode)
+
+        if(mode == StorageMode.DISK_WITH_CACHE)
+        {
+            enforceTodoListEvictionPolicy()
+        }
+    }
+
+    /**
+     * Create a new [TodoList] and enroll it with authorization metadata.
+     *
+     * @param key Storage key for the new [TodoList].
+     * @param metadata [ContextResourceMetadata] to enroll with the resource.
+     * @param todoList Initial [TodoList] payload.
+     * @param mode [StorageMode] controlling memory, disk, or remote storage.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     */
+    fun createTodoList(
+        key: String,
+        metadata: ContextResourceMetadata,
+        todoList: TodoList,
+        mode: StorageMode = StorageMode.MEMORY_ONLY,
+        skipRemote: Boolean = false
+    )
+    {
+        ContextAccess.runBlockingWithCurrentScope {
+            createTodoListSuspend(key, metadata, todoList, mode, skipRemote)
+        }
+    }
+
+    /**
+     * Suspend-safe creation of an enrolled [TodoList].
+     *
+     * @param key Storage key for the new [TodoList].
+     * @param metadata [ContextResourceMetadata] to enroll with the resource.
+     * @param todoList Initial [TodoList] payload.
+     * @param mode [StorageMode] controlling memory, disk, or remote storage.
+     * @param skipRemote Whether to bypass configured remote persistence.
+     */
+    suspend fun createTodoListSuspend(
+        key: String,
+        metadata: ContextResourceMetadata,
+        todoList: TodoList,
+        mode: StorageMode = StorageMode.MEMORY_ONLY,
+        skipRemote: Boolean = false
+    )
+    {
+        require(metadata.resourceKind == ContextResourceKind.TODO_LIST)
+        require(key.isNotBlank()) { "Context resource key must not be blank." }
+        validateCreationMetadata(ContextResourceKind.TODO_LIST, key, metadata)
+        val activeScope = ContextAccess.requireScopeOrNull(
+            ContextAccessOperation.CREATE,
+            ContextResourceKind.TODO_LIST,
+            key
+        )
+        val storedTodoList = if(activeScope == null) todoList else todoList.deepCopy()
+
+        getTodoMutex(key).withLock {
+            authorizeCreate(ContextResourceKind.TODO_LIST, key, metadata, mode, skipRemote)
+            ensureResourceDoesNotExist(ContextResourceKind.TODO_LIST, key, mode, skipRemote)
+
+            if(shouldUseRemotePersistence(mode, skipRemote))
+            {
+                val backend = requireRemotePersistenceBackend()
+                val metadataBackend = requireMetadataBackendForCreation(ContextResourceKind.TODO_LIST, key)
+                metadataBackend.putResourceMetadata(ContextResourceKind.TODO_LIST, key, metadata)
+                try
+                {
+                    backend.putTodoList(key, storedTodoList)
+                }
+                catch(exception: Throwable)
+                {
+                    runCatching {
+                        metadataBackend.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
+                    }
+                    throw exception
+                }
+                updateMetadata(key, mode)
+                return
+            }
+
+            val todoPath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
+            try
+            {
+                when(mode)
+                {
+                    StorageMode.MEMORY_ONLY -> ContextBank.todoList[key] = storedTodoList
+                    StorageMode.MEMORY_AND_DISK ->
+                    {
+                        MemoryPersistence.writeMemoryFile(todoPath, serialize(storedTodoList))
+                        ContextBank.todoList[key] = storedTodoList
+                    }
+                    StorageMode.DISK_ONLY ->
+                        MemoryPersistence.writeMemoryFile(todoPath, serialize(storedTodoList))
+                    StorageMode.DISK_WITH_CACHE ->
+                    {
+                        MemoryPersistence.writeMemoryFile(todoPath, serialize(storedTodoList))
+                        ContextBank.todoList[key] = storedTodoList
+                    }
+                    StorageMode.REMOTE -> Unit
+                }
+                LocalContextResourceMetadataStore.putResourceMetadata(
+                    ContextResourceKind.TODO_LIST,
+                    key,
+                    metadata
+                )
+            }
+            catch(exception: Throwable)
+            {
+                ContextBank.todoList.remove(key)
+                if(mode != StorageMode.MEMORY_ONLY)
+                {
+                    MemoryPersistence.deleteMemoryFile(todoPath)
+                }
+                runCatching {
+                    LocalContextResourceMetadataStore.deleteResourceMetadata(
+                        ContextResourceKind.TODO_LIST,
+                        key
+                    )
+                }
+                throw exception
+            }
+            updateMetadata(key, mode)
+        }
 
         if(mode == StorageMode.DISK_WITH_CACHE)
         {
@@ -2768,6 +3260,9 @@ object ContextBank
 
     /**
      * Evict least valuable TodoList based on eviction policy.
+     *
+     * @param authorizedKeys Optional keys that the active scope may evict.
+     * @return `true` when a todo list was evicted.
      */
     private fun evictLeastValuableTodoListLocked(authorizedKeys: Set<String>? = null): Boolean
     {
@@ -2809,7 +3304,7 @@ object ContextBank
         if(activeScope != null)
         {
             ContextAccess.runBlockingWithCurrentScope {
-                authorizeResourceAccess(
+                authorize(
                     ContextResourceKind.TODO_LIST,
                     key,
                     ContextAccessOperation.DELETE,
@@ -2850,7 +3345,7 @@ object ContextBank
         {
             ContextAccess.runBlockingWithCurrentScope {
                 todoList.keys.forEach { key ->
-                    authorizeResourceAccess(
+                    authorize(
                         ContextResourceKind.TODO_LIST,
                         key,
                         ContextAccessOperation.DELETE,
@@ -3009,10 +3504,10 @@ object ContextBank
         ContextPersistenceRegistry.set(backend)
     }
 
-    /** Return the currently configured remote ContextBank backend, if any. */
+    /** Return the currently configured remote ContextBank backend. */
     fun getRemotePersistenceBackend(): ContextPersistenceBackend? = ContextPersistenceRegistry.get()
 
-    /** Clear the custom remote ContextBank backend. Legacy remote-memory flags remain unchanged. */
+    /** Clear the custom remote ContextBank backend. */
     fun clearRemotePersistenceBackend()
     {
         ContextPersistenceRegistry.clear()
@@ -3104,6 +3599,13 @@ object ContextBank
      */
     suspend fun fetchMergeSaveRemoteContext(key: String, localWindow: ContextWindow): Boolean
     {
+        authorize(
+            ContextResourceKind.CONTEXT_WINDOW,
+            key,
+            ContextAccessOperation.WRITE,
+            StorageMode.REMOTE,
+            skipRemote = false
+        )
         val backend = requireRemotePersistenceBackend()
         val remoteWindow = backend.getContextWindow(key)
         if(remoteWindow == null)

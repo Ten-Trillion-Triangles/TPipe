@@ -1,5 +1,6 @@
 package com.TTT.Pipeline
 
+import com.TTT.Context.ContextAccessDeniedException
 import com.TTT.Debug.EventPriorityMapper
 import com.TTT.Debug.FailureAnalysis
 import com.TTT.Debug.PipeTracer
@@ -54,7 +55,7 @@ import java.util.UUID
  * @param transport P2P transport identity for the participant.
  * @param requirements Security and compatibility requirements for the participant.
  */
-data class JunctionBinding(
+internal data class JunctionBinding(
     val roleName: String,
     val component: P2PInterface,
     val kind: JunctionBindingKind,
@@ -67,7 +68,7 @@ data class JunctionBinding(
 /**
  * Labels the runtime role that a Junction binding is serving.
  */
-enum class JunctionBindingKind
+internal enum class JunctionBindingKind
 {
     MODERATOR,
     PARTICIPANT,
@@ -76,6 +77,7 @@ enum class JunctionBindingKind
     VERIFIER,
     ADJUSTER,
     OUTPUT;
+
     companion object
     {
         /** ABI-stable ordinal count for the [JunctionBindingKind] enum. */
@@ -138,8 +140,19 @@ class Junction : P2PInterface
     private var defaultMaxNestedDepth = 8
     private var junctionMemoryPolicy = JunctionMemoryPolicy()
 
-    // Each custom role contract is independent so updating one role never
-    // replaces another role's prompt configuration.
+//==========================================Role Contract Auto-Injection==============================================
+
+    /**
+     * Custom system prompt overrides for each role's auto-injection target. When
+     * non-null, the auto-injector writes this prompt into the role's decision pipe
+     * instead of the corresponding `DEFAULT_<ROLE>_PROMPT` constant. When null,
+     * the role receives the default prompt. See
+     * `JunctionDefaults.kt` for the seven default constants and
+     * `JunctionContractAutoInjectionTest.kt` for the binding behavior contract.
+     *
+     * Each setter mutates only its own field — never the whole policy object —
+     * to preserve the silent-overwrite pitfall fix documented on `setSummaryAgent`.
+     */
     private var customModeratorSystemPrompt: String? = null
     private var customParticipantSystemPrompt: String? = null
     private var customPlannerSystemPrompt: String? = null
@@ -367,7 +380,6 @@ class Junction : P2PInterface
             binding.component.setStreamingCallbackForSession(callback)
         }
     }
-
     override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
     {
         moderatorBinding?.component?.removeStreamingCallbackRecursive(callback)
@@ -382,7 +394,7 @@ class Junction : P2PInterface
     override fun clearStreamingCallbacksRecursive()
     {
         moderatorBinding?.component?.clearStreamingCallbacksRecursive()
-        for (binding in participantBindings)
+        for(binding in participantBindings)
         {
             binding.component.clearStreamingCallbacksRecursive()
         }
@@ -721,11 +733,15 @@ class Junction : P2PInterface
     }
 
     /**
-     * Override the moderator role's default system prompt. Passing null restores
-     * the committed-main default prompt for the next moderator binding.
+     * Override the moderator role's default system prompt.
      *
-     * @param prompt Custom prompt, or null to use the default.
-     * @return This Junction for chaining.
+     * Pass `null` to re-enable the default prompt (`DEFAULT_MODERATOR_PROMPT`).
+     * The custom prompt is written into the moderator binding's decision pipe
+     * at bind time, but only if the developer hasn't already configured the
+     * pipe's own `systemPrompt`.
+     *
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This Junction object for method chaining.
      */
     fun setModeratorSystemPrompt(prompt: String?): Junction
     {
@@ -736,8 +752,8 @@ class Junction : P2PInterface
     /**
      * Override the participant role's default system prompt.
      *
-     * @param prompt Custom prompt, or null to use the default.
-     * @return This Junction for chaining.
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This Junction object for method chaining.
      */
     fun setParticipantSystemPrompt(prompt: String?): Junction
     {
@@ -748,8 +764,8 @@ class Junction : P2PInterface
     /**
      * Override the planner role's default system prompt.
      *
-     * @param prompt Custom prompt, or null to use the default.
-     * @return This Junction for chaining.
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This Junction object for method chaining.
      */
     fun setPlannerSystemPrompt(prompt: String?): Junction
     {
@@ -760,8 +776,8 @@ class Junction : P2PInterface
     /**
      * Override the actor role's default system prompt.
      *
-     * @param prompt Custom prompt, or null to use the default.
-     * @return This Junction for chaining.
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This Junction object for method chaining.
      */
     fun setActorSystemPrompt(prompt: String?): Junction
     {
@@ -772,8 +788,8 @@ class Junction : P2PInterface
     /**
      * Override the verifier role's default system prompt.
      *
-     * @param prompt Custom prompt, or null to use the default.
-     * @return This Junction for chaining.
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This Junction object for method chaining.
      */
     fun setVerifierSystemPrompt(prompt: String?): Junction
     {
@@ -784,8 +800,8 @@ class Junction : P2PInterface
     /**
      * Override the adjuster role's default system prompt.
      *
-     * @param prompt Custom prompt, or null to use the default.
-     * @return This Junction for chaining.
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This Junction object for method chaining.
      */
     fun setAdjusterSystemPrompt(prompt: String?): Junction
     {
@@ -796,8 +812,8 @@ class Junction : P2PInterface
     /**
      * Override the output role's default system prompt.
      *
-     * @param prompt Custom prompt, or null to use the default.
-     * @return This Junction for chaining.
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This Junction object for method chaining.
      */
     fun setOutputSystemPrompt(prompt: String?): Junction
     {
@@ -1790,21 +1806,38 @@ class Junction : P2PInterface
 //----------------------------------------------Internal Helpers---------------------------------------------------------
 
     /**
-     * Resolve the pipe in [pipeline] that should receive a role contract.
-     * Selection follows Pipeline's manual, explicit-flag, role, and fallback
-     * ordering so Junction does not overwrite a different pipe's prompt.
+     * Resolve the pipe in [pipeline] that should receive a contract prompt.
+     * Uses the same layered resolution as `Pipeline.execute`: manual
+     * `decisionPipeName` first, then `Pipe.isDecisionPipe`, then
+     * `PipeRole.Decision`, then heuristic scoring. Returns null if no
+     * decision pipe can be resolved.
+     *
+     * Verbatim port of `PumpStation.resolveDecisionPipeForInjection` at
+     * `PumpStation.kt:4651-4698`. Junction carries its own copy so the two
+     * harnesses can evolve independently; a future refactor could lift this
+     * helper into a shared location.
      */
     private fun resolveDecisionPipeForInjection(pipeline: Pipeline): Pipe?
     {
+        // 1. Manual override
         val manual = pipeline.decisionPipeName
         if(manual != null)
         {
-            val (index, pipe) = pipeline.getPipeByName(manual)
-            if(index >= 0 && pipe != null) return pipe
+            val (idx, pipe) = pipeline.getPipeByName(manual)
+            if(idx >= 0 && pipe != null) return pipe
         }
-        pipeline.getPipes().firstOrNull { it.isDecisionPipe }?.let { return it }
-        pipeline.getPipes().firstOrNull { it.pipeRole == com.TTT.Enums.PipeRole.Decision }?.let { return it }
-
+        // 2. isDecisionPipe flag
+        for(pipe in pipeline.getPipes())
+        {
+            if(pipe.isDecisionPipe) return pipe
+        }
+        // 3. pipeRole == Decision
+        for(pipe in pipeline.getPipes())
+        {
+            if(pipe.pipeRole == com.TTT.Enums.PipeRole.Decision) return pipe
+        }
+        // 4. Heuristic scoring fallback (only returns a pipe if it has
+        // a strong LLM signal — see `Pipeline.scoreDecisionPipeCandidates`).
         val pipes = pipeline.getPipes()
         if(pipes.isNotEmpty())
         {
@@ -1813,11 +1846,11 @@ class Junction : P2PInterface
             val namePattern = Regex("(?i)(decision|judge|dispatch|output|final)")
             for(pipe in pipes)
             {
-                val settings = pipe.toPipeSettings()
+                val s = pipe.toPipeSettings()
                 var score = 0
-                if(settings.provider != null && !settings.model.isNullOrEmpty()) score += 10
-                if(!settings.jsonOutput.isNullOrEmpty()) score += 5
-                if(!settings.systemPrompt.isNullOrEmpty()) score += 3
+                if(s.provider != null && !s.model.isNullOrEmpty()) score += 10
+                if(!s.jsonOutput.isNullOrEmpty()) score += 5
+                if(!s.systemPrompt.isNullOrEmpty()) score += 3
                 if(namePattern.containsMatchIn(pipe.pipeName)) score += 1
                 if(score > bestScore || (score == bestScore && score > 0 && bestPipe != null))
                 {
@@ -1827,10 +1860,35 @@ class Junction : P2PInterface
             }
             if(bestScore >= 10) return bestPipe
         }
+        // 5. Last-pipe fallback: in a single-pipe pipeline, the only pipe
+        // IS the decision pipe by definition. For multi-pipe pipelines
+        // without signals, we use the last pipe as a best-effort default.
         return pipes.lastOrNull()
     }
 
-    /** Resolve a supported container's contract-bearing decision pipe. */
+    /**
+     * Polymorphic decision-pipe resolver for arbitrary `P2PInterface` bindings.
+     *
+     * Each eligible container type contributes its contract-bearing pipe:
+     * - [Pipeline]: its own decision pipe via [resolveDecisionPipeForInjection].
+     * - [Manifold]: the manager pipeline's decision pipe, since the manager
+     *   originates the dispatch and its output is the contract surface Junction
+     *   reads.
+     * - [DistributionGrid]: the first registered pipeline's decision pipe,
+     *   resolved via `getPipelinesFromInterface()`. The grid's
+     *   `outcomeTransformationHook` is a post-execution transformer, not a
+     *   contract target, so it is not consulted here.
+     * - [PumpStation]: no-op for now. The path-resolving API to target a
+     *   single path's input pipeline is not yet exposed; conservative
+     *   eligibility to avoid injecting a misleading default prompt.
+     * - Junction, Splitter, Connector, MultiConnector, hand-rolled
+     *   P2PInterface: no-op. These containers don't expose a single
+     *   contract-bearing pipe surface; the developer must wire contracts
+     *   manually.
+     *
+     * @param component The bound `P2PInterface` to inspect.
+     * @return The decision pipe, or null when no eligible pipe exists.
+     */
     private fun resolveDecisionPipe(component: P2PInterface): Pipe?
     {
         return when(component)
@@ -1845,11 +1903,18 @@ class Junction : P2PInterface
     }
 
     /**
-     * Add a role contract at bind time without replacing developer-owned prompts.
+     * Write a contract prompt into the binding's decision pipe at bind time.
      *
-     * @param component The role's P2P component.
-     * @param customPrompt Explicit role override, or null for the role default.
-     * @param defaultPrompt The prompt used when no override is configured.
+     * Mirrors `PumpStation.autoInjectDefaultPrompt` at
+     * `PumpStation.kt:4709-4723`. Three rules:
+     * - If no decision pipe is resolvable via [resolveDecisionPipe], do nothing.
+     * - If the developer has already set a non-empty `systemPrompt` on the
+     *   decision pipe, respect their choice and do nothing.
+     * - Otherwise write `customPrompt ?: defaultPrompt` into the pipe.
+     *
+     * @param component The bound `P2PInterface` to inject into.
+     * @param customPrompt Developer-supplied override, or null for default.
+     * @param defaultPrompt The role's default prompt constant.
      */
     private fun autoInjectDefaultPrompt(
         component: P2PInterface,
@@ -1859,7 +1924,7 @@ class Junction : P2PInterface
     {
         val decisionPipe = resolveDecisionPipe(component) ?: return
         val existing = decisionPipe.toPipeSettings().systemPrompt
-        if(existing != null && existing.isNotEmpty()) return
+        if(existing != null && existing.isNotEmpty()) return  // developer pre-set wins
         decisionPipe.setSystemPrompt(customPrompt ?: defaultPrompt)
     }
 
@@ -2041,15 +2106,34 @@ class Junction : P2PInterface
                 ).apply {
                     metadata["junctionSummarizerContext"] = context
                 }
-                val result = runCatching {
+                val result = try
+                {
                     junctionMemoryPolicy.summaryAgent!!.executeLocal(agentInput)
                 }
-                result.getOrNull()?.text?.ifBlank { trimmedSeed } ?: trimmedSeed
+                catch(e: ContextAccessDeniedException)
+                {
+                    throw e
+                }
+                catch(_: Exception)
+                {
+                    null
+                }
+                result?.text?.ifBlank { trimmedSeed } ?: trimmedSeed
             }
             junctionMemoryPolicy.enableSummarization && junctionMemoryPolicy.summarizer != null ->
             {
-                runCatching { junctionMemoryPolicy.summarizer?.invoke(trimmedSeed).orEmpty() }
-                    .getOrDefault("")
+                try
+                {
+                    junctionMemoryPolicy.summarizer?.invoke(trimmedSeed).orEmpty()
+                }
+                catch(e: ContextAccessDeniedException)
+                {
+                    throw e
+                }
+                catch(_: Exception)
+                {
+                    ""
+                }
                     .ifBlank { trimmedSeed }
             }
             else -> trimmedSeed
@@ -3090,6 +3174,10 @@ class Junction : P2PInterface
         }
         catch(e: Exception)
         {
+            if(e is ContextAccessDeniedException)
+            {
+                throw e
+            }
             // Any participant failure is converted into a structured phase result so the recipe can stop
             // cleanly, trace the error, and preserve the workflow state for inspection.
             trace(
@@ -4018,6 +4106,10 @@ class Junction : P2PInterface
         }
         catch(e: Exception)
         {
+            if(e is ContextAccessDeniedException)
+            {
+                throw e
+            }
             // Participant failures are folded into a neutral opinion instead of crashing the entire harness so
             // the moderator can still inspect a partial round and decide how to continue.
             trace(
@@ -4246,6 +4338,10 @@ class Junction : P2PInterface
         }
         catch(e: Exception)
         {
+            if(e is ContextAccessDeniedException)
+            {
+                throw e
+            }
             discussionState.roundLog.add("Moderator directive failed: ${e.message}")
             buildDefaultDirective(voteResults)
         }

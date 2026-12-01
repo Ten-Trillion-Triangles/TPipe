@@ -10,7 +10,10 @@ enum class PumpStationControlTargetMode
     DeepestActive
 }
 
-/** Immutable description of the active foreground control route. */
+/**
+ * Immutable value-only description of the active foreground control route.
+ * Live PumpStation references are intentionally not exposed.
+ */
 data class PumpStationControlRoute(
     val targetRunId: String,
     val depth: Int,

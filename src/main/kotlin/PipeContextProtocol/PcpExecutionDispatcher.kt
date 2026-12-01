@@ -42,9 +42,10 @@ data class PcpRequestResult(
 )
 {
     /**
-     * Original in-process return value of a TPipe function call. Arbitrary Kotlin
-     * objects are not part of the PCP wire representation, so this field must
-     * remain transient and must not affect serialized results.
+     * Native return value available to in-process TPipe callers.
+     *
+     * This value is intentionally transient: arbitrary native objects cannot be represented by
+     * the PCP wire format and must not alter the serialized result contract.
      */
     @kotlinx.serialization.Transient
     var nativeOutput: Any? = null

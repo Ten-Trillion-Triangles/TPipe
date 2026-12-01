@@ -13,7 +13,7 @@ import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock as withProcessLock
+import kotlin.concurrent.withLock
 
 /**
  * File-system helpers dedicated to `.bank` and `.todo` persistence.
@@ -128,12 +128,17 @@ internal object MemoryPersistence
     {
         val normalizedTargetPath = targetPath.toAbsolutePath().normalize()
         val processLock = processLocks.computeIfAbsent(normalizedTargetPath) { ReentrantLock() }
-        return processLock.withProcessLock {
+        return processLock.withLock {
             withFileLock(normalizedTargetPath, shared, block)
         }
     }
 
-    /** Hold the sidecar lock without acquiring the in-process lock. */
+    /**
+     * Hold the sidecar lock without acquiring the in-process lock.
+     *
+     * This is used by the administrative persistence facade after it has acquired
+     * the per-file process lock for a complete checked transaction.
+     */
     internal fun <T> withFileLock(targetPath: Path, shared: Boolean, block: () -> T): T
     {
         val lockPath = targetPath.resolveSibling("${targetPath.fileName}${lockSuffix}")
@@ -153,12 +158,15 @@ internal object MemoryPersistence
         }
     }
 
-    /** Run an administrative transaction under the same in-process and sidecar locks as ordinary persistence. */
+    /**
+     * Run a complete administrative transaction while sharing the same in-process
+     * coordination as ordinary ContextBank persistence.
+     */
     internal fun <T> withExclusiveTransaction(targetPath: Path, block: () -> T): T
     {
         val normalizedTargetPath = targetPath.toAbsolutePath().normalize()
         val processLock = processLocks.computeIfAbsent(normalizedTargetPath) { ReentrantLock() }
-        return processLock.withProcessLock {
+        return processLock.withLock {
             withFileLock(normalizedTargetPath, shared = false, block)
         }
     }
@@ -236,17 +244,51 @@ internal object MemoryPersistence
     }
 
     /**
-     * Best-effort directory sync after a write or delete so replacement metadata is flushed when the platform allows it.
-     *
-     * @param directoryPath Parent directory of the managed file.
+     * Replace a file only when the file system guarantees an atomic move.
      */
+    internal fun moveTempFileAtomically(tempPath: Path, targetPath: Path)
+    {
+        Files.move(
+            tempPath,
+            targetPath,
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE
+        )
+    }
+
+    /**
+     * Write a uniquely-created temporary sibling and flush its bytes.
+     */
+    internal fun writeAdministrativeTempFile(targetPath: Path, content: String): Path
+    {
+        val tempPath = targetPath.resolveSibling("${targetPath.fileName}.${UUID.randomUUID()}.tmp")
+        try
+        {
+            FileChannel.open(
+                tempPath,
+                StandardOpenOption.CREATE_NEW,
+                StandardOpenOption.WRITE
+            ).use { fileChannel ->
+                val contentBuffer = ByteBuffer.wrap(content.toByteArray())
+                while(contentBuffer.hasRemaining()) fileChannel.write(contentBuffer)
+                fileChannel.force(true)
+            }
+            return tempPath
+        }
+        catch(exception: Exception)
+        {
+            Files.deleteIfExists(tempPath)
+            throw exception
+        }
+    }
+
+    /** Force the parent directory metadata to durable storage after a namespace mutation. */
     internal fun forceDirectorySync(directoryPath: Path?): Boolean
     {
         if(directoryPath == null || !Files.exists(directoryPath))
         {
             return false
         }
-
         return runCatching {
             FileChannel.open(directoryPath, StandardOpenOption.READ).use { fileChannel ->
                 fileChannel.force(true)

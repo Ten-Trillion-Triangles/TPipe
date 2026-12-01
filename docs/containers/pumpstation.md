@@ -12,11 +12,13 @@
   - [The Dispatch Agent Contract](#the-dispatch-agent-contract)
   - [The Path Execution Contract](#the-path-execution-contract)
   - [The Goal Agent Contract](#the-goal-agent-contract)
-  - [Implementation Plan Guidance](#implementation-plan-guidance)
+  - [The Post-Goal Agent Contract](#the-post-goal-agent-contract)
   - [The Health Agent Contract](#the-health-agent-contract)
   - [The Path-Safety Agent Contract](#the-path-safety-agent-contract)
   - [The Lorebook Agent Contract](#the-lorebook-agent-contract)
   - [The Summary Agent Contract](#the-summary-agent-contract)
+- [Prompt Transport and Latest Output](#prompt-transport-and-latest-output)
+- [Implementation Plan Guidance](#implementation-plan-guidance)
 - [PathObject and PathRequest](#pathobject-and-pathrequest)
 - [DSL Builder](#dsl-builder)
 - [DSL Block Reference](#dsl-block-reference)
@@ -145,7 +147,7 @@ All seven agent slots are optional. A pump station with no judge, no path-safety
 
 **What the judge receives:**
 
-A `MultimodalContent` built by `buildTurnContent()` (see `Pipeline/PumpStationHelpers.kt:677`). The text carries `turnSummary` (if non-blank) prefixed to a phase-specific question, currently `"Is the task complete? Decide based on the conversation history."` for the Judge phase. The `context.converseHistory` is the curated `turnHistory`. The `miniBankContext` is the current `miniBank`. The `metadata` map contains `taskState`, `phase`, `turnIndex`, `runId`, `isInitialTurn`, and `visiblePaths`.
+A `MultimodalContent` built by `buildTurnContent()` (see `Pipeline/PumpStationHelpers.kt:899`). The text carries `turnSummary` (if non-blank) prefixed to a phase-specific question, currently `"Is the task complete? Decide based on the conversation history."` for the Judge phase. History transport is controlled by `historyTransport`; `TextOnly` serializes history into `content.text`, `ContextOnly` attaches it to `context.converseHistory`, and `TextAndContext` carries both forms. The `miniBankContext` is the current `miniBank`. The `metadata` map contains `taskState`, `phase`, `turnIndex`, `runId`, `isInitialTurn`, and `visiblePaths`.
 
 **What the judge must output:**
 
@@ -236,6 +238,94 @@ If the harness cannot parse the dispatch output as `PathRequest`, it invokes `bu
 
 The error message the harness injects for an unknown path or invalid path request is built by `buildLlmErrorMessage` (`Pipeline/PumpStationHelpers.kt:743`). It is natural-language, names the available paths, and explains what a valid `PathRequest` looks like — the dispatch agent sees this on the next turn as part of `turnHistory`.
 
+Rejected dispatch-output visibility is controlled independently for durable history and the immediate repair request:
+
+```kotlin
+pumpStation("safe") {
+    retainRejectedDispatchOutputInTurnHistory = false
+    includeRejectedDispatchOutputInRepairPrompt = false
+}
+```
+
+When `retainRejectedDispatchOutputInTurnHistory` is false, recovery notices keep their corrective guidance but omit rejected model text. When `includeRejectedDispatchOutputInRepairPrompt` is false, the repair agent receives a generic parse-failure notice and the required schema without the previous output. Both settings default to `true` for compatibility. Raw dispatch results remain available in `DispatchCompleted` and trace data for programmer observability.
+
+### Prompt Transport and Latest Output
+
+PumpStation builds each judge, dispatch, and goal input through `buildTurnContent(history)`. `historyTransport` selects one representation for the supplied history:
+
+| Mode | `content.text` | `context.converseHistory` | Default |
+|---|---|---|---|
+| `PumpStationHistoryTransport.TextOnly` | Serialized history | Empty | Yes |
+| `PumpStationHistoryTransport.ContextOnly` | Phase text only | Structured history | No |
+| `PumpStationHistoryTransport.TextAndContext` | Serialized history | Structured history | No |
+
+The default avoids paying for duplicate history representations. Goal validation separately uses `goalHistorySource`, which defaults to `PumpStationGoalHistorySource.Curated` and supplies the curated `turnHistory`. Set it to `PumpStationGoalHistorySource.Full` when the goal agent must inspect the complete retained `rawTurnHistory`. The selected source is passed through the same `historyTransport` mode. This setting does not change judge/dispatch history or the post-goal input contracts.
+
+Dispatch input can include the latest prior agent output from `taskState.latestContent`. The controls are:
+
+| Setting | Default | Behavior |
+|---|---|---|
+| `latestContentInjectionEnabled` | `true` | Enables the latest-output block. |
+| `latestContentPosition` | `Suffix` | Places the block after the dispatch text. Other values are `Prefix`, `BeforeHistory`, and `AfterHistory`. |
+| `deduplicateLatestContentAgainstHistory` | `true` | Suppresses an exact latest-output match already present in `turnHistory`. |
+
+Configure the settings through fluent methods or the DSL:
+
+```kotlin
+val station = pumpStation("research") {
+    promptConfiguration {
+        historyTransport = PumpStationHistoryTransport.TextOnly
+        goalHistorySource = PumpStationGoalHistorySource.Curated
+        latestContentInjectionEnabled = true
+        latestContentPosition = PumpStationLatestContentPosition.Suffix
+        deduplicateLatestContentAgainstHistory = true
+    }
+}
+```
+
+The same configuration is available through `setHistoryTransport(...)`, `setGoalHistorySource(...)`, `setLatestContentInjectionEnabled(...)`, `setLatestContentPosition(...)`, and `setDeduplicateLatestContentAgainstHistory(...)` on `PumpStation`.
+
+### Implementation Plan Guidance
+
+`setImplementationPlan(plan: String?)` attaches stable implementation guidance to the station's judge, dispatch, and Pipeline-shaped goal agents. The value is trimmed before storage. A `null` or blank value clears the guidance. The setter returns the station for chaining and applies the overlay immediately to configured control-agent pipes.
+
+The selected pipes receive the following system-prompt block during `applySystemPrompt()`:
+
+```text
+Implementation plan:
+<trimmed plan text>
+```
+
+The overlay is applied to every pipe in `judgeAgent` and `dispatchAgent`, plus every pipe in `goalAgent` when the goal agent is a `Pipeline`. Intervention, health, lorebook, summary, pre-init, path-safety, and post-goal agents retain their own prompt configuration. The overlay is transient and rebuilt from each pipe's raw system prompt, which keeps repeated per-turn refreshes idempotent. See [Pipe System Prompt Processing](../core-concepts/pipe-class.md#system-prompt-processing).
+
+PumpStation prompt refreshes reuse a configured custom judge, dispatch, or goal prompt. The default prompt is selected only when the corresponding custom prompt is absent. The implementation-plan block is applied after that prompt is selected, so custom prompts and the plan remain present across refreshes. The refresh path is implemented in `Pipeline/PumpStationLoop.kt:83`; the plan setter and target selection are in `Pipeline/PumpStation.kt:3634`.
+
+Configure the plan through the fluent API or the DSL:
+
+```kotlin
+val station = PumpStation()
+    .setJudgeAgent(judgePipeline)
+    .setDispatchAgent(dispatchPipeline)
+    .setGoalAgent(goalPipeline)
+    .setImplementationPlan("Follow the declared research workflow and preserve source citations.")
+```
+
+```kotlin
+val station = pumpStation("research-station") {
+    judgeAgent = judgePipeline
+    dispatchAgent = dispatchPipeline
+    goalAgent = goalPipeline
+    implementationPlan("Follow the declared research workflow and preserve source citations.")
+    path("research") {
+        description = "Performs a single research query."
+        schema = "{\"query\": \"the question to research\"}"
+        setExecutionFunction { content, _, _, _ -> content }
+    }
+}
+```
+
+`getImplementationPlan()` returns the normalized value, or `null` when guidance is disabled. Plan mutation is permitted between executions. Calling `setImplementationPlan(...)` during `executeLocal(...)` throws `IllegalStateException`; the lifecycle guard is released after normal and exceptional exits. If applying the new plan fails, the previous plan is restored and the original error is rethrown. The DSL method is `PumpStationDsl.kt:823`, and builder-to-station wiring is `PumpStationDsl.kt:1265`.
+
 ### Dispatch Contract Shape: `PathExecutionShape`
 
 `PumpStation` runs in one of two dispatch contract shapes, selected by `pathExecutionShape` on the builder or `setPathExecutionShape(...)` on the station. The shape controls which prompt template the harness injects into the dispatch pipe, which parser the harness runs against the dispatch LLM's output, and which event types fire during the dispatch phase.
@@ -314,7 +404,7 @@ A path receives a `MultimodalContent` and returns a `MultimodalContent`. There i
 
 **What the goal agent receives:**
 
-A `MultimodalContent` built by `buildGoalContent()`. This is the same shape as the judge/dispatch content but the `context.converseHistory` is overridden with `rawTurnHistory` (the full event log, not the curated turn history), and `metadata` includes `judgeVerdict` and `rawHistorySize`. The text is `turnSummary + "Verify the work was done."`. The full event log is included so the goal agent can do thorough deep verification.
+A `MultimodalContent` built by `buildGoalContent()`. This is the same shape as the judge/dispatch content, with the history selected by `goalHistorySource`: `Curated` uses `turnHistory`, while `Full` uses the complete retained `rawTurnHistory`. The selected history is transported according to `historyTransport`, and `metadata` includes `judgeVerdict` and `rawHistorySize`. The text is `turnSummary + "Verify the work was done."`.
 
 **What the goal agent must output:**
 
@@ -327,11 +417,57 @@ There is no JSON contract on the goal agent. The goal's text is treated as criti
 
 If `maxGoalFailAttempts` is exceeded, the harness halts with `PumpStationExitReason.GoalValidationFailed`.
 
-### Implementation Plan Guidance
+### The Post-Goal Agent Contract
 
-Use `implementationPlan(plan)` in the DSL or `setImplementationPlan(plan)` on the station to attach stable guidance to the judge, dispatch, and Pipeline-shaped goal agents. The plan is trimmed before storage; `null` or whitespace-only text clears it. Prompt refreshes and per-turn agent replacement preserve the overlay without changing the original raw system prompt. The setter returns the station for chaining and throws `IllegalStateException` if called during execution, so update it between runs.
+**Type:** `P2PInterface?`
+**Location:** `PumpStation.postGoalAgent` / `setPostGoalAgent(...)` / `PumpStationBuilder.postGoalAgent`
+**Default:** none (optional)
 
-The C surface provides `TPipe_PumpStation_setImplementationPlan` and `TPipe_PumpStation_getImplementationPlan`. A null C string clears the plan; the getter uses the standard size-query protocol and returns `TPIPE_ERR_INVALID_ARGUMENT` when no plan is configured.
+The post-goal surface fires after a successful exit through `runExitFlow` — every configuration that reaches the success exit: judge-driven completion with goal agent passed, path-driven completion with `passPipeline: true` and goal agent passed, or no-goal-agent exit (the post-goal hook still fires on the no-goal-agent halt path).
+
+**What the post-goal agent receives:**
+
+A `MultimodalContent` built by `buildPrunedHistoryContent()` — the same shape judge and dispatch see. The text includes the inline `[CONVERSATION HISTORY]` block, the original input prefix, and the `turnSummary` if one exists. The `context.converseHistory` stays on the pruned `turnHistory`. The post-goal surface is independent of `goalHistorySource`: that setting controls only the configured goal-validation agent.
+
+This is the canonical input shape regardless of whether `goalAgent` is configured. With no `goalAgent`, the no-goal-agent branch in `runExitFlow` calls `runPostGoalHook` with raw history; with `goalAgent` configured and passing, the goal-agent-passed branch calls `runPostGoalHook(buildPrunedHistoryContent())`. The `goalHistorySource` setting applies only while validating a configured goal agent and does not alter either post-goal contract.
+
+**What the post-goal agent must output:**
+
+By default, prose text. The pass/fail signal is read from the `terminatePipeline` flag on the result:
+
+- `terminatePipeline = false` (default) → post-goal passed → harness exits with `JudgeComplete`; the post-goal agent's `MultimodalContent` becomes the final deliverable returned by `executeLocal`.
+- `terminatePipeline = true` → post-goal failed → harness exits with `JudgeComplete` anyway (does NOT re-loop — post-success-only semantic). The failure is recorded in the `PostGoalCompleted` event with `passed=false` and `reason=result.text` for observability.
+
+**The synchronous transform: `postGoalFunction`**
+
+A lambda that runs synchronously before the post-goal agent receives the same input. Use it to inject extra context — for example, to read `taskState.lastPathResult` and prepend the path's actual output (which is NOT in the inline history; path execution stores a serialized form, not the raw `MultimodalContent`).
+
+```kotlin
+pumpStation("example") {
+    dispatchAgent = ...
+    goalAgent = ...
+    postGoalFunction = { content, station ->
+        val pathOutput = station.taskState.lastPathResult?.text.orEmpty()
+        MultimodalContent(text = "PATH OUTPUT:\n$pathOutput\n\n${content.text}")
+    }
+    postGoalAgent = jsonSchemaEnforcementPipe
+    path("do-work") { ... }
+}
+```
+
+**Coverage matrix:**
+
+| Configuration | Post-goal fires? | Input source |
+|---------------|------------------|--------------|
+| Judge `isComplete=true`, no goal agent | yes | `buildGoalContent(rawTurnHistory)` |
+| Judge `isComplete=true`, goal agent passes | yes | `buildPrunedHistoryContent()` (pruned turnHistory) |
+| Path `passPipeline=true`, no goal agent | yes | `buildGoalContent(rawTurnHistory)` |
+| Path `passPipeline=true`, goal agent passes | yes | `buildPrunedHistoryContent()` (pruned turnHistory) |
+| Goal agent fails repeatedly (`maxGoalFailAttempts` exceeded) | NO | n/a — halts via `GoalValidationFailed` |
+| Path `terminatePipeline=true` direct halt | NO | n/a — halts via `TerminateSignal` |
+| `KillSwitchTripped`, `LoopGuardTripped`, `MaxTurnsHit`, `ContextBlowout` | NO | n/a — failure exit paths |
+
+**Trace event:** `PUMP_STATION_POST_GOAL_COMPLETED` (mapped from the `PostGoalCompleted` event; metadata: `passed`, `reason`, `transformedContent`). Emitted on every successful exit that fires the hook.
 
 ### The Health Agent Contract
 
@@ -580,6 +716,7 @@ val station = pumpStation("research-station") {
     systemTask = "Complete the user's research request to the highest standard."
     userGuidelines = "Cite every claim. Prefer primary sources."
     entryUserPrompt = "Research the history of distributed consensus algorithms."
+    implementationPlan("Follow the declared research workflow and preserve source citations.")
 
     judgeAgent = Pipeline().apply {
         pipelineName = "judge"
@@ -643,12 +780,13 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `systemTask`             | `String`                                   | `""`    | "System prompt" layer, second-priority. |
 | `userGuidelines`         | `String`                                   | `""`    | Third-priority guidelines. Equivalent to "skills" in other harnesses. |
 | `entryUserPrompt`        | `String`                                   | `""`    | Core task, fourth-priority. Set programmatically or via the input content. |
+| `implementationPlan`     | `String?`                                  | `null`  | Stable guidance appended to judge, dispatch, and Pipeline-shaped goal system prompts. Blank values clear it. |
 | `judgeRunMode`           | `PumpStationJudgeRunMode`                  | `Always`| `Always` (judge every turn) or `FlagTriggered` (judge only when `requestJudgeNextTurn()` is set). |
 | `maxHarnessTurns`        | `Int`                                      | `50`    | Safety cap on loop iterations; `<= 0` disables (unlimited). |
 | `maxTurns`               | `Int`                                      | `50`    | Canonical setter (`<= 0` disables for unlimited turns). `maxHarnessTurns` is a delegating alias. |
 | `maxGoalFailAttempts`    | `Int`                                      | `3`     | Max consecutive goal-validation failures before `GoalValidationFailed` exit. |
-| `implementationPlan`     | `String?`                                  | `null`  | Stable guidance appended to judge, dispatch, and Pipeline-shaped goal system prompts. Blank values clear it. |
 | `maxRawTurnHistorySize`  | `Int?`                                     | `null`  | Cap on `rawTurnHistory.history`; null disables. |
+| `goalHistorySource`      | `PumpStationGoalHistorySource`             | `Curated` | History supplied to goal validation: curated `turnHistory` or full retained `rawTurnHistory`. |
 | `blowoutThreshold`       | `Double`                                   | `0.9`   | Context-window fill ratio that triggers blowout detection. |
 | `memoryUpdateTimeoutMs`  | `Long`                                     | `30_000L` | Timeout in ms for memory phase to await in-flight background jobs. |
 | `maxBlowoutRecoveries`   | `Int`                                      | `3`     | Max blowout recovery attempts before forced halt. |
@@ -671,6 +809,8 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `maxTotalPathCallsPerPath` | `Int?`                                   | `null`  | Loop guard on total calls per path; null disables. |
 | `pathLimitExceededPolicy` | `PathLimitExceededPolicy`                 | `Skip`  | `Skip`, `Halt`, or `Continue` when the per-path limit is hit. |
 | `requirePathSelectionRationale` | `Boolean`                            | `true`  | When true, the harness appends a one-shot reminder to the next dispatch prompt if the LLM returned a null `pathSelectionRationale`. See [Dispatch Contract: `pathSelectionRationale`](#dispatch-contract-pathselectionrationale). |
+| `retainRejectedDispatchOutputInTurnHistory` | `Boolean` | `true` | Retain rejected dispatch text in durable agent-facing recovery notices. Set false to keep only sanitized guidance. |
+| `includeRejectedDispatchOutputInRepairPrompt` | `Boolean` | `true` | Include the bounded rejected dispatch text in the immediate repair prompt. Set false to send only the parse failure and schema. |
 | `asyncPathsAppendToTurnHistory` | `Boolean`                             | `true`  | Station-wide default for whether async paths append their result to `turnHistory` on completion. Per-path opt-out via `suppressHistoryEmit` on the path block. |
 | `asyncAgentsAppendToTurnHistory` | `Boolean`                            | `false` | Station-wide default for whether async harness agents append their result to `turnHistory` on completion. Per-slot opt-in via `HarnessAgentSlot.appendsToTurnHistory`. |
 | `asyncJobGracePeriodMs` | `Long?`                                     | `null`  | Optional millisecond grace period given to in-flight async coroutines after finalization before `cancelAsyncJobs` cancels the `asyncScope`. `null` (the default) is unbounded. See [Async Substrate](#async-substrate) below. |
@@ -691,6 +831,8 @@ The `pumpStation { }` builder supports these top-level blocks and setters.
 | `lorebookAgent` | `P2PInterface?` | Updates lorebook entries from recent turns. |
 | `summaryAgent` | `P2PInterface?` | Generates `turnSummary`. |
 | `goalAgent` | `P2PInterface?` | Validates work when judge says complete or path says pass. |
+| `postGoalAgent` | `P2PInterface?` | Fires on successful exit; produces the final deliverable. See [The Post-Goal Agent Contract](#the-post-goal-agent-contract). |
+| `postGoalFunction` | `(suspend (MultimodalContent, PumpStation) -> MultimodalContent)?` | Synchronous transform that runs before `postGoalAgent`. Use to inject path output from `taskState.lastPathResult`. |
 | `preInitAgent` | `P2PInterface?` | Runs once at startup before the main loop. |
 | `pathSafetyAgent` | `P2PInterface?` | Gates medium/high risk path calls. |
 
@@ -848,7 +990,9 @@ data class PumpStationFailurePolicy(
     var stashOversizedOutputs: Boolean = true,
     var callInterventionOnPathFailure: Boolean = true,
     var stopHarnessOnInvalidPathRequest: Boolean = false,
-    var requirePathSelectionRationale: Boolean = true
+    var requirePathSelectionRationale: Boolean = true,
+    var retainRejectedDispatchOutputInTurnHistory: Boolean = true,
+    var includeRejectedDispatchOutputInRepairPrompt: Boolean = true
 )
 ```
 
@@ -860,6 +1004,8 @@ data class PumpStationFailurePolicy(
 | `callInterventionOnPathFailure` | `true` | Invoke `interventionAgent` after a path failure. |
 | `stopHarnessOnInvalidPathRequest` | `false` | When true, set `lastError = DispatchJsonRepairFailed` after repair budget is exhausted. |
 | `requirePathSelectionRationale` | `true` | When true, the harness appends a one-shot reminder to the next dispatch prompt if the LLM returned a null `pathSelectionRationale`. See [Dispatch Contract: `pathSelectionRationale`](#dispatch-contract-pathselectionrationale). The field is mirrored on the `PumpStationBuilder` (`requirePathSelectionRationale: Boolean = true`) and on `PumpStation` itself; `setRequirePathSelectionRationale(Boolean)` keeps both sides in sync. |
+| `retainRejectedDispatchOutputInTurnHistory` | `true` | When false, durable recovery notices omit rejected dispatch text while preserving corrective guidance. |
+| `includeRejectedDispatchOutputInRepairPrompt` | `true` | When false, repair prompts omit the rejected output and include only the parse failure and required schema. |
 
 ### Dispatch Contract: `pathSelectionRationale`
 
@@ -1013,12 +1159,19 @@ internal suspend fun PumpStation.runTurn(): TurnResult {
 `runExitFlow` is the goal-validation phase. It is called by `runTurn` when the judge says complete OR when a path returns `passPipeline: true` and a goal agent is configured. With no goal agent, the loop exits with `JudgeComplete` or `PassSignal` and the goal gate is skipped.
 
 ```kotlin
-internal suspend fun PumpStation.runExitFlow(): TurnResult {
+internal suspend fun PumpStation.runExitFlow(turnSnapshot: PumpStationInterruptSnapshot): TurnResult {
     if (!checkPauseGuards(PumpStationPausePhase.BeforeGoalValidation)) {
         return TurnResult.Halt(PumpStationExitReason.KillSwitchTripped)
     }
+    // Phase boundary: BeforeGoalValidation — poll interrupt then drain steering
+    // before the goal agent runs. The turnSnapshot is captured at the top of
+    // runTurn; if the goal flow throws an interrupt, the catch in
+    // runHarnessLoop will use it to rewind the turn.
+    injectInterruptForPhase(PumpStationPausePhase.BeforeGoalValidation, turnSnapshot)
+    injectSteeringForPhase(PumpStationPausePhase.BeforeGoalValidation)
     if (goalAgent == null) {
-        return TurnResult.Halt(PumpStationExitReason.JudgeComplete)
+        val exitContent = buildGoalContent(rawTurnHistory)
+        return runPostGoalHook(exitContent)
     }
 
     val agent = goalAgentBuilderFunction?.invoke(this) ?: goalAgent!!
@@ -1035,27 +1188,26 @@ internal suspend fun PumpStation.runExitFlow(): TurnResult {
     if (!passed) {
         turnHistory.add(ConverseData(role = ConverseRole.assistant, content = result))
         taskState.goalFailCount++
-        if (taskState.goalFailCount > maxGoalFailAttempts) {
+        if (taskState.goalFailCount > maxGoalFailAttemptsInternal) {
             return TurnResult.Halt(PumpStationExitReason.GoalValidationFailed)
         }
         return TurnResult.Continue
     }
 
-    return TurnResult.Halt(PumpStationExitReason.JudgeComplete)
+    return runPostGoalHook(buildPrunedHistoryContent())
 }
 ```
 
-The judge saying `isComplete: true` is **not** a terminal signal. It is a transition into goal validation. With no goal agent, the harness exits. With a goal agent, the goal validates — pass means deliver, fail means re-loop with the goal's critique appended to history (up to `maxGoalFailAttempts`).
+The judge saying `isComplete: true` is **not** a terminal signal. It is a transition into goal validation. With no goal agent, the harness exits. With a goal agent, the goal validates — pass means fire the post-goal hook (which produces the final deliverable), fail means re-loop with the goal's critique appended to history (up to `maxGoalFailAttempts`). On every successful exit, the post-goal hook (`runPostGoalHook`) fires before the loop terminates; see [The Post-Goal Agent Contract](#the-post-goal-agent-contract) for the full surface.
 
 ### Finalization: `runFinalizationPhase`
 
-After the while loop exits, `runFinalizationPhase` runs once. It drains any pending async results (merging them into `turnHistory` with `AsyncTurnAppended` events), then cancels the station's `asyncScope` so async coroutines cannot outlive `executeLocal`, then drains background events, runs a final compaction if the fill ratio is still above `compactionThreshold`, emits either `HarnessCompleted` or `HarnessFailed`, and returns the harness's deliverable.
+After the while loop exits, `runFinalizationPhase` runs once. It drains any pending async results (merging them into `turnHistory` with `AsyncTurnAppended` events), then cancels the station's `asyncScope` so async coroutines cannot outlive `executeLocal`, runs a final compaction if the fill ratio is still above `compactionThreshold`, emits either `HarnessCompleted` or `HarnessFailed`, and returns the harness's deliverable. PumpStation events are published synchronously through one funnel; finalization does not replay an event queue.
 
 ```kotlin
 internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent {
     drainPendingAsyncResults()
     cancelAsyncJobs(asyncJobGracePeriodMs)
-    drainBackgroundEventQueue()
     if (contextFillRatio() > compactionThreshold) runCompactionPhase()
 
     val isFailure = taskState.lastError in listOf(
@@ -1655,7 +1807,7 @@ Four flags govern whether an async result is captured into `turnHistory`:
 
 ### Cancellation Lifecycle
 
-`runFinalizationPhase` calls `drainPendingAsyncResults()` first, then `cancelAsyncJobs()`, then `drainBackgroundEventQueue()` last (so trace events fired during cancellation still flush). `cancelAsyncJobs` honors `asyncJobGracePeriodMs`:
+`runFinalizationPhase` calls `drainPendingAsyncResults()` first, then `cancelAsyncJobs()`. Events emitted during cancellation are delivered synchronously through the PumpStation event funnel. `cancelAsyncJobs` honors `asyncJobGracePeriodMs`:
 
 - **`null` (the default)**: the wait is unbounded. `cancelAsyncJobs` yields once so any in-flight suspend point can make progress, then cancels `asyncScope`. Long-running async paths (e.g. an async path that wraps a multi-minute LLM call) are not artificially timeboxed.
 - **A millisecond value**: the wait is bounded by `withTimeoutOrNull(gracePeriodMs) { yield() }`. Coroutines that do not finish within the window are cancelled; their partial results are NOT merged into `turnHistory`.
@@ -1914,13 +2066,58 @@ This envelope is namespaced under `"steering"` and merges with any existing `Mul
 ### How It Works
 
 1. **Producer side** (`steer` / `steerPersistent` / `clearSteering` / DSL `steeringPolicy` block): writes to `PumpStationSteeringService`, a thread-safe store using `Mutex` + `Channel` + `ConcurrentHashMap`.
-2. **Consumer side** (harness loop at each phase boundary): calls `pumpStation.drainSteeringForPhase(phase)`, which:
+2. **Consumer side** (harness loop at each phase boundary): calls the boundary drain, which:
    - Combines persistent overlay (if set) + one-shot queue (FIFO)
+   - Merges explicit-phase and `steerNow` entries by enqueue sequence
    - Stamps each entry with the canonical `metadata["steering"]` envelope
    - Returns a `List<MultimodalContent>` ready for `turnHistory.add()`
 3. **Loop wiring**: `injectSteeringForPhase(phase)` wraps the drain + append, sitting at the right semantic boundary in `PumpStationLoop.kt` (see Phase Boundaries table above).
 
 The loop is never halted, never signaled, never awaited. Concurrent `steer()` calls are safe under the service's `Mutex`.
+
+### Interactive Target Routing and Next-Boundary Controls
+
+Momentary `steer`, `steerNow`, `interrupt`, and `interruptNow` controls target
+`PumpStationControlTargetMode.DeepestActive` by default. A blocking foreground
+`PathObject` records its nested PumpStation while the path is executing, so a
+root control follows the active path chain to the deepest station. Async and
+`MultiPath` work is intentionally excluded from this implicit route. Use
+`Local` independently for steering or interrupts when controls must remain at
+the calling station:
+
+```kotlin
+station.setSteeringTargetMode(PumpStationControlTargetMode.Local)
+station.setInterruptTargetMode(PumpStationControlTargetMode.Local)
+```
+
+`steerNow(...)` and `interruptNow(...)` enqueue phase-agnostic one-shot entries.
+The loop consumes them atomically at the next phase boundary reached by the
+resolved target; neither API samples the current phase or preempts an in-flight
+provider request. `interruptNow` preserves normal snapshot rewind and
+interrupt-overflow-to-steering behavior. Persistent steering overlays remain
+owned by the station where they were configured.
+
+### Event Publication and PumpStationSession
+
+Every PumpStation event is published synchronously through one funnel. The
+legacy `setEventObserver` callback, additive `addEventObserver` subscriptions,
+and tracing each receive one publication; finalization does not replay an event
+queue and no value-based event deduplication is performed. An additive
+subscription is removed with its returned `AutoCloseable`.
+
+`openSession(sessionId)` creates a UI/runtime facade with a monotonic update
+sequence and an unlimited `updates` channel. It attaches to the root and the
+active foreground child chain, and its `execute` call is serialized per
+session. Controls and `abort()` bypass that execution mutex, allowing a UI to
+steer or interrupt a blocked execution. Closing a session removes only its own
+event and callback registrations and does not abort the station. Stream update
+source attribution is a snapshot of the active route at callback time; streams
+from simultaneous async/background branches are not source-exact.
+
+Session callbacks are propagated through the recursive P2P removal contract,
+including provider-specific callback fields and dynamically created nested
+PumpStations. Callback removal is identity-based, so developer-owned event and
+stream observers survive session teardown.
 
 ### Reference Locations
 
@@ -2065,9 +2262,9 @@ This envelope is namespaced under `"interrupt"` and merges with any existing `Mu
 
 ### How It Works
 
-1. **Producer side** (`interrupt` / DSL `interruptPolicy` block): writes to `PumpStationInterruptService`, a thread-safe store using `Mutex` + per-phase `Channel<MultimodalContent>` + `ConcurrentHashMap`.
+1. **Producer side** (`interrupt` / `interruptNow` / DSL `interruptPolicy` block): writes to `PumpStationInterruptService`, a thread-safe store with explicit-phase and next-boundary queues.
 2. **Consumer side** (harness loop at each phase boundary): calls `pumpStation.injectInterruptForPhase(phase, snapshot)`, which:
-   - Drains the first entry for the phase (or no-op if empty)
+   - Drains eligible explicit-phase and next-boundary entries in enqueue order (or no-op if empty)
    - Forwards overflow entries to the steering service (or drops them with an `InterruptOverflowDropped` event)
    - Stamps the entry with the canonical `metadata["interrupt"]` envelope
    - Throws `PumpStationInterruptException(stamped, snapshot)`
@@ -2366,6 +2563,7 @@ Trace events emitted by PumpStation:
 | `PUMP_STATION_COMPACTION_HANDED_OFF` | `CompactionHandedOffToTruncation` | contextWindowBefore, contextWindowAfter |
 | `PUMP_STATION_GOAL_VALIDATION_STARTED` | `GoalValidationStarted` | runId, turnIndex |
 | `PUMP_STATION_GOAL_VALIDATION_COMPLETED` | `GoalValidationCompleted` | passed, reason |
+| `PUMP_STATION_POST_GOAL_COMPLETED` | `PostGoalCompleted` | passed, reason, transformedContent |
 | `PUMP_STATION_RESERVE_PATH_REVEALED` | `ReservePathRevealed` | pathName, reservePathNames |
 | `PUMP_STATION_LOOP_GUARD_TRIPPED` | `LoopGuardTripped` | guard, pathName, detail |
 | `PUMP_STATION_CONTEXT_BLOWOUT_DETECTED` | `ContextBlowoutDetected` | fillRatio, threshold, afterPhase |
@@ -2383,7 +2581,8 @@ val station = pumpStation("name") {
     tracing {
         enabled()
         outputFormat(TraceFormat.HTML)
-        autoExport(enabled = true, path = "~/.tpipe-traces/")
+        // Defaults to TPipeConfig.getTraceDir(), scoped by configDir and instanceID.
+        autoExport(enabled = true)
     }
 }
 ```

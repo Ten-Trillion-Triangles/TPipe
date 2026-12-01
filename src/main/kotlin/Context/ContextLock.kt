@@ -53,15 +53,23 @@ object ContextLock
         val hasRemotePage = pageKeys.any { pageKey ->
             ContextBank.getStorageMode(pageKey) == StorageMode.REMOTE
         }
-        if(!TPipeConfig.useRemoteMemoryGlobally && !hasRemotePage &&
+        if(!TPipeConfig.useRemoteMemoryGlobally &&
+            !hasRemotePage &&
             !(includeKnownRemotePages && ContextBank.hasRemoteStorageMode()))
         {
             return null
         }
 
         val configured = ContextBank.getRemotePersistenceBackend()
-        if(configured is ContextLockBackend) return configured
-        if(configured != null) return null
+        if(configured is ContextLockBackend)
+        {
+            return configured
+        }
+
+        if(configured != null)
+        {
+            return null
+        }
 
         return if(TPipeConfig.remoteMemoryEnabled || TPipeConfig.useRemoteMemoryGlobally)
         {
@@ -154,10 +162,11 @@ object ContextLock
         if(!skipRemote)
         {
             val lockPageKeys = if(isPageKey) listOf(key) else affectedPages
-            remoteLockBackendOrNull(
+            val backend = remoteLockBackendOrNull(
                 pageKeys = lockPageKeys,
                 includeKnownRemotePages = !isPageKey && pageKeys.isEmpty()
-            )?.addLock(LockRequest(key, pageKeys, isPageKey, lockState))
+            )
+            backend?.addLock(LockRequest(key, pageKeys, isPageKey, lockState))
         }
 
         val newKeyBundle = KeyBundle().apply {
@@ -241,10 +250,14 @@ object ContextLock
         val localBundle = locks[normalizeKey(key)]
         if(!skipRemote)
         {
-            remoteLockBackendOrNull(
+            val backend = remoteLockBackendOrNull(
                 pageKeys = if(localBundle?.isPageKey == true) listOf(key) else localBundle?.pages.orEmpty(),
                 includeKnownRemotePages = localBundle?.isPageKey != true && localBundle?.isGlobal == true
-            )?.removeLock(key)
+            )
+            if(backend != null && !backend.removeLock(key))
+            {
+                // A missing remote lock is normal; local state is still removed below.
+            }
         }
 
         val bundle = locks.remove(normalizeKey(key)) ?: return
@@ -558,30 +571,5 @@ object ContextLock
     fun enableRemoteLocking(enabled: Boolean)
     {
         TPipeConfig.remoteMemoryEnabled = enabled
-    }
-
-    /**
-     * Preserve the legacy public C-ABI lock insertion behavior without consulting remote memory.
-     *
-     * @param key The lorebook key or page-key lock identifier.
-     * @param pageKeys Comma-separated affected page keys; empty retains the legacy global-lock marker.
-     * @param isPageKey True when [key] identifies a page rather than a lorebook entry.
-     */
-    fun addLockForCAbi(
-        key: String,
-        pageKeys: String,
-        isPageKey: Boolean
-    )
-    {
-        val normalized = key.lowercase()
-        val pages: List<String> = if(pageKeys.isEmpty()) emptyList()
-        else pageKeys.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        val newKeyBundle = KeyBundle().apply {
-            isGlobal = pageKeys.isEmpty()
-            isLocked = true
-            this.isPageKey = isPageKey
-            this.pages.addAll(pages)
-        }
-        locks[normalized] = newKeyBundle
     }
 }

@@ -66,33 +66,26 @@ data class ContextWindow(
     fun findMatchingLoreBookKeys(text: String): List<String>
     {
         val lowerText = text.lowercase()
-        val matchingKeys = mutableSetOf<String>()
+        val matchingKeys = mutableListOf<String>()
         
         loreBookKeys.forEach { (key, loreBook) ->
-            // Check main key
-            if(lowerText.contains(key.lowercase()))
+            val matchingTerms = (listOf(key) + loreBook.aliasKeys)
+                .map { term -> term.lowercase() }
+                .distinct()
+            val hitCount = matchingTerms.sumOf { term ->
+                countSubstringOccurrences(lowerText, term)
+            }
+
+            if(hitCount > 0 && canSelectLoreBookKey(key))
             {
-                // Check if key is locked before adding
-                if(canSelectLoreBookKey(key))
+                repeat(hitCount)
                 {
                     matchingKeys.add(key)
                 }
             }
-            
-            // Check alias keys
-            loreBook.aliasKeys.forEach { alias ->
-                if(lowerText.contains(alias.lowercase()))
-                {
-                    // Check if key is locked before adding
-                    if(canSelectLoreBookKey(key))
-                    {
-                        matchingKeys.add(key)
-                    }
-                }
-            }
         }
         
-        return matchingKeys.toList()
+        return matchingKeys
     }
 
     /**
@@ -105,29 +98,26 @@ data class ContextWindow(
     suspend fun findMatchingLoreBookKeysSuspend(text: String): List<String>
     {
         val lowerText = text.lowercase()
-        val matchingKeys = mutableSetOf<String>()
+        val matchingKeys = mutableListOf<String>()
 
         loreBookKeys.forEach { (key, loreBook) ->
-            if(lowerText.contains(key.lowercase()))
+            val matchingTerms = (listOf(key) + loreBook.aliasKeys)
+                .map { term -> term.lowercase() }
+                .distinct()
+            val hitCount = matchingTerms.sumOf { term ->
+                countSubstringOccurrences(lowerText, term)
+            }
+
+            if(hitCount > 0 && canSelectLoreBookKeySuspend(key))
             {
-                if(canSelectLoreBookKeySuspend(key))
+                repeat(hitCount)
                 {
                     matchingKeys.add(key)
                 }
             }
-
-            loreBook.aliasKeys.forEach { alias ->
-                if(lowerText.contains(alias.lowercase()))
-                {
-                    if(canSelectLoreBookKeySuspend(key))
-                    {
-                        matchingKeys.add(key)
-                    }
-                }
-            }
         }
 
-        return matchingKeys.toList()
+        return matchingKeys
     }
 
     /**
@@ -137,6 +127,24 @@ data class ContextWindow(
      */
     fun countAndSortKeyHits(hitKeys: List<String>): List<Pair<String, Int>> {
         return hitKeys.groupingBy { it }.eachCount().toList().sortedByDescending { it.second }
+    }
+
+    /**
+     * Counts non-overlapping occurrences of a term in normalized scan text.
+     */
+    private fun countSubstringOccurrences(text: String, term: String): Int
+    {
+        if(term.isEmpty()) return 0
+
+        var searchStartIndex = 0
+        var occurrenceCount = 0
+        while(true)
+        {
+            val matchIndex = text.indexOf(term, searchStartIndex)
+            if(matchIndex < 0) return occurrenceCount
+            occurrenceCount++
+            searchStartIndex = matchIndex + term.length
+        }
     }
 
     /**
@@ -261,7 +269,7 @@ data class ContextWindow(
         }
         
         // Step 3: Count how many times each key appears and convert to map for lookup
-        val keyHitCounts = countAndSortKeyHits(dependencyEligibleKeys.toList()).toMap()
+        val keyHitCounts = countAndSortKeyHits(matchingKeys).toMap()
         
         // Step 3.5: Filter out keys whose dependencies are not satisfied
         val dependencyStatus = checkKeyDependencies(dependencyEligibleKeys)
@@ -288,6 +296,7 @@ data class ContextWindow(
         // Step 6: Select entries that fit within token budget, respecting priority order
         for((key, loreBook, _) in candidates)
         {
+            // Calculate token cost of this lorebook value using Dictionary tokenizer
             val valueTokens = calculateLoreBookTokenCost(
                 key,
                 loreBook,
@@ -389,7 +398,7 @@ data class ContextWindow(
             }
         }
 
-        val keyHitCounts = countAndSortKeyHits(dependencyEligibleKeys.toList()).toMap()
+        val keyHitCounts = countAndSortKeyHits(matchingKeys).toMap()
         val dependencyStatus = checkKeyDependencies(dependencyEligibleKeys)
         val eligibleKeys = dependencyEligibleKeys.filter { key ->
             dependencyStatus[key] == true
@@ -442,7 +451,9 @@ data class ContextWindow(
         return selected
     }
 
-    /** Calculates token usage for a complete LoreBook selection under the configured accounting policy. */
+    /**
+     * Calculates token usage for a complete LoreBook selection under the configured accounting policy.
+     */
     private fun calculateLoreBookSelectionTokenCost(
         selectedKeys: List<String>,
         loreBookTokenAccounting: LoreBookTokenAccounting,
@@ -456,7 +467,9 @@ data class ContextWindow(
         tokenCountingBias: Double
     ): Int
     {
-        val selectedEntries = selectedKeys.mapNotNull { key -> loreBookKeys[key]?.let { key to it } }
+        val selectedEntries = selectedKeys.mapNotNull { key ->
+            loreBookKeys[key]?.let { loreBook -> key to loreBook }
+        }
 
         return when(loreBookTokenAccounting)
         {
@@ -487,7 +500,9 @@ data class ContextWindow(
                 )
             }
             LoreBookTokenAccounting.FullContextSerialized -> {
-                val serializedContext = ContextWindow().apply { loreBookKeys.putAll(selectedEntries) }
+                val serializedContext = ContextWindow().apply {
+                    loreBookKeys.putAll(selectedEntries)
+                }
                 Dictionary.countTokens(
                     serialize(serializedContext),
                     countSubWordsInFirstWord,
@@ -503,7 +518,9 @@ data class ContextWindow(
         }
     }
 
-    /** Calculates the incremental token cost of adding a LoreBook entry to an existing selection. */
+    /**
+     * Calculates the incremental token cost of adding a LoreBook entry to an existing selection.
+     */
     private fun calculateLoreBookTokenCost(
         key: String,
         loreBook: LoreBook,

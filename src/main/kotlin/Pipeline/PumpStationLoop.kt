@@ -1,5 +1,6 @@
 package com.TTT.Pipeline
 
+import com.TTT.Context.ContextAccessDeniedException
 import com.TTT.Context.ContextAccess
 import com.TTT.Context.ContextAccessScope
 import com.TTT.Context.ConverseData
@@ -1119,6 +1120,10 @@ private fun PumpStation.launchAsyncPath(
         }
         catch (e: Throwable)
         {
+            if(e is ContextAccessDeniedException)
+            {
+                throw e
+            }
             emitEventInternal(PathFailed(
                 runId = taskState.runId,
                 turnIndex = turnIndexSnapshot,
@@ -3093,6 +3098,10 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
                 }
                 catch (e: Exception)
                 {
+                    if(e is ContextAccessDeniedException)
+                    {
+                        throw e
+                    }
                     // Isolate failures
                 }
             }

@@ -1,5 +1,7 @@
 package com.TTT.PipeContextProtocol
 
+import com.TTT.Context.ContextAccessDeniedException
+
 /**
  * Handler for PCP requests that involve native function calls.
  * Integrates with existing PCP request processing pipeline to execute
@@ -58,8 +60,7 @@ class PcpFunctionHandler : PcpExecutor
     private suspend fun executeSecure(request: PcPRequest, context: PcpContext): PcpRequestResult
     {
         val functionResponse = handleFunctionRequest(request)
-
-        val nativeOutput = if (functionResponse.returnValueKey.isEmpty())
+        val nativeOutput = if(functionResponse.returnValueKey.isEmpty())
         {
             null
         }
@@ -74,7 +75,7 @@ class PcpFunctionHandler : PcpExecutor
                 returnValueHandler.clearReturnValue(functionResponse.returnValueKey)
             }
         }
-
+        
         return PcpRequestResult(
             success = functionResponse.success,
             output = functionResponse.result,
@@ -139,6 +140,10 @@ class PcpFunctionHandler : PcpExecutor
                 error = invocationResult.error
             )
         } 
+        catch(e: ContextAccessDeniedException)
+        {
+            throw e
+        }
         catch(e: Exception)
         {
             PcpFunctionResponse(
