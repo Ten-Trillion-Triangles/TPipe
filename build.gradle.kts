@@ -1,9 +1,17 @@
+@file:OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.gradle.api.GradleException
 import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.compile.JavaCompile
+import org.gradle.api.artifacts.ExternalModuleDependency
+import org.gradle.api.tasks.SourceSetContainer
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.authentication.http.BasicAuthentication
+import org.gradle.kotlin.dsl.configure
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import java.util.Properties
 
 /** Build-time selection for the TPipe native ABI feature groups. */
@@ -98,6 +106,18 @@ tasks.register("verifyTpipeAbiPlatformNaming") {
     }
 }
 
+allprojects {
+    plugins.withId("org.jetbrains.kotlin.jvm") {
+        extensions.configure<KotlinJvmProjectExtension> {
+            compilerOptions {
+                languageVersion.set(KotlinVersion.KOTLIN_2_3)
+                apiVersion.set(KotlinVersion.KOTLIN_2_3)
+            }
+            abiValidation { }
+        }
+    }
+}
+
 val tpipeAbiFeatureGroups = linkedSetOf(
     "core", "handle", "callbacks", "pipe", "pipeline", "content", "context", "converse",
     "manifold", "junction", "distribution_grid", "splitter", "connector", "p2p", "memory",
@@ -133,7 +153,6 @@ fun configuredTpipeAbiGroups(): Set<String> {
     }
     return selected
 }
-
 java {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(24))   // compileJava → 24
@@ -223,7 +242,8 @@ dependencies {
     implementation("io.ktor:ktor-client-content-negotiation:${libs.versions.ktor.version.get()}")
 
     // Scripting
-    implementation(kotlin("scripting-jsr223"))
+    implementation(kotlin("scripting-common"))
+    implementation(kotlin("scripting-jvm"))
     implementation(kotlin("scripting-jvm-host"))
     implementation(kotlin("reflect"))
 
@@ -330,13 +350,24 @@ tasks.test {
         jvmArgs("-agentlib:jdwp=transport=dt_socket,server=y,suspend=$suspend,address=*:$debugPort")
         println("[build.gradle.kts] test JVM JDWP listener enabled on port $debugPort (suspend=$suspend)")
     }
+
+    // Consume TPipe-MCP's compiled classes directly instead of its shaded -all.jar.
+    dependsOn(":TPipe-MCP:classes")
+    classpath = classpath.filter { !it.name.endsWith("-all.jar") } +
+        files(
+            project(":TPipe-MCP").layout.buildDirectory.dir("classes/kotlin/main"),
+            project(":TPipe-MCP").layout.buildDirectory.dir("resources/main")
+        )
 }
 
 // =====================================================================
-// CodeArtifact publishing — overrides internal group/version for the
-// published artifact. Internal `com.TTT:1.0.0` stays for inter-module
-// resolution. Consumer-facing published coord is `com.github.ten-trillion-triangles:TPipe:<version>`.
+// CodeArtifact publishing — Community edition. The Startup branch keeps its
+// own Startup-specific POM name, description, and repository URL.
+// Internal `com.TTT:1.0.0` stays for inter-module resolution. Consumer-
+// facing published coord is `com.github.ten-trillion-triangles:TPipe:<version>`.
 // =====================================================================
+
+val bundleProjects = subprojects.filter { it.name != "agentcore-live-smoke" }
 
 publishing {
     publications {
@@ -346,9 +377,11 @@ publishing {
             version = (project.findProperty("publishVersion") as String?) ?: project.version.toString()
             pom {
                 name.set("TPipe (Community)")
-                description.set("TPipe - Agent Operating Environment for LLM orchestration - Community/AGPL tier")
+                description.set("TPipe - Agent Operating Environment for LLM orchestration - Community tier")
+                packaging = "jar"
             }
-            from(components["java"])
+            from(components["shadow"])
+            artifact(tasks.named("sourcesJar"))
             artifact(tasks.named("licenseJar"))
             artifact(tasks.named("javadocJar"))
         }
@@ -357,7 +390,7 @@ publishing {
         maven {
             name = "CodeArtifact"
             val repoUrl = (project.findProperty("codeArtifactRepoUrl") as String?)
-                ?: "https://tpipe-521369004927.d.codeartifact.us-east-1.amazonaws.com/maven/tpipe-community-maven/"
+                ?: "https://tpipe-521369004927.d.codeartifact.us-east-1.amazonaws.com/maven/tpipe-startup-maven/"
             url = uri(repoUrl)
             authentication {
                 create<BasicAuthentication>("basic")
@@ -368,6 +401,290 @@ publishing {
                 password = providers.environmentVariable("CODEARTIFACT_AUTH_TOKEN")
                     .orElse(providers.gradleProperty("codeArtifactAuthToken"))
                     .getOrElse("")
+            }
+        }
+        maven {
+            name = "CompatibilityRepository"
+            url = uri(layout.buildDirectory.dir("compatibility-maven"))
+        }
+    }
+}
+
+//================================================================================
+// Aggregate TPipe bundle
+//================================================================================
+
+fun dependencyVersionParts(version: String): List<Int>
+{
+    return version.split(Regex("[^0-9]+"))
+        .filter { it.isNotEmpty() }
+        .map { it.toInt() }
+}
+
+fun preferredAggregateDependencyVersion(current: String?, candidate: String): String
+{
+    if(current == null)
+    {
+        return candidate
+    }
+    val currentParts = dependencyVersionParts(current)
+    val candidateParts = dependencyVersionParts(candidate)
+    val partCount = maxOf(currentParts.size, candidateParts.size)
+    for(index in 0 until partCount)
+    {
+        val currentPart = currentParts.getOrElse(index) { 0 }
+        val candidatePart = candidateParts.getOrElse(index) { 0 }
+        if(candidatePart > currentPart)
+        {
+            return candidate
+        }
+        if(candidatePart < currentPart)
+        {
+            return current
+        }
+    }
+    return current
+}
+
+gradle.projectsEvaluated {
+    val shadowConfiguration = rootProject.configurations.getByName("shadow")
+    rootProject.configurations.findByName("compileClasspath")?.let { compileClasspath ->
+        compileClasspath.setExtendsFrom(
+            compileClasspath.extendsFrom.filterNot { it == shadowConfiguration }
+        )
+    }
+    val aggregateDependencies = linkedMapOf<Pair<String, String>, String>()
+    (listOf(rootProject) + bundleProjects).forEach { module ->
+        module.configurations.findByName("runtimeClasspath")?.allDependencies
+            ?.filterNot { dependency ->
+                dependency is ProjectDependency ||
+                    (dependency as? ExternalModuleDependency)
+                        ?.attributes
+                        ?.getAttribute(Category.CATEGORY_ATTRIBUTE)
+                        ?.name == Category.REGULAR_PLATFORM
+            }
+            ?.forEach { dependency ->
+                val group = dependency.group
+                    ?: throw GradleException("Aggregate dependency ${dependency.name} has no group")
+                val version = dependency.version
+                    ?: if(group == "org.jetbrains.kotlin")
+                    {
+                        libs.versions.kotlin.version.get()
+                    }
+                    else
+                    {
+                        throw GradleException(
+                            "Aggregate dependency $group:${dependency.name} has no version"
+                        )
+                    }
+                val key = group to dependency.name
+                aggregateDependencies[key] = preferredAggregateDependencyVersion(
+                    aggregateDependencies[key],
+                    version
+                )
+            }
+    }
+    aggregateDependencies.forEach { (coordinate, version) ->
+        shadowConfiguration.dependencies.add(
+            rootProject.dependencies.create("${coordinate.first}:${coordinate.second}:$version")
+        )
+    }
+}
+
+tasks.named<Jar>("jar")
+{
+    archiveClassifier.set("thin")
+}
+
+tasks.named<ShadowJar>("shadowJar")
+{
+    dependsOn(bundleProjects.map { it.tasks.named("jar") })
+    archiveClassifier.set("")
+    archiveFileName.set("${project.name}-${project.version}.jar")
+    from({
+        zipTree(tasks.named<Jar>("jar").get().archiveFile)
+    }) {
+        include("META-INF/com.TTT_TPipe.kotlin_module")
+        eachFile {
+            if (path == "META-INF/com.TTT_TPipe.kotlin_module") {
+                path = "META-INF/TPipe.kotlin_module"
+            }
+        }
+    }
+    bundleProjects.forEach { module ->
+        from(module.extensions.getByType<SourceSetContainer>().named("main").get().output)
+    }
+    configurations = emptyList()
+}
+
+val aggregateDependencyBoundaryCheck = tasks.register("aggregateDependencyBoundaryCheck")
+{
+    group = "verification"
+    description = "Verifies the aggregate JAR does not embed third-party runtime classes."
+    dependsOn(tasks.named("shadowJar"), tasks.named("generatePomFileForMavenPublication"))
+    doLast {
+        val archive = tasks.named<ShadowJar>("shadowJar").get().archiveFile.get().asFile
+        val embeddedSerializationClasses = zipTree(archive)
+            .matching { include("kotlinx/serialization/**/*.class") }
+            .files
+        if(embeddedSerializationClasses.isNotEmpty())
+        {
+            throw GradleException(
+                "Aggregate JAR embeds kotlinx.serialization classes: " +
+                    embeddedSerializationClasses.joinToString()
+            )
+        }
+
+        val pom = layout.buildDirectory.file("publications/maven/pom-default.xml").get().asFile
+        val pomText = pom.readText()
+        val requiredDependencies = listOf(
+            "kotlinx-serialization-core-jvm",
+            "kotlinx-serialization-json-jvm"
+        )
+        val missingDependencies = requiredDependencies.filterNot { artifactId ->
+            pomText.contains("<artifactId>$artifactId</artifactId>")
+        }
+        if(missingDependencies.isNotEmpty())
+        {
+            throw GradleException(
+                "Aggregate POM is missing external serialization dependencies: " +
+                    missingDependencies.joinToString()
+            )
+        }
+        if(pomText.contains("<artifactId>TPipe-Codex</artifactId>"))
+        {
+            throw GradleException("Aggregate POM must not require bundled TPipe-Codex")
+        }
+    }
+}
+
+tasks.named("check")
+{
+    dependsOn(aggregateDependencyBoundaryCheck)
+}
+
+tasks.named<Jar>("sourcesJar")
+{
+    duplicatesStrategy = org.gradle.api.file.DuplicatesStrategy.EXCLUDE
+    bundleProjects.forEach { module ->
+        from(module.file("src/main/kotlin"))
+        from(module.file("src/main/java"))
+    }
+}
+
+tasks.named<org.jetbrains.dokka.gradle.DokkaTask>("dokkaJavadoc")
+{
+    dokkaSourceSets.configureEach {
+        sourceRoots.from(bundleProjects.map { it.file("src/main/kotlin") })
+    }
+}
+
+val packagingSmokeMain = "com.TTT.PipeContextProtocol.KotlinPackagingSmokeMain"
+val compatibilityVersion = "1.0.0-compatibility"
+
+val kotlinPackagingSmokeRunnerJar by tasks.registering(Jar::class) {
+    group = "verification"
+    description = "Builds the isolated runner used by the shadow-JAR Kotlin scripting smoke test."
+    archiveClassifier.set("kotlin-packaging-smoke-runner")
+    from(sourceSets.test.get().output)
+    manifest {
+        attributes["Main-Class"] = packagingSmokeMain
+    }
+    dependsOn(tasks.named("testClasses"))
+}
+
+tasks.register<JavaExec>("kotlinScriptingThinJarSmoke") {
+    group = "verification"
+    description = "Executes Kotlin PCP scripting from the thin TPipe JAR and its runtime classpath."
+    dependsOn(tasks.named("jar"), tasks.named("testClasses"))
+    mainClass.set(packagingSmokeMain)
+    classpath = files(
+        tasks.named("jar"),
+        sourceSets.test.get().output,
+        configurations.testRuntimeClasspath
+    )
+}
+
+tasks.register<JavaExec>("kotlinScriptingShadowJarSmoke") {
+    group = "verification"
+    description = "Executes Kotlin PCP scripting from the shadow JAR and isolated smoke runner."
+    dependsOn(tasks.named("shadowJar"), kotlinPackagingSmokeRunnerJar)
+    mainClass.set(packagingSmokeMain)
+    classpath = files(tasks.named("shadowJar"), kotlinPackagingSmokeRunnerJar)
+}
+
+tasks.named<ShadowJar>("shadowJar") {
+    // Fat-JAR module descriptors cause K2 scripting to resolve unrelated
+    // standard-library packages through embedded dependency modules.
+    exclude("module-info.class")
+    exclude("META-INF/versions/**/module-info.class")
+    // kotlin-scripting-jvm-host contains an unused JSR-223 adapter in the
+    // same host artifact. The production backend uses BasicJvmScriptingHost;
+    // keep the release archive free of the legacy adapter and its compiler
+    // bridge while leaving the dependency available to the thin-JAR runtime.
+    exclude("kotlin/script/experimental/jvmhost/jsr223/**")
+    exclude("org/jetbrains/kotlin/cli/common/repl/*Jsr223*")
+}
+
+tasks.register("kotlinJsrAbsenceCheck") {
+    group = "verification"
+    description = "Rejects Kotlin JSR-223 providers or service descriptors in release archives."
+    val mcpJar = project(":TPipe-MCP").tasks.named<Jar>("jar")
+    dependsOn(tasks.named("jar"), tasks.named("shadowJar"), mcpJar)
+    doLast {
+        val forbiddenRuntimeArtifacts = configurations.runtimeClasspath.get().resolve().filter { file ->
+            file.name.contains("kotlin-scripting-jsr223", ignoreCase = true)
+        }
+        if(forbiddenRuntimeArtifacts.isNotEmpty())
+        {
+            throw GradleException(
+                "Kotlin JSR-223 dependency found on runtimeClasspath: ${forbiddenRuntimeArtifacts.joinToString()}"
+            )
+        }
+
+        val archives = listOf(
+            tasks.named<Jar>("jar").get().archiveFile.get().asFile,
+            tasks.named<Jar>("shadowJar").get().archiveFile.get().asFile,
+            mcpJar.get().archiveFile.get().asFile
+        )
+        val forbiddenEntries = listOf(
+            "KotlinJsr223",
+            "kotlin-scripting-jsr223",
+            "META-INF/services/javax.script.ScriptEngineFactory"
+        )
+        archives.forEach { archive ->
+            val matches = zipTree(archive).files.filter { file ->
+                forbiddenEntries.any { forbidden -> file.path.contains(forbidden) }
+            }
+            if(matches.isNotEmpty())
+            {
+                throw GradleException("Kotlin JSR provider content found in ${archive.name}: ${matches.joinToString()}")
+            }
+        }
+    }
+}
+
+tasks.register<GradleBuild>("publishCompatibilityArtifact") {
+    group = "verification"
+    description = "Publishes the TPipe compatibility artifact into build/compatibility-maven."
+    tasks = listOf("publishMavenPublicationToCompatibilityRepository")
+    startParameter.projectProperties["publishVersion"] = compatibilityVersion
+}
+
+tasks.register("consumerCompatibilityTest") {
+    group = "verification"
+    description = "Builds the independent Java 24 and Kotlin consumer fixtures."
+    dependsOn(tasks.named("publishCompatibilityArtifact"))
+    doLast {
+        val fixtureRoots = listOf(
+            rootProject.file("compatibility-tests/java24-consumer"),
+            rootProject.file("compatibility-tests/kotlin-2.3.21-consumer"),
+            rootProject.file("compatibility-tests/kotlin-2.4.10-consumer")
+        )
+        fixtureRoots.forEach { fixtureRoot ->
+            exec {
+                workingDir = fixtureRoot
+                commandLine("../../gradlew", "run", "--no-daemon", "--console=plain")
             }
         }
     }

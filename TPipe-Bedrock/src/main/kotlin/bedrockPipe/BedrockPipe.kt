@@ -852,10 +852,10 @@ open class BedrockPipe : Pipe()
 
     /**
      * Pre-flight guardrail check using [invokeGuardrailChecks] (added in
-     * aws-sdk-kotlin bedrockruntime 1.6.107, operation introduced to support
+     * the current aws-sdk-kotlin bedrockruntime generation, an operation introduced to support
      * inline guardrail policy evaluation without invoking any model).
      *
-     * The 1.6.107 `InvokeGuardrailChecksRequest` has a fundamentally different
+     * The current `InvokeGuardrailChecksRequest` has a fundamentally different
      * shape than the older `ApplyGuardrailRequest`: it takes inline `checks`
      * (a policy config specifying which categories/types to evaluate) and
      * `messages` (a list of role+content messages), NOT the managed
@@ -879,7 +879,7 @@ open class BedrockPipe : Pipe()
      *         [setGuardrail].
      * @see setGuardrail to satisfy the precondition before calling this method.
      * @see applyGuardrailStandalone for managed-guardrail standalone evaluation.
-     * @since Requires aws-sdk-kotlin bedrockruntime 1.6.107 or later.
+     * @since Requires the current aws-sdk-kotlin bedrockruntime generation or later.
      */
     suspend fun applyGuardrailPrecheck(
         content: MultimodalContent
@@ -970,13 +970,13 @@ open class BedrockPipe : Pipe()
 
         if(callback != null)
         {
+            streamingCallbackManager?.removeCallback(callback)
             this.streamingCallback = callback
-            propagateStreamingCallback(callback)
+            addCallbackToDescendants(callback)
         }
 
-        // Recursion to all descendants is handled uniformly by
-        // propagateStreamingCallback — showReasoning no longer gates traversal
-        // because the generic recursion already covers every configured child.
+        // Descendant recursion starts below this pipe so this callback uses
+        // only the legacy parent-side delivery path.
         @Suppress("UNUSED_PARAMETER")
         val unused = showReasoning
 
@@ -1012,6 +1012,103 @@ open class BedrockPipe : Pipe()
     }
 
     /**
+     * Clears Bedrock's legacy callback field as part of the shared recursive
+     * TPipe callback cleanup path.
+     */
+    override fun clearStreamingCallbackState()
+    {
+        streamingCallback = null
+        super.clearStreamingCallbackState()
+    }
+
+    /**
+     * Removes one callback from Bedrock's legacy callback field and all
+     * recursively propagated callback managers.
+     *
+     * The legacy field is compared by reference so removing one session's
+     * callback cannot clear a different callback with equivalent behavior.
+     * Streaming remains enabled because other callbacks may still be active.
+     * The traversal mirrors [addCallbackToDescendants], including cycle
+     * protection and propagation gates for child and reasoning pipes.
+     *
+     * @param callback Suspendable callback to remove
+     */
+    override fun removeStreamingCallbackRecursivelyInternal(
+        callback: suspend (String) -> Unit,
+        visited: MutableSet<String>,
+        propagateToChildren: Boolean,
+        propagateToReasoning: Boolean,
+    )
+    {
+        if(!visited.add(pipeId)) return
+
+        if(streamingCallback === callback)
+        {
+            streamingCallback = null
+        }
+        removeCallbackFromManagerByIdentity(callback)
+
+        if(propagateToChildren)
+        {
+            listOfNotNull(validatorPipe, transformationPipe, branchPipe).forEach { child ->
+                if(child is BedrockPipe)
+                {
+                    child.removeStreamingCallbackRecursivelyInternal(
+                        callback,
+                        visited,
+                        propagateToChildren,
+                        propagateToReasoning,
+                    )
+                }
+                else
+                {
+                    child.removeStreamingCallbackRecursively(
+                        callback,
+                        visited,
+                        propagateToChildren,
+                        propagateToReasoning,
+                    )
+                }
+            }
+        }
+
+        if(propagateToReasoning)
+        {
+            reasoningPipe?.let { reasoning ->
+                if(reasoning is BedrockPipe)
+                {
+                    reasoning.removeStreamingCallbackRecursivelyInternal(
+                        callback,
+                        visited,
+                        propagateToChildren,
+                        propagateToReasoning,
+                    )
+                }
+                else
+                {
+                    reasoning.removeStreamingCallbackRecursively(
+                        callback,
+                        visited,
+                        propagateToChildren,
+                        propagateToReasoning,
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Removes a callback manager entry only when the stored function object is
+     * the requested callback instance.
+     */
+    private fun removeCallbackFromManagerByIdentity(callback: suspend (String) -> Unit)
+    {
+        val manager = streamingCallbackManager ?: return
+        val registered = manager.getCallbacks().firstOrNull { it === callback } ?: return
+        manager.removeCallback(registered)
+    }
+
+    /**
      * Adds a streaming callback to descendant pipes (validator, transformation,
      * branch, reasoning) without registering on this pipe's own manager.
      *
@@ -1026,26 +1123,75 @@ open class BedrockPipe : Pipe()
      *                            and branch pipes. Defaults to true.
      * @param propagateToReasoning Whether to propagate to the reasoning pipe.
      *                             Defaults to true.
+     * @param registerThis Internal recursion flag used when visiting a
+     *                     descendant BedrockPipe.
      */
     private fun addCallbackToDescendants(
         callback: suspend (String) -> Unit,
         propagateToChildren: Boolean = true,
         propagateToReasoning: Boolean = true,
+        visited: MutableSet<String> = mutableSetOf(),
+        registerThis: Boolean = false,
     )
     {
+        if(!visited.add(pipeId)) return
+
+        if(registerThis)
+        {
+            if(streamingCallback !== callback)
+            {
+                obtainStreamingCallbackManager().addCallback(callback)
+            }
+            setStreamingEnabled(true)
+        }
+
         if(propagateToChildren)
         {
             listOfNotNull(validatorPipe, transformationPipe, branchPipe).forEach { child ->
-                child.obtainStreamingCallbackManager().addCallback(callback)
-                (child as? BedrockPipe)?.addCallbackToDescendants(callback, propagateToChildren, propagateToReasoning)
+                if(child is BedrockPipe)
+                {
+                    child.addCallbackToDescendants(
+                        callback,
+                        propagateToChildren,
+                        propagateToReasoning,
+                        visited,
+                        true,
+                    )
+                }
+                else
+                {
+                    child.propagateStreamingCallback(
+                        callback,
+                        visited,
+                        propagateToChildren,
+                        propagateToReasoning,
+                    )
+                }
             }
         }
 
         if(propagateToReasoning)
         {
             reasoningPipe?.let { reasoning ->
-                reasoning.obtainStreamingCallbackManager().addCallback(callback)
-                (reasoning as? BedrockPipe)?.addCallbackToDescendants(callback, propagateToChildren, propagateToReasoning)
+                if(reasoning is BedrockPipe)
+                {
+                    reasoning.addCallbackToDescendants(
+                        callback,
+                        propagateToChildren,
+                        propagateToReasoning,
+                        visited,
+                        true,
+                    )
+                }
+                else
+                {
+                    reasoning.propagateStreamingCallback(
+                        callback,
+                        visited,
+                        propagateToChildren,
+                        propagateToReasoning,
+                    )
+                }
             }
         }
     }
@@ -1080,6 +1226,7 @@ open class BedrockPipe : Pipe()
         propagateToChildren: Boolean = true,
         propagateToReasoning: Boolean = true,
     ): BedrockPipe {
+        streamingCallbackManager?.removeCallback(callback)
         this.streamingCallback = callback
         this.streamingEnabled = true
         addCallbackToDescendants(callback, propagateToChildren, propagateToReasoning)
@@ -1114,6 +1261,7 @@ open class BedrockPipe : Pipe()
         propagateToReasoning: Boolean = true,
     ): BedrockPipe {
         val wrapped: suspend (String) -> Unit = { chunk -> callback(chunk) }
+        streamingCallbackManager?.removeCallback(wrapped)
         this.streamingCallback = wrapped
         this.streamingEnabled = true
         addCallbackToDescendants(wrapped, propagateToChildren, propagateToReasoning)
@@ -1211,7 +1359,7 @@ open class BedrockPipe : Pipe()
             {
                 // Use inference profile ARN instead of direct model ID
                 // This enables provisioned throughput for better performance
-                model = inferenceId
+                model = bedrockEnv.resolveInferenceProfileForRegion(inferenceId, region)
             }
         }
 
@@ -2354,7 +2502,7 @@ put("system", if(enableCaching && cacheControl != null) {
     private fun buildTitanRequest(prompt: String): String
     {
         return buildJsonObject {
-            put("inputText", prompt)
+            put("inputText", composeLegacyPrompt(prompt))
             putJsonObject("textGenerationConfig") {
                 put("maxTokenCount", maxTokens)
                 if(temperature > 0) put("temperature", temperature)
@@ -2375,7 +2523,7 @@ put("system", if(enableCaching && cacheControl != null) {
     private fun buildJurassicRequest(prompt: String): String
     {
         return buildJsonObject {
-            put("prompt", prompt)
+            put("prompt", composeLegacyPrompt(prompt))
             if(maxTokens > 0) put("maxTokens", maxTokens)
             if(temperature > 0) put("temperature", temperature)
             if(topP > 0) put("topP", topP)
@@ -2395,7 +2543,7 @@ put("system", if(enableCaching && cacheControl != null) {
     private fun buildCohereRequest(prompt: String): String
     {
         return buildJsonObject {
-            put("prompt", prompt)
+            put("prompt", composeLegacyPrompt(prompt))
             put("max_tokens", maxTokens)
             if(temperature > 0) put("temperature", temperature)
             if(topP > 0) put("p", topP)
@@ -2415,7 +2563,7 @@ put("system", if(enableCaching && cacheControl != null) {
     private fun buildLlamaRequest(prompt: String): String
     {
         return buildJsonObject {
-            put("prompt", prompt)
+            put("prompt", composeLlamaPrompt(prompt))
             put("max_gen_len", maxTokens)
             if(temperature > 0) put("temperature", temperature)
             if(topP > 0) put("top_p", topP)
@@ -2433,7 +2581,7 @@ put("system", if(enableCaching && cacheControl != null) {
      */
     private fun buildMistralRequest(prompt: String): String {
         return buildJsonObject {
-            put("prompt", prompt)
+            put("prompt", composeMistralPrompt(prompt))
             put("max_tokens", maxTokens)
             if(temperature > 0) put("temperature", temperature)
             if(topP > 0) put("top_p", topP)
@@ -3432,13 +3580,47 @@ put("system", if(enableCaching && cacheControl != null) {
     fun buildGenericRequest(prompt: String): String
     {
         return buildJsonObject {
-            put("prompt", prompt)
+            put("prompt", composeLegacyPrompt(prompt))
             put("max_tokens", maxTokens)
             if(temperature > 0) put("temperature", temperature)
             if(topP > 0) put("top_p", topP)
             if(topK > 0) put("top_k", topK)
             if(stopSequences.isNotEmpty()) put("stop_sequences", JsonArray(stopSequences.map { JsonPrimitive(it) }))
         }.toString()
+    }
+
+    /**
+     * Preserves the pipe system instructions for legacy InvokeModel providers whose
+     * request schemas expose only one free-form prompt field. These providers do
+     * not accept the Converse API's top-level system field.
+     */
+    private fun composeLegacyPrompt(prompt: String): String
+    {
+        return if(systemPrompt.isEmpty()) prompt else "$systemPrompt\n\n$prompt"
+    }
+
+    /**
+     * Formats system and user content using the Llama 3+ InvokeModel chat template.
+     * Llama receives a single raw prompt string, so omitting this template would
+     * silently turn the pipe's system instructions into unstructured user text.
+     */
+    private fun composeLlamaPrompt(prompt: String): String
+    {
+        if(systemPrompt.isEmpty()) return prompt
+
+        return "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n" +
+            "$systemPrompt<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n" +
+            "$prompt<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n"
+    }
+
+    /**
+     * Formats system and user content using the Mistral text-completion template.
+     * Mistral's legacy InvokeModel schema accepts one prompt and represents the
+     * instruction turn with `[INST]` delimiters.
+     */
+    private fun composeMistralPrompt(prompt: String): String
+    {
+        return if(systemPrompt.isEmpty()) prompt else "<s>[INST] $systemPrompt\n\n$prompt [/INST]"
     }
     
     /**

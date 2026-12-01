@@ -6,10 +6,13 @@
   - [ProviderConfiguration](#providerconfiguration)
   - [BedrockConfiguration](#bedrockconfiguration)
   - [OllamaConfiguration](#ollamaconfiguration)
+  - [CodexConfiguration](#codexconfiguration)
 - [Factory Classes](#factory-classes)
   - [ManifoldDefaults](#manifolddefaults)
   - [BedrockDefaults](#bedrockdefaults)
+  - [GenericOpenAIDefaults](#genericopenaidefaults)
   - [OllamaDefaults](#ollamadefaults)
+  - [CodexDefaults](#codexdefaults)
 - [Reasoning System](#reasoning-system)
   - [ReasoningBuilder](#reasoningbuilder)
   - [ReasoningPrompts](#reasoningprompts)
@@ -38,6 +41,54 @@ sealed class ProviderConfiguration
 Validates configuration parameters for the provider.
 
 **Behavior:** Abstract method implemented by each provider to ensure required parameters are present and valid.
+
+---
+
+### GenericOpenAIConfiguration
+
+Configuration for the provider-agnostic GenericOpenAI factory. It supports hosted OpenAI-compatible providers and exact loopback servers without requiring a provider-specific Defaults module.
+
+```kotlin
+data class GenericOpenAIConfiguration(
+    var model: String,
+    var apiKey: String = "",
+    var pipeCount: Int = 1,
+    var baseUrl: String = "https://api.openai.com/v1",
+    var apiMode: String = "OpenAI",
+    var endpointProfile: GenericOpenAIEndpointProfile = GenericOpenAIEndpointProfile.DEFAULT,
+    var httpReferer: String = "",
+    var appTitle: String = "",
+    var sessionId: String? = null,
+    var verbosity: String? = null,
+    var reasoningEffort: String? = null,
+    var parallelToolCalls: Boolean? = null,
+    var structuredOutputs: Boolean? = null,
+    var manifoldMemory: ManifoldMemoryConfiguration = ManifoldMemoryConfiguration()
+) : ProviderConfiguration()
+```
+
+**Key properties:**
+- **`model`**: Model identifier (required)
+- **`apiKey`**: Hosted-provider key; may remain blank for an exact loopback endpoint
+- **`pipeCount`**: Number of GenericOpenAI pipes in the manager pipeline (default: 1)
+- **`baseUrl`**: HTTP(S) base URL. Plain HTTP is automatic only for `localhost`, `127.0.0.0/8`, and `::1`.
+- **`apiMode`**: `OpenAI`, `OpenAIResponses`, or `Anthropic`; unknown values use `OpenAI`.
+- **`endpointProfile`**: `GenericOpenAIEndpointProfile.DEFAULT` uses the standard Anthropic `/v1/messages` route while retaining the existing OpenAI and Responses paths. `GenericOpenAIEndpointProfile.localV1()` selects `/v1/chat/completions`, `/v1/responses`, and `/v1/messages`; `miniMax()` explicitly selects MiniMax's `/anthropic/v1/messages` route.
+
+```kotlin
+import Defaults.GenericOpenAIConfiguration
+import genericOpenAIPipe.api.GenericOpenAIEndpointProfile
+
+val local = GenericOpenAIConfiguration(
+    model = "local-model",
+    baseUrl = "http://127.0.0.1:8080",
+    endpointProfile = GenericOpenAIEndpointProfile.localV1()
+)
+```
+
+Loopback no-key operation omits Bearer and `x-api-key` headers; Anthropic still sends its non-authentication `anthropic-version` header. Non-loopback HTTP requires the explicit `TPIPE_ALLOW_INSECURE_BASEURL=true` environment variable or `tpipe.allowInsecureBaseUrl=true` system property override.
+
+The internal `GenericOpenAIDefaults.createGenericOpenAIPipe(...)` factory applies `endpointProfile` before selecting `apiMode`, so the same profile is propagated to every pipe created from the configuration.
 
 ---
 
@@ -125,6 +176,27 @@ Validates Ollama configuration parameters.
 
 ---
 
+### CodexConfiguration
+
+Configuration for the subscription-backed Codex OAuth transport.
+
+```kotlin
+data class CodexConfiguration(
+    var model: String,
+    var pipeCount: Int = 2,
+    var credentialStorePath: String? = null,
+    var importCodexCliCredentialsIfMissing: Boolean = true,
+    var cliAuthFile: String? = null,
+    var manifoldMemory: ManifoldMemoryConfiguration = ManifoldMemoryConfiguration()
+) : ProviderConfiguration()
+```
+
+The model is required and the pipe count must be positive. Credentials are
+managed by `TPipe-Codex`; the optional paths select the TPipe-owned store and
+the one-way Codex CLI file-import source.
+
+---
+
 ## Factory Classes
 
 ### ManifoldDefaults
@@ -158,6 +230,10 @@ Creates Manifold instance configured for Ollama.
 - Creates Ollama-optimized Manifold with manager pipeline
 - Throws IllegalArgumentException for invalid configuration
 - Throws RuntimeException if Ollama provider unavailable
+
+**`withCodex(configuration: CodexConfiguration): Manifold`**
+Creates a Manifold using shared Codex OAuth-backed GenericOpenAI pipes in
+Responses mode.
 
 **`getAvailableProviders(): List<String>`**
 Lists all available providers with implementations.
@@ -220,6 +296,26 @@ Creates fully configured BedrockPipe.
 
 ---
 
+### GenericOpenAIDefaults
+
+Internal factory for GenericOpenAI-backed Manifolds, pipelines, and worker pipes.
+
+```kotlin
+internal object GenericOpenAIDefaults
+```
+
+#### Functions
+
+**`createGenericOpenAIPipe(config: GenericOpenAIConfiguration): GenericOpenAIPipe`**
+
+Creates a GenericOpenAI pipe, applying the model, optional key, base URL, endpoint profile, API mode, and optional tool/structured-output settings from the configuration. `endpointProfile` is applied before the first request, so `GenericOpenAIEndpointProfile.localV1()` works for loopback servers through the same Defaults factory.
+
+**`createManagerPipeline(config: GenericOpenAIConfiguration): Pipeline`** and **`createWorkerPipe(config: GenericOpenAIConfiguration): GenericOpenAIPipe`**
+
+Create configured manager pipelines or worker pipes using the same profile propagation.
+
+---
+
 ### OllamaDefaults
 
 Internal factory for Ollama-specific Manifold creation.
@@ -246,6 +342,15 @@ Creates fully configured OllamaPipe.
 - Sets model name
 - Configures host IP and port
 - Sets TaskProgress as JSON input
+
+---
+
+### CodexDefaults
+
+Internal factory for GenericOpenAI pipes configured with the `TPipe-Codex`
+OAuth access profile. Manager pipelines share one `CodexAuthManager`, so
+proactive refresh and rotated refresh tokens are coordinated across manager
+pipes.
 
 ---
 

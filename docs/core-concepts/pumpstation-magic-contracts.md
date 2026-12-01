@@ -26,7 +26,8 @@ You are the goal validator in an agentic harness. Your job is to perform a deep 
 that the work done by the harness actually satisfies the original task.
 
 The original task is: {entryUserPrompt}
-The full event log (every path call, every result, every error) is provided.
+The configured goal history is provided (curated history by default; the full retained
+event log when goalHistorySource is PumpStationGoalHistorySource.Full).
 The judge's verdict is also provided.
 
 If the work is acceptable, do nothing special — the loop will exit.
@@ -42,7 +43,7 @@ No JSON. The goal agent returns prose `MultimodalContent`. The harness reads `te
 - `terminatePipeline = false` (default) → goal passed → exit with `JudgeComplete`
 - `terminatePipeline = true` → goal failed → append the result to `turnHistory`, increment `goalFailCount`, continue the loop
 
-The goal content is built by `buildGoalContent` (`Pipeline/PumpStationHelpers.kt:727`), which overrides `context.converseHistory` with `rawTurnHistory` (the full event log) and adds `metadata.judgeVerdict = "isComplete=true"` plus `metadata.rawHistorySize`.
+The goal content is built by `buildGoalContent` (`Pipeline/PumpStationHelpers.kt`), which selects curated `turnHistory` by default or retained `rawTurnHistory` when `goalHistorySource` is `PumpStationGoalHistorySource.Full`. It adds `metadata.judgeVerdict = "isComplete=true"` plus `metadata.rawHistorySize`.
 
 ### Failure Path
 
@@ -494,10 +495,14 @@ Please retry with a valid PathRequest JSON object. The schema is:
 }
 ```
 
+The `Previous output` line is controlled by `failurePolicy.includeRejectedDispatchOutputInRepairPrompt`. When that setting is false, the prompt contains a generic omission notice instead. The repair attempt still runs.
+
 The repair loop runs up to `failurePolicy.maxDispatchRepairAttempts` times (default 1). After the budget is exhausted:
 
-- `failurePolicy.stopHarnessOnInvalidPathRequest = false` (default): the turn continues without a path call. The natural-language error message is injected into `turnHistory` for the next turn.
+- `failurePolicy.stopHarnessOnInvalidPathRequest = false` (default): the turn continues without a path call. The rejected whole dispatch response is not appended to `turnHistory`.
 - `failurePolicy.stopHarnessOnInvalidPathRequest = true`: the harness records `lastError = DispatchJsonRepairFailed`. `runFinalizationPhase` emits `HarnessFailed`.
+
+Raw rejected output remains available in the `DispatchCompleted` event and trace data. Field-level recovery notices, such as an invalid `pathSchema`, are controlled by `failurePolicy.retainRejectedDispatchOutputInTurnHistory`; when false, the notice is sanitized before it enters agent-facing history.
 
 ### Multi-Path Repair Prompt
 
@@ -515,6 +520,8 @@ Please retry with a valid PathRequestList JSON object. The schema is:
   "batchRationale": "..."
 }
 ```
+
+The multi-path repair prompt follows the same `includeRejectedDispatchOutputInRepairPrompt` setting.
 
 The multi-path repair loop has the same configuration as the single-path loop: up to `failurePolicy.maxDispatchRepairAttempts` iterations, with `failurePolicy.stopHarnessOnInvalidPathRequest` controlling the post-exhaustion behavior. A `PathBatchFailed` event with `errorMessage` and `repairAttempts` rides at the end of the failed batch, distinct from per-path `PathFailed` events.
 

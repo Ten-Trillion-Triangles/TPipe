@@ -191,7 +191,13 @@ class ManifoldBuilder<S : ManifoldStage> @PublishedApi internal constructor(
         return this
     }
 
-    /** Configure stable implementation guidance for the manifold manager. */
+    /**
+     * Configure stable implementation guidance for the manifold manager.
+     * Blank values clear the plan.
+     *
+     * @param plan Implementation guidance, or null to clear it.
+     * @return This builder for method chaining.
+     */
     fun implementationPlan(plan: String?): ManifoldBuilder<S>
     {
         val stackBuilder = peekBuilder()

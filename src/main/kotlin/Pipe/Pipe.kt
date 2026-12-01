@@ -1,5 +1,6 @@
 package com.TTT.Pipe
 
+import com.TTT.Context.ContextAccessDeniedException
 import com.TTT.Context.ContextBank
 import com.TTT.Context.ContextWindow
 import com.TTT.Context.buildLorebookScanText
@@ -2424,6 +2425,26 @@ abstract class Pipe : P2PInterface, ProviderInterface
         propagateToReasoning: Boolean = true,
     )
     {
+        removeStreamingCallbackRecursivelyInternal(
+            callback,
+            visited,
+            propagateToChildren,
+            propagateToReasoning
+        )
+    }
+
+    /**
+     * Shared virtual traversal used by the public callback-removal entry point.
+     * Provider pipes override this hook to clear provider-specific callback
+     * fields while retaining the same cycle-safe traversal state.
+     */
+    protected open fun removeStreamingCallbackRecursivelyInternal(
+        callback: suspend (String) -> Unit,
+        visited: MutableSet<String>,
+        propagateToChildren: Boolean,
+        propagateToReasoning: Boolean,
+    )
+    {
         if(pipeId in visited) return
         visited.add(pipeId)
 
@@ -2434,7 +2455,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             listOfNotNull(validatorPipe, transformationPipe, branchPipe).forEach { child ->
                 if(child.pipeId !in visited)
                 {
-                    child.removeStreamingCallbackRecursively(
+                    child.removeStreamingCallbackRecursivelyInternal(
                         callback,
                         visited,
                         propagateToChildren,
@@ -2449,7 +2470,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
             reasoningPipe?.let { reasoning ->
                 if(reasoning.pipeId !in visited)
                 {
-                    reasoning.removeStreamingCallbackRecursively(
+                    reasoning.removeStreamingCallbackRecursivelyInternal(
                         callback,
                         visited,
                         propagateToChildren,
@@ -2466,17 +2487,33 @@ abstract class Pipe : P2PInterface, ProviderInterface
         if(pipeId in visited) return
         visited.add(pipeId)
 
-        streamingCallbackManager?.clearCallbacks()
-        setStreamingEnabled(false)
+        clearStreamingCallbackState()
 
         listOfNotNull(validatorPipe, transformationPipe, branchPipe, reasoningPipe).forEach { child ->
             child.clearStreamingCallbacksRecursively(visited)
         }
     }
 
+    /**
+     * Clears callback state owned by this pipe implementation.
+     *
+     * Providers with a legacy callback field can override this hook while the
+     * recursive traversal remains owned by the base [Pipe].
+     */
+    protected open fun clearStreamingCallbackState()
+    {
+        streamingCallbackManager?.clearCallbacks()
+        setStreamingEnabled(false)
+    }
+
     override fun removeStreamingCallbackRecursive(callback: suspend (String) -> Unit)
     {
-        removeStreamingCallbackRecursively(callback)
+        removeStreamingCallbackRecursivelyInternal(
+            callback,
+            mutableSetOf(),
+            propagateToChildren = true,
+            propagateToReasoning = true
+        )
     }
 
     override fun supportsStreamingCallbackRemoval(): Boolean = true
@@ -3011,6 +3048,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
         )
 
         val systemContextBlock = buildSystemContextBlock()
+        val hasMiddleJsonBoundary = !supportsNativeJson && jsonOutput.isNotEmpty()
         if(systemContextInjectionPoint == SystemContextInjectionPoint.Beginning && systemContextBlock.isNotEmpty())
         {
             systemPrompt = "$systemContextBlock\n\n$systemPrompt"
@@ -3310,7 +3348,9 @@ abstract class Pipe : P2PInterface, ProviderInterface
             }
         }
 
-        if(systemContextInjectionPoint == SystemContextInjectionPoint.Footer && systemContextBlock.isNotEmpty())
+        val useFooterContextPlacement = systemContextInjectionPoint == SystemContextInjectionPoint.Footer ||
+            (systemContextInjectionPoint == SystemContextInjectionPoint.Middle && !hasMiddleJsonBoundary)
+        if(useFooterContextPlacement && systemContextBlock.isNotEmpty())
         {
             systemPrompt = "$systemPrompt\n\n$systemContextBlock"
         }
@@ -7586,6 +7626,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 }
                 catch(e: Exception)
                 {
+                    if(e is ContextAccessDeniedException)
+                    {
+                        throw e
+                    }
                     trace(TraceEventType.VALIDATION_FAILURE, TracePhase.VALIDATION, generatedContent,
                           metadata = mapOf(
                               "reason" to "Validator pipe threw an exception",
@@ -7643,6 +7687,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
                             }
                             catch(e: Exception)
                             {
+                                if(e is ContextAccessDeniedException)
+                                {
+                                    throw e
+                                }
                                 trace(TraceEventType.PIPE_FAILURE, TracePhase.TRANSFORMATION, generatedContent, error = e)
                                 // Continue with original content if transformation pipe fails
                             }
@@ -7734,6 +7782,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
                         }
                         catch(e: Exception)
                         {
+                            if(e is ContextAccessDeniedException)
+                            {
+                                throw e
+                            }
                             trace(TraceEventType.PIPE_FAILURE, TracePhase.TRANSFORMATION, generatedContent, error = e)
                             // Continue with original content if transformation pipe fails
                         }
@@ -7847,6 +7899,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
                                 }
                                 catch(e: Exception)
                                 {
+                                    if(e is ContextAccessDeniedException)
+                                    {
+                                        throw e
+                                    }
                                     trace(TraceEventType.PIPE_FAILURE, TracePhase.TRANSFORMATION, branchResult, error = e)
                                     // Continue with branch result if transformation pipe fails
                                 }
@@ -7885,6 +7941,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
                     }
                     catch(e: Exception)
                     {
+                        if(e is ContextAccessDeniedException)
+                        {
+                            throw e
+                        }
                         trace(TraceEventType.PIPE_FAILURE, TracePhase.POST_PROCESSING, generatedContent, error = e)
                         // Branch pipe failed, continue to failure function
                     }
@@ -7955,6 +8015,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
             finalCaptureFunction?.invoke(failedContent)
             return@coroutineScope failedContent
 
+        }
+        catch(e: ContextAccessDeniedException)
+        {
+            throw e
         }
         catch(e: Exception)
         {

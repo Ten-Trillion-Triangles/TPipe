@@ -183,6 +183,51 @@ class StreamingCallbackTest
     }
 
     @Test
+    fun testRecursiveCleanupClearsLegacyCallbacks()
+    {
+        runBlocking {
+            val received = mutableListOf<String>()
+            val pipe = TestBedrockPipe()
+            val child = TestBedrockPipe()
+            pipe.setTransformationPipe(child)
+
+            val callback: suspend (String) -> Unit = { chunk -> received.add(chunk) }
+            pipe.setStreamingCallback(callback)
+            pipe.clearStreamingCallbacksRecursive()
+
+            pipe.testEmit("parent")
+            child.testEmit("child")
+
+            assertEquals(0, received.size)
+            assertEquals(false, pipe.streamingEnabled)
+            assertEquals(false, child.streamingEnabled)
+        }
+    }
+
+    @Test
+    fun testCallbackSpecificRemovalUsesIdentityAndPreservesOtherCallbacks()
+    {
+        runBlocking {
+            val received = mutableListOf<String>()
+            val pipe = TestBedrockPipe()
+            val child = TestBedrockPipe()
+            pipe.setTransformationPipe(child)
+
+            val registered: suspend (String) -> Unit = { chunk -> received += "registered:$chunk" }
+            val different: suspend (String) -> Unit = { chunk -> received += "different:$chunk" }
+
+            pipe.setStreamingCallback(registered)
+            pipe.obtainStreamingCallbackManager().addCallback(different)
+            pipe.removeStreamingCallbackRecursive(registered)
+
+            pipe.testEmit("parent")
+            child.testEmit("child")
+
+            assertEquals(listOf("different:parent"), received)
+        }
+    }
+
+    @Test
     fun testBuilderPatternChaining()
     {
         runBlocking {
@@ -278,6 +323,55 @@ class StreamingCallbackTest
 
             transformation.testEmit("from-transformation")
             assertEquals(listOf("from-transformation"), received)
+        }
+    }
+
+    @Test
+    fun testEnableStreamingCallbackEmitsToParentOnce()
+    {
+        runBlocking {
+            val received = mutableListOf<String>()
+            val callback: suspend (String) -> Unit = { chunk -> received.add(chunk) }
+            val pipe = TestBedrockPipe()
+
+            pipe.enableStreaming(callback)
+            pipe.testEmit("from-parent")
+
+            assertEquals(listOf("from-parent"), received)
+        }
+    }
+
+    @Test
+    fun testEnableStreamingCallbackDoesNotDuplicateExistingChildCallback()
+    {
+        runBlocking {
+            val received = mutableListOf<String>()
+            val callback: suspend (String) -> Unit = { chunk -> received.add(chunk) }
+            val child = TestBedrockPipe()
+            val parent = TestBedrockPipe()
+            parent.setTransformationPipe(child)
+
+            child.enableStreaming(callback)
+            parent.enableStreaming(callback)
+            child.testEmit("from-child")
+
+            assertEquals(listOf("from-child"), received)
+        }
+    }
+
+    @Test
+    fun testEnableStreamingCallbackDoesNotDuplicateExistingManagerCallback()
+    {
+        runBlocking {
+            val received = mutableListOf<String>()
+            val callback: suspend (String) -> Unit = { chunk -> received.add(chunk) }
+            val pipe = TestBedrockPipe()
+
+            pipe.propagateStreamingCallback(callback)
+            pipe.enableStreaming(callback)
+            pipe.testEmit("from-manager")
+
+            assertEquals(listOf("from-manager"), received)
         }
     }
 

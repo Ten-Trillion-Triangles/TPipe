@@ -2787,7 +2787,7 @@ internal suspend fun PumpStation.runExitFlow(turnSnapshot: PumpStationInterruptS
         return TurnResult.Continue
     }
 
-    return runPostGoalHook(result)
+    return runPostGoalHook(buildPrunedHistoryContent())
 }
 
 /**
@@ -3196,7 +3196,6 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent
     //    here for backward compatibility with any pre-substrate callers
     //    that joined via backgroundJobs.forEach.
     cancelAsyncJobs()
-    drainBackgroundEventQueue()
     withTimeoutOrNull(memoryUpdateTimeoutMsInternal) {
         backgroundJobs.forEach { it.join() }
     }

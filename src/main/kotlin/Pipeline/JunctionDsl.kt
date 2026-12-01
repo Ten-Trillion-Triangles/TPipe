@@ -375,49 +375,86 @@ class JunctionBuilder<S : JunctionStage> @PublishedApi internal constructor(
         return this
     }
 
-    /** Set a custom moderator system prompt, or null to restore its default. */
+    /**
+     * Override the moderator role's default system prompt.
+     *
+     * Pass `null` to re-enable the default prompt (`DEFAULT_MODERATOR_PROMPT`).
+     *
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This builder for chaining.
+     */
     fun moderatorSystemPrompt(prompt: String?): JunctionBuilder<S>
     {
         junction.setModeratorSystemPrompt(prompt)
         return this
     }
 
-    /** Set a custom participant system prompt, or null to restore its default. */
+    /**
+     * Override the participant role's default system prompt.
+     *
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This builder for chaining.
+     */
     fun participantSystemPrompt(prompt: String?): JunctionBuilder<S>
     {
         junction.setParticipantSystemPrompt(prompt)
         return this
     }
 
-    /** Set a custom planner system prompt, or null to restore its default. */
+    /**
+     * Override the planner role's default system prompt.
+     *
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This builder for chaining.
+     */
     fun plannerSystemPrompt(prompt: String?): JunctionBuilder<S>
     {
         junction.setPlannerSystemPrompt(prompt)
         return this
     }
 
-    /** Set a custom actor system prompt, or null to restore its default. */
+    /**
+     * Override the actor role's default system prompt.
+     *
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This builder for chaining.
+     */
     fun actorSystemPrompt(prompt: String?): JunctionBuilder<S>
     {
         junction.setActorSystemPrompt(prompt)
         return this
     }
 
-    /** Set a custom verifier system prompt, or null to restore its default. */
+    /**
+     * Override the verifier role's default system prompt.
+     *
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This builder for chaining.
+     */
     fun verifierSystemPrompt(prompt: String?): JunctionBuilder<S>
     {
         junction.setVerifierSystemPrompt(prompt)
         return this
     }
 
-    /** Set a custom adjuster system prompt, or null to restore its default. */
+    /**
+     * Override the adjuster role's default system prompt.
+     *
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This builder for chaining.
+     */
     fun adjusterSystemPrompt(prompt: String?): JunctionBuilder<S>
     {
         junction.setAdjusterSystemPrompt(prompt)
         return this
     }
 
-    /** Set a custom output system prompt, or null to restore its default. */
+    /**
+     * Override the output role's default system prompt.
+     *
+     * @param prompt Custom system prompt, or `null` to use the default.
+     * @return This builder for chaining.
+     */
     fun outputSystemPrompt(prompt: String?): JunctionBuilder<S>
     {
         junction.setOutputSystemPrompt(prompt)

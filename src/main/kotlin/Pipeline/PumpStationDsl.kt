@@ -553,9 +553,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
 
     /**
      * If true, throw error and exit PumpStation when dispatch agent generates invalid JSON
-     * for a path request.
+     * for a path request. This property delegates to [failurePolicy] so the DSL
+     * and runtime share one authoritative value.
      */
-    var stopHarnessOnInvalidPathRequest: Boolean = false
+    var stopHarnessOnInvalidPathRequest: Boolean
+        get() = failurePolicy.stopHarnessOnInvalidPathRequest
+        set(value) { failurePolicy.stopHarnessOnInvalidPathRequest = value }
 
     /**
      * If true, the dispatch LLM must commit a non-null
@@ -1079,6 +1082,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         summaryAgent = source.summaryAgent
         goalAgent = source.goalAgent
         postGoalAgent = source.postGoalAgent
+        postGoalFunction = source.postGoalFunction
         preInitAgent = source.preInitAgent
         pathSafetyAgent = source.pathSafetyAgent
         healthAgent = source.healthAgent
@@ -1234,6 +1238,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setSummaryAgent(summaryAgent)
             .setGoalAgent(goalAgent)
             .setPostGoalAgent(postGoalAgent)
+            .setPostGoalFunction(postGoalFunction)
             .setPreInitAgent(preInitAgent)
             .setPathSafetyAgent(pathSafetyAgent)
             .setPathExecutionShape(pathExecutionShape)
@@ -1319,7 +1324,6 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
             .setMemoryUpdateTimeoutMs(memoryUpdateTimeoutMs)
             .setMaxBlowoutRecoveries(maxBlowoutRecoveries)
             .setMaxRepairPromptTokens(maxRepairPromptTokens)
-            .setStopHarnessOnInvalidPathRequest(stopHarnessOnInvalidPathRequest)
             .setRequirePathSelectionRationale(requirePathSelectionRationale)
             .setFailurePolicy(failurePolicy)
 
@@ -2182,8 +2186,12 @@ class PumpStationTracingDsl
 
     /**
      * Enable automatic file export after each run.
+     *
+     * @param enabled Whether automatic export is enabled.
+     * @param path Destination directory; defaults to the active instance's trace directory.
+     * @return This DSL for method chaining.
      */
-    fun autoExport(enabled: Boolean = true, path: String = "~/.TPipe-Debug/traces/"): PumpStationTracingDsl
+    fun autoExport(enabled: Boolean = true, path: String = com.TTT.Config.TPipeConfig.getTraceDir()): PumpStationTracingDsl
     {
         config = config.copy(autoExport = enabled, exportPath = path)
         return this

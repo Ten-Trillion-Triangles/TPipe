@@ -112,6 +112,7 @@ pumpStation("name") {
     systemTask = "..."
     userGuidelines = "..."
     entryUserPrompt = "..."
+    implementationPlan("Follow the declared workflow and preserve the required output contract.")
 
     // Dispatch contract — SinglePath (default) emits one PathRequest per turn;
     // MultiPath emits a PathRequestList and fans out via the async substrate.
@@ -125,6 +126,8 @@ pumpStation("name") {
     lorebookAgent = pipeline()
     summaryAgent = pipeline()
     goalAgent = pipeline()
+    postGoalAgent = pipeline()
+    postGoalFunction = { content, station -> content }
     preInitAgent = pipeline()
     pathSafetyAgent = pipeline()
 
@@ -178,6 +181,13 @@ pumpStation("name") {
     setMaxTotalPathCallsPerPath(10)
     setPathLimitExceededPolicy(PathLimitExceededPolicy.Skip)
     setMaxRawTurnHistorySize(1000)
+    promptConfiguration {
+        historyTransport = PumpStationHistoryTransport.TextOnly
+        goalHistorySource = PumpStationGoalHistorySource.Curated
+        latestContentInjectionEnabled = true
+        latestContentPosition = PumpStationLatestContentPosition.Suffix
+        deduplicateLatestContentAgainstHistory = true
+    }
     setBlowoutThreshold(0.9)
     setMemoryUpdateTimeoutMs(30_000L)
     setMaxBlowoutRecoveries(3)
@@ -244,7 +254,8 @@ pumpStation("name") {
         maxHistory(1000)
         outputFormat(TraceFormat.HTML)
         detailLevel(TraceDetailLevel.STANDARD)
-        autoExport(enabled = true, path = "~/.tpipe-traces/")
+        // Defaults to TPipeConfig.getTraceDir(), scoped by configDir and instanceID.
+        autoExport(enabled = true)
         includeContext(true)
         includeMetadata(true)
     }
@@ -268,6 +279,51 @@ pumpStation("name") {
 ```
 
 The `pumpStation("name") { ... }` function returns a fully built `PumpStation`. There is also `pumpStationBuilder("name")` for callers who want to build the builder separately and call `build()` explicitly.
+
+### Implementation-Plan Functions
+
+#### `setImplementationPlan(plan: String?): PumpStation`
+
+Attaches stable implementation guidance to the judge, dispatch, and Pipeline-shaped goal agents. The value is trimmed before storage. `null` and blank values clear the plan.
+
+The plan is appended to each selected pipe's raw system prompt as:
+
+```text
+Implementation plan:
+<trimmed plan text>
+```
+
+The setter applies the plan immediately to configured control-agent pipes and returns the station for chaining. Calling it while `executeLocal(...)` is active throws `IllegalStateException`. If prompt application fails, the prior plan is restored and the error is rethrown. Source: `Pipeline/PumpStation.kt:3634`.
+
+#### `getImplementationPlan(): String?`
+
+Returns the normalized implementation plan, or `null` when the plan is disabled. Source: `Pipeline/PumpStation.kt:3665`.
+
+#### `implementationPlan(plan: String?): PumpStationBuilder<S>`
+
+Stores the normalized plan in the staged builder. The value is copied during builder promotion and applied to the built station. Source: `Pipeline/PumpStationDsl.kt:823`.
+
+### Prompt Configuration
+
+`PromptConfigurationBlock` lives in `Pipeline/PumpStationDsl.kt`. Its values are copied into the built `PumpStation`, including when a builder is promoted through `path { }`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `historyTransport` | `PumpStationHistoryTransport` | `TextOnly` | Selects text, structured-context, or dual history transport. |
+| `goalHistorySource` | `PumpStationGoalHistorySource` | `Curated` | Selects curated `turnHistory` or full retained `rawTurnHistory` for goal validation. |
+| `latestContentInjectionEnabled` | `Boolean` | `true` | Enables latest prior agent output in dispatch text. |
+| `latestContentPosition` | `PumpStationLatestContentPosition` | `Suffix` | Selects `Prefix`, `BeforeHistory`, `AfterHistory`, or `Suffix`. |
+| `deduplicateLatestContentAgainstHistory` | `Boolean` | `true` | Suppresses exact latest-output duplicates already present in turn history. |
+
+The equivalent `PumpStation` methods are `setHistoryTransport(...)`, `setGoalHistorySource(...)`, `setLatestContentInjectionEnabled(...)`, `setLatestContentPosition(...)`, and `setDeduplicateLatestContentAgainstHistory(...)`.
+
+### Rejected Dispatch Output Visibility
+
+`PumpStationFailurePolicy.retainRejectedDispatchOutputInTurnHistory` controls whether raw rejected dispatch text is retained in durable agent-facing recovery notices. `includeRejectedDispatchOutputInRepairPrompt` independently controls whether the immediate repair prompt echoes the rejected output. Both default to `true`; setting either to `false` sanitizes that agent-facing surface while `DispatchCompleted` and trace data retain raw output for observability. The DSL exposes both settings directly on `PumpStationBuilder`.
+
+### Prompt Transport Enums
+
+`PumpStationHistoryTransport`, `PumpStationGoalHistorySource`, and `PumpStationLatestContentPosition` live in `src/main/kotlin/Enums/`. `TextOnly`, `Curated`, and `Suffix` are the defaults because they preserve one provider-facing history representation, keep goal prompts context-managed by default, and provide a stable dispatch prefix. `Full` selects the retained raw event history for goal validation.
 
 
 ## Async Substrate
@@ -338,6 +394,8 @@ The enums referenced by the API are documented in full in **[PumpStation Models 
 - `PumpStationPausePhase` — BeforeJudge, AfterJudge, BeforeDispatch, AfterDispatch, BeforePathSafety, BeforePathExecution, AfterPathExecution, BeforeMemoryUpdate, BeforeCompaction, BeforeGoalValidation, BeforeExit
 - `StashReason` — TokenOverflow, BinaryPayload, ErrorLog, UnsafeForPrompt, DeveloperRequested, BackgroundResult
 - `PathLimitExceededPolicy` — Skip, Halt, Continue
+- `PumpStationHistoryTransport` — TextOnly, ContextOnly, TextAndContext
+- `PumpStationLatestContentPosition` — Prefix, BeforeHistory, AfterHistory, Suffix
 - `HealthStatus` — Healthy, Degraded, Critical, Unknown
 - `WarningCode` — NoExitSignalConfigured
 - `ExitMechanism` — JudgeAlways, JudgeFlagTriggered, PathPassPipeline, PathTerminatePipeline
@@ -370,7 +428,27 @@ station.clearSteering(PumpStationPausePhase.BeforeJudge)
 val entries: List<MultimodalContent> = station.drainSteeringForPhase(PumpStationPausePhase.BeforeJudge)
 ```
 
-All three are `suspend` extensions on `PumpStation`; the underlying `PumpStationSteeringService` uses a `Mutex` plus per-phase `Channel<MultimodalContent>` for thread safety. See [Steering: Mid-Loop Context Injection](../containers/pumpstation.md#steering-mid-loop-context-injection) in the container doc for the full design.
+These APIs are `suspend` extensions on `PumpStation`; the underlying `PumpStationSteeringService` uses a `Mutex` plus bounded semantic queues for thread safety. See [Steering: Mid-Loop Context Injection](../containers/pumpstation.md#steering-mid-loop-context-injection) in the container doc for the full design.
+
+### Interactive target routing and next-boundary controls
+
+Momentary controls target `DeepestActive` by default. The station follows the
+strongly-held foreground child chain created by blocking `PathObject` execution
+and stops at the deepest active station. Async/background paths and `MultiPath`
+fan-out do not become the implicit interactive target. Use `Local` when a
+station must keep controls on itself:
+
+```kotlin
+station.setSteeringTargetMode(PumpStationControlTargetMode.Local)
+station.setInterruptTargetMode(PumpStationControlTargetMode.Local)
+val route: PumpStationControlRoute = station.getActiveControlRoute()
+```
+
+`steerNow(...)` and `interruptNow(...)` enqueue a message for the next reached
+phase boundary without sampling the current phase. The boundary consumer
+atomically merges explicit-phase and next-boundary entries, preserving enqueue
+order. `interruptNow` keeps the normal snapshot rewind and overflow-to-steering
+behavior.
 
 ### Interrupt: rewind and restart the turn
 
@@ -387,7 +465,7 @@ station.interrupt(
 station.interrupt(PumpStationPausePhase.AfterDispatch, "stop and pivot")
 ```
 
-Both are `suspend` extensions on `PumpStation`. The underlying `PumpStationInterruptService` is a thread-safe per-phase FIFO queue (`Mutex` plus `Channel<MultimodalContent>` plus `ConcurrentHashMap`). The `interruptService` property exposes the service for inspection:
+Both are `suspend` extensions on `PumpStation`. The underlying `PumpStationInterruptService` is a thread-safe per-phase FIFO queue with a separate next-boundary queue. The `interruptService` property exposes the service for inspection:
 
 ```kotlin
 val pending = station.interruptService.queueDepth(PumpStationPausePhase.BeforeJudge)
@@ -404,6 +482,39 @@ The first interrupt queued for a phase becomes the active rewind target. Subsequ
 | User pressed the stop button | | yes |
 | Watchdog decided a path is looping | | yes |
 | Framework sent a new instruction that must preempt the in-flight turn | | yes |
+
+### PumpStationSession
+
+`openSession(sessionId)` returns a retained facade for a root station. Its
+`updates` receive channel combines root and nested foreground events with
+streamed text chunks. Every update has a monotonic `sequence`, `sessionId`, and
+value-only source attribution (`runId`, `depth`, and `pathChain`).
+
+```kotlin
+val session = station.openSession("ui-session")
+try {
+    val execution = async { session.execute(input) }
+    session.steerNow("prioritize the user's latest instruction")
+    session.interruptNow("stop and reconsider")
+    session.updates.consumeEach { update -> render(update) }
+    execution.await()
+} finally {
+    session.close()
+}
+```
+
+Session execution is serialized per session. Controls and `abort()` bypass the
+execution mutex, so a UI can steer or interrupt a blocked execution. Closing a
+session removes only its event and recursive streaming registrations; it does
+not abort the station.
+
+### Event publication
+
+`emitEvent(...)` is the single PumpStation event funnel. The legacy observer
+from `setEventObserver`, additive observers from `addEventObserver`, and the
+trace mirror each receive one synchronous publication. There is no observer
+replay queue and no value-based deduplication. Close the `AutoCloseable`
+returned by `addEventObserver` to remove only that registration.
 
 
 ## Cross-References

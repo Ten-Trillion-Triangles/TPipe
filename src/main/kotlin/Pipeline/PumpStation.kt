@@ -917,11 +917,6 @@ class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterface
             return builderResult
         }
 
-        if (pcpSchema?.tpipeOptions.isNullOrEmpty())
-        {
-            return super<P2PInterface>.executeLocal(content)
-        }
-
         throw IllegalStateException(
             "PathObject.executeLocal() failed for path '${pathName}': no standalone execution mechanism configured. " +
             "A bound PCP function, internalAgent, or agentBuilderFunction is required."
@@ -2216,7 +2211,7 @@ private fun pathKey(name: String): String = name.lowercase()
      * without having to drain the [backgroundEventQueue] channel.
      */
     @kotlinx.serialization.Transient
-    private var eventObserver: ((PumpStationEvent) -> Unit)? = null
+    private val eventObserver = java.util.concurrent.atomic.AtomicReference<((PumpStationEvent) -> Unit)?>(null)
 
     private data class EventObserverRegistration(
         val callback: (PumpStationEvent) -> Unit
@@ -2697,15 +2692,6 @@ private fun pathKey(name: String): String = name.lowercase()
         propagateSettingsToAllAgents()
 
         harnessIsReady = true
-
-        // Emit HarnessStarted event
-        val event = HarnessStarted(
-            runId = runId,
-            turnIndex = 0,
-            phase = PumpStationPhase.PreInit,
-            originalInput = taskState.originalInput
-        )
-        backgroundEventQueue.trySend(event)
     }
 
     /**
@@ -2932,7 +2918,7 @@ private fun pathKey(name: String): String = name.lowercase()
         val nestedInput = nestedUsage?.first
         val nestedOutput = nestedUsage?.second?.first
         val nestedTotal = nestedUsage?.second?.second
-        backgroundEventQueue.trySend(NestedP2PCompleted(
+        emitEvent(NestedP2PCompleted(
             runId = taskState.runId,
             turnIndex = taskState.turnIndex,
             pathName = parentPathName,
@@ -3232,8 +3218,7 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     private fun emitEvent(event: PumpStationEvent)
     {
-        backgroundEventQueue.trySend(event)
-        eventObserver?.invoke(event)
+        eventObserver.get()?.invoke(event)
         eventObservers.forEach { it.callback(event) }
         // Mirror to the global PipeTracer when tracing is enabled. The funnel is implemented
         // in PumpStationHelpers.kt and is no-op when tracingEnabled is false, so the cost is a
@@ -3407,7 +3392,7 @@ private fun pathKey(name: String): String = name.lowercase()
     // drainBackgroundEventQueue.
 
     internal val preInitAgentInternal get() = preInitAgent
-    internal val eventObserverInternal get() = eventObserver
+    internal val eventObserverInternal get() = eventObserver.get()
     internal val backgroundEventQueueInternal get() = backgroundEventQueue
     internal val maxTurnsInternal get() = maxTurns
 
@@ -3475,7 +3460,7 @@ private fun pathKey(name: String): String = name.lowercase()
         taskState.exitReason = reason
         taskState.status = PumpStationStatus.Failed
         notifyResume()
-        backgroundEventQueueInternal.trySend(HarnessFailed(
+        emitEvent(HarnessFailed(
             runId = taskState.runId,
             turnIndex = taskState.turnIndex,
             error = PumpStationError.KillSwitchTripped,
@@ -3509,7 +3494,7 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     fun setEventObserver(observer: ((PumpStationEvent) -> Unit)?): PumpStation
     {
-        this.eventObserver = observer
+        this.eventObserver.set(observer)
         return this
     }
 
@@ -3739,7 +3724,7 @@ private fun pathKey(name: String): String = name.lowercase()
         harnessIsReady = true
 
         // Emit HarnessResumed event
-        backgroundEventQueue.trySend(HarnessResumed(
+        emitEvent(HarnessResumed(
             runId = taskState.runId,
             turnIndex = taskState.turnIndex,
             phase = taskState.phase
@@ -3808,7 +3793,7 @@ private fun pathKey(name: String): String = name.lowercase()
         pausePhases = emptySet()
 
         // Emit HarnessResumed event
-        backgroundEventQueue.trySend(HarnessResumed(
+        emitEvent(HarnessResumed(
             runId = taskState.runId,
             turnIndex = taskState.turnIndex,
             phase = taskState.phase
@@ -5287,7 +5272,7 @@ private fun pathKey(name: String): String = name.lowercase()
      */
     fun setStopHarnessOnInvalidPathRequest(stop: Boolean): PumpStation
     {
-        this.stopHarnessOnInvalidPathRequest = stop
+        this.failurePolicy.stopHarnessOnInvalidPathRequest = stop
         return this
     }
 

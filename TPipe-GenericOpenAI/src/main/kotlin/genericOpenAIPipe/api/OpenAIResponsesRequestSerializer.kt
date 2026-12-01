@@ -95,7 +95,6 @@ class OpenAIResponsesRequestSerializer : RequestSerializer
     ): OpenAIResponsesRequest
     {
         val cacheMeta = readMantlePromptCacheMetadata(request.model, apiMode = ApiMode.OpenAIResponses, options)
-        val policy = options.responsesPolicy
         val boundary = cacheMeta?.boundary ?: MantleGpt56CacheBoundary.NONE
         val (instructions, inputMessages) = splitSystemAndInput(request.messages)
 
@@ -108,7 +107,7 @@ class OpenAIResponsesRequestSerializer : RequestSerializer
                 // dynamic user/assistant turns.
                 add(
                     OpenAIResponsesMessageItem(
-                        type = policy?.messageItemType,
+                        type = options.responsesPolicy?.messageItemType,
                         role = "developer",
                         content = listOf(
                             OpenAIResponsesInputPart.InputTextPart(
@@ -119,11 +118,11 @@ class OpenAIResponsesRequestSerializer : RequestSerializer
                     )
                 )
             }
-            inputMessages.forEach { add(convertMessage(it, policy?.messageItemType)) }
+            inputMessages.forEach { add(convertMessage(it, options.responsesPolicy?.messageItemType)) }
         }
 
-        val nativeTools = when
-        {
+        val policy = options.responsesPolicy
+        val nativeTools = when {
             request.tools != null -> request.tools.map { convertTool(it) }
             policy?.emitEmptyToolsWhenNone == true -> emptyList()
             else -> null
@@ -133,18 +132,20 @@ class OpenAIResponsesRequestSerializer : RequestSerializer
             model = request.model,
             input = input,
             instructions = if (boundary == MantleGpt56CacheBoundary.AFTER_INSTRUCTIONS) null else instructions,
-            maxOutputTokens = if(policy?.emitMaxOutputTokens != false) request.maxTokens ?: request.maxCompletionTokens else null,
-            temperature = if(policy?.emitSamplingParameters != false) request.temperature else null,
-            topP = if(policy?.emitSamplingParameters != false) request.topP else null,
-            stream = if(policy?.forceStreaming == true) true else request.stream,
+            maxOutputTokens = if (policy?.emitMaxOutputTokens != false) {
+                request.maxTokens ?: request.maxCompletionTokens
+            } else null,
+            temperature = if (policy?.emitSamplingParameters != false) request.temperature else null,
+            topP = if (policy?.emitSamplingParameters != false) request.topP else null,
+            stream = if (policy?.forceStreaming == true) true else request.stream,
+            store = policy?.store,
+            include = policy?.include,
             tools = nativeTools,
             toolChoice = request.toolChoice ?: policy?.emptyToolChoice,
             parallelToolCalls = request.parallelToolCalls ?: policy?.emptyParallelToolCalls,
             text = convertResponseFormat(request.responseFormat),
             reasoning = convertReasoning(request.reasoning),
-            user = if(policy?.emitUser != false) request.user else null,
-            store = policy?.store,
-            include = policy?.include,
+            user = if (policy?.emitUser != false) request.user else null,
             promptCacheOptions = cacheMeta?.let { PromptCacheOptions(mode = it.mode, ttl = it.ttl) },
         )
     }
@@ -253,14 +254,26 @@ class OpenAIResponsesRequestSerializer : RequestSerializer
 
     /**
      * Converts the normalised [ReasoningConfig] to the Responses-API `reasoning` block.
-     * Returns `null` if every field is null so the wire JSON does not carry an empty object.
+     * Boolean-only settings use the Responses effort vocabulary: enabled maps to
+     * the default `medium` effort and disabled maps to explicit `none`. A token
+     * budget takes precedence over that default effort mapping.
      */
     private fun convertReasoning(reasoning: ReasoningConfig?): OpenAIResponsesReasoning?
     {
         if(reasoning == null) return null
-        if(reasoning.effort == null && reasoning.maxTokens == null) return null
+
+        val effort = when
+        {
+            reasoning.effort != null -> reasoning.effort
+            reasoning.maxTokens != null -> null
+            reasoning.enabled == true -> "medium"
+            reasoning.enabled == false -> "none"
+            else -> null
+        }
+        if(effort == null && reasoning.maxTokens == null) return null
+
         return OpenAIResponsesReasoning(
-            effort = reasoning.effort,
+            effort = effort,
             maxTokens = reasoning.maxTokens
         )
     }

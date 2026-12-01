@@ -4,8 +4,10 @@ import genericOpenAIPipe.api.OpenAIResponsesWirePolicy
 
 /**
  * Supplies request authentication and endpoint-specific transport behavior to
- * [genericOpenAIPipe.GenericOpenAIPipe]. Access profiles are transient runtime
- * collaborators and are never part of serialized pipe configuration.
+ * [genericOpenAIPipe.GenericOpenAIPipe].
+ *
+ * Access profiles are deliberately provider-neutral. They are transient runtime
+ * collaborators and are never part of a serialized pipe configuration.
  */
 interface GenericOpenAIAccessProfile
 {
@@ -15,15 +17,38 @@ interface GenericOpenAIAccessProfile
     /** Optional policy for the OpenAI Responses serializer and wire transport. */
     val responsesWirePolicy: OpenAIResponsesWirePolicy?
 
-    /** Builds authentication and profile headers for one request. */
-    suspend fun headersForRequest(method: String, url: String, body: ByteArray): Map<String, String>
+    /**
+     * Builds authentication and profile headers for one request.
+     *
+     * @param method HTTP method.
+     * @param url Fully resolved request URL.
+     * @param body UTF-8 request body bytes.
+     * @return Headers that may be applied to the request.
+     */
+    suspend fun headersForRequest(
+        method: String,
+        url: String,
+        body: ByteArray,
+    ): Map<String, String>
 
-    /** Returns true when one bounded retry may be attempted after an unauthorized response. */
+    /**
+     * Recovers authentication after an unauthorized response.
+     *
+     * The profile must not issue the retry itself. Returning `true` only tells
+     * GenericOpenAI that one bounded retry may be attempted with rebuilt headers.
+     */
     suspend fun recoverUnauthorized(): Boolean
 
     /**
-     * Recovers auth for a request using [observedHeaders]. The default preserves
-     * compatibility for profiles that do not need to inspect the old credential.
+     * Recovers authentication for a request that used [observedHeaders].
+     *
+     * The default delegates to [recoverUnauthorized] so existing access
+     * profiles retain source compatibility. Profiles that rotate credentials
+     * can use the observed bearer token to recognize a refresh performed by a
+     * concurrent request and avoid rotating the refresh token twice.
+     *
+     * @param observedHeaders Headers applied to the unauthorized request.
+     * @return True when a bounded retry may use refreshed credentials.
      */
     suspend fun recoverUnauthorized(observedHeaders: Map<String, String>): Boolean = recoverUnauthorized()
 }

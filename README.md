@@ -157,6 +157,9 @@ Integration guides for different AI providers:
 #### OpenRouter
 - [Getting Started with TPipe-OpenRouter](docs/openrouter/getting-started.md) - Unified API access to 300+ models
 
+#### Codex OAuth
+- [Getting Started with TPipe-Codex](docs/codex/getting-started.md) - ChatGPT subscription-backed OAuth transport
+
 ### 📚 Case Studies
 
 Real-world patterns and comparisons:
@@ -177,6 +180,7 @@ Complete API documentation for all TPipe components:
 #### Context Management APIs
 - [ContextWindow API](docs/api/context-window.md) - Memory and context operations
 - [ContextBank API](docs/api/context-bank.md) - Global context management
+- [Context Access API](docs/api/context-access.md) - Scoped memory authority, enrollment, and secure introspection
 - [ContextLock API](docs/api/context-lock.md) - Context access control and security
 - [MiniBank API](docs/api/minibank.md) - Multi-page context handling
 - [ConverseHistory API](docs/api/converse-history.md) - Conversation management
@@ -189,6 +193,7 @@ Complete API documentation for all TPipe components:
 - [Bedrock Mantle API](docs/api/bedrock-mantle.md) - `BedrockMantleConfiguration`, `BedrockMantleAuth` (Bearer / SigV4 / Streaming variants), `BedrockMantleEnv` env-var precedence
 - [Ollama Pipe API](docs/api/ollama-pipe.md) - Local Ollama model interface
 - [OpenRouter Pipe API](docs/api/openrouter-pipe.md) - OpenRouter unified API interface
+- [Codex OAuth API](docs/api/codex-oauth.md) - OAuth manager, credential store, model catalog, and GenericOpenAI profile
 
 #### Advanced APIs
 - [Debug Package API](docs/api/debug-package.md) - Tracing and monitoring tools
@@ -199,7 +204,8 @@ Complete API documentation for all TPipe components:
 - [Util Package API](docs/api/util-package.md) - Utility functions and helpers
 
 #### Extension APIs
-- [TPipe-MCP Package API](docs/api/tpipe-mcp-package.md) - Model Context Protocol bridge
+- [TPipe-MCP Package API](docs/api/tpipe-mcp-package.md) - Model Context Protocol bridge and server hosting
+- [TPipe-AgentCore](docs/agentcore/README.md) - Optional AgentCore Runtime, Memory, Gateway, tools, and observability integration
 - [TPipe-Defaults API](docs/api/tpipe-defaults-package.md) - Pre-configured components and reasoning
 
 ## Quick Start
@@ -225,6 +231,7 @@ println(result.text)
 - **Global context sharing** across applications via ContextBank
 - **Remote memory hosting** for distributed agent systems with MemoryServer and MemoryClient
 - **Memory introspection** for autonomous agents with controlled memory access
+- **Scoped ContextAccess authority** with metadata enrollment, attenuation, and secure introspection tools
 - **Retrieval functions** for lazy-loading context from databases and APIs
 - **Context access control** with ContextLock enforcement for secure lorebook and page management
 - **Developer-in-the-loop integration** with code and AI-powered validation

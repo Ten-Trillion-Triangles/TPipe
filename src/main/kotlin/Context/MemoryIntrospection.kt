@@ -89,7 +89,14 @@ object MemoryIntrospection
         return configThreadLocal.get() ?: MemoryIntrospectionConfig(allowRead = false, allowWrite = false)
     }
 
-    /** Return the installed leash without substituting the legacy deny-all default. */
+    /**
+     * Gets the configured introspection leash, if one was explicitly installed.
+     *
+     * This distinction lets layered tools preserve an existing leash while still
+     * providing their historical permissive defaults when no leash is active.
+     *
+     * @return The active config, or `null` when no leash is installed.
+     */
     fun getCurrentConfigOrNull(): MemoryIntrospectionConfig? = configThreadLocal.get()
 
     /**
@@ -134,19 +141,18 @@ object MemoryIntrospection
             return false
         }
 
-        // If it's a new page, check allowPageCreation
-        val pageExists = ContextBank.getPageKeys().contains(pageKey)
-        if(!pageExists && !config.allowPageCreation)
+        if(!config.allowedPageKeys.contains("*") && !config.allowedPageKeys.contains(pageKey))
         {
             return false
         }
 
-        // Check if the key itself is allowed
-        if(config.allowedPageKeys.contains("*"))
+        // If it's a new page, check allowPageCreation without enumerating.
+        val pageExists = ContextBank.contextWindowExistsForWriteLeash(pageKey)
+        if(!pageExists && !config.allowPageCreation)
         {
-            return true
+            return false
         }
-        return config.allowedPageKeys.contains(pageKey)
+        return true
     }
 
     /**
@@ -163,16 +169,18 @@ object MemoryIntrospection
             return false
         }
 
-        val pageExists = ContextBank.getPageKeysSuspend().contains(pageKey)
-        if(!pageExists && !config.allowPageCreation)
+        if(!config.allowedPageKeys.contains("*") && !config.allowedPageKeys.contains(pageKey))
         {
             return false
         }
 
-        if(config.allowedPageKeys.contains("*"))
+        // If it's a new page, check allowPageCreation without requiring
+        // ContextAccess ENUMERATE authority for the named target.
+        val pageExists = ContextBank.contextWindowExistsForWriteLeashSuspend(pageKey)
+        if(!pageExists && !config.allowPageCreation)
         {
-            return true
+            return false
         }
-        return config.allowedPageKeys.contains(pageKey)
+        return true
     }
 }

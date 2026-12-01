@@ -2,6 +2,7 @@
 
 ## Table of Contents
 - [Overview](#overview)
+- [ContextBank Access Sandboxing](#contextbank-access-sandboxing)
 - [The Leash Concept](#the-leash-concept)
 - [MemoryIntrospectionConfig](#memoryintrospectionconfig)
 - [Scoped Execution](#scoped-execution)
@@ -28,6 +29,74 @@ Memory introspection allows autonomous agents to query and manipulate TPipe's me
 - Multi-agent systems with isolated memory spaces
 - Sandboxed AI assistants
 - Hierarchical agent architectures with different privilege levels
+
+## ContextBank Access Sandboxing
+
+`MemoryIntrospection` is a compatibility leash for PCP memory tools. For a
+stronger, host-controlled boundary around direct `ContextBank` access, use
+`ContextAccess` [see Context Access API](../api/context-access.md). It is
+provider-neutral and opt-in:
+
+```kotlin
+ContextBank.registerResourceMetadata(
+    "private-page",
+    ContextResourceMetadata(
+        resourceKind = ContextResourceKind.CONTEXT_WINDOW,
+        resourceId = "resource-17",
+        boundaryId = "workspace-3"
+    )
+)
+
+val scope = ContextAccess.issueRootScope(
+    ExecutionPrincipal("agent-1"),
+    ContextAccessRights(
+        readableResources = setOf(ContextResourceSelector.Resource("resource-17")),
+        enumerableResources = setOf(ContextResourceSelector.Boundary("workspace-3"))
+    ),
+    ContextAccessEnforcementMode.REQUIRE_ENROLLMENT
+)
+
+ContextAccess.withCoroutineScope(scope) {
+    ContextBank.getContextFromBankSuspend("private-page")
+}
+```
+
+Expected result: the enrolled `private-page` context window is returned when
+the sidecar is valid and the scope grants `READ` for `resource-17`.
+
+Hosts enroll a page, todo list, or banked context with
+`ContextBank.registerResourceMetadata(...)`. Enrollment is stored in a
+versioned per-resource sidecar. `LEGACY_COMPATIBLE` scopes preserve missing
+sidecar behavior; `REQUIRE_ENROLLMENT` scopes deny missing metadata. Corrupt or
+unsupported sidecars fail closed. The sidecar contains only an opaque resource
+identifier and optional opaque boundary identifier, not a changed
+`ContextWindow` or `TodoList` payload.
+
+Nested scopes are intersections, so child code can remove rights but cannot
+restore or broaden them. Exact resource selectors match opaque resource IDs;
+boundary selectors match opaque boundary IDs. Child delegation requires
+`delegable = true`, and trusted containment resolution can attenuate a boundary
+grant to an exact resource. `withCoroutineScope` carries the authority across
+dispatcher changes, and pipeline, manifold, and local P2P execution paths
+reinstall the active scope at their boundaries. Authority is not serialized in
+`P2PRequest`; a remote host must establish its own local scope.
+
+Protected direct operations throw `ContextAccessDeniedException` before value
+retrieval, callbacks, persistence, or remote calls. Mutable-reference APIs are
+rejected inside a secured scope; use copying APIs or bounded mutation
+callbacks. `ContextLock` remains independent: an operation must satisfy both
+the access scope and the lock/passthrough decision.
+
+For PCP callers, existing `MemoryIntrospectionTools` names and result
+contracts remain compatible. Hosts that want typed protected denials can
+register `SecureMemoryIntrospectionTools`, whose registrations use the
+`secure_` prefix. Remote secured access requires the optional
+`ContextResourceMetadataBackend` capability; old persistence backends continue
+to compile and retain unscoped legacy behavior.
+
+This TPipe layer protects ContextBank-originated access only. Trace/event
+visibility, provider-egress manifests, already-materialized context values,
+and Apex session policy remain host-level responsibilities.
 
 ## The Leash Concept
 

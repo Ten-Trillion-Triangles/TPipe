@@ -501,6 +501,16 @@ object ContextBank
                 ContextAccessDenialReason.MISSING_PERMISSION
             )
         }
+        val backend = remotePersistenceBackendOrNull()
+        if(backend !is ContextResourceMetadataBackend)
+        {
+            throw ContextAccessDeniedException(
+                ContextAccessOperation.ENUMERATE,
+                kind,
+                "<remote>",
+                ContextAccessDenialReason.METADATA_UNAVAILABLE
+            )
+        }
     }
 
     /** Filter local or remote key candidates before returning them to a scoped caller. */
@@ -1273,20 +1283,25 @@ object ContextBank
     )
     {
         authorizeResourceMutation(ContextResourceKind.CONTEXT_WINDOW, key, mode, skipRemote)
+        val activeScope = ContextAccess.requireScopeOrNull(
+            ContextAccessOperation.WRITE,
+            ContextResourceKind.CONTEXT_WINDOW,
+            key
+        )
+        val storedWindow = if(activeScope == null) window else window.deepCopy()
         val writeBackFunction = if(useWriteBack) writeBackFunctions[key] else null
         if(writeBackFunction != null)
         {
-            writeBackFunction(key, window)
+            writeBackFunction(key, storedWindow)
             return
         }
 
         if(!skipRemote && (mode == StorageMode.REMOTE || TPipeConfig.useRemoteMemoryGlobally))
         {
-            requireRemotePersistenceBackend().putContextWindow(key, window)
+            requireRemotePersistenceBackend().putContextWindow(key, storedWindow)
             return
         }
 
-        val storedWindow = window
         val bankDir = "${TPipeConfig.getLorebookDir()}/${key}.bank"
 
         getPageMutex(key).withLock {
@@ -1440,6 +1455,65 @@ object ContextBank
             }
 
             File("${TPipeConfig.getLorebookDir()}/${key}.bank").exists()
+        }
+    }
+
+    /**
+     * Check page existence for the legacy write leash without enumerating the
+     * bank. A caller that already named a write target must not need
+     * ENUMERATE authority just to distinguish update from creation.
+     *
+     * @param key Page key to inspect.
+     * @return `true` when the page exists in the active local or remote store.
+     */
+    internal suspend fun contextWindowExistsForWriteLeashSuspend(key: String): Boolean
+    {
+        val activeScope = ContextAccess.requireScopeOrNull(
+            ContextAccessOperation.WRITE,
+            ContextResourceKind.CONTEXT_WINDOW,
+            key
+        )
+        val mode = getStorageMode(key)
+        if(shouldUseRemoteContextStorage(mode, skipRemote = false))
+        {
+            return getPageMutex(key).withLock {
+                val backend = remotePersistenceBackendOrNull()
+                if(activeScope != null)
+                {
+                    try
+                    {
+                        (backend as? ContextResourceMetadataBackend)
+                            ?.resourceExists(ContextResourceKind.CONTEXT_WINDOW, key) == true
+                    }
+                    catch(e: ContextAccessDeniedException)
+                    {
+                        throw ContextAccessDeniedException(
+                            ContextAccessOperation.WRITE,
+                            ContextResourceKind.CONTEXT_WINDOW,
+                            key,
+                            e.reason
+                        )
+                    }
+                }
+                else
+                {
+                    backend?.getContextWindow(key) != null
+                }
+            }
+        }
+        return contextWindowExistsLocallySuspend(key)
+    }
+
+    /**
+     * Blocking compatibility wrapper for [contextWindowExistsForWriteLeashSuspend].
+     *
+     * @param key Page key to inspect.
+     * @return `true` when the page exists in the active local or remote store.
+     */
+    internal fun contextWindowExistsForWriteLeash(key: String): Boolean
+    {
+        return ContextAccess.runBlockingWithCurrentScope {
+            contextWindowExistsForWriteLeashSuspend(key)
         }
     }
 
@@ -2145,6 +2219,16 @@ object ContextBank
                 kind,
                 "<enumeration>",
                 ContextAccessDenialReason.MISSING_PERMISSION
+            )
+        }
+        val backend = remotePersistenceBackendOrNull()
+        if(backend !is ContextResourceMetadataBackend)
+        {
+            throw ContextAccessDeniedException(
+                ContextAccessOperation.ENUMERATE,
+                kind,
+                "<remote>",
+                ContextAccessDenialReason.METADATA_UNAVAILABLE
             )
         }
     }

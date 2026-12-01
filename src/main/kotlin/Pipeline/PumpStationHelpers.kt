@@ -1053,6 +1053,17 @@ private fun PumpStation.goalHistoryForValidation(): ConverseHistory
     }
 }
 
+/**
+ * Build pruned-history input for the post-goal hook after goal validation passes.
+ * Mirrors [buildTurnContent] with `postGoalInputShape = "prunedHistory"` metadata.
+ */
+internal fun PumpStation.buildPrunedHistoryContent(): MultimodalContent
+{
+    val base = buildTurnContent()
+    base.metadata["postGoalInputShape"] = "prunedHistory"
+    return base
+}
+
 //=========================================Error Messages======================================================
 
 /**

@@ -7,21 +7,22 @@ import java.util.Locale
 /**
  * Pure validation and classification rules for GenericOpenAI base URLs.
  *
- * The host comparison intentionally avoids DNS resolution so the loopback
- * security boundary is deterministic and cannot be spoofed by DNS.
+ * The policy deliberately compares the URI host text without DNS resolution.
+ * That keeps the security boundary deterministic and prevents a hostname that
+ * merely resolves to loopback from being treated as an exact loopback target.
  */
 internal object BaseUrlPolicy
 {
     /**
      * Validates and normalizes a GenericOpenAI base URL.
      *
-     * HTTPS is accepted for any valid host. Plain HTTP is accepted for exact
-     * loopback hosts, unless [allowInsecureHttp] explicitly allows other hosts.
+     * HTTPS is accepted for any valid host. Plain HTTP is accepted automatically
+     * only for exact loopback hosts, unless [allowInsecureHttp] is explicitly set.
      *
      * @param url Candidate base URL.
-     * @param allowInsecureHttp Whether valid non-loopback HTTP URLs are allowed.
-     * @return Trimmed URL without trailing slashes.
-     * @throws IllegalArgumentException if the URL is malformed or disallowed.
+     * @param allowInsecureHttp Whether to allow valid non-loopback HTTP URLs.
+     * @return Trimmed URL without trailing slash.
+     * @throws IllegalArgumentException if the URL is malformed or outside policy.
      */
     fun validateAndNormalize(url: String, allowInsecureHttp: Boolean): String
     {
@@ -46,10 +47,10 @@ internal object BaseUrlPolicy
     }
 
     /**
-     * Returns whether a valid URL targets an exact loopback host.
+     * Returns whether a valid URL targets exact loopback host text.
      *
      * @param url URL to classify.
-     * @return `true` for `localhost`, `127.0.0.0/8`, or `::1`.
+     * @return `true` for `localhost`, `127.0.0.0/8`, or `::1`; otherwise `false`.
      */
     fun isLoopbackUrl(url: String): Boolean
     {
