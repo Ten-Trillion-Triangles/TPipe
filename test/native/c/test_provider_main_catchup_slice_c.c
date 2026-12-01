@@ -123,6 +123,18 @@ int main(void) {
     check(TPipe_OpenRouterResponses_parseAndFlattenJson(thread, "{\"id\":\"r1\",\"object\":\"response\",\"model\":\"openai/gpt-4o\",\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"ok\"}]}]}", buf, &sz) == TPIPE_OK
           && strstr(buf, "ok") != NULL, "Responses parseAndFlattenJson");
 
+    /* Offline error-path coverage for network-backed endpoints */
+    int has_resp = -1;
+    sz = (int) sizeof(buf);
+    check(TPipe_OllamaPipe_embeddingsJson(thread, 0xdeadbeefULL, "hello", 1, 0, 0, buf, &sz, &has_resp) == TPIPE_ERR_INVALID_HANDLE,
+          "OllamaPipe_embeddingsJson invalid handle");
+    sz = (int) sizeof(buf);
+    check(TPipe_OpenRouterPipe_fetchModelCatalogJson(thread, 0xdeadbeefULL, buf, &sz, &has_resp) == TPIPE_ERR_INVALID_HANDLE,
+          "OpenRouterPipe_fetchModelCatalogJson invalid handle");
+    sz = (int) sizeof(buf);
+    check(TPipe_OpenRouterPipe_fetchModelInfoJson(thread, 0xdeadbeefULL, "openai/gpt-4o", buf, &sz, &has_resp) == TPIPE_ERR_INVALID_HANDLE,
+          "OpenRouterPipe_fetchModelInfoJson invalid handle");
+
     TPipe_shutdown(thread);
     graal_tear_down_isolate(thread);
 

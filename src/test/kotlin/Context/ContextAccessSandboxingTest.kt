@@ -48,6 +48,7 @@ class ContextAccessSandboxingTest
         TPipeConfig.remoteMemoryEnabled = false
         TPipeConfig.useRemoteMemoryGlobally = false
         ContextBank.configureCachePolicySuspend(CacheConfig())
+        ContextBank.clearCacheSuspend()
         listOf(privateKey, otherKey, legacyKey, todoKey, remoteKey, createdKey, createdTodoKey).forEach { key ->
             ContextBank.deleteContextWindowSuspend(key, skipRemote = true)
             ContextBank.deleteResourceMetadataSuspend(key, ContextResourceKind.CONTEXT_WINDOW)

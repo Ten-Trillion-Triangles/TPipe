@@ -17062,6 +17062,32 @@ object NativeBridge {
         }
     }
 
+    /** Invoke GenericOpenAIPipe.enableStreaming(callback, showReasoning, streamReasoning) with an optional C-backed callback. */
+    @JvmName("genericOpenAIPipeEnableStreamingWithOptions")
+    fun genericOpenAIPipeEnableStreamingWithOptions(
+        handle: TpipeHandle,
+        token: Long,
+        showReasoning: Int,
+        streamReasoning: Int,
+    ): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
+        if (token != 0L && !isStreamingCallbackToken(token)) return -5
+        return try {
+            val callback = token.takeIf { it != 0L }?.let(::streamingCallbackForToken)
+            entry.target.javaClass.getMethod(
+                "enableStreaming",
+                kotlin.jvm.functions.Function2::class.java,
+                Boolean::class.javaPrimitiveType,
+                Boolean::class.javaPrimitiveType,
+            ).invoke(entry.target, callback, showReasoning != 0, streamReasoning != 0)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
+    }
+
     @JvmName("openRouterPipeSetStreamingCallbackToken")
     fun openRouterPipeSetStreamingCallbackToken(handle: TpipeHandle, token: Long): Int =
         setProviderStreamingCallback(handle, HandleKind.OPEN_ROUTER_PIPE, token, 1, 1)
@@ -82208,6 +82234,535 @@ fun openRouterResponsesParseAndFlattenJson(
             ),
         ).toString()
         copyStringOut(out, buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+// ---- Slice E: Remaining 8108b982 Public Symbol Coverage ----
+
+@JvmName("multimodalContentForce")
+fun multimodalContentForce(handle: TpipeHandle, targetOrdinal: Int): Int {
+    if (TpipeAbiFeature.CONTENT.not()) return -7
+    val mc = TpipeNative.resolveHandle(handle, HandleKind.CONTENT)?.target as? com.TTT.Pipe.MultimodalContent ?: return -2
+    val target = com.TTT.Enums.PumpStationForceTarget.entries.getOrNull(targetOrdinal) ?: return -5
+    mc.force(target)
+    return 0
+}
+
+@JvmName("multimodalContentGetForceTargetsJson")
+fun multimodalContentGetForceTargetsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.CONTENT.not()) return -7
+    val mc = TpipeNative.resolveHandle(handle, HandleKind.CONTENT)?.target as? com.TTT.Pipe.MultimodalContent ?: return -2
+    val targets = mc.forceTargets
+    val json = if (targets == null) "null" else JsonArray(targets.map { JsonPrimitive(it.name) }).toString()
+    return copyStringOut(json, buffer, bufferSize)
+}
+
+@JvmName("multimodalContentSetForceTargetsJson")
+fun multimodalContentSetForceTargetsJson(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
+    if (TpipeAbiFeature.CONTENT.not()) return -7
+    val mc = TpipeNative.resolveHandle(handle, HandleKind.CONTENT)?.target as? com.TTT.Pipe.MultimodalContent ?: return -2
+    if (hasValue == 0) {
+        mc.forceTargets = null
+        return 0
+    }
+    val raw = value?.toString(Charsets.UTF_8) ?: return -3
+    return try {
+        val arr = Json.parseToJsonElement(raw).jsonArray
+        val parsed = arr.map { el ->
+            val prim = el as? JsonPrimitive ?: throw IllegalArgumentException("Expected target name or ordinal")
+            val ord = prim.intOrNull
+            if (ord != null) {
+                com.TTT.Enums.PumpStationForceTarget.entries.getOrNull(ord)
+                    ?: throw IllegalArgumentException("Invalid force target ordinal: $ord")
+            } else {
+                val name = prim.contentOrNull ?: throw IllegalArgumentException("Expected string target name")
+                com.TTT.Enums.PumpStationForceTarget.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                    ?: throw IllegalArgumentException("Unknown force target: $name")
+            }
+        }.toMutableList()
+        mc.forceTargets = parsed
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -5
+    }
+}
+
+@JvmName("multimodalContentRequestGateway")
+fun multimodalContentRequestGateway(handle: TpipeHandle, gatewayName: ByteArray): Int {
+    if (TpipeAbiFeature.CONTENT.not()) return -7
+    val mc = TpipeNative.resolveHandle(handle, HandleKind.CONTENT)?.target as? com.TTT.Pipe.MultimodalContent ?: return -2
+    val name = gatewayName.toString(Charsets.UTF_8)
+    if (name.isBlank()) return -5
+    mc.requestGateway(name)
+    return 0
+}
+
+@JvmName("multimodalContentGetGatewayRequestsJson")
+fun multimodalContentGetGatewayRequestsJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.CONTENT.not()) return -7
+    val mc = TpipeNative.resolveHandle(handle, HandleKind.CONTENT)?.target as? com.TTT.Pipe.MultimodalContent ?: return -2
+    val reqs = mc.gatewayRequests
+    val json = if (reqs == null) "null" else JsonArray(reqs.map { JsonPrimitive(it) }).toString()
+    return copyStringOut(json, buffer, bufferSize)
+}
+
+@JvmName("multimodalContentSetGatewayRequestsJson")
+fun multimodalContentSetGatewayRequestsJson(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
+    if (TpipeAbiFeature.CONTENT.not()) return -7
+    val mc = TpipeNative.resolveHandle(handle, HandleKind.CONTENT)?.target as? com.TTT.Pipe.MultimodalContent ?: return -2
+    if (hasValue == 0) {
+        mc.gatewayRequests = null
+        return 0
+    }
+    val raw = value?.toString(Charsets.UTF_8) ?: return -3
+    return try {
+        val arr = Json.parseToJsonElement(raw).jsonArray
+        val parsed = arr.map { el ->
+            val s = (el as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: throw IllegalArgumentException("Expected string gateway name")
+            if (s.isBlank()) throw IllegalArgumentException("Gateway name must not be blank")
+            s
+        }.toMutableList()
+        mc.gatewayRequests = parsed
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -5
+    }
+}
+
+@JvmName("pathRequestGetGatewayRequest")
+fun pathRequestGetGatewayRequest(
+    handle: TpipeHandle,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasValue: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val pr = TpipeNative.resolveHandle(handle, HandleKind.PATH_REQUEST)?.target as? com.TTT.Pipeline.PathRequest ?: return -2
+    val gw = pr.gatewayRequest
+    if (gw == null) {
+        outHasValue[0] = 0
+        return copyStringOut("", buffer, bufferSize)
+    }
+    outHasValue[0] = 1
+    return copyStringOut(gw, buffer, bufferSize)
+}
+
+@JvmName("pathRequestSetGatewayRequest")
+fun pathRequestSetGatewayRequest(handle: TpipeHandle, value: ByteArray?, hasValue: Int): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val pr = TpipeNative.resolveHandle(handle, HandleKind.PATH_REQUEST)?.target as? com.TTT.Pipeline.PathRequest ?: return -2
+    pr.gatewayRequest = if (hasValue == 0) null else (value?.toString(Charsets.UTF_8) ?: return -3)
+    return 0
+}
+
+@JvmName("pathRequestGetInputDataJson")
+fun pathRequestGetInputDataJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val pr = TpipeNative.resolveHandle(handle, HandleKind.PATH_REQUEST)?.target as? com.TTT.Pipeline.PathRequest ?: return -2
+    return copyStringOut(pr.inputData.toString(), buffer, bufferSize)
+}
+
+@JvmName("pathRequestSetInputDataJson")
+fun pathRequestSetInputDataJson(handle: TpipeHandle, value: ByteArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val pr = TpipeNative.resolveHandle(handle, HandleKind.PATH_REQUEST)?.target as? com.TTT.Pipeline.PathRequest ?: return -2
+    return try {
+        val obj = Json.parseToJsonElement(value.toString(Charsets.UTF_8)) as? JsonObject ?: return -5
+        pr.inputData = obj
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -5
+    }
+}
+
+@JvmName("pumpStationGetIncludeRejectedDispatchOutputInRepairPrompt")
+fun pumpStationGetIncludeRejectedDispatchOutputInRepairPrompt(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val ps = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
+    return if (ps.getIncludeRejectedDispatchOutputInRepairPrompt()) 1 else 0
+}
+
+@JvmName("pumpStationSetIncludeRejectedDispatchOutputInRepairPrompt")
+fun pumpStationSetIncludeRejectedDispatchOutputInRepairPrompt(handle: TpipeHandle, value: Int): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val ps = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
+    ps.setIncludeRejectedDispatchOutputInRepairPrompt(value != 0)
+    return 0
+}
+
+@JvmName("pumpStationGetRetainRejectedDispatchOutputInTurnHistory")
+fun pumpStationGetRetainRejectedDispatchOutputInTurnHistory(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val ps = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
+    return if (ps.getRetainRejectedDispatchOutputInTurnHistory()) 1 else 0
+}
+
+@JvmName("pumpStationSetRetainRejectedDispatchOutputInTurnHistory")
+fun pumpStationSetRetainRejectedDispatchOutputInTurnHistory(handle: TpipeHandle, value: Int): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val ps = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
+    ps.setRetainRejectedDispatchOutputInTurnHistory(value != 0)
+    return 0
+}
+
+@JvmName("pumpStationWaitConfigurationCreate")
+fun pumpStationWaitConfigurationCreate(): Long {
+    if (TpipeAbiFeature.PIPELINE.not()) return 0L
+    return HandleRegistry.allocate(
+        HandleKind.PUMP_STATION_WAIT_CONFIGURATION,
+        com.TTT.Pipeline.PumpStationWaitConfiguration(),
+    ).raw
+}
+
+@JvmName("pumpStationWaitConfigurationRelease")
+fun pumpStationWaitConfigurationRelease(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_WAIT_CONFIGURATION) ?: return -2
+    return if (HandleRegistry.release(handle) != null) 0 else -2
+}
+
+@JvmName("pumpStationWaitConfigurationGetDefaultPollIntervalMs")
+fun pumpStationWaitConfigurationGetDefaultPollIntervalMs(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val cfg = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_WAIT_CONFIGURATION)
+        ?.target as? com.TTT.Pipeline.PumpStationWaitConfiguration ?: return -2
+    return cfg.defaultPollIntervalMs
+}
+
+@JvmName("pumpStationWaitConfigurationSetDefaultPollIntervalMs")
+fun pumpStationWaitConfigurationSetDefaultPollIntervalMs(handle: TpipeHandle, intervalMs: Int): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val cfg = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION_WAIT_CONFIGURATION)
+        ?.target as? com.TTT.Pipeline.PumpStationWaitConfiguration ?: return -2
+    if (intervalMs <= 0) return -5
+    cfg.defaultPollIntervalMs = intervalMs
+    return 0
+}
+
+@JvmName("pumpStationCancelAllWaits")
+fun pumpStationCancelAllWaits(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val ps = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
+    ps.waitService.cancelAll()
+    return 0
+}
+
+@JvmName("pumpStationWaitUntilAllPathsSettledJson")
+fun pumpStationWaitUntilAllPathsSettledJson(
+    handle: TpipeHandle,
+    waitName: ByteArray,
+    batchName: ByteArray?,
+    hasBatchName: Int,
+    timeoutMs: Long,
+    hasTimeoutMs: Int,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val ps = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
+    val name = waitName.toString(Charsets.UTF_8)
+    if (name.isBlank()) return -5
+    if (hasTimeoutMs != 0 && timeoutMs < 0L) return -5
+    val batch = if (hasBatchName == 0) null else batchName?.toString(Charsets.UTF_8)
+    val timeout = if (hasTimeoutMs == 0) null else timeoutMs
+    return try {
+        val res = kotlinx.coroutines.runBlocking {
+            ps.waitUntil(com.TTT.Pipeline.AllPathsSettled(batch), name, timeout)
+        }
+        val json = JsonObject(
+            mapOf(
+                "waitName" to JsonPrimitive(res.name),
+                "specLabel" to JsonPrimitive(res.specLabel),
+                "satisfied" to JsonPrimitive(res.satisfied),
+                "reason" to JsonPrimitive(res.reason.name),
+                "elapsedMs" to JsonPrimitive(res.elapsedMs),
+            ),
+        ).toString()
+        copyStringOut(json, buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("pumpStationAddEventObserverCallback")
+fun pumpStationAddEventObserverCallback(handle: TpipeHandle, token: Long): Long {
+    if (TpipeAbiFeature.PIPELINE.not() || TpipeAbiFeature.CALLBACKS.not()) return 0L
+    val ps = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return 0L
+    val cb = CallbackRegistry.lookup(token)
+    if (cb == null || cb.kind != CallbackRegistry.CallbackKind.VOID_STRING_CALLBACK) return 0L
+    val sub = ps.addEventObserver { event ->
+        val json = com.TTT.Util.serialize(event)
+        if (json.isEmpty()) {
+            TpipeNative.setLastError(-1, "Unable to serialize PumpStationEvent ${event.javaClass.name}")
+        } else {
+            NativeCallbackDispatcher.fireVoidString(token, json)
+        }
+    }
+    return HandleRegistry.allocate(HandleKind.PUMP_STATION_EVENT_SUBSCRIPTION, sub).raw
+}
+
+@JvmName("pumpStationRemoveEventObserverSubscription")
+fun pumpStationRemoveEventObserverSubscription(subscriptionHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val sub = TpipeNative.resolveHandle(subscriptionHandle, HandleKind.PUMP_STATION_EVENT_SUBSCRIPTION)
+        ?.target as? AutoCloseable ?: return -2
+    return try {
+        sub.close()
+        HandleRegistry.release(subscriptionHandle)
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("pumpStationInterruptServiceEnqueueNextBoundary")
+fun pumpStationInterruptServiceEnqueueNextBoundary(serviceHandle: TpipeHandle, contentHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not() || TpipeAbiFeature.CONTENT.not()) return -7
+    val svc = TpipeNative.resolveHandle(serviceHandle, HandleKind.PUMP_STATION_INTERRUPT_SERVICE)
+        ?.target as? com.TTT.Pipeline.PumpStationInterruptService ?: return -2
+    val content = TpipeNative.resolveHandle(contentHandle, HandleKind.CONTENT)
+        ?.target as? com.TTT.Pipe.MultimodalContent ?: return -2
+    return try {
+        kotlinx.coroutines.runBlocking { svc.enqueueNextBoundary(content) }
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("pumpStationInterruptServiceEnqueueNextBoundaryText")
+fun pumpStationInterruptServiceEnqueueNextBoundaryText(serviceHandle: TpipeHandle, text: ByteArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val svc = TpipeNative.resolveHandle(serviceHandle, HandleKind.PUMP_STATION_INTERRUPT_SERVICE)
+        ?.target as? com.TTT.Pipeline.PumpStationInterruptService ?: return -2
+    return try {
+        kotlinx.coroutines.runBlocking { svc.enqueueNextBoundary(com.TTT.Pipe.MultimodalContent(text = text.toString(Charsets.UTF_8))) }
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("pumpStationSteeringServiceEnqueueNextBoundary")
+fun pumpStationSteeringServiceEnqueueNextBoundary(serviceHandle: TpipeHandle, contentHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not() || TpipeAbiFeature.CONTENT.not()) return -7
+    val svc = TpipeNative.resolveHandle(serviceHandle, HandleKind.PUMP_STATION_STEERING_SERVICE)
+        ?.target as? com.TTT.Pipeline.PumpStationSteeringService ?: return -2
+    val content = TpipeNative.resolveHandle(contentHandle, HandleKind.CONTENT)
+        ?.target as? com.TTT.Pipe.MultimodalContent ?: return -2
+    return try {
+        kotlinx.coroutines.runBlocking { svc.enqueueNextBoundary(content) }
+        0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("pumpStationGetDefaultGatewayPrompt")
+fun pumpStationGetDefaultGatewayPrompt(buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    return copyStringOut(com.TTT.Pipeline.DEFAULT_GATEWAY_PROMPT, buffer, bufferSize)
+}
+
+private fun resolvePathObjectsFromHandlesJson(pathHandlesJson: ByteArray): List<com.TTT.Pipeline.PathObject>? {
+    val arr = runCatching { Json.parseToJsonElement(pathHandlesJson.toString(Charsets.UTF_8)).jsonArray }.getOrNull() ?: return null
+    val list = mutableListOf<com.TTT.Pipeline.PathObject>()
+    for (el in arr) {
+        val raw = (el as? JsonPrimitive)?.longOrNull ?: return null
+        val h = TpipeHandle.fromRaw(raw)
+        val po = TpipeNative.resolveHandle(h, HandleKind.PATH_OBJECT)?.target as? com.TTT.Pipeline.PathObject
+            ?: TpipeNative.resolveHandle(h, HandleKind.SUPER_PATH)?.target as? com.TTT.Pipeline.PathObject
+            ?: return null
+        list.add(po)
+    }
+    return list
+}
+
+@JvmName("superPathAddPathsJson")
+fun superPathAddPathsJson(handle: TpipeHandle, pathHandlesJson: ByteArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val sp = TpipeNative.resolveHandle(handle, HandleKind.SUPER_PATH)?.target as? com.TTT.Pipeline.SuperPath ?: return -2
+    val paths = resolvePathObjectsFromHandlesJson(pathHandlesJson) ?: return -5
+    sp.addPaths(paths)
+    return 0
+}
+
+@JvmName("superPathGetContainedPathHandlesJson")
+fun superPathGetContainedPathHandlesJson(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val sp = TpipeNative.resolveHandle(handle, HandleKind.SUPER_PATH)?.target as? com.TTT.Pipeline.SuperPath ?: return -2
+    val handles = sp.containedPaths.map { child ->
+        val raw = HandleRegistry.allocate(HandleKind.PATH_OBJECT, child).raw
+        JsonPrimitive(raw)
+    }
+    return copyStringOut(JsonArray(handles).toString(), buffer, bufferSize)
+}
+
+@JvmName("superPathSetContainedPathsJson")
+fun superPathSetContainedPathsJson(handle: TpipeHandle, pathHandlesJson: ByteArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val sp = TpipeNative.resolveHandle(handle, HandleKind.SUPER_PATH)?.target as? com.TTT.Pipeline.SuperPath ?: return -2
+    val paths = resolvePathObjectsFromHandlesJson(pathHandlesJson) ?: return -5
+    sp.setContainedPaths(paths)
+    return 0
+}
+
+@JvmName("superPathHidePathsJson")
+fun superPathHidePathsJson(handle: TpipeHandle, namesJson: ByteArray, reason: ByteArray?, hasReason: Int): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val sp = TpipeNative.resolveHandle(handle, HandleKind.SUPER_PATH)?.target as? com.TTT.Pipeline.SuperPath ?: return -2
+    val names = runCatching {
+        Json.parseToJsonElement(namesJson.toString(Charsets.UTF_8)).jsonArray.mapNotNull {
+            (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content
+        }
+    }.getOrNull() ?: return -5
+    val r = if (hasReason == 0) null else reason?.toString(Charsets.UTF_8)
+    sp.hidePaths(names, r)
+    return 0
+}
+
+@JvmName("superPathShowPathsJson")
+fun superPathShowPathsJson(handle: TpipeHandle, namesJson: ByteArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val sp = TpipeNative.resolveHandle(handle, HandleKind.SUPER_PATH)?.target as? com.TTT.Pipeline.SuperPath ?: return -2
+    val names = runCatching {
+        Json.parseToJsonElement(namesJson.toString(Charsets.UTF_8)).jsonArray.mapNotNull {
+            (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content
+        }
+    }.getOrNull() ?: return -5
+    sp.showPaths(names)
+    return 0
+}
+
+@JvmName("superPathResolveProtocolSchema")
+fun superPathResolveProtocolSchema(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val sp = TpipeNative.resolveHandle(handle, HandleKind.SUPER_PATH)?.target as? com.TTT.Pipeline.SuperPath ?: return -2
+    return copyStringOut(sp.resolveProtocolSchema(), buffer, bufferSize)
+}
+
+@JvmName("superPathGetProtocolConstantsJson")
+fun superPathGetProtocolConstantsJson(buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val json = JsonObject(
+        mapOf(
+            "maxRecursionDepth" to JsonPrimitive(com.TTT.Pipeline.SuperPath.MAX_RECURSION_DEPTH),
+            "opList" to JsonPrimitive(com.TTT.Pipeline.SuperPath.OP_LIST),
+            "opDescribe" to JsonPrimitive(com.TTT.Pipeline.SuperPath.OP_DESCRIBE),
+            "opInvoke" to JsonPrimitive(com.TTT.Pipeline.SuperPath.OP_INVOKE),
+            "superOp" to JsonPrimitive(com.TTT.Pipeline.SuperPath.SUPER_OP),
+            "superPathName" to JsonPrimitive(com.TTT.Pipeline.SuperPath.SUPER_PATH_NAME),
+            "superArgs" to JsonPrimitive(com.TTT.Pipeline.SuperPath.SUPER_ARGS),
+            "resSniff" to JsonPrimitive(com.TTT.Pipeline.SuperPath.RES_SNIFF),
+            "resDisambiguate" to JsonPrimitive(com.TTT.Pipeline.SuperPath.RES_DISAMBIGUATE),
+            "resCustomRouter" to JsonPrimitive(com.TTT.Pipeline.SuperPath.RES_CUSTOM_ROUTER),
+            "resDenied" to JsonPrimitive(com.TTT.Pipeline.SuperPath.RES_DENIED),
+            "resUnknown" to JsonPrimitive(com.TTT.Pipeline.SuperPath.RES_UNKNOWN),
+        ),
+    ).toString()
+    return copyStringOut(json, buffer, bufferSize)
+}
+
+@JvmName("todoListTaskGetId")
+fun todoListTaskGetId(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val task = TpipeNative.resolveHandle(handle, HandleKind.TODO_LIST_TASK)?.target as? com.TTT.Context.TodoListTask ?: return -2
+    return copyStringOut(task.id, buffer, bufferSize)
+}
+
+@JvmName("todoListTaskSetId")
+fun todoListTaskSetId(handle: TpipeHandle, value: ByteArray): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val task = TpipeNative.resolveHandle(handle, HandleKind.TODO_LIST_TASK)?.target as? com.TTT.Context.TodoListTask ?: return -2
+    task.id = value.toString(Charsets.UTF_8)
+    return 0
+}
+
+@JvmName("todoListTaskGetStatus")
+fun todoListTaskGetStatus(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val task = TpipeNative.resolveHandle(handle, HandleKind.TODO_LIST_TASK)?.target as? com.TTT.Context.TodoListTask ?: return -2
+    return copyStringOut(task.status, buffer, bufferSize)
+}
+
+@JvmName("todoListTaskSetStatus")
+fun todoListTaskSetStatus(handle: TpipeHandle, value: ByteArray): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val task = TpipeNative.resolveHandle(handle, HandleKind.TODO_LIST_TASK)?.target as? com.TTT.Context.TodoListTask ?: return -2
+    task.status = value.toString(Charsets.UTF_8)
+    return 0
+}
+
+@JvmName("todoListTaskEffectiveStatus")
+fun todoListTaskEffectiveStatus(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val task = TpipeNative.resolveHandle(handle, HandleKind.TODO_LIST_TASK)?.target as? com.TTT.Context.TodoListTask ?: return -2
+    return copyStringOut(task.effectiveStatus(), buffer, bufferSize)
+}
+
+@JvmName("pipeIsStallAbortInFlight")
+fun pipeIsStallAbortInFlight(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val pipe = TpipeNative.resolveHandle(handle, HandleKind.PIPE)?.target as? Pipe ?: return -2
+    return if (pipe.isStallAbortInFlight()) 1 else 0
+}
+
+@JvmName("contextBankRequireAccessSuspend")
+fun contextBankRequireAccessSuspend(key: ByteArray, kindOrdinal: Int, operationOrdinal: Int, skipRemote: Int): Int {
+    if (TpipeAbiFeature.MEMORY.not()) return -7
+    val keyStr = key.toString(Charsets.UTF_8)
+    val kind = com.TTT.Context.ContextResourceKind.entries.getOrNull(kindOrdinal) ?: return -5
+    val op = com.TTT.Context.ContextAccessOperation.entries.getOrNull(operationOrdinal) ?: return -5
+    return try {
+        kotlinx.coroutines.runBlocking {
+            com.TTT.Context.ContextBank.requireAccessSuspend(keyStr, kind, op, skipRemote != 0)
+        }
+        0
+    } catch (denied: com.TTT.Context.ContextAccessDeniedException) {
+        TpipeNative.setLastError(denied)
+        -105
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("contextBankRequireAccessSuspendScoped")
+fun contextBankRequireAccessSuspendScoped(
+    scopeHandle: TpipeHandle,
+    key: ByteArray,
+    kindOrdinal: Int,
+    operationOrdinal: Int,
+    skipRemote: Int,
+): Int {
+    if (TpipeAbiFeature.MEMORY.not()) return -7
+    val scope = TpipeNative.resolveHandle(scopeHandle, HandleKind.CONTEXT_ACCESS_SCOPE)
+        ?.target as? com.TTT.Context.ContextAccessScope ?: return -2
+    val keyStr = key.toString(Charsets.UTF_8)
+    val kind = com.TTT.Context.ContextResourceKind.entries.getOrNull(kindOrdinal) ?: return -5
+    val op = com.TTT.Context.ContextAccessOperation.entries.getOrNull(operationOrdinal) ?: return -5
+    return try {
+        kotlinx.coroutines.runBlocking {
+            com.TTT.Context.ContextAccess.withCoroutineScope(scope) {
+                com.TTT.Context.ContextBank.requireAccessSuspend(keyStr, kind, op, skipRemote != 0)
+            }
+        }
+        0
+    } catch (denied: com.TTT.Context.ContextAccessDeniedException) {
+        TpipeNative.setLastError(denied)
+        -105
     } catch (t: Throwable) {
         TpipeNative.setLastError(t)
         -1

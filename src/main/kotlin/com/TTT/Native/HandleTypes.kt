@@ -1405,4 +1405,7 @@ enum class HandleKind {
 
     /** An `openrouterPipe.ToolCallStreamAccumulator`; appended to preserve packed handle ordinals. */
     OPEN_ROUTER_TOOL_CALL_ACCUMULATOR,
+
+    /** An `AutoCloseable` registration returned by `PumpStation.addEventObserver`; appended to preserve packed handle ordinals. */
+    PUMP_STATION_EVENT_SUBSCRIPTION,
 }

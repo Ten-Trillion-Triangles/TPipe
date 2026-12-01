@@ -10748,6 +10748,76 @@ int TPipe_OpenRouterToolCallAccumulator_release(graal_isolatethread_t* thread, t
 int TPipe_OpenRouterResponses_serializeChatRequestJson(graal_isolatethread_t* thread, const char* chat_request_json, int stream, char* buffer, int* buffer_size);
 int TPipe_OpenRouterResponses_parseAndFlattenJson(graal_isolatethread_t* thread, const char* response_json, char* buffer, int* buffer_size);
 
+/*======================================================================
+ * Slice E: Remaining 8108b982 Public Symbol Coverage
+ *======================================================================*/
+
+/* com.TTT.Pipeline.PumpStationControlTargetMode */
+#define TPIPE_PUMP_STATION_CONTROL_TARGET_LOCAL          0
+#define TPIPE_PUMP_STATION_CONTROL_TARGET_DEEPEST_ACTIVE 1
+
+/* com.TTT.Pipeline.SuperPath protocol constants */
+#define TPIPE_SUPER_PATH_MAX_RECURSION_DEPTH 4
+#define TPIPE_SUPER_PATH_OP_LIST             "list"
+#define TPIPE_SUPER_PATH_OP_DESCRIBE         "describe"
+#define TPIPE_SUPER_PATH_OP_INVOKE           "invoke"
+#define TPIPE_SUPER_PATH_SUPER_OP            "op"
+#define TPIPE_SUPER_PATH_SUPER_PATH_NAME     "pathName"
+#define TPIPE_SUPER_PATH_SUPER_ARGS          "args"
+#define TPIPE_SUPER_PATH_RES_SNIFF           "sniff"
+#define TPIPE_SUPER_PATH_RES_DISAMBIGUATE    "disambiguate"
+#define TPIPE_SUPER_PATH_RES_CUSTOM_ROUTER   "customRouter"
+#define TPIPE_SUPER_PATH_RES_DENIED          "denied"
+#define TPIPE_SUPER_PATH_RES_UNKNOWN         "unknown"
+
+int TPipe_MultimodalContent_force(graal_isolatethread_t* thread, tpipe_handle_t handle, int target_ordinal);
+int TPipe_MultimodalContent_getForceTargetsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MultimodalContent_setForceTargetsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json, int has_value);
+int TPipe_MultimodalContent_requestGateway(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* gateway_name);
+int TPipe_MultimodalContent_getGatewayRequestsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_MultimodalContent_setGatewayRequestsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json, int has_value);
+
+int TPipe_PathRequest_getGatewayRequest(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size, int* out_has_value);
+int TPipe_PathRequest_setGatewayRequest(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value, int has_value);
+int TPipe_PathRequest_getInputDataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_PathRequest_setInputDataJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* json);
+
+int TPipe_PumpStation_getIncludeRejectedDispatchOutputInRepairPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setIncludeRejectedDispatchOutputInRepairPrompt(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_PumpStation_getRetainRejectedDispatchOutputInTurnHistory(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_setRetainRejectedDispatchOutputInTurnHistory(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+tpipe_handle_t TPipe_PumpStationWaitConfiguration_create(graal_isolatethread_t* thread);
+int TPipe_PumpStationWaitConfiguration_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStationWaitConfiguration_getDefaultPollIntervalMs(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStationWaitConfiguration_setDefaultPollIntervalMs(graal_isolatethread_t* thread, tpipe_handle_t handle, int interval_ms);
+int TPipe_PumpStation_cancelAllWaits(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_waitUntilAllPathsSettledJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* wait_name, const char* batch_name, int has_batch_name, int64_t timeout_ms, int has_timeout_ms, char* buffer, int* buffer_size);
+tpipe_handle_t TPipe_PumpStation_addEventObserverCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t callback_token);
+int TPipe_PumpStation_removeEventObserverSubscription(graal_isolatethread_t* thread, tpipe_handle_t subscription_handle);
+int TPipe_PumpStationInterruptService_enqueueNextBoundary(graal_isolatethread_t* thread, tpipe_handle_t service_handle, tpipe_handle_t content_handle);
+int TPipe_PumpStationInterruptService_enqueueNextBoundaryText(graal_isolatethread_t* thread, tpipe_handle_t service_handle, const char* text);
+int TPipe_PumpStationSteeringService_enqueueNextBoundary(graal_isolatethread_t* thread, tpipe_handle_t service_handle, tpipe_handle_t content_handle);
+int TPipe_PumpStation_getDefaultGatewayPrompt(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+
+int TPipe_SuperPath_addPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* path_handles_json);
+int TPipe_SuperPath_getContainedPathHandlesJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_SuperPath_setContainedPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* path_handles_json);
+int TPipe_SuperPath_hidePathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* names_json, const char* reason, int has_reason);
+int TPipe_SuperPath_showPathsJson(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* names_json);
+int TPipe_SuperPath_resolveProtocolSchema(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_SuperPath_getProtocolConstantsJson(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+
+int TPipe_TodoListTask_getId(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TodoListTask_setId(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TodoListTask_getStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_TodoListTask_setStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
+int TPipe_TodoListTask_effectiveStatus(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+
+int TPipe_Pipe_isStallAbortInFlight(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_GenericOpenAIPipe_enableStreamingWithOptions(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token, int show_reasoning, int stream_reasoning);
+int TPipe_ContextBank_requireAccessSuspend(graal_isolatethread_t* thread, const char* key, int kind_ordinal, int operation_ordinal, int skip_remote);
+int TPipe_ContextBank_requireAccessSuspendScoped(graal_isolatethread_t* thread, tpipe_handle_t scope_handle, const char* key, int kind_ordinal, int operation_ordinal, int skip_remote);
+
 #ifdef __cplusplus
 }
 #endif

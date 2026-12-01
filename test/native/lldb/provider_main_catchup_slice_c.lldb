@@ -1,7 +1,7 @@
 # Verify Slice C C routes (GenericOpenAI Mantle / Ollama OLL-A..I / OpenRouter OR-A..L) execute in the native image.
 
 settings set target.load-script-from-symbol-file false
-breakpoint set --func-regex '^TPipe_(init|shutdown|GenericOpenAI_mantleServiceTierToWireValue|GenericOpenAIPipe_setBedrockMantleServiceTier|OllamaPipe_setThinkLevel|OllamaEndpoints_getEmbedEndpoint|OllamaChatRequest_normalizeJson|OpenRouterPipe_setFlatReasoningEffort|OpenRouterPipe_setResponsesMode|OpenRouterToolCallAccumulator_create|OpenRouterResponses_serializeChatRequestJson|OpenRouterResponses_parseAndFlattenJson)$'
+breakpoint set --func-regex '^TPipe_(init|shutdown|GenericOpenAI_mantleServiceTierToWireValue|GenericOpenAIPipe_setBedrockMantleServiceTier|OllamaPipe_setThinkLevel|OllamaEndpoints_getEmbedEndpoint|OllamaChatRequest_normalizeJson|OllamaPipe_embeddingsJson|OpenRouterPipe_setFlatReasoningEffort|OpenRouterPipe_setResponsesMode|OpenRouterPipe_fetchModelCatalogJson|OpenRouterPipe_fetchModelInfoJson|OpenRouterToolCallAccumulator_create|OpenRouterResponses_serializeChatRequestJson|OpenRouterResponses_parseAndFlattenJson)$'
 breakpoint command add 1 -o "continue"
 
 run
