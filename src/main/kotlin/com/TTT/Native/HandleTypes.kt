@@ -1387,4 +1387,19 @@ enum class HandleKind {
 
     /** A [com.TTT.Util.StateHashOptions] instance; appended to preserve packed handle ordinals. */
     STATE_HASH_OPTIONS,
+
+    /** A [com.TTT.Pipeline.PumpStationWaitHandle]; appended to preserve packed handle ordinals. */
+    PUMP_STATION_WAIT_HANDLE,
+
+    /** A [com.TTT.Pipeline.PumpStationWaitConfiguration]; appended to preserve packed handle ordinals. */
+    PUMP_STATION_WAIT_CONFIGURATION,
+
+    /** A [com.TTT.Pipeline.SuperPath]; appended to preserve packed handle ordinals. */
+    SUPER_PATH,
+
+    /** A [com.TTT.Pipeline.PumpStationGatewayConfig]; appended to preserve packed handle ordinals. */
+    PUMP_STATION_GATEWAY_CONFIG,
+
+    /** An ABI gateway stage builder; appended to preserve packed handle ordinals. */
+    PUMP_STATION_GATEWAY_STAGE,
 }

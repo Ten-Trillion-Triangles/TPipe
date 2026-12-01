@@ -2703,6 +2703,8 @@ public final class com/TTT/Native/HandleKind : java/lang/Enum {
 	public static final field PUMP_STATION Lcom/TTT/Native/HandleKind;
 	public static final field PUMP_STATION_ASYNC_SCOPE Lcom/TTT/Native/HandleKind;
 	public static final field PUMP_STATION_BUILDER Lcom/TTT/Native/HandleKind;
+	public static final field PUMP_STATION_GATEWAY_CONFIG Lcom/TTT/Native/HandleKind;
+	public static final field PUMP_STATION_GATEWAY_STAGE Lcom/TTT/Native/HandleKind;
 	public static final field PUMP_STATION_INTERRUPT_SERVICE Lcom/TTT/Native/HandleKind;
 	public static final field PUMP_STATION_INTERRUPT_SNAPSHOT Lcom/TTT/Native/HandleKind;
 	public static final field PUMP_STATION_KILL_SWITCH_CONFIGURATION Lcom/TTT/Native/HandleKind;
@@ -2711,6 +2713,8 @@ public final class com/TTT/Native/HandleKind : java/lang/Enum {
 	public static final field PUMP_STATION_SNAPSHOT Lcom/TTT/Native/HandleKind;
 	public static final field PUMP_STATION_STEERING_SERVICE Lcom/TTT/Native/HandleKind;
 	public static final field PUMP_STATION_SUMMARY_MUTEX Lcom/TTT/Native/HandleKind;
+	public static final field PUMP_STATION_WAIT_CONFIGURATION Lcom/TTT/Native/HandleKind;
+	public static final field PUMP_STATION_WAIT_HANDLE Lcom/TTT/Native/HandleKind;
 	public static final field PYTHON_CONTEXT Lcom/TTT/Native/HandleKind;
 	public static final field PYTHON_PLATFORM_MANAGER Lcom/TTT/Native/HandleKind;
 	public static final field PYTHON_SECURITY_MANAGER Lcom/TTT/Native/HandleKind;
@@ -2727,6 +2731,7 @@ public final class com/TTT/Native/HandleKind : java/lang/Enum {
 	public static final field STORAGE_METADATA Lcom/TTT/Native/HandleKind;
 	public static final field STREAMING_CALLBACK_MANAGER Lcom/TTT/Native/HandleKind;
 	public static final field STREAMING_STALL_CONFIG Lcom/TTT/Native/HandleKind;
+	public static final field SUPER_PATH Lcom/TTT/Native/HandleKind;
 	public static final field THROWABLE Lcom/TTT/Native/HandleKind;
 	public static final field TIMEOUT_BUNDLE Lcom/TTT/Native/HandleKind;
 	public static final field TODO_LIST Lcom/TTT/Native/HandleKind;
@@ -8747,21 +8752,71 @@ public final class com/TTT/Native/NativeBridgeKt {
 	public static final fun pipelineHasMessageFunction (J)I
 	public static final fun pipelineSendMessage (J[B[B[I[I)I
 	public static final fun pipelineSetMessageFunctionCallback (JJ)I
+	public static final fun pumpStationCancelWait (J[B)I
 	public static final fun pumpStationClearAgentBuilderFunctionCallback (J)I
 	public static final fun pumpStationClearExecutionFunctionCallback (J)I
+	public static final fun pumpStationClearForces (JII)I
+	public static final fun pumpStationClearGatewayRequests (J)I
 	public static final fun pumpStationClearMessageFunctionCallback (J)I
+	public static final fun pumpStationClearPreMemoryFunctionCallback (J)I
+	public static final fun pumpStationConsumeForce (JI)I
+	public static final fun pumpStationDrainGatewayRequestsJson (J[B[I)I
 	public static final fun pumpStationExecutePathLocal (JJJ)J
+	public static final fun pumpStationForce (JI)I
+	public static final fun pumpStationGatewayConfigCreate ([BJJ[B[BII[BII)J
+	public static final fun pumpStationGatewayConfigGetSummaryJson (J[B[I)I
+	public static final fun pumpStationGatewayConfigRelease (J)I
+	public static final fun pumpStationGatewayStageAddActionJson (J[B)I
+	public static final fun pumpStationGatewayStageAddCustomActionCallback (JJ)I
+	public static final fun pumpStationGatewayStageCreate ([B[BI)J
+	public static final fun pumpStationGatewayStageRelease (J)I
+	public static final fun pumpStationGetActiveWaitCount (J)I
+	public static final fun pumpStationGetGatewayNamesJson (J[B[I)I
+	public static final fun pumpStationGetGatewayStageIndex (J)I
+	public static final fun pumpStationGetGatewayStagesJson (J[B[I)I
 	public static final fun pumpStationGetHarnessIsReady (J)Z
 	public static final fun pumpStationGetRunStartElapsedMs (J)J
 	public static final fun pumpStationGetRunsInBackground (J)I
+	public static final fun pumpStationGetSuperPathHandle (J[B)J
 	public static final fun pumpStationGetSuppressHistoryEmit (J)Z
+	public static final fun pumpStationGetTodoInjectionPoint (J)I
+	public static final fun pumpStationGetTodoListPageKey (J[B[I)I
 	public static final fun pumpStationGetTruncationSettingsHandle (J)J
+	public static final fun pumpStationGetWaitAllPathsOnMultiDispatch (J)I
+	public static final fun pumpStationGetWaitDefaultTimeoutMs (J[J[I)I
 	public static final fun pumpStationHasMessageFunction (J)I
+	public static final fun pumpStationHasPreMemoryFunction (J)I
+	public static final fun pumpStationIsForceArmed (JI)I
+	public static final fun pumpStationIsGatewayRequested (J[B)I
+	public static final fun pumpStationReleaseWait (J[B)I
+	public static final fun pumpStationRemoveGateway (J[B)I
+	public static final fun pumpStationRequestWaitAllPathsSettled (J[B[BJI)J
+	public static final fun pumpStationRequestWaitOnCondition (J[BJIJI)J
+	public static final fun pumpStationRequestWaitOnEvent (J[B[BJJI)J
 	public static final fun pumpStationSendMessage (J[B[B[I[I)I
 	public static final fun pumpStationSetAgentBuilderFunctionCallback (JJ)I
 	public static final fun pumpStationSetExecutionFunctionCallback (JJ)I
+	public static final fun pumpStationSetGateway (JJ)I
+	public static final fun pumpStationSetGatewayStages (J[B)I
+	public static final fun pumpStationSetGoalTodoListInstructions (J[B)I
+	public static final fun pumpStationSetJudgeTodoListInstructions (J[B)I
 	public static final fun pumpStationSetMessageFunctionCallback (JJ)I
+	public static final fun pumpStationSetPreMemoryFunctionCallback (JJ)I
+	public static final fun pumpStationSetSummaryTodoListInstructions (J[B)I
+	public static final fun pumpStationSetTodoInjectionPoint (JI)I
+	public static final fun pumpStationSetTodoListInstructions (J[B)I
+	public static final fun pumpStationSetTodoListPageKey (J[B)I
 	public static final fun pumpStationSetTruncationSettingsHandle (JJ)I
+	public static final fun pumpStationSetWaitAllPathsOnMultiDispatch (JI)I
+	public static final fun pumpStationSetWaitDefaultTimeoutMs (JJI)I
+	public static final fun pumpStationSignalGateway (J[B)I
+	public static final fun pumpStationWaitHandleAwaitResolutionJson (JJI[B[I)I
+	public static final fun pumpStationWaitHandleCancel (J)I
+	public static final fun pumpStationWaitHandleGetRequestedAtMs (J[J)I
+	public static final fun pumpStationWaitHandleGetSpecLabel (J[B[I)I
+	public static final fun pumpStationWaitHandleGetWaitName (J[B[I)I
+	public static final fun pumpStationWaitHandleRelease (J)I
+	public static final fun pumpStationWaitHandleSignalRelease (J)I
 	public static final fun reasoningStreamGetCloseTag ([B[I)I
 	public static final fun reasoningStreamGetOpenTag ([B[I)I
 	public static final fun reasoningStreamSplitJson ([B[B[I)I
@@ -8793,6 +8848,32 @@ public final class com/TTT/Native/NativeBridgeKt {
 	public static final fun stateHashOptionsSetExcludeCallback (JJ)I
 	public static final fun stateHashOptionsSetMaxDepth (JI)I
 	public static final fun stateHashOptionsSetMaxObjects (JI)I
+	public static final fun superPathAddPath (JJ)I
+	public static final fun superPathAsPathObjectHandle (J)J
+	public static final fun superPathCreate ()J
+	public static final fun superPathGetContainedPathCount (J)I
+	public static final fun superPathGetContainedPathNamesJson (J[B[I)I
+	public static final fun superPathGetDefaultListingMessage (J[B[I[I)I
+	public static final fun superPathGetHiddenPathNamesJson (JJ[B[I)I
+	public static final fun superPathGetNotifyOnVisibilityChange (J)I
+	public static final fun superPathGetOmitPathNamesFromSchema (J)I
+	public static final fun superPathGetStealthHiddenPaths (J)I
+	public static final fun superPathGetVisiblePathNamesJson (JJ[B[I)I
+	public static final fun superPathHasDynamicVisibility (J)I
+	public static final fun superPathHidePath (J[B[BI)I
+	public static final fun superPathIsPathVisible (J[BJ)I
+	public static final fun superPathRelease (J)I
+	public static final fun superPathSetAccessPolicyCallback (JJ)I
+	public static final fun superPathSetCustomRouterCallback (JJ)I
+	public static final fun superPathSetDefaultListingMessage (J[BI)I
+	public static final fun superPathSetNotifyOnVisibilityChange (JI)I
+	public static final fun superPathSetOmitPathNamesFromSchema (JI)I
+	public static final fun superPathSetPathAvailabilityCallback (J[B[BIJ)I
+	public static final fun superPathSetPathHiddenReason (J[B[BI)I
+	public static final fun superPathSetStealthHiddenPaths (JI)I
+	public static final fun superPathSetVisibilityFilterCallback (J[BIJ)I
+	public static final fun superPathSetVisiblePathsJson (J[B[BI)I
+	public static final fun superPathShowPath (J[B)I
 	public static final fun traceNodeGetEventIdsJson (J[B[I)I
 	public static final fun traceNodeGetNodeId (J[B[I)I
 	public static final fun traceNodeGetPipeName (J[B[I)I
@@ -13620,6 +13701,13 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStationDefaults_withCodex (Lorg/graalvm/nativeimage/IsolateThread;J)J
 	public static fun TPipe_PumpStationDefaults_withCodexAndPathJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)J
 	public static fun TPipe_PumpStationDefaults_withOpenRouter (Lorg/graalvm/nativeimage/IsolateThread;J)J
+	public static fun TPipe_PumpStationGatewayConfig_create (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;JJLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;IILorg/graalvm/nativeimage/c/type/CCharPointer;II)J
+	public static fun TPipe_PumpStationGatewayConfig_getSummaryJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_PumpStationGatewayConfig_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStationGatewayStage_addActionJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStationGatewayStage_addCustomActionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
+	public static fun TPipe_PumpStationGatewayStage_create (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;I)J
+	public static fun TPipe_PumpStationGatewayStage_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStationInterruptService_drainAllForPhaseHandlesJson (Lorg/graalvm/nativeimage/IsolateThread;JILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStationInterruptService_drainForPhaseHandle (Lorg/graalvm/nativeimage/IsolateThread;JI)J
 	public static fun TPipe_PumpStationInterruptService_enqueue (Lorg/graalvm/nativeimage/IsolateThread;JIJ)I
@@ -13670,6 +13758,13 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStationSteeringService_oneShotCount (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStationSteeringService_setPersistent (Lorg/graalvm/nativeimage/IsolateThread;JIJ)I
 	public static fun TPipe_PumpStationSteeringService_setPersistentText (Lorg/graalvm/nativeimage/IsolateThread;JILorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStationWaitHandle_awaitResolutionJson (Lorg/graalvm/nativeimage/IsolateThread;JJILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_PumpStationWaitHandle_cancel (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStationWaitHandle_getRequestedAtMs (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CLongPointer;)I
+	public static fun TPipe_PumpStationWaitHandle_getSpecLabel (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_PumpStationWaitHandle_getWaitName (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_PumpStationWaitHandle_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStationWaitHandle_signalRelease (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_addDispatcherRuleJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_addHarnessAgentBuilderCallback (Lorg/graalvm/nativeimage/IsolateThread;JJI)I
 	public static fun TPipe_PumpStation_addHarnessAgentHandle (Lorg/graalvm/nativeimage/IsolateThread;JJI)I
@@ -13681,6 +13776,7 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_asyncScopeCancel (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_asyncScopeIsActive (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_cancelAsyncJobs (Lorg/graalvm/nativeimage/IsolateThread;JJI)I
+	public static fun TPipe_PumpStation_cancelWait (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_checkPathSafety (Lorg/graalvm/nativeimage/IsolateThread;JJJ)I
 	public static fun TPipe_PumpStation_clearAgentBuilderFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearCompactionRolledBackFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
@@ -13688,6 +13784,8 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_clearEventObserverCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearExecutionFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearExternalContextProviderCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_clearForces (Lorg/graalvm/nativeimage/IsolateThread;JII)I
+	public static fun TPipe_PumpStation_clearGatewayRequests (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearGoalAgentBuilderFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearHarnessAgentBuilders (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearHarnessAgents (Lorg/graalvm/nativeimage/IsolateThread;J)I
@@ -13713,23 +13811,28 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_clearPreCompactionFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearPreInitFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearPreInvokeFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_clearPreMemoryFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearPrePruneTransformCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearPreValidationDispatchFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearPreValidationJudgeFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearSteering (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_clearSummaryAgentBuilderFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_consumeForce (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_create (Lorg/graalvm/nativeimage/IsolateThread;)J
 	public static fun TPipe_PumpStation_disableSafePruneStrategy (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStation_drainGatewayRequestsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_drainSteeringForPhaseHandlesJson (Lorg/graalvm/nativeimage/IsolateThread;JILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_enablePipeTimeoutRecursive (Lorg/graalvm/nativeimage/IsolateThread;JIJII)I
 	public static fun TPipe_PumpStation_enableSafePruneStrategy (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_enableTracing (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_executeContent (Lorg/graalvm/nativeimage/IsolateThread;JJ)J
 	public static fun TPipe_PumpStation_executePathLocal (Lorg/graalvm/nativeimage/IsolateThread;JJJ)J
+	public static fun TPipe_PumpStation_force (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_forceHalt (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_getAccumulatedInputTokens (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_getAccumulatedOutputTokens (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_getActiveControlRouteJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_PumpStation_getActiveWaitCount (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_getAdditionalHarnessAgentSlotsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getAsyncAgentsAppendToTurnHistory (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_getAsyncJobGracePeriodMs (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -13755,6 +13858,9 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_getFailureAnalysis (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getFailurePolicyJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getForegroundTurnInterval (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_getGatewayNamesJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_PumpStation_getGatewayStageIndex (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_getGatewayStagesJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getGoalAgentHandle (Lorg/graalvm/nativeimage/IsolateThread;J)J
 	public static fun TPipe_PumpStation_getGoalHistorySource (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_getGoalSystemPrompt (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -13846,9 +13952,12 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_getStopHarnessOnInvalidPathRequest (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_getSummaryAgentHandle (Lorg/graalvm/nativeimage/IsolateThread;J)J
 	public static fun TPipe_PumpStation_getSummaryMutexHandle (Lorg/graalvm/nativeimage/IsolateThread;J)J
+	public static fun TPipe_PumpStation_getSuperPathHandle (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)J
 	public static fun TPipe_PumpStation_getSuppressHistoryEmit (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_getSystemTask (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getTaskStateJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_PumpStation_getTodoInjectionPoint (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_getTodoListPageKey (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getTraceId (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getTraceReport (Lorg/graalvm/nativeimage/IsolateThread;JILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getTruncationSettingsHandle (Lorg/graalvm/nativeimage/IsolateThread;J)J
@@ -13857,20 +13966,30 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_getUserGuidelines (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getVisiblePathDescriptorsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getVisiblePathNamesJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_PumpStation_getWaitAllPathsOnMultiDispatch (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_getWaitDefaultTimeoutMs (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CLongPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_hasMessageFunction (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_hasMetaPageKeys (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_hasPath (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_hasPathInternalAgent (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStation_hasPreMemoryFunction (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_interrupt (Lorg/graalvm/nativeimage/IsolateThread;JIJ)I
 	public static fun TPipe_PumpStation_interruptText (Lorg/graalvm/nativeimage/IsolateThread;JILorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_isAsyncScopeActive (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_isForceArmed (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_PumpStation_isGatewayRequested (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_isHarnessIsReady (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_isHarnessReady (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_pauseAt (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_pullMetaPageKeysIntoPumpStationMetadata (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_releaseWait (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStation_removeGateway (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_removePath (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_requestJudgeNextTurn (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_PumpStation_requestWaitAllPathsSettled (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;JI)J
+	public static fun TPipe_PumpStation_requestWaitOnCondition (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;JIJI)J
+	public static fun TPipe_PumpStation_requestWaitOnEvent (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;JJI)J
 	public static fun TPipe_PumpStation_restoreSnapshot (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_resume (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_retrieveStashHandle (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)J
@@ -13901,10 +14020,13 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_setExternalContextProviderCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setFailurePolicyJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setForegroundTurnInterval (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_PumpStation_setGateway (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
+	public static fun TPipe_PumpStation_setGatewayStages (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setGoalAgentBuilderFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setGoalAgentHandle (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setGoalHistorySource (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_setGoalSystemPrompt (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStation_setGoalTodoListInstructions (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setHealthAgentBuilderFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setHealthAgentConcurrencyMode (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_setHealthAgentErrorRatioThreshold (Lorg/graalvm/nativeimage/IsolateThread;JDI)I
@@ -13922,6 +14044,7 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_setJudgeJsonContractEnabled (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_setJudgeRunMode (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_setJudgeSystemPrompt (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStation_setJudgeTodoListInstructions (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setKillSwitchJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setLatestContentInjectionEnabled (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_setLatestContentPosition (Lorg/graalvm/nativeimage/IsolateThread;JI)I
@@ -13978,6 +14101,7 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_setPreInitAgentHandle (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setPreInitFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setPreInvokeFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
+	public static fun TPipe_PumpStation_setPreMemoryFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setPrePruneTransformCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setPreValidationDispatchFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setPreValidationJudgeFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
@@ -13998,9 +14122,16 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_setStopHarnessOnInvalidPathRequest (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_setSummaryAgentBuilderFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setSummaryAgentHandle (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
+	public static fun TPipe_PumpStation_setSummaryTodoListInstructions (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setSystemTask (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStation_setTodoInjectionPoint (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_PumpStation_setTodoListInstructions (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStation_setTodoListPageKey (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setTruncationSettingsHandle (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setUserGuidelines (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
+	public static fun TPipe_PumpStation_setWaitAllPathsOnMultiDispatch (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_PumpStation_setWaitDefaultTimeoutMs (Lorg/graalvm/nativeimage/IsolateThread;JJI)I
+	public static fun TPipe_PumpStation_signalGateway (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_steer (Lorg/graalvm/nativeimage/IsolateThread;JIJ)I
 	public static fun TPipe_PumpStation_steerPersistent (Lorg/graalvm/nativeimage/IsolateThread;JIJ)I
 	public static fun TPipe_PumpStation_steerPersistentText (Lorg/graalvm/nativeimage/IsolateThread;JILorg/graalvm/nativeimage/c/type/CCharPointer;)I
@@ -14273,6 +14404,32 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_SubprocessOutputCapture_captureJson (Lorg/graalvm/nativeimage/IsolateThread;JJILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_SubprocessOutputCapture_releaseProcess (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_SubprocessOutputCapture_startProcessJson (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;)J
+	public static fun TPipe_SuperPath_addPath (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
+	public static fun TPipe_SuperPath_asPathObjectHandle (Lorg/graalvm/nativeimage/IsolateThread;J)J
+	public static fun TPipe_SuperPath_create (Lorg/graalvm/nativeimage/IsolateThread;)J
+	public static fun TPipe_SuperPath_getContainedPathCount (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_SuperPath_getContainedPathNamesJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_SuperPath_getDefaultListingMessage (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_SuperPath_getHiddenPathNamesJson (Lorg/graalvm/nativeimage/IsolateThread;JJLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_SuperPath_getNotifyOnVisibilityChange (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_SuperPath_getOmitPathNamesFromSchema (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_SuperPath_getStealthHiddenPaths (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_SuperPath_getVisiblePathNamesJson (Lorg/graalvm/nativeimage/IsolateThread;JJLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
+	public static fun TPipe_SuperPath_hasDynamicVisibility (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_SuperPath_hidePath (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;I)I
+	public static fun TPipe_SuperPath_isPathVisible (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;J)I
+	public static fun TPipe_SuperPath_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
+	public static fun TPipe_SuperPath_setAccessPolicyCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
+	public static fun TPipe_SuperPath_setCustomRouterCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
+	public static fun TPipe_SuperPath_setDefaultListingMessage (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
+	public static fun TPipe_SuperPath_setNotifyOnVisibilityChange (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_SuperPath_setOmitPathNamesFromSchema (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_SuperPath_setPathAvailabilityCallback (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;IJ)I
+	public static fun TPipe_SuperPath_setPathHiddenReason (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;I)I
+	public static fun TPipe_SuperPath_setStealthHiddenPaths (Lorg/graalvm/nativeimage/IsolateThread;JI)I
+	public static fun TPipe_SuperPath_setVisibilityFilterCallback (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;IJ)I
+	public static fun TPipe_SuperPath_setVisiblePathsJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;I)I
+	public static fun TPipe_SuperPath_showPath (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_TPipeConfig_addRemoteAuth (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_TPipeConfig_getConfigDir (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_TPipeConfig_getDebugDir (Lorg/graalvm/nativeimage/IsolateThread;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I

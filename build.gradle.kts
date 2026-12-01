@@ -792,7 +792,7 @@ val generateTpipeAbiBootstrap by tasks.registering {
                 symbol.startsWith("TPipe_Ollama") || symbol.startsWith("TPipe_OpenRouter") ||
                 symbol.startsWith("TPipe_GenericOpenAI") || symbol.startsWith("TPipe_StateHashOptions_") -> "pipe"
             symbol.startsWith("TPipe_Pipeline") || symbol.startsWith("TPipe_PumpStation") ||
-                symbol.startsWith("TPipe_Path") -> "pipeline"
+                symbol.startsWith("TPipe_Path") || symbol.startsWith("TPipe_SuperPath") -> "pipeline"
             symbol.startsWith("TPipe_Content_") || symbol.startsWith("TPipe_Binary_") ||
                 symbol.startsWith("TPipe_MultimodalContent_") -> "content"
             symbol.startsWith("TPipe_ContextAccess") || symbol.startsWith("TPipe_ContextBank") ||
