@@ -43,6 +43,16 @@ Canonical definition: the `LENSES` array in `.claude/workflows/abi-modern-comple
   dropped lens by key in the run result, the critic prompt, and the ledger, so a hole can no longer
   present itself as a healthy count.
 
+### `main-8108b982` Catch-up Sweep (2026-12-01)
+
+- **Ran: 11 of 11 lenses.** Audited all 66 commits between `0dc8d569` and `8108b982` across all 11 modules:
+  - `core-containers`: Covered via Slice A (`TodoInjectionPoint`, `Pipe.preExecuteFunction`, `StateHasher`, `P2PInterface.sendMessage` + all 10 containers) and Slice B (`PumpStation` Todo/PreMemory/Force/Wait/Gateway + `SuperPath`).
+  - `context-memory`: Covered via Slice A (`ContextBank.replaceTodoListSuspend` plain + scoped, `SerializedFrameEstimator`).
+  - `p2p-pcp`: Covered via Slice A (`P2PInterface.sendMessage` across all 10 implementors, `FunctionRegistry.registerAlias*`, `ReasoningStream`); K2 scripting `PipeContextProtocol/scripting/*` verified clean in Native Image build.
+  - `providers` & `agentcore`: Covered via Slice C (`GenericOpenAI` `MantleServiceTier`, `Ollama` OLL-A..I, `OpenRouter` OR-A..L) and Slice D (`GenericOpenAIPipe.enableStreaming`, `setReasoningConfig`, `OpenRouterOptions.ProviderPreferences`); `AnthropicThinkingConfig`/`AnthropicOutputConfig`/`AnthropicCacheControl` are internal request-serialization DTOs exercised via `GenericOpenAIPipe`.
+  - `feature-toggles`: Verified via `core,handle,callbacks,pipe` reduced image (**1,700** exports, `0` leaked disabled-group symbols, `test_feature_selection` 12/12).
+  - `reflection`, `callbacks`, `json-serialization`, `harness-coverage`, `jvm-gap`: Verified via `StateHasher` Kotlin reflection + `STRING_HANDLE_STRING` callback + `12,354/0` broad C + `6,128` LLDB smoke + Slices A/B/C C+LLDB + offline JVM suites.
+
 ## Rules for future cycles
 
 1. A lens that returns nothing is recorded **by name** as unswept — never described as clean or

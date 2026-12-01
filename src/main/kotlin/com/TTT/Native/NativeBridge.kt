@@ -15925,9 +15925,7 @@ object NativeBridge {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
         val ps = entry.target as com.TTT.Pipeline.PumpStation
-        val f = ps.javaClass.getDeclaredField("stopHarnessOnInvalidPathRequest")
-        f.isAccessible = true
-        return if (f.getBoolean(ps)) 1 else 0
+        return if (ps.failurePolicy.stopHarnessOnInvalidPathRequest) 1 else 0
     }
 
     @JvmName("pumpStationSetStopHarnessOnInvalidPathRequest")
@@ -15946,9 +15944,7 @@ object NativeBridge {
         if (TpipeAbiFeature.PIPELINE.not()) return -7
         val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
         val ps = entry.target as com.TTT.Pipeline.PumpStation
-        val f = ps.javaClass.getDeclaredField("requirePathSelectionRationale")
-        f.isAccessible = true
-        return if (f.getBoolean(ps)) 1 else 0
+        return if (ps.failurePolicy.requirePathSelectionRationale) 1 else 0
     }
 
     @JvmName("pumpStationSetRequirePathSelectionRationale")
@@ -17056,7 +17052,9 @@ object NativeBridge {
             entry.target.javaClass.getMethod(
                 "enableStreaming",
                 kotlin.jvm.functions.Function2::class.java,
-            ).invoke(entry.target, callback)
+                Boolean::class.javaPrimitiveType,
+                Boolean::class.javaPrimitiveType,
+            ).invoke(entry.target, callback, false, true)
             0
         } catch (t: Throwable) {
             TpipeNative.setLastError(t)
@@ -63726,17 +63724,24 @@ object NativeBridge {
 
     /** Invoke GenericOpenAIPipe.setReasoningConfig with provider DTOs decoded from JSON transport. */
     @JvmName("genericOpenAIPipeSetReasoningConfigDirectJson")
-    fun genericOpenAIPipeSetReasoningConfigDirectJson(handle: TpipeHandle, value: ByteArray): Int = try {
+    fun genericOpenAIPipeSetReasoningConfigDirectJson(handle: TpipeHandle, value: ByteArray): Int {
+        if (TpipeAbiFeature.PIPE.not()) return -7
+        val entry = TpipeNative.resolveHandle(handle, HandleKind.GENERIC_OPENAI_PIPE) ?: return -2
         val config = decodeGenericOpenAIReasoningConfig(value) ?: return -5
-        invokeGenericOpenAIPipeFluent(
-            handle,
-            "setReasoningConfig",
-            arrayOf(Class.forName("genericOpenAIPipe.env.ReasoningConfig")),
-            arrayOf(config),
-        )
-    } catch (t: Throwable) {
-        TpipeNative.setLastError(t)
-        -1
+        return try {
+            val configClass = Class.forName("genericOpenAIPipe.env.ReasoningConfig")
+            val method = entry.target.javaClass.declaredMethods.firstOrNull { m ->
+                (m.name == "setReasoningConfig" || m.name.startsWith("setReasoningConfig\$")) &&
+                    m.parameterCount == 1 &&
+                    m.parameterTypes[0] == configClass
+            } ?: entry.target.javaClass.getMethod("setReasoningConfig", configClass)
+            method.isAccessible = true
+            method.invoke(entry.target, config)
+            0
+        } catch (t: Throwable) {
+            TpipeNative.setLastError(t)
+            -1
+        }
     }
 
     /** Invoke GenericOpenAIPipe.setStreamingEnabled. */

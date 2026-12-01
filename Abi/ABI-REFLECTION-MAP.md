@@ -122,12 +122,15 @@ needs no registration. Interpolated targets (`$prefix`, `$modelClass`, `$sdkPref
 
 Static coverage is not runtime proof, and the distinction matters:
 
-- **Execution proof now exists (2026-10-24).** The 2026-09-25 note that lldb could not attach is
-  stale: in the 2026-10-24 cycle the broad C harness and the LLDB sweep ran against
-  `native-image-20261024-trace-auto-exporter` (5,915 exports) with **12,354/0** C assertions and
-  all 5,915 breakpoint locations resolving under LLDB (4,850 hit by the broad suite; the rest by
+- **Execution proof now exists (2026-10-24, refreshed 2026-12-01).** The 2026-09-25 note that lldb could not attach is
+  stale: in the 2026-12-01 cycle the broad C harness and the LLDB sweep ran against
+  `native-image-20261201-main-8108b982-final` (**6,128** exports) with **12,354/0** C assertions and
+  all 6,128 breakpoint locations resolving under LLDB (4,850 hit by the broad suite; the rest by
   focused fixtures), clean inferior exit in both modes. Reflective paths, including the provider
-  dispatch and AgentCore `Class.forName` bridges, executed natively in those runs. The residual
+  dispatch, AgentCore `Class.forName` bridges, and `StateHasher.kt` (`RuntimeState`,
+  `kotlinx.serialization.Transient`, `kotlin.jvm.Transient`, `KClass.memberProperties` /
+  `property.annotations`, explicitly registered in `TpipeAbiReflectionRegistrationFeature.java` and
+  verified by `test_core_main_catchup_slice_a.c`), executed natively in those runs. The residual
   gap is *completeness of the registered set against future growth* (see below), not execution.
 - **Drift is not automatically caught.** Sources B and C are hand-maintained against 1,112
   `getDeclaredField` call sites in generated code. A new reflective target in a package covered by

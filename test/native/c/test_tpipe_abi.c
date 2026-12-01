@@ -25695,12 +25695,12 @@ static void test_openrouter_pipe_remaining_simple_fields_cycle221_lifecycle(void
         if (rc == 0 && strcmp(buf, "null") == 0) g_pass++; else g_fail++;
         printf("  %s  %-50s = null\n", (rc == 0 && strcmp(buf, "null") == 0) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getProviderPreferencesJson default");
     }
-    EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesJson(g_thread, or, "{\"order\":[\"OpenAI\",\"Anthropic\"],\"allow_fallbacks\":false,\"data_collection\":\"deny\",\"prefer_suffix\":\"-2024\"}", 1), TPIPE_OK);
+    EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesJson(g_thread, or, "{\"order\":[\"OpenAI\",\"Anthropic\"],\"allow_fallbacks\":false,\"data_collection\":\"deny\",\"zdr\":true,\"ignore\":[\"Together\"]}", 1), TPIPE_OK);
     {
         char buf[512]; int sz = sizeof(buf);
         int rc = TPipe_OpenRouterPipe_getProviderPreferencesJson(g_thread, or, buf, &sz);
-        if (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "-2024") != NULL) g_pass++; else g_fail++;
-        printf("  %s  %-50s = OpenAI/deny/-2024\n", (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "-2024") != NULL) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getProviderPreferencesJson after set");
+        if (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "Together") != NULL && strstr(buf, "\"zdr\":true") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = OpenAI/deny/Together/zdr\n", (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "Together") != NULL && strstr(buf, "\"zdr\":true") != NULL) ? "PASS" : "FAIL", "TPipe_OpenRouterPipe_getProviderPreferencesJson after set");
     }
     EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesJson(g_thread, or, "{\"order\":[17]}", 1), TPIPE_ERR_INVALID_ARGUMENT);
     EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesJson(g_thread, or, NULL, 0), TPIPE_OK);
@@ -25812,12 +25812,12 @@ static void test_openrouter_public_builder_methods_cycle335(void) {
         g_thread, or, "{\"max_tokens\":\"128\"}"), TPIPE_ERR_INVALID_ARGUMENT);
 
     EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesDirectJson(
-        g_thread, or, "{\"order\":[\"OpenAI\"],\"allow_fallbacks\":false,\"data_collection\":\"deny\",\"prefer_suffix\":\"-x\"}"), TPIPE_OK);
+        g_thread, or, "{\"order\":[\"OpenAI\"],\"allow_fallbacks\":false,\"data_collection\":\"deny\",\"zdr\":true,\"only\":[\"OpenAI\"]}"), TPIPE_OK);
     {
         char buf[256]; int sz = sizeof(buf);
         int rc = TPipe_OpenRouterPipe_getProviderPreferencesJson(g_thread, or, buf, &sz);
-        if (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "-x") != NULL) g_pass++; else g_fail++;
-        printf("  %s  %-50s = OpenAI/deny/-x\n", (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "-x") != NULL) ? "PASS" : "FAIL", "setProviderPreferences direct");
+        if (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "\"zdr\":true") != NULL) g_pass++; else g_fail++;
+        printf("  %s  %-50s = OpenAI/deny/zdr\n", (rc == 0 && strstr(buf, "OpenAI") != NULL && strstr(buf, "deny") != NULL && strstr(buf, "\"zdr\":true") != NULL) ? "PASS" : "FAIL", "setProviderPreferences direct");
     }
     EXPECT_RC(TPipe_OpenRouterPipe_setProviderPreferencesDirectJson(g_thread, or, "{\"order\":[17]}"), TPIPE_ERR_INVALID_ARGUMENT);
 

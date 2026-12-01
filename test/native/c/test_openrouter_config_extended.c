@@ -155,14 +155,15 @@ static void test_extended_fields(graal_isolatethread_t* thread, tpipe_handle_t c
 
     check(TPipe_OpenRouterConfig_setProviderPreferencesJson(
               thread, config,
-              "{\"order\":[\"anthropic\"],\"allow_fallbacks\":true,\"data_collection\":\"deny\",\"prefer_suffix\":\"-beta\"}",
+              "{\"order\":[\"anthropic\"],\"allow_fallbacks\":true,\"data_collection\":\"deny\",\"zdr\":true}",
               1) == TPIPE_OK,
           "set providerPreferences JSON");
     check(read_string(thread, TPipe_OpenRouterConfig_getProviderPreferencesJson,
                       config, value, sizeof(value)) == TPIPE_OK &&
               strstr(value, "\"anthropic\"") != NULL &&
               strstr(value, "\"allow_fallbacks\":true") != NULL &&
-              strstr(value, "\"data_collection\":\"deny\"") != NULL,
+              strstr(value, "\"data_collection\":\"deny\"") != NULL &&
+              strstr(value, "\"zdr\":true") != NULL,
           "get providerPreferences JSON round trip");
     check(TPipe_OpenRouterConfig_setProviderPreferencesJson(thread, config, "{bad", 1) != TPIPE_OK,
           "reject invalid providerPreferences JSON");

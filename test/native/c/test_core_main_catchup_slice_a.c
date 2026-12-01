@@ -122,7 +122,7 @@ int main(void) {
     const char* todo_json = "{\"tasks\":{\"tasks\":[{\"taskNumber\":1,\"task\":\"C Atomic Todo\",\"completionRequirements\":\"from C\",\"isComplete\":false}]}}";
     check(TPipe_ContextBank_replaceTodoListSuspendJson(thread, todo_key, todo_json, 0, 1) == TPIPE_OK, "replaceTodoListSuspendJson");
     tpipe_handle_t scope = TPipe_ContextAccess_issueRootScopeJson(
-        thread, "c-reader", "{\"readableResources\":[{\"kind\":\"resource\",\"id\":\"c_slice_a_todo_key\"}]}", 1);
+        thread, "c-reader", "{\"readableResources\":[{\"resource\":\"c_slice_a_todo_key\"}]}", 1);
     check(scope != 0, "issue read-only scope");
     check(TPipe_ContextBank_replaceTodoListSuspendScopedJson(thread, scope, todo_key, todo_json, 0, 1) == TPIPE_ERR_ACCESS_DENIED,
           "scoped replaceTodoListSuspendJson denies read-only scope");
@@ -283,6 +283,7 @@ int main(void) {
     TPipe_TruncationSettings_release(thread, ts);
 
     TPipe_shutdown(thread);
+    TPipe_finalize(thread);
     graal_tear_down_isolate(thread);
 
     printf("Slice A C fixture: %d checks, %d failures\n", checks, failures);

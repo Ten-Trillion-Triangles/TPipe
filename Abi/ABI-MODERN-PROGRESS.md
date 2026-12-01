@@ -5476,3 +5476,19 @@ new C route into an existing JVM implementation):
   (1:1 parity 5,932x3; sweep-gap C 82/82; sweep-gap LLDB 17/17; broad C
   12,354/0; broad LLDB 5,932 resolved/4,850 hit; JVM Native.* 535/0; full root
   JVM 2,377/0 @ the documented -PtestHeapSize=1g boundary, 17 skipped).
+
+---
+
+## 2026-12-01 — Catch-up Merge with `main` (`8108b982`), Slices A–D & 11-Lens Closure
+
+- **Baseline advance:** Merged `main` through `8108b982` (66 commits past `0dc8d569`) into `work/abi-modern` (`eec61e58` + `7681cfb1`), preserving all ABI-Modern compatibility bridges and zero JVM API removals (`0` main-only types across all 11 modules).
+- **Slice A (`5c69ceff`, +72 exports -> 6,004):** Bridged `TodoInjectionPoint`, `ContextBank.replaceTodoListSuspend` (plain + scoped), `StateHashOptions` / `StateHasher` (`Util_stateHash`, `Util_isDirty`, `Pipe_stateSnapshot`, `Pipe_isDirtySince`), `Pipe.preExecuteFunction`, `P2PInterface.sendMessage` + all 10 implementors, `FunctionRegistry.registerAlias*`, `ReasoningStream`, `SerializedFrameEstimator`; added `CallbackKind.STRING_HANDLE_STRING_CALLBACK` and explicit `StateHasher` reflection registration (`RuntimeState`, `kotlinx.serialization.Transient`, `kotlin.jvm.Transient`).
+- **Slice B (`2fc80e2a`, +76 exports -> 6,080):** Bridged `PumpStation` Todo config, Pre-Memory DITL hook, Force triggers, Wait policy + `PumpStationWaitHandle`, `SuperPath` path visibility/access/routing control, and `PumpStationGatewayConfig` / `PumpStationGatewayStage`.
+- **Slice C (`4ffe8e64`, +48 exports -> 6,128):** Bridged `TPipe-GenericOpenAI` `MantleServiceTier`, `TPipe-Ollama` OLL-A..I (`thinkLevel`, `draftNumPredict`, `logprobs`, `topLogprobs`, `embeddingsJson`, `OllamaEndpoints`, `EmbedRequest`/`EmbedResponse`/`ChatRequest` normalizers), and `TPipe-OpenRouter` OR-A..L (`flatReasoningEffort`, `streamOptions`, `imageConfig`, `prediction`, `promptCacheKey`, `promptCacheOptions`, `metadata`, `fallbackModels`, `stopServerToolsWhen`, `responsesMode`, `ModelCatalog`, `ToolCallStreamAccumulator`, `OpenRouterResponses`).
+- **Slice D (2026-12-01):** Fixed 4 post-merge NativeBridge/C-test parity regressions (`PumpStation.failurePolicy.stopHarnessOnInvalidPathRequest` & `requirePathSelectionRationale` accessors, `GenericOpenAIPipe.enableStreaming` 3-arg signature, `GenericOpenAIPipe.setReasoningConfig$com_TTT_TPipe_GenericOpenAI` mangled internal lookup, and `OpenRouterOptions.ProviderPreferences` C assertions replacing removed `prefer_suffix` with `zdr`/`ignore`/`only`).
+- **Final verified gate (`build/native-image-20261201-main-8108b982-final/libtpipe-abi.so`):**
+  - `compare_native_symbols.py`: **6,128** unique Java = **6,128** header = **6,128** ELF (`set=exact`, 0 duplicates on Java & ELF).
+  - Broad C (`test_tpipe_abi`): **12,354 PASS / 0 FAIL**; `test-smoke-lldb`: **6,128 resolved / 4,850 hit**, exit `0`.
+  - Slice A C + LLDB: **157/0**, **12/12** resolved+hit; Slice B C + LLDB: **73/0**, **12/12** resolved+hit; Slice C C + LLDB: **46/0**, **12/12** resolved+hit; `test-openrouter-config-extended` PASS; `test-symbol-manifest-parity` PASS; `test-sweep-gap-closure` **82/0** + LLDB **17/17** resolved+hit.
+  - Reduced image (`core,handle,callbacks,pipe`, `build/native-image-20261201-core-pipe-final/libtpipe-abi-reduced.so`): **1,700** ELF exports matching reduced bootstrap (`0` missing, `0` extra, `0` leaked disabled-group symbols), `test-feature-selection` **12/0**.
+  - Offline JVM (`-PtestHeapSize=1g`): all 7 clean subprojects + offline Ollama/GenericOpenAI/Bedrock suites passed; `ContextAccessSandboxingTest.scopedAutomaticCacheEvictionDoesNotRemoveUnauthorizedPages` passed standalone.
