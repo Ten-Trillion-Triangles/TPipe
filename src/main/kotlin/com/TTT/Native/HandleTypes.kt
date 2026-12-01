@@ -1384,4 +1384,7 @@ enum class HandleKind {
 
     /** A [com.TTT.Debug.TraceAutoExporter] coordinating per-path trace write locks. */
     TRACE_AUTO_EXPORTER,
+
+    /** A [com.TTT.Util.StateHashOptions] instance; appended to preserve packed handle ordinals. */
+    STATE_HASH_OPTIONS,
 }

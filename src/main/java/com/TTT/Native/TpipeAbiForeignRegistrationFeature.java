@@ -74,5 +74,7 @@ public class TpipeAbiForeignRegistrationFeature implements Feature {
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.STREAMING_COMPLETE_DESCRIPTOR);
         // Cycle 290: P2P trusted-registry admission-filter callback
         RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.HANDLE_HANDLE_STRING_DESCRIPTOR);
+        // Main 8108b982 Slice A: DITL messageFunction hook
+        RuntimeForeignAccess.registerForDowncall(NativeCallbackDispatcher.STRING_HANDLE_STRING_DESCRIPTOR);
     }
 }

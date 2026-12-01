@@ -209,6 +209,15 @@ object NativeCallbackDispatcher {
         ValueLayout.JAVA_LONG    // size_t arg_len
     )
 
+    @JvmField
+    val STRING_HANDLE_STRING_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
+        ValueLayout.ADDRESS,     // return malloc-owned const char* (or NULL)
+        ValueLayout.JAVA_LONG,   // user_data
+        ValueLayout.ADDRESS,     // const char* msg
+        ValueLayout.JAVA_LONG,   // size_t msg_len
+        ValueLayout.JAVA_LONG    // tpipe_handle_t target_handle
+    )
+
     /** `tpipe_handle_t fn(uint64_t user_data, const char* arg, size_t len)` for PCP callbacks returning MultimodalContent. */
     @JvmField
     val STRING_CONTENT_DESCRIPTOR: FunctionDescriptor = FunctionDescriptor.of(
@@ -249,6 +258,8 @@ object NativeCallbackDispatcher {
         linker.downcallHandle(STRING_NOARGS_DESCRIPTOR)
     private val STRING_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(STRING_STRING_DESCRIPTOR)
+    private val STRING_HANDLE_STRING_DOWNCALL: java.lang.invoke.MethodHandle =
+        linker.downcallHandle(STRING_HANDLE_STRING_DESCRIPTOR)
     private val STRING_CONTENT_DOWNCALL: java.lang.invoke.MethodHandle =
         linker.downcallHandle(STRING_CONTENT_DESCRIPTOR)
 
@@ -906,6 +917,41 @@ object NativeCallbackDispatcher {
     /** Fire a no-argument string callback and copy its host-owned result. */
     fun fireStringNoArgs(token: Long): String? =
         fireStringNoArgs(token, ::readNullTerminatedString)
+
+    /**
+     * Fire a STRING_HANDLE_STRING_CALLBACK for DITL message hooks:
+     * `const char* fn(uint64_t user_data, const char* msg, size_t msg_len, tpipe_handle_t target_handle)`.
+     */
+    fun fireStringHandleString(token: Long, message: String, targetHandle: Long): String? {
+        val entry = CallbackRegistry.lookup(token) ?: return null
+        if (entry.kind != CallbackRegistry.CallbackKind.STRING_HANDLE_STRING_CALLBACK) return null
+        val callbackLease = CallbackRegistry.acquire(entry) ?: return null
+        return try {
+            val bytes = message.toByteArray(Charsets.UTF_8)
+            val resultPtr = Arena.ofConfined().use { arena ->
+                val seg = arena.allocate(bytes.size.toLong(), 1)
+                for ((i, b) in bytes.withIndex()) seg.set(ValueLayout.JAVA_BYTE, i.toLong(), b)
+                (invokeDowncall(
+                    STRING_HANDLE_STRING_DOWNCALL,
+                    entry,
+                    arrayOf(entry.userData, seg, bytes.size.toLong(), targetHandle),
+                ) as MemorySegment).address()
+            }
+            if (resultPtr == 0L) {
+                null
+            } else {
+                try {
+                    readNullTerminatedString(resultPtr)
+                } finally {
+                    releaseCallbackResult(resultPtr, entry.resultDeallocator, entry.userData)
+                }
+            }
+        } catch (_: Throwable) {
+            null
+        } finally {
+            callbackLease.close()
+        }
+    }
 
     /** Testable copy boundary; the supplied reader still runs under the callback's registration lease. */
     internal fun fireStringNoArgs(token: Long, copyResult: (Long) -> String?): String? {

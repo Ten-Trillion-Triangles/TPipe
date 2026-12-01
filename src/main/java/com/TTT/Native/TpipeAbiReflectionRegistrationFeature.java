@@ -110,6 +110,12 @@ public final class TpipeAbiReflectionRegistrationFeature implements Feature {
     public void beforeAnalysis(BeforeAnalysisAccess access) {
         RuntimeReflection.register(kotlin.Metadata.class);
         registerExplicitLookups(kotlin.Metadata.class);
+        RuntimeReflection.register(com.TTT.Util.RuntimeState.class);
+        registerExplicitLookups(com.TTT.Util.RuntimeState.class);
+        RuntimeReflection.register(kotlinx.serialization.Transient.class);
+        registerExplicitLookups(kotlinx.serialization.Transient.class);
+        RuntimeReflection.register(kotlin.jvm.Transient.class);
+        registerExplicitLookups(kotlin.jvm.Transient.class);
         Set<String> classNames = discoverApplicationClasses();
         for (String className : classNames) {
             try {

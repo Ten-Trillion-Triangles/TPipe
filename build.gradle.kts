@@ -790,7 +790,7 @@ val generateTpipeAbiBootstrap by tasks.registering {
             symbol.startsWith("TPipe_AgentCore_") -> "agentcore"
             symbol.startsWith("TPipe_Pipe_") || symbol.startsWith("TPipe_Bedrock") ||
                 symbol.startsWith("TPipe_Ollama") || symbol.startsWith("TPipe_OpenRouter") ||
-                symbol.startsWith("TPipe_GenericOpenAI") -> "pipe"
+                symbol.startsWith("TPipe_GenericOpenAI") || symbol.startsWith("TPipe_StateHashOptions_") -> "pipe"
             symbol.startsWith("TPipe_Pipeline") || symbol.startsWith("TPipe_PumpStation") ||
                 symbol.startsWith("TPipe_Path") -> "pipeline"
             symbol.startsWith("TPipe_Content_") || symbol.startsWith("TPipe_Binary_") ||
@@ -809,7 +809,7 @@ val generateTpipeAbiBootstrap by tasks.registering {
             symbol.startsWith("TPipe_Context") || symbol.startsWith("TPipe_LoreBook") ||
                 symbol.startsWith("TPipe_MiniBank") || symbol.startsWith("TPipe_Todo") ||
                 symbol.startsWith("TPipe_LockRequest") || symbol.startsWith("TPipe_Cache") ||
-                symbol.startsWith("TPipe_Dictionary") -> "context"
+                symbol.startsWith("TPipe_Dictionary") || symbol.startsWith("TPipe_SerializedFrameEstimator_") -> "context"
             symbol.startsWith("TPipe_Converse") -> "converse"
             symbol.startsWith("TPipe_Manifold") -> "manifold"
             symbol.startsWith("TPipe_Junction") || symbol.startsWith("TPipe_DiscussionDecision") ||

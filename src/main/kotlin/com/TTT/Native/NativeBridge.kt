@@ -14,6 +14,8 @@ import com.TTT.Pipeline.PumpStationSessionUpdate
 import com.TTT.Pipeline.build
 import com.TTT.Pipeline.buildSuspend
 import com.TTT.Enums.ContextWindowSettings
+import com.TTT.Util.isDirtySince
+import com.TTT.Util.stateSnapshot
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
@@ -79466,6 +79468,818 @@ fun mcpStdioClientClose(handle: TpipeHandle): Int {
             invokeProviderSuspendWithArgs(client, "closeSuspend", arrayOf<Class<*>>(), arrayOf<Any?>())
         }
         0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+// =========================================================================
+// Main 8108b982 Catch-up — Slice A (Core / Pipe / Util / Context / P2P / PCP / Reasoning)
+// =========================================================================
+
+// ---- TodoInjectionPoint ----
+
+@JvmName("pipeGetTodoInjectionPoint")
+fun pipeGetTodoInjectionPoint(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+    return (entry.target as Pipe).todoInjectionPoint.ordinal
+}
+
+@JvmName("pipeSetTodoInjectionPoint")
+fun pipeSetTodoInjectionPoint(handle: TpipeHandle, ordinal: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+    val point = com.TTT.Enums.TodoInjectionPoint.entries.getOrNull(ordinal) ?: return -5
+    (entry.target as Pipe).setTodoInjectionPoint(point)
+    return 0
+}
+
+// ---- ContextBank.replaceTodoListSuspend ----
+
+private fun sliceAContextAccessFailure(t: Throwable): Int {
+    if (t is com.TTT.Context.ContextAccessDeniedException) {
+        TpipeNative.setLastError(
+            -105,
+            "Context access denied for ${t.operation.name.lowercase()} ${t.resourceKind.name.lowercase()} " +
+                "'${t.resourceKey}' (denial-reason=${t.reason.name}).",
+        )
+        return -105
+    }
+    TpipeNative.setLastError(t)
+    return when (t) {
+        is IllegalArgumentException -> -5
+        is NullPointerException -> -3
+        else -> -1
+    }
+}
+
+@JvmName("contextBankReplaceTodoListSuspendJson")
+fun contextBankReplaceTodoListSuspendJson(
+    key: ByteArray,
+    todoListJson: ByteArray,
+    modeOrdinal: Int,
+    skipRemote: Int,
+): Int {
+    if (TpipeAbiFeature.MEMORY.not()) return -7
+    val mode = com.TTT.Context.StorageMode.entries.getOrNull(modeOrdinal) ?: return -5
+    val list = try {
+        com.TTT.Util.deserialize<com.TTT.Context.TodoList>(todoListJson.toString(Charsets.UTF_8)) ?: return -5
+    } catch (_: Throwable) {
+        return -5
+    }
+    return try {
+        runBlocking {
+            com.TTT.Context.ContextBank.replaceTodoListSuspend(
+                key = key.toString(Charsets.UTF_8),
+                todoList = list,
+                mode = mode,
+                skipRemote = skipRemote != 0,
+            )
+        }
+        0
+    } catch (t: Throwable) {
+        sliceAContextAccessFailure(t)
+    }
+}
+
+@JvmName("contextBankReplaceTodoListSuspendScopedJson")
+fun contextBankReplaceTodoListSuspendScopedJson(
+    scopeHandle: TpipeHandle,
+    key: ByteArray,
+    todoListJson: ByteArray,
+    modeOrdinal: Int,
+    skipRemote: Int,
+): Int {
+    if (TpipeAbiFeature.MEMORY.not()) return -7
+    val scope = TpipeNative.resolveHandle(scopeHandle, HandleKind.CONTEXT_ACCESS_SCOPE)?.target
+        as? com.TTT.Context.ContextAccessScope ?: return -2
+    val mode = com.TTT.Context.StorageMode.entries.getOrNull(modeOrdinal) ?: return -5
+    val list = try {
+        com.TTT.Util.deserialize<com.TTT.Context.TodoList>(todoListJson.toString(Charsets.UTF_8)) ?: return -5
+    } catch (_: Throwable) {
+        return -5
+    }
+    return try {
+        runBlocking {
+            com.TTT.Context.ContextAccess.withCoroutineScope(scope) {
+                com.TTT.Context.ContextBank.replaceTodoListSuspend(
+                    key = key.toString(Charsets.UTF_8),
+                    todoList = list,
+                    mode = mode,
+                    skipRemote = skipRemote != 0,
+                )
+            }
+        }
+        0
+    } catch (t: Throwable) {
+        sliceAContextAccessFailure(t)
+    }
+}
+
+// ---- StateHasher & StateHashOptions ----
+
+@JvmName("stateHashOptionsCreate")
+fun stateHashOptionsCreate(): TpipeHandle {
+    if (TpipeAbiFeature.PIPE.not()) return TpipeHandle.NULL
+    return try {
+        HandleRegistry.allocate(HandleKind.STATE_HASH_OPTIONS, com.TTT.Util.StateHashOptions())
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        TpipeHandle.NULL
+    }
+}
+
+@JvmName("stateHashOptionsRelease")
+fun stateHashOptionsRelease(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.STATE_HASH_OPTIONS) ?: return -2
+    HandleRegistry.release(entry.handle)
+    return 0
+}
+
+@JvmName("stateHashOptionsGetMaxDepth")
+fun stateHashOptionsGetMaxDepth(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.STATE_HASH_OPTIONS) ?: return -2
+    return (entry.target as com.TTT.Util.StateHashOptions).getMaxDepth()
+}
+
+@JvmName("stateHashOptionsSetMaxDepth")
+fun stateHashOptionsSetMaxDepth(handle: TpipeHandle, value: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    if (value < 0) return -5
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.STATE_HASH_OPTIONS) ?: return -2
+    (entry.target as com.TTT.Util.StateHashOptions).setMaxDepth(value)
+    return 0
+}
+
+@JvmName("stateHashOptionsGetMaxObjects")
+fun stateHashOptionsGetMaxObjects(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.STATE_HASH_OPTIONS) ?: return -2
+    return (entry.target as com.TTT.Util.StateHashOptions).getMaxObjects()
+}
+
+@JvmName("stateHashOptionsSetMaxObjects")
+fun stateHashOptionsSetMaxObjects(handle: TpipeHandle, value: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    if (value < 0) return -5
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.STATE_HASH_OPTIONS) ?: return -2
+    (entry.target as com.TTT.Util.StateHashOptions).setMaxObjects(value)
+    return 0
+}
+
+@JvmName("stateHashOptionsGetEncodeFunctionIdentity")
+fun stateHashOptionsGetEncodeFunctionIdentity(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.STATE_HASH_OPTIONS) ?: return -2
+    return if ((entry.target as com.TTT.Util.StateHashOptions).getEncodeFunctionIdentity()) 1 else 0
+}
+
+@JvmName("stateHashOptionsSetEncodeFunctionIdentity")
+fun stateHashOptionsSetEncodeFunctionIdentity(handle: TpipeHandle, value: Int): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.STATE_HASH_OPTIONS) ?: return -2
+    (entry.target as com.TTT.Util.StateHashOptions).setEncodeFunctionIdentity(value != 0)
+    return 0
+}
+
+@JvmName("stateHashOptionsSetExcludeCallback")
+fun stateHashOptionsSetExcludeCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.STATE_HASH_OPTIONS) ?: return -2
+    val options = entry.target as com.TTT.Util.StateHashOptions
+    if (token == 0L) {
+        options.exclude { property ->
+            property.annotations.any { it.annotationClass == com.TTT.Util.RuntimeState::class } ||
+                property.annotations.any { it.annotationClass.qualifiedName?.contains("Transient") == true }
+        }
+        return 0
+    }
+    val cb = CallbackRegistry.lookup(token) ?: return -5
+    if (cb.kind != CallbackRegistry.CallbackKind.BOOL_STRING_CALLBACK) return -5
+    options.exclude { property ->
+        NativeCallbackDispatcher.fireBoolString(token, property.name) ?: false
+    }
+    return 0
+}
+
+@JvmName("utilStateHash")
+fun utilStateHash(
+    targetHandle: TpipeHandle,
+    optionsHandle: TpipeHandle,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val target: Any? = if (targetHandle.raw == 0L) {
+        null
+    } else {
+        HandleRegistry.lookup(targetHandle)?.target ?: return -2
+    }
+    val options: com.TTT.Util.StateHashOptions = if (optionsHandle.raw == 0L) {
+        com.TTT.Util.StateHashOptions()
+    } else {
+        TpipeNative.resolveHandle(optionsHandle, HandleKind.STATE_HASH_OPTIONS)?.target as? com.TTT.Util.StateHashOptions
+            ?: return -2
+    }
+    return try {
+        copyStringOut(com.TTT.Util.stateHash(target, options), buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("utilIsDirty")
+fun utilIsDirty(targetHandle: TpipeHandle, lastHash: ByteArray, optionsHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val target: Any? = if (targetHandle.raw == 0L) {
+        null
+    } else {
+        HandleRegistry.lookup(targetHandle)?.target ?: return -2
+    }
+    val options: com.TTT.Util.StateHashOptions = if (optionsHandle.raw == 0L) {
+        com.TTT.Util.StateHashOptions()
+    } else {
+        TpipeNative.resolveHandle(optionsHandle, HandleKind.STATE_HASH_OPTIONS)?.target as? com.TTT.Util.StateHashOptions
+            ?: return -2
+    }
+    return try {
+        if (com.TTT.Util.isDirty(target, String(lastHash, Charsets.UTF_8), options)) 1 else 0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("pipeStateSnapshot")
+fun pipeStateSnapshot(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+    val pipe = entry.target as Pipe
+    return try {
+        copyStringOut(pipe.stateSnapshot(), buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("pipeIsDirtySince")
+fun pipeIsDirtySince(handle: TpipeHandle, lastSnapshot: ByteArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+    val pipe = entry.target as Pipe
+    return try {
+        if (pipe.isDirtySince(String(lastSnapshot, Charsets.UTF_8))) 1 else 0
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+// ---- Pipe.preExecuteFunction ----
+
+@JvmName("pipeSetPreExecuteFunctionCallback")
+fun pipeSetPreExecuteFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+    val pipe = entry.target as Pipe
+    if (token == 0L) {
+        pipe.preExecuteFunction = null
+        return 0
+    }
+    val cb = CallbackRegistry.lookup(token) ?: return -5
+    if (cb.kind != CallbackRegistry.CallbackKind.HANDLE_MMC_VOID_CALLBACK) return -5
+    pipe.preExecuteFunction = { p, content ->
+        val pHandle = HandleRegistry.allocate(HandleKind.PIPE, p)
+        try {
+            NativeCallbackDispatcher.fireHandleMmcVoid(token, pHandle.raw, content)
+        } finally {
+            HandleRegistry.release(pHandle)
+        }
+    }
+    return 0
+}
+
+@JvmName("pipeClearPreExecuteFunctionCallback")
+fun pipeClearPreExecuteFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+    (entry.target as Pipe).preExecuteFunction = null
+    return 0
+}
+
+@JvmName("pipeHasPreExecuteFunction")
+fun pipeHasPreExecuteFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val entry = TpipeNative.resolveHandle(handle, HandleKind.PIPE) ?: return -2
+    return if ((entry.target as Pipe).preExecuteFunction != null) 1 else 0
+}
+
+// ---- P2PInterface.sendMessage & DITL setMessageFunction ----
+
+private fun invokeP2pSendMessage(
+    p2p: com.TTT.P2P.P2PInterface,
+    message: ByteArray,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasResponse: IntArray,
+): Int = try {
+    val response = runBlocking { p2p.sendMessage(String(message, Charsets.UTF_8)) }
+    if (response == null) {
+        outHasResponse[0] = 0
+        copyStringOut("", buffer, bufferSize)
+    } else {
+        outHasResponse[0] = 1
+        copyStringOut(response.toString(), buffer, bufferSize)
+    }
+} catch (t: Throwable) {
+    TpipeNative.setLastError(t)
+    -1
+}
+
+private inline fun <reified T : Any> bindTypedMessageFunction(
+    handle: TpipeHandle,
+    kind: HandleKind,
+    token: Long,
+    crossinline apply: (T, (suspend (Any, T) -> Any?)?) -> Unit,
+): Int {
+    val entry = TpipeNative.resolveHandle(handle, kind) ?: return -2
+    val target = entry.target as T
+    if (token == 0L) {
+        apply(target, null)
+        return 0
+    }
+    val cb = CallbackRegistry.lookup(token) ?: return -5
+    if (cb.kind != CallbackRegistry.CallbackKind.STRING_HANDLE_STRING_CALLBACK) return -5
+    apply(target) { message, self ->
+        val selfHandle = HandleRegistry.allocate(kind, self)
+        try {
+            NativeCallbackDispatcher.fireStringHandleString(token, message.toString(), selfHandle.raw)
+        } finally {
+            HandleRegistry.release(selfHandle)
+        }
+    }
+    return 0
+}
+
+private fun hasPrivateMessageFunction(target: Any): Int {
+    val field = target.javaClass.getDeclaredField("messageFunction")
+    field.isAccessible = true
+    return if (field.get(target) != null) 1 else 0
+}
+
+@JvmName("p2pInterfaceSendMessage")
+fun p2pInterfaceSendMessage(
+    handle: TpipeHandle,
+    message: ByteArray,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+    outHasResponse: IntArray,
+): Int {
+    if (TpipeAbiFeature.P2P.not()) return -7
+    val p2p = p2pInterfaceFromHandle(handle) ?: return -2
+    return invokeP2pSendMessage(p2p, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("pipeSetMessageFunctionCallback")
+fun pipeSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    return bindTypedMessageFunction<Pipe>(handle, HandleKind.PIPE, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("pipeClearMessageFunctionCallback")
+fun pipeClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PIPE)?.target as? Pipe ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("pipeHasMessageFunction")
+fun pipeHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PIPE)?.target as? Pipe ?: return -2
+    return if (target.messageFunction != null) 1 else 0
+}
+
+@JvmName("pipeSendMessage")
+fun pipeSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.PIPE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PIPE)?.target as? Pipe ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("pipelineSetMessageFunctionCallback")
+fun pipelineSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    return bindTypedMessageFunction<com.TTT.Pipeline.Pipeline>(handle, HandleKind.PIPELINE, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("pipelineClearMessageFunctionCallback")
+fun pipelineClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE)?.target as? com.TTT.Pipeline.Pipeline ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("pipelineHasMessageFunction")
+fun pipelineHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE)?.target as? com.TTT.Pipeline.Pipeline ?: return -2
+    return if (target.messageFunction != null) 1 else 0
+}
+
+@JvmName("pipelineSendMessage")
+fun pipelineSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PIPELINE)?.target as? com.TTT.Pipeline.Pipeline ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("connectorSetMessageFunctionCallback")
+fun connectorSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.CONNECTOR.not()) return -7
+    return bindTypedMessageFunction<com.TTT.Pipeline.Connector>(handle, HandleKind.CONNECTOR, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("connectorClearMessageFunctionCallback")
+fun connectorClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONNECTOR.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR)?.target as? com.TTT.Pipeline.Connector ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("connectorHasMessageFunction")
+fun connectorHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONNECTOR.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR)?.target as? com.TTT.Pipeline.Connector ?: return -2
+    return hasPrivateMessageFunction(target)
+}
+
+@JvmName("connectorSendMessage")
+fun connectorSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.CONNECTOR.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.CONNECTOR)?.target as? com.TTT.Pipeline.Connector ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("multiConnectorSetMessageFunctionCallback")
+fun multiConnectorSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.CONNECTOR.not()) return -7
+    return bindTypedMessageFunction<com.TTT.Pipeline.MultiConnector>(handle, HandleKind.MULTI_CONNECTOR, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("multiConnectorClearMessageFunctionCallback")
+fun multiConnectorClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONNECTOR.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR)?.target as? com.TTT.Pipeline.MultiConnector ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("multiConnectorHasMessageFunction")
+fun multiConnectorHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONNECTOR.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR)?.target as? com.TTT.Pipeline.MultiConnector ?: return -2
+    return hasPrivateMessageFunction(target)
+}
+
+@JvmName("multiConnectorSendMessage")
+fun multiConnectorSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.CONNECTOR.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.MULTI_CONNECTOR)?.target as? com.TTT.Pipeline.MultiConnector ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("splitterSetMessageFunctionCallback")
+fun splitterSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.SPLITTER.not()) return -7
+    return bindTypedMessageFunction<com.TTT.Pipeline.Splitter>(handle, HandleKind.SPLITTER, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("splitterClearMessageFunctionCallback")
+fun splitterClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.SPLITTER.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER)?.target as? com.TTT.Pipeline.Splitter ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("splitterHasMessageFunction")
+fun splitterHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.SPLITTER.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER)?.target as? com.TTT.Pipeline.Splitter ?: return -2
+    return hasPrivateMessageFunction(target)
+}
+
+@JvmName("splitterSendMessage")
+fun splitterSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.SPLITTER.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.SPLITTER)?.target as? com.TTT.Pipeline.Splitter ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("manifoldSetMessageFunctionCallback")
+fun manifoldSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.MANIFOLD.not()) return -7
+    return bindTypedMessageFunction<com.TTT.Pipeline.Manifold>(handle, HandleKind.MANIFOLD, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("manifoldClearMessageFunctionCallback")
+fun manifoldClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.MANIFOLD.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD)?.target as? com.TTT.Pipeline.Manifold ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("manifoldHasMessageFunction")
+fun manifoldHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.MANIFOLD.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD)?.target as? com.TTT.Pipeline.Manifold ?: return -2
+    return hasPrivateMessageFunction(target)
+}
+
+@JvmName("manifoldSendMessage")
+fun manifoldSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.MANIFOLD.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.MANIFOLD)?.target as? com.TTT.Pipeline.Manifold ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("junctionSetMessageFunctionCallback")
+fun junctionSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.JUNCTION.not()) return -7
+    return bindTypedMessageFunction<com.TTT.Pipeline.Junction>(handle, HandleKind.JUNCTION, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("junctionClearMessageFunctionCallback")
+fun junctionClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.JUNCTION.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION)?.target as? com.TTT.Pipeline.Junction ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("junctionHasMessageFunction")
+fun junctionHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.JUNCTION.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION)?.target as? com.TTT.Pipeline.Junction ?: return -2
+    return hasPrivateMessageFunction(target)
+}
+
+@JvmName("junctionSendMessage")
+fun junctionSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.JUNCTION.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.JUNCTION)?.target as? com.TTT.Pipeline.Junction ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("distributionGridSetMessageFunctionCallback")
+fun distributionGridSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
+    return bindTypedMessageFunction<com.TTT.Pipeline.DistributionGrid>(handle, HandleKind.DISTRIBUTION_GRID, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("distributionGridClearMessageFunctionCallback")
+fun distributionGridClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID)?.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("distributionGridHasMessageFunction")
+fun distributionGridHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID)?.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+    return hasPrivateMessageFunction(target)
+}
+
+@JvmName("distributionGridSendMessage")
+fun distributionGridSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.DISTRIBUTION_GRID)?.target as? com.TTT.Pipeline.DistributionGrid ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("pumpStationSetMessageFunctionCallback")
+fun pumpStationSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    return bindTypedMessageFunction<com.TTT.Pipeline.PumpStation>(handle, HandleKind.PUMP_STATION, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("pumpStationClearMessageFunctionCallback")
+fun pumpStationClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("pumpStationHasMessageFunction")
+fun pumpStationHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
+    return hasPrivateMessageFunction(target)
+}
+
+@JvmName("pumpStationSendMessage")
+fun pumpStationSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION)?.target as? com.TTT.Pipeline.PumpStation ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+@JvmName("pathObjectSetMessageFunctionCallback")
+fun pathObjectSetMessageFunctionCallback(handle: TpipeHandle, token: Long): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    return bindTypedMessageFunction<com.TTT.Pipeline.PathObject>(handle, HandleKind.PATH_OBJECT, token) { t, fn -> t.setMessageFunction(fn) }
+}
+
+@JvmName("pathObjectClearMessageFunctionCallback")
+fun pathObjectClearMessageFunctionCallback(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT)?.target as? com.TTT.Pipeline.PathObject ?: return -2
+    target.setMessageFunction(null)
+    return 0
+}
+
+@JvmName("pathObjectHasMessageFunction")
+fun pathObjectHasMessageFunction(handle: TpipeHandle): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT)?.target as? com.TTT.Pipeline.PathObject ?: return -2
+    return if (target.messageFunction != null) 1 else 0
+}
+
+@JvmName("pathObjectSendMessage")
+fun pathObjectSendMessage(handle: TpipeHandle, message: ByteArray, buffer: ByteArray?, bufferSize: IntArray, outHasResponse: IntArray): Int {
+    if (TpipeAbiFeature.PIPELINE.not()) return -7
+    val target = TpipeNative.resolveHandle(handle, HandleKind.PATH_OBJECT)?.target as? com.TTT.Pipeline.PathObject ?: return -2
+    return invokeP2pSendMessage(target, message, buffer, bufferSize, outHasResponse)
+}
+
+// ---- FunctionRegistry.registerAlias / registerAliasAndRemoveSource ----
+
+@JvmName("functionRegistryRegisterAlias")
+fun functionRegistryRegisterAlias(
+    aliasName: ByteArray,
+    sourceName: ByteArray,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+): Int {
+    if (TpipeAbiFeature.PCP.not()) return -7
+    return try {
+        val sig = com.TTT.PipeContextProtocol.FunctionRegistry.registerAlias(
+            aliasName.toString(Charsets.UTF_8),
+            sourceName.toString(Charsets.UTF_8),
+        )
+        copyStringOut(com.TTT.Util.serialize(sig), buffer, bufferSize)
+    } catch (e: IllegalArgumentException) {
+        TpipeNative.setLastError(e)
+        -5
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("functionRegistryRegisterAliasAndRemoveSource")
+fun functionRegistryRegisterAliasAndRemoveSource(
+    aliasName: ByteArray,
+    sourceName: ByteArray,
+    buffer: ByteArray?,
+    bufferSize: IntArray,
+): Int {
+    if (TpipeAbiFeature.PCP.not()) return -7
+    return try {
+        val sig = com.TTT.PipeContextProtocol.FunctionRegistry.registerAliasAndRemoveSource(
+            aliasName.toString(Charsets.UTF_8),
+            sourceName.toString(Charsets.UTF_8),
+        )
+        copyStringOut(com.TTT.Util.serialize(sig), buffer, bufferSize)
+    } catch (e: IllegalArgumentException) {
+        TpipeNative.setLastError(e)
+        -5
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+// ---- ReasoningStream ----
+
+@JvmName("reasoningStreamGetOpenTag")
+fun reasoningStreamGetOpenTag(buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.REASONING.not()) return -7
+    return copyStringOut(com.TTT.Util.ReasoningStream.OPEN_TAG, buffer, bufferSize)
+}
+
+@JvmName("reasoningStreamGetCloseTag")
+fun reasoningStreamGetCloseTag(buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.REASONING.not()) return -7
+    return copyStringOut(com.TTT.Util.ReasoningStream.CLOSE_TAG, buffer, bufferSize)
+}
+
+@JvmName("reasoningStreamSplitJson")
+fun reasoningStreamSplitJson(content: ByteArray, buffer: ByteArray?, bufferSize: IntArray): Int {
+    if (TpipeAbiFeature.REASONING.not()) return -7
+    return try {
+        val split = com.TTT.Util.ReasoningStream.split(content.toString(Charsets.UTF_8))
+        val json = JsonObject(
+            mapOf(
+                "reasoning" to JsonPrimitive(split.reasoning),
+                "text" to JsonPrimitive(split.text),
+            ),
+        ).toString()
+        copyStringOut(json, buffer, bufferSize)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+// ---- SerializedFrameEstimator ----
+
+@JvmName("serializedFrameEstimatorEstimateTokens")
+fun serializedFrameEstimatorEstimateTokens(windowHandle: TpipeHandle, truncationSettingsHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val window = TpipeNative.resolveHandle(windowHandle, HandleKind.CONTEXT_WINDOW)?.target as? com.TTT.Context.ContextWindow ?: return -2
+    val settings = TpipeNative.resolveHandle(truncationSettingsHandle, HandleKind.TRUNCATION_SETTINGS)?.target as? com.TTT.Pipe.TruncationSettings ?: return -2
+    return try {
+        com.TTT.Context.SerializedFrameEstimator.estimateTokens(window, settings)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("serializedFrameEstimatorEstimateMiniBankTokens")
+fun serializedFrameEstimatorEstimateMiniBankTokens(miniBankHandle: TpipeHandle, truncationSettingsHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val bank = TpipeNative.resolveHandle(miniBankHandle, HandleKind.MINI_BANK)?.target as? com.TTT.Context.MiniBank ?: return -2
+    val settings = TpipeNative.resolveHandle(truncationSettingsHandle, HandleKind.TRUNCATION_SETTINGS)?.target as? com.TTT.Pipe.TruncationSettings ?: return -2
+    return try {
+        com.TTT.Context.SerializedFrameEstimator.estimateMiniBankTokens(bank, settings)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("serializedFrameEstimatorFrameCost")
+fun serializedFrameEstimatorFrameCost(windowHandle: TpipeHandle, truncationSettingsHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val window = TpipeNative.resolveHandle(windowHandle, HandleKind.CONTEXT_WINDOW)?.target as? com.TTT.Context.ContextWindow ?: return -2
+    val settings = TpipeNative.resolveHandle(truncationSettingsHandle, HandleKind.TRUNCATION_SETTINGS)?.target as? com.TTT.Pipe.TruncationSettings ?: return -2
+    return try {
+        com.TTT.Context.SerializedFrameEstimator.frameCost(window, settings)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("serializedFrameEstimatorMiniBankFrameCost")
+fun serializedFrameEstimatorMiniBankFrameCost(miniBankHandle: TpipeHandle, truncationSettingsHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val bank = TpipeNative.resolveHandle(miniBankHandle, HandleKind.MINI_BANK)?.target as? com.TTT.Context.MiniBank ?: return -2
+    val settings = TpipeNative.resolveHandle(truncationSettingsHandle, HandleKind.TRUNCATION_SETTINGS)?.target as? com.TTT.Pipe.TruncationSettings ?: return -2
+    return try {
+        com.TTT.Context.SerializedFrameEstimator.miniBankFrameCost(bank, settings)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("serializedFrameEstimatorContentTokens")
+fun serializedFrameEstimatorContentTokens(windowHandle: TpipeHandle, truncationSettingsHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val window = TpipeNative.resolveHandle(windowHandle, HandleKind.CONTEXT_WINDOW)?.target as? com.TTT.Context.ContextWindow ?: return -2
+    val settings = TpipeNative.resolveHandle(truncationSettingsHandle, HandleKind.TRUNCATION_SETTINGS)?.target as? com.TTT.Pipe.TruncationSettings ?: return -2
+    return try {
+        com.TTT.Context.SerializedFrameEstimator.contentTokens(window, settings)
+    } catch (t: Throwable) {
+        TpipeNative.setLastError(t)
+        -1
+    }
+}
+
+@JvmName("serializedFrameEstimatorMiniBankContentTokens")
+fun serializedFrameEstimatorMiniBankContentTokens(miniBankHandle: TpipeHandle, truncationSettingsHandle: TpipeHandle): Int {
+    if (TpipeAbiFeature.CONTEXT.not()) return -7
+    val bank = TpipeNative.resolveHandle(miniBankHandle, HandleKind.MINI_BANK)?.target as? com.TTT.Context.MiniBank ?: return -2
+    val settings = TpipeNative.resolveHandle(truncationSettingsHandle, HandleKind.TRUNCATION_SETTINGS)?.target as? com.TTT.Pipe.TruncationSettings ?: return -2
+    return try {
+        com.TTT.Context.SerializedFrameEstimator.miniBankContentTokens(bank, settings)
     } catch (t: Throwable) {
         TpipeNative.setLastError(t)
         -1

@@ -125,7 +125,16 @@ extern "C" {
  * The signature must return MultimodalContent; a live CONTENT handle transfers
  * to TPipe and is consumed after the returned Kotlin object is retained. */
 #define TPIPE_CALLBACK_KIND_STRING_CONTENT      36
+#define TPIPE_CALLBACK_KIND_STRING_HANDLE_STRING 37
 #define TPIPE_CALLBACK_KIND_GENERIC          99
+
+/* com.TTT.Enums.TodoInjectionPoint */
+#define TPIPE_TODO_INJECTION_SYSTEM_PROMPT              0
+#define TPIPE_TODO_INJECTION_BEFORE_USER_PROMPT         1
+#define TPIPE_TODO_INJECTION_BEFORE_USER_WITH_CONVERSE  2
+#define TPIPE_TODO_INJECTION_AFTER_USER_PROMPT          3
+#define TPIPE_TODO_INJECTION_AFTER_USER_WITH_CONVERSE   4
+#define TPIPE_TODO_INJECTION_AS_CONTEXT                 5
 
 /*============================================= Enum ordinals (Cycle 23) ==============================*/
 /*  Stable ordinals for the enums most-commonly referenced by the C ABI.  */
@@ -592,6 +601,8 @@ typedef uint64_t tpipe_callback_token_t;
  * allocator domain selected by the host. It receives the returned pointer
  * followed by the registration's unchanged user_data value. */
 typedef void (*tpipe_callback_result_deallocator_t)(void* result, void* user_data);
+
+typedef const char* (*tpipe_string_handle_string_callback_t)(uint64_t user_data, const char* msg, size_t msg_len, tpipe_handle_t target_handle);
 
 /*============================================= Lifecycle ===========================================*/
 
@@ -10458,6 +10469,90 @@ int TPipe_PumpStation_getPathLimitExceededPolicy(graal_isolatethread_t* thread, 
 int TPipe_PumpStation_setPathLimitExceededPolicy(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
 int TPipe_PumpStation_setHealthAgentTurnInterval(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 int TPipe_PumpStation_setHealthAgentErrorRatioThreshold(graal_isolatethread_t* thread, tpipe_handle_t handle, double value, int has_value);
+
+/* =========================================================================
+ * Main 8108b982 Catch-up — Slice A (Core / Pipe / Util / Context / P2P / PCP / Reasoning)
+ * ========================================================================= */
+
+int TPipe_Pipe_getTodoInjectionPoint(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_setTodoInjectionPoint(graal_isolatethread_t* thread, tpipe_handle_t handle, int ordinal);
+
+int TPipe_ContextBank_replaceTodoListSuspendJson(graal_isolatethread_t* thread, const char* key, const char* todo_list_json, int mode_ordinal, int skip_remote);
+int TPipe_ContextBank_replaceTodoListSuspendScopedJson(graal_isolatethread_t* thread, tpipe_handle_t scope_handle, const char* key, const char* todo_list_json, int mode_ordinal, int skip_remote);
+
+tpipe_handle_t TPipe_StateHashOptions_create(graal_isolatethread_t* thread);
+int TPipe_StateHashOptions_release(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StateHashOptions_getMaxDepth(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StateHashOptions_setMaxDepth(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_StateHashOptions_getMaxObjects(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StateHashOptions_setMaxObjects(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_StateHashOptions_getEncodeFunctionIdentity(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_StateHashOptions_setEncodeFunctionIdentity(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
+int TPipe_StateHashOptions_setExcludeCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_Util_stateHash(graal_isolatethread_t* thread, tpipe_handle_t target_handle, tpipe_handle_t options_handle, char* buffer, int* buffer_size);
+int TPipe_Util_isDirty(graal_isolatethread_t* thread, tpipe_handle_t target_handle, const char* last_hash, tpipe_handle_t options_handle);
+int TPipe_Pipe_stateSnapshot(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
+int TPipe_Pipe_isDirtySince(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* last_snapshot);
+
+int TPipe_Pipe_setPreExecuteFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_Pipe_clearPreExecuteFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_hasPreExecuteFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+
+int TPipe_P2PInterface_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_Pipe_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_Pipe_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipe_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_Pipeline_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_Pipeline_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Pipeline_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_Connector_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_Connector_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Connector_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Connector_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_MultiConnector_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_MultiConnector_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MultiConnector_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_MultiConnector_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_Splitter_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_Splitter_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Splitter_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_Manifold_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_Manifold_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Manifold_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_Junction_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_Junction_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_Junction_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_DistributionGrid_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_DistributionGrid_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_DistributionGrid_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_PumpStation_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_PumpStation_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PumpStation_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+int TPipe_PathObject_setMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, uint64_t token);
+int TPipe_PathObject_clearMessageFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathObject_hasMessageFunction(graal_isolatethread_t* thread, tpipe_handle_t handle);
+int TPipe_PathObject_sendMessage(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* message, char* buffer, int* buffer_size, int* out_has_response);
+
+int TPipe_FunctionRegistry_registerAlias(graal_isolatethread_t* thread, const char* alias_name, const char* source_name, char* buffer, int* buffer_size);
+int TPipe_FunctionRegistry_registerAliasAndRemoveSource(graal_isolatethread_t* thread, const char* alias_name, const char* source_name, char* buffer, int* buffer_size);
+
+int TPipe_ReasoningStream_getOpenTag(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_ReasoningStream_getCloseTag(graal_isolatethread_t* thread, char* buffer, int* buffer_size);
+int TPipe_ReasoningStream_splitJson(graal_isolatethread_t* thread, const char* content, char* buffer, int* buffer_size);
+
+int TPipe_SerializedFrameEstimator_estimateTokens(graal_isolatethread_t* thread, tpipe_handle_t window_handle, tpipe_handle_t truncation_settings_handle);
+int TPipe_SerializedFrameEstimator_estimateMiniBankTokens(graal_isolatethread_t* thread, tpipe_handle_t mini_bank_handle, tpipe_handle_t truncation_settings_handle);
+int TPipe_SerializedFrameEstimator_frameCost(graal_isolatethread_t* thread, tpipe_handle_t window_handle, tpipe_handle_t truncation_settings_handle);
+int TPipe_SerializedFrameEstimator_miniBankFrameCost(graal_isolatethread_t* thread, tpipe_handle_t mini_bank_handle, tpipe_handle_t truncation_settings_handle);
+int TPipe_SerializedFrameEstimator_contentTokens(graal_isolatethread_t* thread, tpipe_handle_t window_handle, tpipe_handle_t truncation_settings_handle);
+int TPipe_SerializedFrameEstimator_miniBankContentTokens(graal_isolatethread_t* thread, tpipe_handle_t mini_bank_handle, tpipe_handle_t truncation_settings_handle);
 
 #ifdef __cplusplus
 }
