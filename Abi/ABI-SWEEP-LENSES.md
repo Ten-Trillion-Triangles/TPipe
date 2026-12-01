@@ -49,9 +49,9 @@ Canonical definition: the `LENSES` array in `.claude/workflows/abi-modern-comple
   - `core-containers`: Covered via Slice A (`TodoInjectionPoint`, `Pipe.preExecuteFunction`, `StateHasher`, `P2PInterface.sendMessage` + all 10 containers) and Slice B (`PumpStation` Todo/PreMemory/Force/Wait/Gateway + `SuperPath`).
   - `context-memory`: Covered via Slice A (`ContextBank.replaceTodoListSuspend` plain + scoped, `SerializedFrameEstimator`).
   - `p2p-pcp`: Covered via Slice A (`P2PInterface.sendMessage` across all 10 implementors, `FunctionRegistry.registerAlias*`, `ReasoningStream`); K2 scripting `PipeContextProtocol/scripting/*` verified clean in Native Image build.
-  - `providers` & `agentcore`: Covered via Slice C (`GenericOpenAI` `MantleServiceTier`, `Ollama` OLL-A..I, `OpenRouter` OR-A..L) and Slice D (`GenericOpenAIPipe.enableStreaming`, `setReasoningConfig`, `OpenRouterOptions.ProviderPreferences`); `AnthropicThinkingConfig`/`AnthropicOutputConfig`/`AnthropicCacheControl` are internal request-serialization DTOs exercised via `GenericOpenAIPipe`.
-  - `feature-toggles`: Verified via `core,handle,callbacks,pipe` reduced image (**1,700** exports, `0` leaked disabled-group symbols, `test_feature_selection` 12/12).
-  - `reflection`, `callbacks`, `json-serialization`, `harness-coverage`, `jvm-gap`: Verified via `StateHasher` Kotlin reflection + `STRING_HANDLE_STRING` callback + `12,354/0` broad C + `6,128` LLDB smoke + Slices A/B/C C+LLDB + offline JVM suites.
+  - `providers` & `agentcore`: Covered via Slice C (`GenericOpenAI` `MantleServiceTier`, `Ollama` OLL-A..I & embeddings, `OpenRouter` OR-A..L & catalog/info), Slice D (`GenericOpenAIPipe.enableStreaming`, `setReasoningConfig`, `OpenRouterOptions.ProviderPreferences`), and Slice E (`GenericOpenAIPipe.enableStreamingWithOptions`); `AnthropicThinkingConfig`/`AnthropicOutputConfig`/`AnthropicCacheControl` are internal request-serialization DTOs exercised via `GenericOpenAIPipe`.
+  - `feature-toggles`: Verified via `core,handle,callbacks,pipe` reduced image (**1,702** exports, `0` leaked disabled-group symbols, `test_feature_selection` 12/12).
+  - `reflection`, `callbacks`, `json-serialization`, `harness-coverage`, `jvm-gap`: Verified via `StateHasher` Kotlin reflection + `STRING_HANDLE_STRING` callback + `12,354/0` broad C + `6,170` LLDB smoke + Slices A/B/C/E C+LLDB (`238/238` added symbols covered in C) + full root `:test` (`2,868/0`).
 
 ## Rules for future cycles
 

@@ -1019,4 +1019,4 @@ active; 100% is not claimed.**
 ## 2026-12-01 Addendum — Target Advanced to `main` `8108b982`
 
 - Committed `main` target progressed from `0dc8d569` to `8108b982` (66 commits).
-- Merged cleanly into `work/abi-modern` (`eec61e58`, `7681cfb1`) and bridged across Slices A (`5c69ceff`), B (`2fc80e2a`), C (`4ffe8e64`), and D (2026-12-01) to reach **6,128** exported `@CEntryPoint` symbols (`1:1` Java/header/ELF parity), **1,700** reduced `core,handle,callbacks,pipe` exports (`0` leakage), **12,354/0** broad C + **6,128**-resolved LLDB smoke, and all Slice A/B/C C+LLDB and offline JVM gates passing.
+- Merged cleanly into `work/abi-modern` (`eec61e58`, `7681cfb1`) and bridged across Slices A (`5c69ceff`), B (`2fc80e2a`), C (`4ffe8e64`), D (`233e1518`), and E (`cd26cfa8`+) to reach **6,170** exported `@CEntryPoint` symbols (`1:1` Java/header/ELF parity), **1,702** reduced `core,handle,callbacks,pipe` exports (`0` leakage), **12,354/0** broad C + **6,170**-resolved LLDB smoke, and all Slice A/B/C/E C+LLDB and full root `:test` (`2,868/0`) gates passing.

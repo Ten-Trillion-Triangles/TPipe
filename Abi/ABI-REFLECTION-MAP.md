@@ -124,8 +124,8 @@ Static coverage is not runtime proof, and the distinction matters:
 
 - **Execution proof now exists (2026-10-24, refreshed 2026-12-01).** The 2026-09-25 note that lldb could not attach is
   stale: in the 2026-12-01 cycle the broad C harness and the LLDB sweep ran against
-  `native-image-20261201-main-8108b982-final` (**6,128** exports) with **12,354/0** C assertions and
-  all 6,128 breakpoint locations resolving under LLDB (4,850 hit by the broad suite; the rest by
+  `native-image-20261201-main-8108b982-slice-e` (**6,170** exports) with **12,354/0** C assertions and
+  all 6,170 breakpoint locations resolving under LLDB (4,850 hit by the broad suite; the rest by
   focused fixtures), clean inferior exit in both modes. Reflective paths, including the provider
   dispatch, AgentCore `Class.forName` bridges, and `StateHasher.kt` (`RuntimeState`,
   `kotlinx.serialization.Transient`, `kotlin.jvm.Transient`, `KClass.memberProperties` /

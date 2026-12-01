@@ -153,9 +153,17 @@ int main(void) {
     TPipe_GenericOpenAIPipe_release(thread, goai);
 
     /* 7. ContextBank.requireAccessSuspend & Scoped */
+    TPipe_TPipeConfig_setConfigDir(thread, "/tmp/tpipe_slice_e_test");
+    TPipe_TPipeConfig_setInstanceID(thread, "slice-e-c");
     const char* key = "c_slice_e_access_key";
     tpipe_handle_t cw = TPipe_Context_create(thread);
-    check(TPipe_ContextBank_emplaceSuspendModeJson(thread, key, "{\"contextElements\":[]}", 4, 1, 0) == TPIPE_OK, "seed context");
+    check(TPipe_ContextBank_emplaceSuspendModeJson(thread, key, "{\"contextElements\":[]}", 0, 1, 0) == TPIPE_OK, "seed context");
+    int reg_rc = TPipe_ContextBank_registerResourceMetadataJson(
+        thread, key, "{\"resourceKind\":\"CONTEXT_WINDOW\",\"resourceId\":\"c_slice_e_access_key\",\"schemaVersion\":1}");
+    if (reg_rc != TPIPE_OK) {
+        fprintf(stderr, "registerResourceMetadataJson rc=%d err=%s\n", reg_rc, TPipe_getLastError(thread));
+    }
+    check(reg_rc == TPIPE_OK, "register resource metadata");
     check(TPipe_ContextBank_requireAccessSuspend(thread, key, 0, 0, 1) == TPIPE_OK, "unscoped requireAccessSuspend");
     tpipe_handle_t ro_scope = TPipe_ContextAccess_issueRootScopeJson(
         thread, "c-reader", "{\"readableResources\":[{\"resource\":\"c_slice_e_access_key\"}]}", 1);
@@ -163,6 +171,7 @@ int main(void) {
     check(TPipe_ContextBank_requireAccessSuspendScoped(thread, ro_scope, key, 0, 0, 1) == TPIPE_OK, "scoped READ allowed");
     check(TPipe_ContextBank_requireAccessSuspendScoped(thread, ro_scope, key, 0, 1, 1) == TPIPE_ERR_ACCESS_DENIED, "scoped WRITE denied");
     TPipe_ContextAccess_releaseScope(thread, ro_scope);
+    TPipe_ContextBank_deleteResourceMetadata(thread, key, 0);
     TPipe_ContextBank_deleteKey(thread, key, 1);
     TPipe_Context_release(thread, cw);
 
