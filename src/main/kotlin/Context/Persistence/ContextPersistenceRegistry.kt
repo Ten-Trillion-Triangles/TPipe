@@ -12,17 +12,29 @@ object ContextPersistenceRegistry {
      *
      * @param newBackend Backend to install.
      */
+    @Synchronized
     fun set(newBackend: ContextPersistenceBackend)
     {
         backend = newBackend
     }
 
     /** Return the configured backend, if any. */
+    @Synchronized
     fun get(): ContextPersistenceBackend? = backend
 
     /** Remove the configured backend. */
+    @Synchronized
     fun clear()
     {
         backend = null
+    }
+
+    /** Clear [expectedBackend] only when it is still the installed instance. */
+    @Synchronized
+    internal fun clearIf(expectedBackend: ContextPersistenceBackend): Boolean
+    {
+        if(backend !== expectedBackend) return false
+        backend = null
+        return true
     }
 }

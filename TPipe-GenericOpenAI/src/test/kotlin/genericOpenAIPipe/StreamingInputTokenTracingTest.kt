@@ -4,43 +4,48 @@ import com.TTT.Debug.PipeTracer
 import com.TTT.Debug.TraceConfig
 import com.TTT.Debug.TraceEvent
 import com.TTT.Debug.TraceEventType
+import com.TTT.Pipe.BinaryContent
+import com.TTT.Pipe.MultimodalContent
 import com.TTT.Pipe.Pipe
 import genericOpenAIPipe.api.ApiMode
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.writeStringUtf8
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.lang.reflect.InvocationTargetException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.coroutines.suspendCoroutine
 
 /**
  * Pins the contract that input tokens billed by Anthropic streaming endpoints
  * actually appear in the API_CALL_SUCCESS trace event metadata.
  *
- * Background — two coupled bugs surfaced during a tracing audit:
+ * Anthropic input usage arrives in `message_start.message.usage`, while
+ * cumulative output usage arrives in one or more `message_delta` events.
+ * These contract tests pin usage capture and trace metadata on both streaming
+ * transports without changing the public SSE event model.
  *
- *  1. `executeStreamingDirect` (HttpURLConnection path) and the Ktor
- *     `executeStreaming(... executeStreamingAnthropic ...)` path both
- *     ignore the `message_start` SSE event that Anthropic fires at the
- *     start of every stream. `message_start.usage.input_tokens` is the
- *     official source of billed input tokens, but the production SSE loop
- *     only reads `content_block_delta` (for text) and `message_delta`
- *     (for stop_reason). The accumulator `totalInputTokens` stays 0 for
- *     Anthropic streams even when the provider billed thousands of input
- *     tokens.
- *
- *  2. The metadata-assembly guard at the bottom of both streaming paths
- *     (`GenericOpenAIPipe.kt:1502` for the HttpURLConnection path and
- *     `:1691` for the Ktor path) hard-codes
- *     `streamingInputTok = 0` for anything that is not
- *     `ApiMode.OpenAIResponses`. Even if bug 1 is fixed and the value
- *     reaches the metadata map, the gate throws it away for
- *     `ApiMode.Anthropic`. The visualizer's token card then reads
- *     `inputTokens = 0` for the whole turn.
- *
- * These tests fail RED today (against the unpatched production code) and
- * go GREEN once both bugs are fixed. They cover both the wire-level
- * capture AND the trace-event surface (`PipeTracer.getTrace(...)`
- * API_CALL_SUCCESS metadata).
+ * They cover wire-level capture and the trace-event surface
+ * (`PipeTracer.getTrace(...)` API_CALL_SUCCESS metadata).
  */
 class StreamingInputTokenTracingTest
 {
@@ -61,7 +66,7 @@ class StreamingInputTokenTracingTest
         PipeTracer.disable()
     }
 
-    //=============================================Bug 1: wire capture============================================
+    //=============================================Direct transport usage capture=================================
 
     @Test
     fun anthropicStreaming_capturesInputTokensFromMessageStart() = runBlocking<Unit>
@@ -81,19 +86,12 @@ class StreamingInputTokenTracingTest
 
             val successEvent = singleApiCallSuccessEvent()
 
-            // The provider reported 137 input tokens in message_start.usage.
-            // The trace MUST carry them. Today this fails with inputTokens == 0
-            // because (a) the SSE loop in `executeStreamingDirect` never
-            // reads message_start.usage, and (b) the metadata gate at
-            // `GenericOpenAIPipe.kt:1502` hard-zeros inputTokens for
-            // ApiMode.Anthropic. Both are pinned by this assertion.
+            // The provider reported 137 input tokens in message_start.usage;
+            // the trace must retain them alongside the final output count.
             Assertions.assertEquals(
                 137, readIntMetadata(successEvent, "inputTokens"),
                 "API_CALL_SUCCESS.metadata.inputTokens must reflect the 137 tokens " +
-                    "Anthropic billed in message_start.usage.input_tokens. " +
-                    "Capture path: executeStreamingDirect Anthropic branch must read " +
-                    "message_start.usage.input_tokens into totalInputTokens, and " +
-                    "metadata-assembly must NOT zero inputTokens for ApiMode.Anthropic. " +
+                    "Anthropic reported in message_start.message.usage.input_tokens. " +
                     "Actual event: " + successEvent
             )
             Assertions.assertEquals(
@@ -120,7 +118,7 @@ class StreamingInputTokenTracingTest
         // skipped because message_delta also has the field.
         val sseBody = buildString {
             append("event: message_start\n")
-            append("""data: {"type":"message_start","message":{"id":"msg_y","type":"message","role":"assistant","usage":{"input_tokens":137,"output_tokens":1}},"usage":{"input_tokens":137,"output_tokens":1}}""")
+            append("""data: {"type":"message_start","message":{"id":"msg_y","type":"message","role":"assistant","usage":{"input_tokens":137,"output_tokens":1}}}""")
             append("\n\n")
             append("event: content_block_delta\n")
             append("""data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hi"}}""")
@@ -140,11 +138,8 @@ class StreamingInputTokenTracingTest
             val successEvent = singleApiCallSuccessEvent()
             Assertions.assertEquals(
                 137, readIntMetadata(successEvent, "inputTokens"),
-                "First accurate input-token value (137, from message_start.usage) " +
-                    "must be carried into the trace. Today this fails because " +
-                    "`executeStreamingDirect`'s Anthropic branch discards " +
-                    "message_start events entirely and the metadata gate " +
-                    "zeroes inputTokens for ApiMode.Anthropic."
+                "The first accurate input-token value from message_start.message.usage " +
+                    "must be carried into the API_CALL_SUCCESS trace metadata."
             )
         }
         finally
@@ -153,7 +148,7 @@ class StreamingInputTokenTracingTest
         }
     }
 
-    //=============================================Bug 2: metadata gate===========================================
+    //=============================================Usage metadata consistency====================================
 
     @Test
     fun anthropicStreaming_totalTokensEqualsInputPlusOutput() = runBlocking<Unit>
@@ -161,11 +156,8 @@ class StreamingInputTokenTracingTest
         // Targets the `totalTokens` synthesis at the bottom of the streaming
         // path. In executeStreamingDirect at `GenericOpenAIPipe.kt:1526`:
         //
-        //     "totalTokens" to (streamingInputTok + streamingOutputTok)
-        //
-        // Today, streamingInputTok is gated to 0 for ApiMode.Anthropic, so
-        // totalTokens collapses to outputTokens alone. After the fix, the
-        // trace should report totalTokens == inputTokens + outputTokens.
+        // `totalTokens` must remain the sum of the provider-reported input
+        // and output counts for Anthropic streaming.
         val sseBody = buildAnthropicStreamWithInputTokens(inputTokens = 200, outputTokens = 33)
 
         val (pipe, _) = streamingPipeAnthropic(sseBody)
@@ -186,12 +178,229 @@ class StreamingInputTokenTracingTest
             )
             Assertions.assertEquals(
                 233, total,
-                "totalTokens must equal inputTokens + outputTokens. " +
-                    "Today total == output only because input is gated to 0."
+                "totalTokens must equal inputTokens + outputTokens."
             )
         }
+
         finally
         {
+            pipe.abortForTest()
+        }
+    }
+
+    /** Ensures the direct transport does not mistake message-start's provisional output count for final usage. */
+    @Test
+    fun anthropicStreaming_directTransportIgnoresProvisionalMessageStartOutputUsage() = runBlocking<Unit>
+    {
+        val (pipe, _) = streamingPipeAnthropic(buildAnthropicStreamWithProvisionalStartUsage(inputTokens = 61))
+        try
+        {
+            pipe.generateTextForTest("hi")
+            val successEvent = singleApiCallSuccessEvent()
+            Assertions.assertEquals(61, readIntMetadata(successEvent, "inputTokens"))
+            Assertions.assertEquals(0, readIntMetadata(successEvent, "outputTokens"))
+            Assertions.assertEquals(61, readIntMetadata(successEvent, "totalTokens"))
+        }
+
+        finally
+        {
+            pipe.abortForTest()
+        }
+    }
+
+    /** Proves the direct transport returns on a terminal delta while its response stream remains open. */
+    @Test
+    fun anthropicStreaming_directTransportStopsAtTerminalDeltaBeforeEof() = runBlocking<Unit>
+    {
+        val sseBody = buildAnthropicStreamWithProvisionalStartUsage(inputTokens = 61, includeMessageStop = false)
+        val heldOpenInput = HeldOpenInputStream(sseBody.toByteArray(Charsets.UTF_8))
+        val connectionFactory = HttpStreamingConnectionFactory { _, _, _, _, _ ->
+            object : HttpStreamingConnection
+            {
+                override val responseCode: Int = 200
+                override val outputStream = ByteArrayOutputStream()
+                override val inputStream: InputStream = heldOpenInput
+
+                override fun disconnect() = heldOpenInput.close()
+                override fun close() = heldOpenInput.close()
+            }
+        }
+
+        val pipe = GenericOpenAIPipe()
+            .setApiKey("mock-key")
+            .setBaseUrl("https://mock.local/v1")
+            .setApiMode(ApiMode.Anthropic)
+
+        pipe.setModel("claude-3-5-sonnet-20241022")
+        pipe.setMaxTokens(64)
+        pipe.setStreamingEnabled(true)
+        pipe.injectStreamingConnectionFactoryForTest(connectionFactory)
+        instrumentStreamingPipe(pipe, tracePipelineId)
+        pipe.initForTest()
+
+        val completed = CountDownLatch(1)
+        val result = AtomicReference<String?>()
+        val failure = AtomicReference<Throwable?>()
+        val worker = Thread({
+            try
+            {
+                result.set(runBlocking { pipe.generateTextForTest("hi") })
+            }
+
+            catch(error: Throwable)
+            {
+                failure.set(error)
+            }
+
+            finally
+            {
+                completed.countDown()
+            }
+        }, "anthropic-direct-held-open-stream-test").apply {
+            isDaemon = true
+            start()
+        }
+
+        try
+        {
+            Assertions.assertTrue(
+                completed.await(3, TimeUnit.SECONDS),
+                "The direct Anthropic transport should return at terminal message_delta without waiting for EOF."
+            )
+            failure.get()?.let { throw AssertionError("The held-open direct stream failed unexpectedly.", it) }
+            Assertions.assertEquals("Hello", result.get())
+
+            val successEvent = singleApiCallSuccessEvent()
+            Assertions.assertEquals(61, readIntMetadata(successEvent, "inputTokens"))
+            Assertions.assertEquals(0, readIntMetadata(successEvent, "outputTokens"))
+            Assertions.assertEquals(61, readIntMetadata(successEvent, "totalTokens"))
+        }
+
+        finally
+        {
+            heldOpenInput.close()
+            worker.join(3000)
+            pipe.abortForTest()
+            Assertions.assertFalse(worker.isAlive, "The held-open direct-stream worker must be released during cleanup.")
+        }
+    }
+
+    /** Ensures each later positive cumulative input usage count replaces the earlier count. */
+    @Test
+    fun anthropicStreaming_directTransportUsesLatestPositiveCumulativeInputUsage() = runBlocking<Unit>
+    {
+        val sseBody = buildAnthropicStreamWithInputTokens(
+            inputTokens = 2679,
+            outputTokens = 17,
+            intermediateInputTokens = 5000,
+            finalInputTokens = 10682
+        )
+        val (pipe, _) = streamingPipeAnthropic(sseBody)
+        try
+        {
+            pipe.generateTextForTest("hi")
+            val successEvent = singleApiCallSuccessEvent()
+            Assertions.assertEquals(10682, readIntMetadata(successEvent, "inputTokens"))
+            Assertions.assertEquals(17, readIntMetadata(successEvent, "outputTokens"))
+            Assertions.assertEquals(10699, readIntMetadata(successEvent, "totalTokens"))
+        }
+
+        finally
+        {
+            pipe.abortForTest()
+        }
+    }
+
+    /** Ensures Ktor accumulates cumulative usage and keeps the latest positive input count. */
+    @Test
+    fun anthropicStreamingKtor_multimodalPathCapturesProviderTokenUsage() = runBlocking<Unit>
+    {
+        val sseBody = buildAnthropicStreamWithInputTokens(
+            inputTokens = 2679,
+            outputTokens = 17,
+            intermediateInputTokens = 5000,
+            finalInputTokens = 10682
+        )
+        val httpClient = HttpClient(MockEngine { _ ->
+            respond(
+                content = sseBody,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Text.EventStream.toString())
+            )
+        })
+        val pipe = GenericOpenAIPipe()
+            .setApiKey("mock-key")
+            .setBaseUrl("https://mock.local/v1")
+            .setApiMode(ApiMode.Anthropic)
+
+        pipe.setModel("claude-3-5-sonnet-20241022")
+        pipe.setMaxTokens(64)
+        pipe.setStreamingEnabled(true)
+        pipe.injectHttpClientForTest(httpClient)
+        pipe.injectStreamingConnectionFactoryForTest(MockStreamingConnectionFactory(responseBodySupplier = { sseBody }))
+        instrumentStreamingPipe(pipe, tracePipelineId)
+        pipe.initForTest()
+
+        try
+        {
+            val result = pipe.generateContent(
+                MultimodalContent(
+                    text = "hi",
+                    binaryContent = mutableListOf(
+                        BinaryContent.Base64String(data = "AQID", mimeType = "image/png")
+                    )
+                )
+            )
+            Assertions.assertEquals("Hello", result.text)
+
+            val successEvent = singleApiCallSuccessEvent()
+            Assertions.assertEquals(10682, readIntMetadata(successEvent, "inputTokens"))
+            Assertions.assertEquals(17, readIntMetadata(successEvent, "outputTokens"))
+            Assertions.assertEquals(10699, readIntMetadata(successEvent, "totalTokens"))
+        }
+
+        finally
+        {
+            pipe.abortForTest()
+            httpClient.close()
+        }
+    }
+
+    /** Proves the Ktor channel loop returns on a terminal delta before its open channel reaches EOF. */
+    @Test
+    fun anthropicStreamingKtor_stopsAtTerminalDeltaBeforeEof() = runBlocking<Unit>
+    {
+        val sseBody = buildAnthropicStreamWithProvisionalStartUsage(inputTokens = 61, includeMessageStop = false)
+        val responseChannel = ByteChannel(autoFlush = true)
+        responseChannel.writeStringUtf8(sseBody)
+        responseChannel.flush()
+        Assertions.assertFalse(responseChannel.isClosedForRead, "The mock response channel must remain open during the request.")
+        val pipe = GenericOpenAIPipe()
+            .setApiKey("mock-key")
+            .setBaseUrl("https://mock.local/v1")
+            .setApiMode(ApiMode.Anthropic)
+
+        pipe.setModel("claude-3-5-sonnet-20241022")
+        pipe.setMaxTokens(64)
+        pipe.setStreamingEnabled(true)
+        instrumentStreamingPipe(pipe, tracePipelineId)
+        pipe.initForTest()
+
+        try
+        {
+            val textBuilder = StringBuilder()
+            withTimeout(3_000)
+            {
+                invokeAnthropicKtorStreamHandler(pipe, responseChannel, textBuilder)
+            }
+
+            Assertions.assertEquals("Hello", textBuilder.toString())
+            Assertions.assertFalse(responseChannel.isClosedForRead, "The handler must finish before channel EOF.")
+        }
+
+        finally
+        {
+            responseChannel.cancel(IllegalStateException("Test completed."))
             pipe.abortForTest()
         }
     }
@@ -285,12 +494,20 @@ data: {"type":"response.completed","response":{"id":"resp_p","status":"completed
 
     /**
      * Build a minimal Anthropic SSE body that carries [inputTokens] on the
-     * opening message_start and [outputTokens] on the closing message_delta.
+     * opening message_start, then optionally updates cumulative input usage
+     * with [intermediateInputTokens] and [finalInputTokens].
      * The streamed text is "Hello" so the assertion target is obvious.
      */
-    private fun buildAnthropicStreamWithInputTokens(inputTokens: Int, outputTokens: Int): String = buildString {
+    private fun buildAnthropicStreamWithInputTokens(
+        inputTokens: Int,
+        outputTokens: Int,
+        intermediateInputTokens: Int? = null,
+        finalInputTokens: Int? = null
+    ): String = buildString {
+        val intermediateInputField = intermediateInputTokens?.let { "\"input_tokens\":$it," } ?: ""
+        val finalInputField = finalInputTokens?.let { "\"input_tokens\":$it," } ?: ""
         append("event: message_start\n")
-        append("""data: {"type":"message_start","message":{"id":"msg_a","type":"message","role":"assistant","usage":{"input_tokens":$inputTokens,"output_tokens":1}},"usage":{"input_tokens":$inputTokens,"output_tokens":1}}""")
+        append("""data: {"type":"message_start","message":{"id":"msg_a","type":"message","role":"assistant","usage":{"input_tokens":$inputTokens,"output_tokens":1}}}""")
         append("\n\n")
         append("event: content_block_start\n")
         append("""data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}""")
@@ -302,11 +519,114 @@ data: {"type":"response.completed","response":{"id":"resp_p","status":"completed
         append("""data: {"type":"content_block_stop","index":0}""")
         append("\n\n")
         append("event: message_delta\n")
-        append("""data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"input_tokens":$inputTokens,"output_tokens":$outputTokens}}""")
+        append("""data: {"type":"message_delta","delta":{"stop_reason":null},"usage":{$intermediateInputField"output_tokens":9}}""")
+        append("\n\n")
+        append("event: message_delta\n")
+        append("""data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{$finalInputField"output_tokens":$outputTokens}}""")
         append("\n\n")
         append("event: message_stop\n")
         append("""data: {"type":"message_stop"}""")
         append("\n\n")
+    }
+
+    /**
+     * Builds a stream whose message-start output count is provisional and whose
+     * terminal message delta has no final usage block.
+     */
+    private fun buildAnthropicStreamWithProvisionalStartUsage(
+        inputTokens: Int,
+        includeMessageStop: Boolean = true
+    ): String = buildString {
+        append("event: message_start\n")
+        append("""data: {"type":"message_start","message":{"id":"msg_usage","type":"message","role":"assistant","usage":{"input_tokens":$inputTokens,"output_tokens":1}}}""")
+        append("\n\n")
+        append("event: content_block_start\n")
+        append("""data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}""")
+        append("\n\n")
+        append("event: content_block_delta\n")
+        append("""data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello"}}""")
+        append("\n\n")
+        append("event: content_block_stop\n")
+        append("""data: {"type":"content_block_stop","index":0}""")
+        append("\n\n")
+        append("event: message_delta\n")
+        append("""data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}""")
+        append("\n\n")
+        if(includeMessageStop)
+        {
+            append("event: message_stop\n")
+            append("""data: {"type":"message_stop"}""")
+            append("\n\n")
+        }
+    }
+
+    /**
+     * Input stream that supplies a finite SSE prefix but keeps reads at EOF
+     * blocked until the test closes it, modeling a peer that leaves its socket open.
+     */
+    private class HeldOpenInputStream(body: ByteArray) : InputStream()
+    {
+        private val bodyStream = ByteArrayInputStream(body)
+        private val allowEof = CountDownLatch(1)
+
+        override fun read(): Int = awaitEof(bodyStream.read())
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+            awaitEof(bodyStream.read(buffer, offset, length))
+
+        override fun close()
+        {
+            allowEof.countDown()
+        }
+
+        private fun awaitEof(readResult: Int): Int
+        {
+            if(readResult >= 0)
+            {
+                return readResult
+            }
+
+            allowEof.await()
+            return -1
+        }
+    }
+
+    /** Invokes the private Ktor channel loop without widening its production visibility for tests. */
+    private suspend fun invokeAnthropicKtorStreamHandler(
+        pipe: GenericOpenAIPipe,
+        channel: ByteReadChannel,
+        textBuilder: StringBuilder
+    )
+    {
+        val method = GenericOpenAIPipe::class.java.getDeclaredMethod(
+            "executeStreamingAnthropic",
+            ByteReadChannel::class.java,
+            StringBuilder::class.java,
+            StringBuilder::class.java,
+            Continuation::class.java
+        )
+        method.isAccessible = true
+
+        suspendCoroutine<Unit> { continuation ->
+            try
+            {
+                val result = method.invoke(pipe, channel, textBuilder, StringBuilder(), continuation)
+                if(result !== COROUTINE_SUSPENDED)
+                {
+                    continuation.resumeWith(Result.success(Unit))
+                }
+            }
+
+            catch(error: InvocationTargetException)
+            {
+                continuation.resumeWith(Result.failure(error.targetException))
+            }
+
+            catch(error: Throwable)
+            {
+                continuation.resumeWith(Result.failure(error))
+            }
+        }
     }
 
     /**

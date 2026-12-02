@@ -1,0 +1,15 @@
+# Confirm the C ABI traverses each Junction workflow JSON getter.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --name TPipe_Junction_getWorkflowStatePhaseResultsJson
+breakpoint command add 1 -o "continue"
+breakpoint set --name TPipe_Junction_getWorkflowStateRoundLogJson
+breakpoint command add 2 -o "continue"
+breakpoint set --name TPipe_Junction_getWorkflowStateDiscussionDecisionJson
+breakpoint command add 3 -o "continue"
+breakpoint set --name TPipe_JunctionWorkflowOutcome_getPhaseResultsJson
+breakpoint command add 4 -o "continue"
+
+run
+process status
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); phase=target.FindBreakpointByID(1); round_log=target.FindBreakpointByID(2); decision=target.FindBreakpointByID(3); outcome_phases=target.FindBreakpointByID(4); phase_hits=phase.GetHitCount() if phase.IsValid() else 0; round_hits=round_log.GetHitCount() if round_log.IsValid() else 0; decision_hits=decision.GetHitCount() if decision.IsValid() else 0; outcome_phase_hits=outcome_phases.GetHitCount() if outcome_phases.IsValid() else 0; status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=1 if phase_hits < 2 or round_hits < 1 or decision_hits < 4 or outcome_phase_hits < 2 else status; print("LLDB breakpoint hits: phase-results=%d, round-log=%d, discussion-decision=%d, outcome-phase-results=%d" % (phase_hits, round_hits, decision_hits, outcome_phase_hits)); ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

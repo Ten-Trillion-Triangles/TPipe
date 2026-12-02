@@ -69,8 +69,10 @@ class ManifoldDefaultsTest
 
         assertEquals(2, manifold.getManagerPipeline().getPipes().size)
         assertTrue(manifold.getManagerPipeline().getPipes().all { it is GenericOpenAIPipe })
-        assertEquals("entry pipe", ManifoldDefaults.buildDefaultManagerPipeline(configuration)
-            .getPipes()[0].pipeName)
+        assertEquals(
+            "entry pipe",
+            ManifoldDefaults.buildDefaultManagerPipeline(configuration).getPipes()[0].pipeName
+        )
     }
 
     @Test

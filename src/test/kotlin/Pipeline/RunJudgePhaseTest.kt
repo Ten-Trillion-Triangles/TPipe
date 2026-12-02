@@ -12,6 +12,9 @@ class RunJudgePhaseTest
         val station = buildTestStation()
         val judgePipe = ScriptedTestPipe(response = """{"isComplete": true, "shouldTerminate": false}""")
         val judge = Pipeline().apply { add(judgePipe) }
+        // runJudgePhase() is a direct phase test; opt out of the harness-only
+        // first-turn guard so the configured judge is actually invoked.
+        station.setSkipJudgeOnFirstTurn(false)
         station.setJudgeAgent(judge)
 
         runBlocking {
@@ -26,6 +29,7 @@ class RunJudgePhaseTest
         val station = buildTestStation()
         val judgePipe = ScriptedTestPipe(response = """{"isComplete": false, "shouldTerminate": false}""")
         val judge = Pipeline().apply { add(judgePipe) }
+        station.setSkipJudgeOnFirstTurn(false)
         station.setJudgeAgent(judge)
 
         val events = mutableListOf<PumpStationEvent>()

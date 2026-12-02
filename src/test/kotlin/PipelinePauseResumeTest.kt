@@ -73,14 +73,20 @@ class PipelinePauseResumeTest
         // Verify pausing capability is enabled
         assertTrue(pipeline.canPause())
         
-        // Pause the pipeline
-        pipeline.pause()
+        // Pause is a suspending operation: run it independently so this test
+        // coroutine remains available to issue the matching resume signal.
+        val pauseJob = launch {
+            pipeline.pause()
+        }
         
         // Give it time to pause
         delay(50)
         
         // Resume the pipeline
         pipeline.resume()
+
+        // Ensure the explicit pause operation observed the resume signal.
+        pauseJob.join()
         
         // Wait for completion
         job.join()

@@ -133,6 +133,7 @@ dependencies {
     implementation(kotlin("scripting-common"))
     implementation(kotlin("scripting-jvm"))
     implementation(kotlin("scripting-jvm-host"))
+    implementation(kotlin("reflect"))
 
     // Logging
     implementation(libs.logback.classic)
@@ -198,7 +199,9 @@ tasks.test {
 // facing published coord is `com.github.ten-trillion-triangles:TPipe:<version>`.
 // =====================================================================
 
-val bundleProjects = subprojects.filter { it.name != "agentcore-live-smoke" }
+val bundleProjects = subprojects.filter {
+    it.name !in setOf("agentcore-live-smoke", "TPipe-Native")
+}
 
 publishing {
     publications {

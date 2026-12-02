@@ -1,13 +1,16 @@
 package com.TTT.MCP.Server
 
 import io.ktor.http.*
+import io.ktor.http.auth.*
 import io.ktor.server.application.*
-import io.ktor.server.auth.*
+import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.server.engine.*
-import io.ktor.server.routing.*
+import io.ktor.server.response.respond
 import io.ktor.server.cio.CIO
 import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
 import kotlinx.coroutines.runBlocking
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 
 /**
  * Configuration for hosting a TPipe MCP bridge over Streamable HTTP.
@@ -23,6 +26,28 @@ data class McpHttpHostConfig(
     val bindAddress: String = "127.0.0.1",
     val path: String = "/mcp/bridge"
 )
+
+private fun Application.installBridgeMcpBearerAuth(authKey: String)
+{
+    val expectedToken = authKey.toByteArray(StandardCharsets.UTF_8)
+
+    intercept(ApplicationCallPipeline.Call) {
+        val authorization = call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single
+        val token = authorization
+            ?.takeIf { it.authScheme.equals(AuthScheme.Bearer, ignoreCase = true) }
+            ?.blob
+        val valid = token?.let {
+            MessageDigest.isEqual(expectedToken, it.toByteArray(StandardCharsets.UTF_8))
+        } ?: false
+
+        if(!valid)
+        {
+            call.response.headers.append(HttpHeaders.WWWAuthenticate, AuthScheme.Bearer)
+            call.respond(HttpStatusCode.Unauthorized)
+            finish()
+        }
+    }
+}
 
 /**
  * HTTP transport wrapper for MCP bridge server hosting.
@@ -51,60 +76,46 @@ object McpBridgeHttpHost {
      */
     fun run(port: Int, authKey: String? = null, bindAddress: String = "127.0.0.1")
     {
-        run(
-            McpHttpHostConfig(
-                port = port,
-                authKey = authKey,
-                bindAddress = bindAddress
-            )
-        )
+        run(McpHttpHostConfig(port = port, authKey = authKey, bindAddress = bindAddress))
     }
 
-    /**
-     * Run a bridge with an explicit endpoint path.
-     *
-     * The legacy overload keeps `/mcp/bridge`; callers hosting an AgentCore
-     * MCP endpoint can select `/mcp` without changing the bridge server.
-     *
-     * @param config Bridge host configuration.
-     */
+    /** Run the bridge with explicit bind and endpoint configuration. */
     fun run(config: McpHttpHostConfig)
     {
         require(config.path.startsWith("/")) { "MCP endpoint path must start with '/'." }
         runBlocking {
-            val host = createHost()
+            val server = createServer(config)
+            try {
+                server.start(wait = true)
+            }
 
-            embeddedServer(CIO, host = config.bindAddress, port = config.port) {
-                if(!config.authKey.isNullOrBlank())
-                {
-                    install(Authentication) {
-                        bearer("mcp-auth") {
-                            authenticate { tokenCredential: io.ktor.server.auth.BearerTokenCredential ->
-                                if(tokenCredential.token == config.authKey)
-                                {
-                                    UserIdPrincipal("mcp-client")
-                                }
-                                else
-                                {
-                                    null
-                                }
-                            }
-                        }
-                    }
-                }
-                routing {
-                    if(!config.authKey.isNullOrBlank())
-                    {
-                        authenticate("mcp-auth") {
-                            mcpStreamableHttp(config.path) { host.getServer() }
-                        }
-                    }
-                    else
-                    {
-                        mcpStreamableHttp(config.path) { host.getServer() }
-                    }
-                }
-            }.start(wait = true)
+            finally {
+                server.stop(gracePeriodMillis = 1_000, timeoutMillis = 2_000)
+            }
+        }
+    }
+
+    /** Creates the bridge server without starting it so tests can inspect its actual bound port. */
+    internal fun createServer(
+        port: Int,
+        authKey: String? = null,
+        bindAddress: String = "127.0.0.1",
+    ): EmbeddedServer<*, *> = createServer(
+        McpHttpHostConfig(port = port, authKey = authKey, bindAddress = bindAddress)
+    )
+
+    /** Creates a configured bridge server without starting it. */
+    internal fun createServer(config: McpHttpHostConfig): EmbeddedServer<*, *>
+    {
+        require(config.path.startsWith("/")) { "MCP endpoint path must start with '/'." }
+        val host = createHost()
+        return embeddedServer(CIO, host = config.bindAddress, port = config.port) {
+            if(!config.authKey.isNullOrBlank())
+            {
+                installBridgeMcpBearerAuth(config.authKey)
+            }
+
+            mcpStreamableHttp(config.path) { host.getServer() }
         }
     }
 }

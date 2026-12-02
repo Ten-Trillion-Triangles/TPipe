@@ -1,0 +1,12 @@
+# Isolated replay for the historically disabled ContextLock lifecycle and
+# the trusted-registry admission-policy handle setter.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(ContextLock_(getLockKeyCount|getLockKeyAt|enableRemoteLocking|isRemoteLockingEnabled)|TrustedRegistrySource_setAdmissionPolicyHandle)$'
+breakpoint command add 1 -o "continue"
+
+process launch -i /dev/null
+script bp=lldb.debugger.GetSelectedTarget().FindBreakpointByID(1); locations=[bp.GetLocationAtIndex(i) for i in range(bp.GetNumLocations())]; bp_coverage_ok=(len(locations)==5 and all(location.GetHitCount()>0 for location in locations)); print("ABI breakpoint coverage: resolved=%d/5, hit=%d/5" % (len(locations), sum(1 for location in locations if location.GetHitCount()>0)))
+breakpoint list 1
+process status
+script process=lldb.debugger.GetSelectedTarget().GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if bp_coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

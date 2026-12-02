@@ -145,8 +145,8 @@ internal fun PumpStation.refreshPipelinesPrompts()
 
     applyPromptsToPipeline(judgeAgent, judgePrompt, buildJudgeFooter())
     applyPromptsToPipeline(dispatchAgent, dispatchPrompt, buildDispatchFooter())
-    if (goalAgent is Pipeline)
-{
+    if(goalAgent is Pipeline)
+    {
         applyPromptsToPipeline(goalAgent as Pipeline, goalPrompt, null)
     }
 }
@@ -158,6 +158,15 @@ internal fun PumpStation.applyPromptsToPipeline(
 )
 {
     if (agent == null) return
+    // Prompt application can be the first operation that needs the pipeline's
+    // ownership chain. Attach an otherwise-unparented agent before applying
+    // the prompt so dispatch harness-mode injection can reach this station.
+    // Preserve explicit nesting supplied by the caller.
+    if(agent.getParentP2PInterface() == null)
+    {
+        agent.setParentInterface(this)
+    }
+
     val pipes = agent.getPipes()
     for (pipe in pipes)
     {
@@ -590,13 +599,6 @@ internal suspend fun PumpStation.runDispatchPhase(): PathRequest?
         turnIndex = taskState.turnIndex
     ))
 
-    // Build the dispatch input from buildTurnContent() so the conversation
-    // history (which now includes the prior judge verdict + path outputs) is
-    // embedded in the user message text. Prepend the latestContent text —
-    // when present, it is the most recent prior agent's output (judge verdict
-    // on the previous turn, or path output on turn 0) and gives the dispatch
-    // LLM direct context without forcing it to re-parse the serialized
-    // history block.
     val baseInput = buildDispatchContent()
     val input = preValidationDispatchFunctionInternal?.invoke(baseInput, contextWindow, miniBank, this)
         ?.let { baseInput.copy(miniBankContext = it) } ?: baseInput
@@ -1069,7 +1071,6 @@ private fun PumpStation.launchAsyncPath(
     val seq = asyncSeqCounterInternal.incrementAndGet()
     val turnIndexSnapshot = taskState.turnIndex
     val dispatcher = asyncScope
-    val accessScope = ContextAccess.currentScope()
 
     val launchOn: kotlinx.coroutines.CoroutineScope =
         if (asyncJobsScopedToStationInternal) dispatcher
@@ -1082,6 +1083,7 @@ private fun PumpStation.launchAsyncPath(
     // AllPathsSettled join blocks until it (and any siblings) settle.
     bumpInFlightPath(+1)
 
+    val accessScope = ContextAccess.currentScope()
     launchOn.launch {
         try
         {

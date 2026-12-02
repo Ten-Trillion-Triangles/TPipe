@@ -886,6 +886,17 @@ class JsonSchemaGenerator(
 fun <T> schemaFor(serializer: KSerializer<T>, options: SchemaOptions = SchemaOptions()): JsonObject =
     JsonSchemaGenerator(options = options).generate(serializer)
 
+/** Generate a schema from a serializer using a custom serializers module. */
+fun <T> schemaFor(serializer: KSerializer<T>, module: SerializersModule): JsonObject =
+    JsonSchemaGenerator(module).generate(serializer)
+
+/** Generate a schema from a serializer using explicit options and module context. */
+fun <T> schemaFor(
+    serializer: KSerializer<T>,
+    options: SchemaOptions,
+    module: SerializersModule,
+): JsonObject = JsonSchemaGenerator(module, options).generate(serializer)
+
 /**
  * Convenience function to generate JSON Schema from a KClass.
  * 
@@ -907,6 +918,17 @@ fun schemaFor(kclass: KClass<*>, module: SerializersModule = EmptySerializersMod
  */
 fun <T> inlinedSchemaFor(serializer: KSerializer<T>, options: SchemaOptions = SchemaOptions()): JsonObject =
     JsonSchemaGenerator(options = options).generateInlined(serializer)
+
+/** Generate an inlined schema from a serializer using a custom serializers module. */
+fun <T> inlinedSchemaFor(serializer: KSerializer<T>, module: SerializersModule): JsonObject =
+    JsonSchemaGenerator(module).generateInlined(serializer)
+
+/** Generate an inlined schema from a serializer using explicit options and module context. */
+fun <T> inlinedSchemaFor(
+    serializer: KSerializer<T>,
+    options: SchemaOptions,
+    module: SerializersModule,
+): JsonObject = JsonSchemaGenerator(module, options).generateInlined(serializer)
 
 /**
  * Convenience function to generate inlined JSON Schema from a KClass.

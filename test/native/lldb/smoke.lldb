@@ -1,0 +1,50 @@
+# LLDB harness — TPipe GraalVM Native ABI
+#
+# Loads the .so, sets breakpoints on every TPipe_* entry point, runs the
+# smoke test, and prints a summary. Used for interactive debugging when the
+# smoke test fails.
+#
+# Usage:
+#   lldb -s test/native/lldb/smoke.lldb -- \
+#       build/native-image/test_tpipe_abi \
+#       build/native-image/libtpipe-abi.so
+#
+# Or, from inside an LLDB session:
+#   (lldb) command source test/native/lldb/smoke.lldb
+
+# NOTE: the Make target test-smoke-lldb supplies the platform and the executable
+# path with -o 'platform select host' -o 'file "<abs path>"'. The two commands
+# below are disabled because they are relative to the repository root: run
+# through Make they would override the Make target's selection with an
+# unresolvable path. Uncomment them to use this script interactively from the
+# repository root.
+# platform select host
+#
+# Load the test binary. The user passes the .so path as the first arg.
+# file test/native/c/test_tpipe_abi
+
+# Resolve the .so and load it.
+settings set target.exec-search-paths .
+settings set target.load-script-from-symbol-file false
+# The .so is loaded via dlopen in the test (TODO: add explicit dlopen call if not)
+# For cycle 1 the test links against the .so directly, so symbol resolution
+# happens at link time.
+
+# Set breakpoints on every exported entry point and automatically continue so
+# the harness can exercise the complete ABI instead of stopping at TPipe_init.
+break set -r "^TPipe_"
+breakpoint command add 1 -o "continue"
+
+# Run. Expect the test to print PASS/FAIL lines and exit 0 on success.
+run
+
+# Summary
+process status
+# Do not evaluate an expression after the inferior has exited: LLDB reports
+# that as a command failure even when the harness itself exited successfully.
+
+# Expected result: the wide ^TPipe_ breakpoint covers every exported entry point of
+# the image under test, so at least one location must resolve and be hit. The
+# inferior's own exit status still carries the behavioural verdict.
+script target=lldb.debugger.GetSelectedTarget(); locations=[bp.GetLocationAtIndex(i) for bp in target.breakpoint_iter() for i in range(bp.GetNumLocations())]; resolved=[location for location in locations if location.IsResolved()]; hit=[location for location in resolved if location.GetHitCount()>0]; coverage_ok=(len(resolved)>0 and len(hit)>0); print("Smoke ABI coverage: %d resolved, %d hit" % (len(resolved), len(hit)))
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

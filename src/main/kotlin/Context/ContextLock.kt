@@ -572,4 +572,30 @@ object ContextLock
     {
         TPipeConfig.remoteMemoryEnabled = enabled
     }
+
+    /**
+     * Preserve the legacy public C-ABI lock insertion behavior without consulting remote memory.
+     *
+     * @param key The lorebook key or page-key lock identifier.
+     * @param pageKeys Comma-separated affected page keys; empty retains the legacy global-lock marker.
+     * @param isPageKey True when [key] identifies a page rather than a lorebook entry.
+     */
+    internal fun addLockForCAbi(
+        key: String,
+        pageKeys: String,
+        isPageKey: Boolean
+    )
+    {
+        val normalized = key.lowercase()
+        val pages: List<String> = if(pageKeys.isEmpty()) emptyList()
+        else pageKeys.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        val newKeyBundle = KeyBundle().apply {
+            isGlobal = pageKeys.isEmpty()
+            isLocked = true
+            this.isPageKey = isPageKey
+            this.pages.addAll(pages)
+        }
+
+        locks[normalized] = newKeyBundle
+    }
 }

@@ -100,6 +100,18 @@ Follow the [TTT Kotlin Style Guide](./.codex/skills/formatter/references/TTT_STY
 - **With parentheses** (`if/else`, `for`, `when`, functions, classes): `{` on the next line (newline brace style)
 - **Without parentheses** (`init`, `companion object`, getters): `{` on the same line (inline/lambda)
 - **DSL builders and scope functions** (`apply`, `map`, widget trees): `{` on the same line
+- **Blank line after closing brace `}`**: Leave one blank line after any `}` before the next keyword, instruction, function call, or statement (including `else`, `else if`, `catch`, `finally`, and subsequent statements):
+  ```kotlin
+  if(thing)
+  {
+      doThing()
+  }
+
+  else
+  {
+      doOtherThing()
+  }
+  ```
 
 ### Documentation
 - **KDoc required** on all public functions/methods, classes, and complex private functions

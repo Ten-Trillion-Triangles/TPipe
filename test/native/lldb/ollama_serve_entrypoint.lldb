@@ -1,0 +1,24 @@
+# LLDB gate for the Ollama serve entrypoint fixture.
+#
+# Authored during the harness-integrity audit: the Make target
+# test-ollama-serve-lldb used to run the fixture under LLDB with no breakpoints
+# and without propagating the inferior's exit status, so it could not fail.
+#
+# The Make target supplies the platform and the executable path with
+# -o 'platform select host' -o 'file "<abs path>"'.
+
+settings set target.load-script-from-symbol-file false
+
+# The fixture drives TPipe_init and the TPipe_OllamaPipe_* serve routes. The wide
+# regex keeps this gate independent of the exact export list of the image.
+break set -r "^TPipe_"
+breakpoint command add 1 -o "continue"
+
+run
+process status
+
+# Expected result: the image under test exports TPipe_ entry points and the
+# fixture calls them, so at least one location must resolve and be hit. The
+# inferior's own exit status carries the behavioural verdict.
+script target=lldb.debugger.GetSelectedTarget(); locations=[bp.GetLocationAtIndex(i) for bp in target.breakpoint_iter() for i in range(bp.GetNumLocations())]; resolved=[location for location in locations if location.IsResolved()]; hit=[location for location in resolved if location.GetHitCount()>0]; coverage_ok=(len(resolved)>0 and len(hit)>0); print("Ollama serve entrypoint ABI coverage: %d resolved, %d hit" % (len(resolved), len(hit)))
+script target=lldb.debugger.GetSelectedTarget(); process=target.GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

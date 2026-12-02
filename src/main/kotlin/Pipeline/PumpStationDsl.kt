@@ -4,7 +4,6 @@ import com.TTT.Context.ConverseData
 import com.TTT.Context.ConverseHistory
 import com.TTT.Context.ContextWindow
 import com.TTT.Context.MiniBank
-import com.TTT.Config.TPipeConfig
 import com.TTT.Debug.TraceConfig
 import com.TTT.Debug.TraceDetailLevel
 import com.TTT.Debug.TraceFormat
@@ -605,11 +604,6 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
     var maxRepairPromptTokens: Int = 500
 
     /**
-     * Failure recovery policy for common failure modes.
-     */
-    var failurePolicy: PumpStationFailurePolicy = PumpStationFailurePolicy()
-
-    /**
      * If true, throw error and exit PumpStation when dispatch agent generates invalid JSON
      * for a path request. This property delegates to [failurePolicy] so the DSL
      * and runtime share one authoritative value.
@@ -626,21 +620,20 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
      */
     var requirePathSelectionRationale: Boolean = true
 
-    /**
-     * Whether raw rejected dispatch output may appear in durable turn-history
-     * recovery notices supplied to future agents.
-     */
+    /** Whether raw rejected output appears in future-agent turn-history notices. */
     var retainRejectedDispatchOutputInTurnHistory: Boolean
         get() = failurePolicy.retainRejectedDispatchOutputInTurnHistory
         set(value) { failurePolicy.retainRejectedDispatchOutputInTurnHistory = value }
 
-    /**
-     * Whether raw rejected dispatch output is echoed in the immediate repair
-     * prompt sent back to the dispatch agent.
-     */
+    /** Whether raw rejected output is included in the immediate repair prompt. */
     var includeRejectedDispatchOutputInRepairPrompt: Boolean
         get() = failurePolicy.includeRejectedDispatchOutputInRepairPrompt
         set(value) { failurePolicy.includeRejectedDispatchOutputInRepairPrompt = value }
+
+    /**
+     * Failure recovery policy for common failure modes.
+     */
+    var failurePolicy: PumpStationFailurePolicy = PumpStationFailurePolicy()
 
 //=========================================Loop Guards==============================================================
 
@@ -893,13 +886,7 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         promptBlock.block()
     }
 
-    /**
-     * Configure stable implementation guidance for judge, dispatch, and goal agents.
-     * Blank values clear the plan.
-     *
-     * @param plan Implementation guidance, or null to clear it.
-     * @return This builder for method chaining.
-     */
+    /** Configure stable implementation guidance for judge, dispatch, and goal agents. */
     fun implementationPlan(plan: String?): PumpStationBuilder<S>
     {
         val targetBuilder = resolveActiveBuilder()
@@ -1294,12 +1281,12 @@ class PumpStationBuilder<S : PumpStationStage> @PublishedApi internal constructo
         summaryAgent = source.summaryAgent
         goalAgent = source.goalAgent
         postGoalAgent = source.postGoalAgent
+        postGoalFunction = source.postGoalFunction
         preInitAgent = source.preInitAgent
         pathSafetyAgent = source.pathSafetyAgent
         healthAgent = source.healthAgent
         judgeAgentBuilderFunction = source.judgeAgentBuilderFunction
         dispatchAgentBuilderFunction = source.dispatchAgentBuilderFunction
-        postGoalFunction = source.postGoalFunction
         interventionAgentBuilderFunction = source.interventionAgentBuilderFunction
         lorebookAgentBuilderFunction = source.lorebookAgentBuilderFunction
         summaryAgentBuilderFunction = source.summaryAgentBuilderFunction
@@ -2932,7 +2919,7 @@ class PumpStationTracingDsl
      * @param path Destination directory; defaults to the active instance's trace directory.
      * @return This DSL for method chaining.
      */
-    fun autoExport(enabled: Boolean = true, path: String = TPipeConfig.getTraceDir()): PumpStationTracingDsl
+    fun autoExport(enabled: Boolean = true, path: String = com.TTT.Config.TPipeConfig.getTraceDir()): PumpStationTracingDsl
     {
         config = config.copy(autoExport = enabled, exportPath = path)
         return this
@@ -2999,7 +2986,7 @@ class SteeringPolicyBuilder
     private val persistentOverlays: MutableMap<PumpStationPausePhase, MultimodalContent> = mutableMapOf()
     private val oneShotInstructions: MutableMap<PumpStationPausePhase, MutableList<MultimodalContent>> = mutableMapOf()
 
-    /** Routing mode for momentary steering controls. */
+    /** Routing mode for phase steering controls issued against this station. */
     var targetMode: PumpStationControlTargetMode = PumpStationControlTargetMode.DeepestActive
 
     /**

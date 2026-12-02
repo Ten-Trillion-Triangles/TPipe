@@ -25,6 +25,9 @@ object PipeTracer {
      */
     internal fun getMaxHistoryForTest(): Int = maxTraceHistory
 
+    /** Returns the current global tracing state for transactional native init rollback. */
+    internal fun isEnabledForNativeRollback(): Boolean = isEnabled
+
     /**
      * Globally enables tracing for all pipelines.
      */

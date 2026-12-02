@@ -1,0 +1,13 @@
+# LLDB coverage for the ContextBank failure-diagnostic fixture (ABI-001).
+# Every entrypoint the fixture calls must resolve and be hit, so a passing run
+# proves the last-error path was exercised rather than skipped.
+
+settings set target.load-script-from-symbol-file false
+breakpoint set --func-regex '^TPipe_(init|shutdown|finalize|getLastError|ContextBank_(emplaceJson|contextWindowExists|setStorageMode|getStorageMode|hasRemoteStorageMode|deleteKey|getContextJson|evictFromMemory|clearCache)|ContextAccess_(setUnscopedPolicy|getUnscopedPolicy))$'
+breakpoint command add 1 -o "continue"
+
+run
+script bp=lldb.debugger.GetSelectedTarget().FindBreakpointByID(1); locations=[bp.GetLocationAtIndex(i) for i in range(bp.GetNumLocations())]; resolved=[location for location in locations if location.IsResolved()]; bp_coverage_ok=(len(resolved)==15 and all(location.GetHitCount()>0 for location in resolved)); print("ABI breakpoint coverage: resolved=%d/15, hit=%d/15" % (len(resolved), sum(1 for location in resolved if location.GetHitCount()>0)))
+breakpoint list 1
+process status
+script process=lldb.debugger.GetSelectedTarget().GetProcess(); status=process.GetExitStatus() if process.GetState()==lldb.eStateExited else 1; status=status if bp_coverage_ok else 1; ci=lldb.debugger.GetCommandInterpreter(); result=lldb.SBCommandReturnObject(); ci.HandleCommand("quit " + str(status), result)

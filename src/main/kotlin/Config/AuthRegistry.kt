@@ -57,4 +57,10 @@ object AuthRegistry {
     fun clear() {
         tokenMap.clear()
     }
+
+    /**
+     * Number of registered tokens. Added in cycle 74 for C ABI
+     * parity so the C side can enumerate the token map.
+     */
+    val size: Int get() = tokenMap.size
 }

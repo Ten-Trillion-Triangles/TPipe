@@ -639,7 +639,9 @@ public final class com/TTT/TraceServer/TraceServerRegistry {
 	public final fun getClientSessions ()Ljava/util/Map;
 	public final fun getPasswordHasher ()Lcom/TTT/TraceServer/auth/PasswordHasher;
 	public final fun getStore ()Lcom/TTT/TraceServer/store/TraceStore;
+	public final fun getStoreInitializationFailure ()Ljava/lang/String;
 	public final fun getTraces ()Lkotlin/Unit;
+	public final fun initializeStoreFromDirectory (Ljava/nio/file/Path;)Lcom/TTT/TraceServer/store/TraceStore;
 	public final fun lookupSession (Ljava/lang/String;Ljava/lang/String;)Lcom/TTT/TraceServer/TraceServerRegistry$ClientSession;
 	public static synthetic fun lookupSession$default (Lcom/TTT/TraceServer/TraceServerRegistry;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/TTT/TraceServer/TraceServerRegistry$ClientSession;
 	public final fun purgeExpired ()V

@@ -6,8 +6,6 @@ import com.TTT.Debug.PipeTracer
 import com.TTT.Debug.TraceEvent
 import com.TTT.Debug.TraceEventType
 import com.TTT.Debug.TracePhase
-import com.TTT.Enums.PumpStationGoalHistorySource
-import com.TTT.Enums.PumpStationHistoryTransport
 import com.TTT.Enums.PumpStationLatestContentPosition
 import com.TTT.Pipe.BinaryContent
 import com.TTT.Pipe.MultimodalContent
@@ -989,17 +987,21 @@ internal fun PumpStation.buildDispatchFooter(): String = DEFAULT_DISPATCH_FOOTER
 
 /**
  * Build the MultimodalContent for the judge/dispatch shared input.
- *
- * @param history History source to expose to the agent.
- * @return Content assembled according to the configured history transport.
+ * - text: turnSummary (if any) + role-specific question
+ * - context.converseHistory: turnHistory (curated, agent-facing)
+ * - context.loreBookKeys: current lorebook
+ * - miniBank: current
+ * - metadata: taskState, phase, turnIndex, etc.
  */
-internal fun PumpStation.buildTurnContent(history: ConverseHistory = turnHistory): MultimodalContent
+internal fun PumpStation.buildTurnContent(): MultimodalContent = buildTurnContent(turnHistory)
+
+internal fun PumpStation.buildTurnContent(history: ConverseHistory): MultimodalContent
 {
     val transportedHistory = when(historyTransportInternal)
     {
-        PumpStationHistoryTransport.ContextOnly,
-        PumpStationHistoryTransport.TextAndContext -> history
-        PumpStationHistoryTransport.TextOnly -> ConverseHistory()
+        com.TTT.Enums.PumpStationHistoryTransport.ContextOnly,
+        com.TTT.Enums.PumpStationHistoryTransport.TextAndContext -> history
+        com.TTT.Enums.PumpStationHistoryTransport.TextOnly -> ConverseHistory()
     }
     val newContext = contextWindow.copy().apply {
         loreBookKeys = contextWindow.loreBookKeys.toMutableMap()
@@ -1027,31 +1029,6 @@ internal fun PumpStation.buildTurnContent(history: ConverseHistory = turnHistory
 }
 
 /**
- * Build the user-message text for a turn using the selected history transport.
- *
- * @param history History source to serialize when text transport is enabled.
- * @return Provider-facing user-message text.
- */
-internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory = turnHistory): String
-{
-    val originalInputPrefix = taskState.originalInput?.text.orEmpty().let { if(it.isNotBlank()) "$it\n\n" else "" }
-    val summaryPrefix = if(turnSummary.isNotBlank()) "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n" else ""
-    val phaseQuestion = when(taskState.phase)
-    {
-        PumpStationPhase.Judge -> "Is the task complete? Decide based on the conversation history."
-        PumpStationPhase.Dispatch -> "Select the next path to invoke."
-        PumpStationPhase.GoalValidation -> "Verify the work was done."
-        else -> ""
-    }
-    val historyBlock = if(historyTransportInternal != PumpStationHistoryTransport.ContextOnly && history.history.isNotEmpty())
-    {
-        "\n\n[CONVERSATION HISTORY]\n" + serializeConverseHistory(history) + "\n[/CONVERSATION HISTORY]"
-    }
-    else ""
-    return originalInputPrefix + summaryPrefix + phaseQuestion + historyBlock
-}
-
-/**
  * Build dispatch input with optional latest-output placement and deduplication.
  *
  * @return Dispatch content assembled from the configured prompt controls.
@@ -1061,8 +1038,16 @@ internal fun PumpStation.buildDispatchContent(): MultimodalContent
     val baseContent = buildTurnContent()
     val latestText = taskState.latestContent?.text.orEmpty()
 
-    if(!latestContentInjectionEnabledInternal || latestText.isBlank()) return baseContent
-    if(deduplicateLatestContentAgainstHistoryInternal && turnHistory.history.any { it.content.text == latestText }) return baseContent
+    if(!latestContentInjectionEnabledInternal || latestText.isBlank())
+    {
+        return baseContent
+    }
+
+    if(deduplicateLatestContentAgainstHistoryInternal &&
+        turnHistory.history.any { it.content.text == latestText })
+    {
+        return baseContent
+    }
 
     val latestBlock = "[LATEST PRIOR AGENT OUTPUT]\n$latestText\n[/LATEST PRIOR AGENT OUTPUT]"
     val updatedText = insertBlockAroundHistory(baseContent.text, latestBlock, latestContentPositionInternal)
@@ -1127,27 +1112,57 @@ internal fun PumpStation.collectGatewayRequests(content: MultimodalContent?)
 }
 
 /**
- * Resolve the history selected for goal validation.
- *
- * @return The curated or full retained history selected by the station.
+ * Build the user-message text for a turn. The system prompt carries
+ * personality/systemTask/userGuidelines/entryUserPrompt; the user message
+ * just carries the conversational content.
  */
-private fun PumpStation.goalHistoryForValidation(): ConverseHistory
+internal fun PumpStation.buildUserMessageForTurn(): String = buildUserMessageForTurn(turnHistory)
+
+internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory): String
 {
-    return when(goalHistorySourceInternal)
+    val originalInputPrefix = taskState.originalInput?.text.orEmpty().let { if(it.isNotBlank()) "$it\n\n" else "" }
+    val summaryPrefix = if(turnSummary.isNotBlank()) "[TURN SUMMARY]\n$turnSummary\n[/TURN SUMMARY]\n\n" else ""
+    val phaseQuestion = when(taskState.phase)
     {
-        PumpStationGoalHistorySource.Curated -> turnHistory
-        PumpStationGoalHistorySource.Full -> rawTurnHistory
+        PumpStationPhase.Judge -> "Is the task complete? Decide based on the conversation history."
+        PumpStationPhase.Dispatch -> "Select the next path to invoke."
+        PumpStationPhase.GoalValidation -> "Verify the work was done."
+        else -> ""
     }
+    // Embed the conversation history into the user message text so downstream
+    // pipes (which read only content.text) actually receive it. Without this,
+    // [com.TTT.Pipe.Pipe.generateContent]'s default implementation drops
+    // [MultimodalContent.context.converseHistory] on the floor — the system
+    // prompt claims "The conversation history below shows every turn" but the
+    // turn history never reaches the LLM.
+    //
+    // The serialized form matches [com.TTT.Pipe.Pipe.serializeConverseHistory]
+    // which the rest of the codebase uses for embedded-history payloads (see
+    // Pipe.kt:2091, 5479, 5726). Empty history is skipped to keep the
+    // no-history case identical to the previous behavior.
+    val historyBlock = if(historyTransportInternal != com.TTT.Enums.PumpStationHistoryTransport.ContextOnly &&
+        history.history.isNotEmpty())
+    {
+        "\n\n[CONVERSATION HISTORY]\n" + serializeConverseHistory(history) + "\n[/CONVERSATION HISTORY]"
+    }
+    else ""
+    return originalInputPrefix + summaryPrefix + phaseQuestion + historyBlock
 }
 
 /**
- * Build the MultimodalContent for goal validation.
+ * Build the goal-agent content using the configured history source and transport.
  *
- * @param history Explicit history override used by the no-goal post-goal path
- * to preserve its existing raw-history contract.
- * @return Goal-validation content using the selected history and transport.
+ * @return Goal-validation content assembled with the selected history.
  */
-internal fun PumpStation.buildGoalContent(history: ConverseHistory = goalHistoryForValidation()): MultimodalContent
+internal fun PumpStation.buildGoalContent(): MultimodalContent = buildGoalContent(goalHistoryForValidation())
+
+/**
+ * Build the goal-agent content using an explicit history snapshot.
+ *
+ * @param history Explicit history override used by the no-goal post-goal path.
+ * @return Goal-validation content assembled with [history].
+ */
+internal fun PumpStation.buildGoalContent(history: ConverseHistory): MultimodalContent
 {
     val base = buildTurnContent(history)
     base.metadata["judgeVerdict"] = "isComplete=true"
@@ -1155,17 +1170,19 @@ internal fun PumpStation.buildGoalContent(history: ConverseHistory = goalHistory
     return base
 }
 
+/** Select the retained history configured for goal validation. */
+private fun PumpStation.goalHistoryForValidation(): ConverseHistory
+{
+    return when(goalHistorySourceInternal)
+    {
+        com.TTT.Enums.PumpStationGoalHistorySource.Curated -> turnHistory
+        com.TTT.Enums.PumpStationGoalHistorySource.Full -> rawTurnHistory
+    }
+}
+
 /**
- * Build the MultimodalContent for the post-goal hook. The post-goal surface
- * receives the harness's pruned [turnHistory] (the same view judge/dispatch see),
- * not the goal agent's output. Output becomes the harness's final deliverable
- * on pass via [runFinalizationPhase].
- *
- * Differs from [buildGoalContent] in that [converseHistory] stays on the
- * pruned [turnHistory] rather than overwriting it with [rawTurnHistory].
- * [buildGoalContent] uses the raw event log because the goal agent's job
- * is deep compliance verification; the post-goal surface sees the same
- * view judge/dispatch see.
+ * Build pruned-history input for the post-goal hook after goal validation passes.
+ * Mirrors [buildTurnContent] with `postGoalInputShape = "prunedHistory"` metadata.
  */
 internal fun PumpStation.buildPrunedHistoryContent(): MultimodalContent
 {

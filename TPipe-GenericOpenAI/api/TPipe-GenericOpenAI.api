@@ -575,11 +575,15 @@ public final class genericOpenAIPipe/api/OpenAIResponsesWirePolicy {
 
 public final class genericOpenAIPipe/api/RequestSerializationOptions {
 	public fun <init> ()V
+	public synthetic fun <init> (Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/util/Map;LgenericOpenAIPipe/api/OpenAIResponsesWirePolicy;)V
 	public synthetic fun <init> (Ljava/util/Map;LgenericOpenAIPipe/api/OpenAIResponsesWirePolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/Map;
 	public final fun component2 ()LgenericOpenAIPipe/api/OpenAIResponsesWirePolicy;
+	public final synthetic fun copy (Ljava/util/Map;)LgenericOpenAIPipe/api/RequestSerializationOptions;
 	public final fun copy (Ljava/util/Map;LgenericOpenAIPipe/api/OpenAIResponsesWirePolicy;)LgenericOpenAIPipe/api/RequestSerializationOptions;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/api/RequestSerializationOptions;Ljava/util/Map;ILjava/lang/Object;)LgenericOpenAIPipe/api/RequestSerializationOptions;
 	public static synthetic fun copy$default (LgenericOpenAIPipe/api/RequestSerializationOptions;Ljava/util/Map;LgenericOpenAIPipe/api/OpenAIResponsesWirePolicy;ILjava/lang/Object;)LgenericOpenAIPipe/api/RequestSerializationOptions;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMetadata ()Ljava/util/Map;
@@ -1920,11 +1924,14 @@ public final class genericOpenAIPipe/env/OpenAIResponsesMessageItem {
 	public static final field Companion LgenericOpenAIPipe/env/OpenAIResponsesMessageItem$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/List;
 	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)LgenericOpenAIPipe/env/OpenAIResponsesMessageItem;
+	public final synthetic fun copy (Ljava/lang/String;Ljava/util/List;)LgenericOpenAIPipe/env/OpenAIResponsesMessageItem;
 	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesMessageItem;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesMessageItem;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesMessageItem;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesMessageItem;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Ljava/util/List;
 	public final fun getRole ()Ljava/lang/String;
@@ -2061,6 +2068,8 @@ public final class genericOpenAIPipe/env/OpenAIResponsesRequest {
 	public static final field Companion LgenericOpenAIPipe/env/OpenAIResponsesRequest$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/lang/Boolean;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/lang/Boolean;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/util/List;
 	public final fun component11 ()Ljava/lang/String;
@@ -2079,7 +2088,9 @@ public final class genericOpenAIPipe/env/OpenAIResponsesRequest {
 	public final fun component8 ()Ljava/lang/Boolean;
 	public final fun component9 ()Ljava/util/List;
 	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/lang/Boolean;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;Ljava/lang/String;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
+	public final synthetic fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
 	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/lang/Boolean;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;Ljava/lang/String;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
+	public static synthetic fun copy$default (LgenericOpenAIPipe/env/OpenAIResponsesRequest;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;ZLjava/util/List;Ljava/lang/String;Ljava/lang/Boolean;LgenericOpenAIPipe/env/OpenAIResponsesTextConfig;LgenericOpenAIPipe/env/OpenAIResponsesReasoning;Ljava/lang/String;LgenericOpenAIPipe/env/PromptCacheOptions;ILjava/lang/Object;)LgenericOpenAIPipe/env/OpenAIResponsesRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getInclude ()Ljava/util/List;
 	public final fun getInput ()Ljava/util/List;

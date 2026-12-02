@@ -35,10 +35,13 @@ class PumpStationF1PathInjectionTest
     private lateinit var server: HttpServer
     private val capturedRequest = AtomicReference<String?>(null)
     private var port: Int = 0
+    private var previousInsecureBaseUrl: String? = null
 
     @BeforeEach
     fun setUp()
     {
+        previousInsecureBaseUrl = System.getProperty("tpipe.allowInsecureBaseUrl")
+        System.setProperty("tpipe.allowInsecureBaseUrl", "true")
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         port = server.address.port
         server.createContext("/v1/responses", ResponsesHandler(capturedRequest))
@@ -49,6 +52,15 @@ class PumpStationF1PathInjectionTest
     fun tearDown()
     {
         server.stop(0)
+        if(previousInsecureBaseUrl == null)
+        {
+            System.clearProperty("tpipe.allowInsecureBaseUrl")
+        }
+
+        else
+        {
+            System.setProperty("tpipe.allowInsecureBaseUrl", previousInsecureBaseUrl!!)
+        }
     }
 
     @Test

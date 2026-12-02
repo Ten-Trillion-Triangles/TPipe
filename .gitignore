@@ -13,7 +13,13 @@ gradle-app.setting
 *.nar
 hs_err_pid*
 replay_pid*
+# META-INF/ is generally ignored to avoid pulling in build-classpath
+# metadata, but the TPipe GraalVM ABI needs the
+# src/main/resources/META-INF/native-image/ configs (reflection, serialization,
+# resource) to be tracked so they ship in the published jar. Whitelist
+# that specific subtree.
 META-INF/
+!TPipe-Native/src/main/resources/META-INF/
 
 # IDE
 .idea/
@@ -89,3 +95,9 @@ aws/
 
 # Git worktree directory (skill: using-git-worktrees)
 /.worktrees
+*.hprof
+__pycache__/
+*.pyc
+test/native/c/test_tpipe_abi
+test/native/c/test_feature_selection
+test/native/c/test_p2p_feature_selection

@@ -2530,6 +2530,230 @@ data class ContextWindow(
         return ContextLock.getLockedKeysForContext(this)
     }
 
+    /** Preserves the JVM descriptor used before LoreBook token-accounting policies were added. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectLoreBookContext(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectLoreBookContext(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting suspend selector JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectLoreBookContextSuspend(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectLoreBookContextSuspend(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting fill selector JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectAndFillLoreBookContext(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectAndFillLoreBookContext(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting suspend fill selector JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectAndFillLoreBookContextSuspend(
+        text: String,
+        maxTokens: Int,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0
+    ): List<String> = selectAndFillLoreBookContextSuspend(
+        text,
+        maxTokens,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting context-truncation JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectAndTruncateContext(
+        text: String,
+        totalTokenBudget: Int,
+        multiplyWindowSizeBy: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContext(
+        text,
+        totalTokenBudget,
+        multiplyWindowSizeBy,
+        truncateSettings,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the pre-accounting suspend context-truncation JVM descriptor and ValueOnly behavior. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectAndTruncateContextSuspend(
+        text: String,
+        totalTokenBudget: Int,
+        multiplyWindowSizeBy: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        countSubWordsInFirstWord: Boolean = true,
+        favorWholeWords: Boolean = true,
+        countOnlyFirstWordFound: Boolean = false,
+        splitForNonWordChar: Boolean = true,
+        alwaysSplitIfWholeWordExists: Boolean = false,
+        countSubWordsIfSplit: Boolean = false,
+        nonWordSplitCount: Int = 4,
+        tokenCountingBias: Double = 0.0,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContextSuspend(
+        text,
+        totalTokenBudget,
+        multiplyWindowSizeBy,
+        truncateSettings,
+        countSubWordsInFirstWord,
+        favorWholeWords,
+        countOnlyFirstWordFound,
+        splitForNonWordChar,
+        alwaysSplitIfWholeWordExists,
+        countSubWordsIfSplit,
+        nonWordSplitCount,
+        tokenCountingBias,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        LoreBookTokenAccounting.ValueOnly
+    )
+
+    /** Preserves the settings-based truncation JVM descriptor and honors the policy on the supplied settings. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun selectAndTruncateContext(
+        text: String,
+        totalTokenBudget: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        settings: TruncationSettings,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContext(
+        text,
+        totalTokenBudget,
+        truncateSettings,
+        settings,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        settings.loreBookTokenAccounting
+    )
+
+    /** Preserves the settings-based suspend truncation JVM descriptor and honors the supplied policy. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    suspend fun selectAndTruncateContextSuspend(
+        text: String,
+        totalTokenBudget: Int,
+        truncateSettings: com.TTT.Enums.ContextWindowSettings,
+        settings: TruncationSettings,
+        fillMode: Boolean = false,
+        fillAndSplitMode: Boolean = false,
+        preserveTextMatches: Boolean = false
+    ) = selectAndTruncateContextSuspend(
+        text,
+        totalTokenBudget,
+        truncateSettings,
+        settings,
+        fillMode,
+        fillAndSplitMode,
+        preserveTextMatches,
+        settings.loreBookTokenAccounting
+    )
+
 }
 
 /**

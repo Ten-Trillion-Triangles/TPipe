@@ -57,6 +57,80 @@ data class OpenAIResponsesRequest(
     @SerialName("service_tier")
     val serviceTier: String? = null,
 )
+{
+    /** Retains the pre-store/include JVM constructor and default-argument descriptors. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    constructor(
+        model: String,
+        input: List<OpenAIResponsesMessageItem>,
+        instructions: String? = null,
+        maxOutputTokens: Int? = null,
+        temperature: Double? = null,
+        topP: Double? = null,
+        stream: Boolean = false,
+        tools: List<OpenAIResponsesTool>? = null,
+        toolChoice: String? = null,
+        parallelToolCalls: Boolean? = null,
+        text: OpenAIResponsesTextConfig? = null,
+        reasoning: OpenAIResponsesReasoning? = null,
+        user: String? = null,
+        promptCacheOptions: PromptCacheOptions? = null,
+    ): this(
+        model = model,
+        input = input,
+        instructions = instructions,
+        maxOutputTokens = maxOutputTokens,
+        temperature = temperature,
+        topP = topP,
+        stream = stream,
+        store = null,
+        include = null,
+        tools = tools,
+        toolChoice = toolChoice,
+        parallelToolCalls = parallelToolCalls,
+        text = text,
+        reasoning = reasoning,
+        user = user,
+        promptCacheOptions = promptCacheOptions,
+    )
+
+    /** Retains the original data-class copy ABI and carries new wire fields forward. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        model: String = this.model,
+        input: List<OpenAIResponsesMessageItem> = this.input,
+        instructions: String? = this.instructions,
+        maxOutputTokens: Int? = this.maxOutputTokens,
+        temperature: Double? = this.temperature,
+        topP: Double? = this.topP,
+        stream: Boolean = this.stream,
+        tools: List<OpenAIResponsesTool>? = this.tools,
+        toolChoice: String? = this.toolChoice,
+        parallelToolCalls: Boolean? = this.parallelToolCalls,
+        text: OpenAIResponsesTextConfig? = this.text,
+        reasoning: OpenAIResponsesReasoning? = this.reasoning,
+        user: String? = this.user,
+        promptCacheOptions: PromptCacheOptions? = this.promptCacheOptions,
+    ): OpenAIResponsesRequest = OpenAIResponsesRequest(
+        model = model,
+        input = input,
+        instructions = instructions,
+        maxOutputTokens = maxOutputTokens,
+        temperature = temperature,
+        topP = topP,
+        stream = stream,
+        store = store,
+        include = include,
+        tools = tools,
+        toolChoice = toolChoice,
+        parallelToolCalls = parallelToolCalls,
+        text = text,
+        reasoning = reasoning,
+        user = user,
+        promptCacheOptions = promptCacheOptions,
+        serviceTier = this.serviceTier,
+    )
+}
 
 /**
  * One input item in the `input` list. Today only `message` items are emitted; the
@@ -69,6 +143,18 @@ data class OpenAIResponsesMessageItem(
     val role: String,
     val content: List<OpenAIResponsesInputPart>
 )
+{
+    /** Retains the original `(role, content)` constructor descriptor. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    constructor(role: String, content: List<OpenAIResponsesInputPart>): this(null, role, content)
+
+    /** Retains the original data-class copy ABI while carrying [type] forward. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        role: String = this.role,
+        content: List<OpenAIResponsesInputPart> = this.content,
+    ): OpenAIResponsesMessageItem = OpenAIResponsesMessageItem(type, role, content)
+}
 
 /**
  * `text` config block — when present, the model constrains its output to the

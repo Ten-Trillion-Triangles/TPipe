@@ -159,7 +159,8 @@ class PipeTimeoutTest {
 
         override suspend fun generateContent(content: MultimodalContent): MultimodalContent {
             calls++
-            if(calls % 2 == 1) {
+            if(calls % 2 == 1)
+            {
                 throw P2PException(
                     P2PError.transport,
                     "simulated per-execution transport failure",
