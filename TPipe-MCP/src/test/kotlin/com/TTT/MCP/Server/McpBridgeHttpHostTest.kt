@@ -6,14 +6,14 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.ServerSocket
-import java.net.Socket
 import java.net.URL
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 import kotlin.concurrent.thread
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 
 @Retention(AnnotationRetention.RUNTIME)
@@ -78,88 +78,38 @@ class McpBridgeHttpHostTest {
     private val validAuthKey = "test-secret-token"
 
     private var serverPort: Int = 0
-    private var serverExecutor: java.util.concurrent.ExecutorService? = null
-    private var serverFuture: java.util.concurrent.Future<*>? = null
+    private var server: io.ktor.server.engine.EmbeddedServer<*, *>? = null
+    private var sessionId: String? = null
+    private var lastAuthChallenge: String? = null
 
     private fun startServer(port: Int, authKey: String? = null, mcpJson: String? = null): Boolean {
         val jsonToUse = mcpJson ?: testMcpJson
-        
         System.setProperty("TPIPE_MCP_JSON", jsonToUse)
+        sessionId = null
 
-        val targetPort = if (port == 0) {
-            val socket = ServerSocket(0)
-            socket.reuseAddress = true
-            val p = socket.localPort
-            socket.close()
-            Thread.sleep(500)
-            p
-        } else {
-            port
-        }
-
-        val latch = CountDownLatch(1)
-        val errorHolder = java.util.concurrent.atomic.AtomicReference<Exception>(null)
-
-        serverExecutor = Executors.newSingleThreadExecutor()
-
-        serverFuture = serverExecutor!!.submit {
-            try {
-                latch.countDown()
-                McpBridgeHttpHost.run(targetPort, authKey, "127.0.0.1")
-            } catch (e: Exception) {
-                errorHolder.set(e)
-            }
-        }
-
-        try {
-            latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
-        } catch (e: Exception) {
-            return false
-        }
-
-        Thread.sleep(1000)
-
-        var attempts = 0
-        while (attempts < 200) {
-            try {
-                errorHolder.get()?.let { throw it }
-                
-                val probe = Socket()
-                probe.soTimeout = 1000
-                probe.connect(InetSocketAddress("127.0.0.1", targetPort), 500)
-                probe.close()
-                serverPort = targetPort
-                Thread.sleep(500)
-                return true
-            } catch (e: Exception) {
-                if (attempts % 20 == 0) {
-                    println("Server probe attempt $attempts failed: ${e.message}")
-                }
-                attempts++
-                try {
-                    Thread.sleep(100)
-                } catch (sleepErr: InterruptedException) {
-                    return false
-                }
-            }
-        }
-        
-        errorHolder.get()?.let { 
-            println("Server failed with: ${it.message}")
-            throw it 
-        }
-        
-        return serverPort > 0
+        server = McpBridgeHttpHost.createServer(port, authKey, "127.0.0.1")
+        server!!.start(wait = false)
+        serverPort = runBlocking { server!!.engine.resolvedConnectors().single().port }
+        return serverPort in 1..65535
     }
 
     private fun stopServer() {
-        serverExecutor?.shutdownNow()
-        serverFuture?.cancel(true)
-        serverExecutor = null
-        serverFuture = null
+        val activeServer = server
+        val activePort = serverPort
+        activeServer?.stop(gracePeriodMillis = 1_000, timeoutMillis = 2_000)
+        server = null
+        serverPort = 0
+        sessionId = null
+        if (activePort > 0) {
+            ServerSocket().use { socket ->
+                socket.reuseAddress = true
+                socket.bind(InetSocketAddress("127.0.0.1", activePort))
+            }
+        }
     }
 
     private fun sendJsonRpcRequest(method: String, params: Map<String, Any>? = null, token: String? = null): Pair<Int, String> {
+        lastAuthChallenge = null
         if (serverPort <= 0) {
             return -1 to "Server not started (serverPort=$serverPort)"
         }
@@ -168,6 +118,9 @@ class McpBridgeHttpHostTest {
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
         conn.setRequestProperty("Accept", "application/json, text/event-stream")
+        if (method != "initialize") {
+            sessionId?.let { conn.setRequestProperty("Mcp-Session-Id", it) }
+        }
         if (token != null) {
             conn.setRequestProperty("Authorization", "Bearer $token")
         }
@@ -179,7 +132,9 @@ class McpBridgeHttpHostTest {
             append("""{"jsonrpc":"2.0","id":1,"method":"$method"""")
             if (params != null) {
                 append(",\"params\":")
-                append(params.entries.joinToString(",", "{", "}") { "\"${it.key}\":${formatValue(it.value)}" })
+                append(params.entries.joinToString(",", "{", "}") {
+                    "${formatValue(it.key)}:${formatValue(it.value)}"
+                })
             }
             append("}")
         }
@@ -192,6 +147,8 @@ class McpBridgeHttpHostTest {
 
         try {
             val status = conn.responseCode
+            lastAuthChallenge = conn.getHeaderField("WWW-Authenticate")
+            conn.getHeaderField("Mcp-Session-Id")?.let { sessionId = it }
             val body = try {
                 conn.inputStream.use { i -> BufferedReader(InputStreamReader(i)).readText() }
             } catch (e: Exception) {
@@ -203,19 +160,29 @@ class McpBridgeHttpHostTest {
         }
     }
 
-    private fun formatValue(value: Any): String = when (value) {
-        is String -> "\"$value\""
-        is Number -> value.toString()
-        is Boolean -> value.toString()
-        else -> "\"$value\""
+    private fun formatValue(value: Any?): String = when (value) {
+        null -> "null"
+        is String -> kotlinx.serialization.json.JsonPrimitive(value).toString()
+        is Number -> kotlinx.serialization.json.JsonPrimitive(value).toString()
+        is Boolean -> kotlinx.serialization.json.JsonPrimitive(value).toString()
+        is Map<*, *> -> value.entries.joinToString(",", "{", "}") { (key, nestedValue) ->
+            "${kotlinx.serialization.json.JsonPrimitive(key.toString())}:${formatValue(nestedValue)}"
+        }
+        is Iterable<*> -> value.joinToString(",", "[", "]", transform = ::formatValue)
+        is Array<*> -> value.joinToString(",", "[", "]", transform = ::formatValue)
+        else -> kotlinx.serialization.json.JsonPrimitive(value.toString()).toString()
     }
 
-    private fun initializeServer(): Pair<Int, String> {
-        return sendJsonRpcRequest("initialize", mapOf(
+    private fun initializeServer(token: String? = null): Pair<Int, String> {
+        val response = sendJsonRpcRequest("initialize", mapOf(
             "protocolVersion" to "2024-11-05",
             "capabilities" to emptyMap<String, Any>(),
             "clientInfo" to mapOf("name" to "test", "version" to "1.0")
-        ))
+        ), token)
+        if (response.first == 200) {
+            assertNotNull("Successful initialize should negotiate Mcp-Session-Id", sessionId)
+        }
+        return response
     }
 
     @Test
@@ -290,7 +257,7 @@ class McpBridgeHttpHostTest {
         {
             startServer(0, validAuthKey)
 
-            val (initStatus, _) = initializeServer()
+            val (initStatus, _) = initializeServer(validAuthKey)
             assertEquals("Should accept valid token for initialize", 200, initStatus)
 
             val (toolsStatus, _) = sendJsonRpcRequest("tools/list", token = validAuthKey)
@@ -318,6 +285,27 @@ class McpBridgeHttpHostTest {
             ), token = "wrong-token")
 
             assertEquals("Should return 401 for wrong token", 401, status)
+            assertEquals("Rejected requests should receive the Bearer challenge", "Bearer", lastAuthChallenge)
+        }
+        finally
+        {
+            System.clearProperty("TPIPE_MCP_JSON")
+            stopServer()
+        }
+    }
+
+    @Test
+    fun testAuthRejectsMissingTokenReturns401()
+    {
+        System.setProperty("TPIPE_MCP_JSON", testMcpJson)
+        try
+        {
+            startServer(0, validAuthKey)
+
+            val (status, _) = initializeServer()
+
+            assertEquals("Should return 401 when the Bearer token is missing", 401, status)
+            assertEquals("Rejected requests should receive the Bearer challenge", "Bearer", lastAuthChallenge)
         }
         finally
         {
@@ -402,34 +390,4 @@ class McpBridgeHttpHostTest {
         FunctionRegistry.clear()
     }
 
-    private fun setEnvVar(name: String, value: String) {
-        try {
-            val processEnvironmentClass = Class.forName("java.lang.ProcessEnvironment")
-            val theEnvironmentField = processEnvironmentClass.getDeclaredField("theEnvironment")
-            theEnvironmentField.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val env = theEnvironmentField.get(null) as MutableMap<String, String>
-            env[name] = value
-            println("setEnvVar: Set via ProcessEnvironment: $name")
-            println("setEnvVar: Verification in main thread: ${System.getenv(name)?.take(50)}")
-        } catch (e: Exception) {
-            System.setProperty(name, value)
-            println("setEnvVar: Set via System.setProperty: $name (${e.message})")
-        }
-    }
-
-    private fun clearEnvVar(name: String) {
-        try {
-            val processEnvironmentClass = Class.forName("java.lang.ProcessEnvironment")
-            val theEnvironmentField = processEnvironmentClass.getDeclaredField("theEnvironment")
-            theEnvironmentField.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val env = theEnvironmentField.get(null) as MutableMap<String, String>
-            env.remove(name)
-            println("clearEnvVar: Removed via ProcessEnvironment: $name")
-        } catch (e: Exception) {
-            println("clearEnvVar: Failed to remove via ProcessEnvironment: ${e.message}")
-        }
-        System.clearProperty(name)
-    }
 }
