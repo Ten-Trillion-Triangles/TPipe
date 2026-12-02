@@ -1882,6 +1882,8 @@ object ContextBank
         {
             return getRemoteCreateMutex(key).withLock {
                 val existedRemotely = requireRemotePersistenceBackend().deleteContextWindow(key)
+                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+                val metadataExisted = metadataBackend?.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key) == true
                 val localExisted = getPageMutex(key).withLock {
                     val filePath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
                     val existedInMemory = bank.remove(key) != null
@@ -1892,9 +1894,7 @@ object ContextBank
                     existedInMemory || existedOnDisk || existedAsRetrievalBinding
                 }
 
-                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-                metadataBackend?.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
-                existedRemotely || localExisted
+                existedRemotely || metadataExisted || localExisted
             }
         }
 
@@ -1931,6 +1931,8 @@ object ContextBank
         {
             return getRemoteTodoCreateMutex(key).withLock {
                 val existedRemotely = requireRemotePersistenceBackend().deleteTodoList(key)
+                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+                val metadataExisted = metadataBackend?.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key) == true
                 val localExisted = getTodoMutex(key).withLock {
                     val filePath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
                     val existedInMemory = todoList.remove(key) != null
@@ -1939,9 +1941,7 @@ object ContextBank
                     existedInMemory || existedOnDisk
                 }
 
-                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-                metadataBackend?.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
-                existedRemotely || localExisted
+                existedRemotely || metadataExisted || localExisted
             }
         }
 

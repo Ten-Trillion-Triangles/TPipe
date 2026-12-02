@@ -2,6 +2,7 @@ package com.TTT.Context
 
 import com.TTT.Config.TPipeConfig
 import com.TTT.Context.Persistence.ContextPersistenceBackend
+import com.TTT.Context.Persistence.ContextResourceMetadataBackend
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,6 +34,7 @@ class ContextBankRemoteDeleteDiskTouchTest
     private val previousConfigDir = TPipeConfig.configDir
     private val previousInstanceId = TPipeConfig.instanceID
     private val previousRemoteMemoryEnabled = TPipeConfig.remoteMemoryEnabled
+    private val previousUseRemoteMemoryGlobally = TPipeConfig.useRemoteMemoryGlobally
 
     @BeforeEach
     fun redirectConfigDir()
@@ -40,6 +42,7 @@ class ContextBankRemoteDeleteDiskTouchTest
         TPipeConfig.configDir = sandbox.absolutePath
         TPipeConfig.instanceID = "remote-delete-disk-test"
         TPipeConfig.remoteMemoryEnabled = false
+        TPipeConfig.useRemoteMemoryGlobally = false
     }
 
     @AfterEach
@@ -55,6 +58,7 @@ class ContextBankRemoteDeleteDiskTouchTest
         TPipeConfig.configDir = previousConfigDir
         TPipeConfig.instanceID = previousInstanceId
         TPipeConfig.remoteMemoryEnabled = previousRemoteMemoryEnabled
+        TPipeConfig.useRemoteMemoryGlobally = previousUseRemoteMemoryGlobally
         sandbox.deleteRecursively()
     }
 
@@ -200,17 +204,77 @@ class ContextBankRemoteDeleteDiskTouchTest
         assertTrue(readEnteredBackend.isCompleted)
     }
 
+    /** Failed remote metadata delete must preserve REMOTE mode so retry cleans the remote sidecar. */
+    @Test
+    fun failedRemoteMetadataDeletePreservesStorageModeAndAllowsRetry() = runBlocking {
+        TPipeConfig.useRemoteMemoryGlobally = false
+        val backend = RecordingRemoteBackend()
+        backend.contextWindows[contextKey] = ContextWindow()
+        backend.todoLists[todoKey] = TodoList()
+        backend.metadata[ContextResourceKind.CONTEXT_WINDOW to contextKey] = ContextResourceMetadata(
+            resourceKind = ContextResourceKind.CONTEXT_WINDOW,
+            resourceId = contextKey
+        )
+        backend.metadata[ContextResourceKind.TODO_LIST to todoKey] = ContextResourceMetadata(
+            resourceKind = ContextResourceKind.TODO_LIST,
+            resourceId = todoKey
+        )
+        backend.failNextContextMetadataDelete = true
+        backend.failNextTodoMetadataDelete = true
+
+        ContextBank.setRemotePersistenceBackend(backend)
+        ContextBank.setStorageMode(contextKey, StorageMode.REMOTE)
+        ContextBank.setStorageMode(todoKey, StorageMode.REMOTE)
+
+        assertFailsWith<IllegalStateException> {
+            ContextBank.deleteContextWindowSuspend(contextKey)
+        }
+
+        assertFailsWith<IllegalStateException> {
+            ContextBank.deleteTodoListSuspend(todoKey)
+        }
+
+        assertEquals(StorageMode.REMOTE, ContextBank.getStorageMode(contextKey))
+        assertEquals(StorageMode.REMOTE, ContextBank.getStorageMode(todoKey))
+        assertTrue(backend.metadata.containsKey(ContextResourceKind.CONTEXT_WINDOW to contextKey))
+        assertTrue(backend.metadata.containsKey(ContextResourceKind.TODO_LIST to todoKey))
+
+        // Retrying delete now cleans the remote metadata sidecar and allows clean REMOTE re-creation.
+        assertTrue(ContextBank.deleteContextWindowSuspend(contextKey))
+        assertTrue(ContextBank.deleteTodoListSuspend(todoKey))
+        assertFalse(backend.metadata.containsKey(ContextResourceKind.CONTEXT_WINDOW to contextKey))
+        assertFalse(backend.metadata.containsKey(ContextResourceKind.TODO_LIST to todoKey))
+
+        ContextBank.createContextWindowSuspend(
+            contextKey,
+            ContextResourceMetadata(resourceKind = ContextResourceKind.CONTEXT_WINDOW, resourceId = contextKey),
+            ContextWindow(),
+            mode = StorageMode.REMOTE
+        )
+        ContextBank.createTodoListSuspend(
+            todoKey,
+            ContextResourceMetadata(resourceKind = ContextResourceKind.TODO_LIST, resourceId = todoKey),
+            TodoList(),
+            mode = StorageMode.REMOTE
+        )
+        assertTrue(backend.contextWindows.containsKey(contextKey))
+        assertTrue(backend.todoLists.containsKey(todoKey))
+    }
+
     /** Recording fake backend for delete-path tests. */
     private class RecordingRemoteBackend(
         private val onDeleteContext: (suspend () -> Unit)? = null,
         private val onGetContext: (suspend () -> Unit)? = null
-    ) : ContextPersistenceBackend
+    ) : ContextPersistenceBackend, ContextResourceMetadataBackend
     {
         override val id: String = "remote-delete-disk-fake"
         val contextWindows = mutableMapOf<String, ContextWindow>()
         val todoLists = mutableMapOf<String, TodoList>()
+        val metadata = mutableMapOf<Pair<ContextResourceKind, String>, ContextResourceMetadata>()
         var failNextContextDelete = false
         var failNextTodoDelete = false
+        var failNextContextMetadataDelete = false
+        var failNextTodoMetadataDelete = false
 
         override suspend fun getContextWindow(key: String): ContextWindow?
         {
@@ -256,5 +320,42 @@ class ContextBankRemoteDeleteDiskTouchTest
         }
 
         override suspend fun listTodoListKeys(): List<String> = todoLists.keys.toList()
+
+        override suspend fun getResourceMetadata(kind: ContextResourceKind, key: String): ContextResourceMetadata?
+        {
+            return metadata[kind to key]
+        }
+
+        override suspend fun putResourceMetadata(kind: ContextResourceKind, key: String, metadata: ContextResourceMetadata)
+        {
+            this.metadata[kind to key] = metadata
+        }
+
+        override suspend fun deleteResourceMetadata(kind: ContextResourceKind, key: String): Boolean
+        {
+            if(kind == ContextResourceKind.CONTEXT_WINDOW && failNextContextMetadataDelete)
+            {
+                failNextContextMetadataDelete = false
+                throw IllegalStateException("simulated context metadata delete failure")
+            }
+
+            if(kind == ContextResourceKind.TODO_LIST && failNextTodoMetadataDelete)
+            {
+                failNextTodoMetadataDelete = false
+                throw IllegalStateException("simulated todo metadata delete failure")
+            }
+
+            return metadata.remove(kind to key) != null
+        }
+
+        override suspend fun resourceExists(kind: ContextResourceKind, key: String): Boolean
+        {
+            return when(kind)
+            {
+                ContextResourceKind.CONTEXT_WINDOW -> contextWindows.containsKey(key) || metadata.containsKey(kind to key)
+                ContextResourceKind.TODO_LIST -> todoLists.containsKey(key) || metadata.containsKey(kind to key)
+                else -> metadata.containsKey(kind to key)
+            }
+        }
     }
 }
