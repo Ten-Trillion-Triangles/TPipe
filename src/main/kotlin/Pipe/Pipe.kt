@@ -40,7 +40,6 @@ import com.TTT.Pipeline.PathDescriptionList
 import com.TTT.Pipeline.PathRequest
 import com.TTT.PipeContextProtocol.PcpContext
 import com.TTT.Pipeline.Pipeline
-import com.TTT.Native.TpipeNative
 import com.TTT.Structs.PipeSettings
 import com.TTT.Structs.ReasoningRoundDirective
 import com.TTT.Structs.ReasoningRoundMode
@@ -1306,6 +1305,34 @@ internal fun buildMultiPathInjection(
             |If you cannot make progress, pick a path whose purpose is to ask the user for clarification.
             |
             """.trimMargin()
+}
+
+/**
+ * Thread-local marker for native-ABI settings snapshots so [Pipe.toPipeSettings] and
+ * [Pipe.applyPipeSettings] can use generated serialization instead of Kotlin reflection
+ * while preserving ordinary JVM `deepCopy()` semantics.
+ */
+internal object NativeAbiSettingsScope
+{
+    private val active = ThreadLocal.withInitial { false }
+
+    /** Return whether the current thread is inside an ABI settings snapshot operation. */
+    fun isActive(): Boolean = active.get()
+
+    /** Execute [block] with the native-ABI settings snapshot marker enabled. */
+    inline fun <T> withActive(block: () -> T): T
+    {
+        val previous = active.get()
+        active.set(true)
+        return try
+        {
+            block()
+        }
+        finally
+        {
+            active.set(previous)
+        }
+    }
 }
 
 @kotlinx.serialization.Serializable
@@ -9607,7 +9634,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
      */
     fun toPipeSettings(): PipeSettings
     {
-        val nativeAbiSettingsApplication = TpipeNative.isNativeAbiSettingsApplication()
+        val nativeAbiSettingsApplication = NativeAbiSettingsScope.isActive()
         val settings = PipeSettings(
             pipeName = pipeName,
             provider = provider,
@@ -9686,7 +9713,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
         // decoded settings instance to more than one leaf, and assigning its mutable nested values directly would
         // make those leaves share state. This copy is limited to ABI-decoded, serializable state; ordinary JVM
         // callers retain the reflection-based deepCopy() below, including its body-property semantics.
-        val snapshot = if (TpipeNative.isNativeAbiSettingsApplication())
+        val snapshot = if (NativeAbiSettingsScope.isActive())
         {
             detachPipeSettingsForNativeAbi(settings)
         }

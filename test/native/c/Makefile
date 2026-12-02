@@ -1,6 +1,6 @@
 # TPipe GraalVM Native ABI — C test build
 #
-# Builds the C smoke test against the .so produced by `./gradlew tpipeAbiSharedLibrary`.
+# Builds the C smoke test against the .so produced by `./gradlew :TPipe-Native:tpipeAbiSharedLibrary`.
 # Usage:
 #   make            # builds test_tpipe_abi
 #   make test       # builds and runs
@@ -360,7 +360,7 @@ test-p2p-interface-objects-lldb: p2p-interface-objects
 		-s ../lldb/p2p_interface_object_handles.lldb
 
 reflection-prefix-image:
-	cd ../../.. && ./gradlew tpipeAbiSharedLibrary \
+	cd ../../.. && ./gradlew :TPipe-Native:tpipeAbiSharedLibrary \
 		-PtpipeAbi.includeReflectionTestFixtures=true \
 		-PtpipeAbi.reflectionPrefixes=$(REFLECTION_PREFIXES) \
 		-PtpipeAbi.outputDirectory=$(abspath $(REFLECTION_PREFIX_IMAGE_DIR))

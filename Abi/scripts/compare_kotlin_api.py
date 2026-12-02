@@ -12,7 +12,7 @@ import sys
 from typing import Iterable
 
 
-IGNORED_MODULES = {"agentcore-live-smoke"}
+IGNORED_MODULES = {"agentcore-live-smoke", "TPipe-Native"}
 TYPE_LINE = re.compile(r"^public .*\bclass\s+([^\s:{]+)")
 
 

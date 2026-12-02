@@ -1,7 +1,6 @@
 package com.TTT.Context
 
 import com.TTT.Config.TPipeConfig
-import com.TTT.Native.NativeBridge
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -182,7 +181,6 @@ class ContextBankStorageModeTest
         {
             ContextBank.setStorageMode(key, StorageMode.REMOTE)
             assertTrue(ContextBank.hasRemoteStorageMode())
-            assertEquals(1, NativeBridge.contextBankHasRemoteStorageMode())
         }
         finally
         {

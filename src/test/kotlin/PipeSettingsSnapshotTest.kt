@@ -511,7 +511,7 @@ class PipeSettingsSnapshotTest
         val first = SnapshotPipe()
         val second = SnapshotPipe()
 
-        com.TTT.Native.TpipeNative.withNativeAbiSettingsApplication {
+        com.TTT.Pipe.NativeAbiSettingsScope.withActive {
             first.applyPipeSettings(source)
             second.applyPipeSettings(source)
         }
@@ -548,7 +548,7 @@ class PipeSettingsSnapshotTest
         )
         val target = SnapshotPipe()
 
-        com.TTT.Native.TpipeNative.withNativeAbiSettingsApplication {
+        com.TTT.Pipe.NativeAbiSettingsScope.withActive {
             target.applyPipeSettings(source)
         }
 
@@ -604,7 +604,7 @@ class PipeSettingsSnapshotTest
         )
         val target = SnapshotPipe()
 
-        com.TTT.Native.TpipeNative.withNativeAbiSettingsApplication {
+        com.TTT.Pipe.NativeAbiSettingsScope.withActive {
             target.applyPipeSettings(source)
         }
 

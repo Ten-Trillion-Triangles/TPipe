@@ -14,8 +14,9 @@ This directory contains the spec set, plan, and reports for the TPipe GraalVM Na
   - [`graalvm-abi-callback-bridge.md`](specs/graalvm-abi-callback-bridge.md) — how C function pointers are bridged into the JVM
 - **Cycle plan:** [REVIEW-abi-cycle-1.md](REVIEW-abi-cycle-1.md) — what cycle 1 ships, what's deferred, how to verify
 - **Source layout:**
-  - `src/main/kotlin/com/TTT/Native/` — Kotlin shim layer (TpipeNative, NativeBridge, TpipeAbiFeature, HandleTypes, HandleRegistry, CallbackRegistry)
-  - `src/main/java/com/TTT/Native/` — Java bootstrap and hosted Native Image features (TPipeBootstrap with @CEntryPoint, reflection/foreign registration, ErrorCode)
+  - `TPipe-Native/src/main/kotlin/com/TTT/Native/` — Kotlin shim layer (TpipeNative, NativeBridge, TpipeAbiFeature, HandleTypes, HandleRegistry, CallbackRegistry)
+  - `TPipe-Native/src/main/java/com/TTT/Native/` — Java bootstrap and hosted Native Image features (TPipeBootstrap with @CEntryPoint, reflection/foreign registration, ErrorCode)
+  - `TPipe-Native/build.gradle.kts` — GraalVM Native Image build, feature-selection (`:TPipe-Native:generateTpipeAbiBootstrap`, `:TPipe-Native:tpipeAbiSharedLibrary`)
   - `test/native/c/` — C public header, smoke test, Makefile
   - `test/native/lldb/` — LLDB harness
 - **Build:** [`../build-abi.sh`](../build-abi.sh) — invokes `native-image --shared`

@@ -46,7 +46,7 @@ GRADLE_REFLECTION_CLASSPATH=()
 if [ -n "${TPIPE_ABI_REFLECTION_CLASSPATH:-}" ]; then
     GRADLE_REFLECTION_CLASSPATH=("-PtpipeAbi.reflectionClasspath=${TPIPE_ABI_REFLECTION_CLASSPATH}")
 fi
-"$ROOT/gradlew" tpipeAbiSharedLibrary --no-daemon --console=plain \
+"$ROOT/gradlew" :TPipe-Native:tpipeAbiSharedLibrary --no-daemon --console=plain \
     -PtpipeAbi.outputDirectory="$OUTPUT_DIR" \
     -PtpipeAbi.outputBaseName="$ABI_BASE_NAME" \
     "${GRADLE_REFLECTION_PREFIXES[@]}" \

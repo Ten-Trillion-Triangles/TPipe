@@ -57,11 +57,8 @@ object TpipeNative {
     private val pendingProviderCleanupLock = Any()
     private val pendingProviderCleanup = java.util.IdentityHashMap<Pipe, Throwable>()
 
-    /** Marks the current call as applying a freshly decoded snapshot from the native ABI. */
-    private val nativeAbiSettingsApplication = ThreadLocal.withInitial { false }
-
     /** Whether the current thread is in the ABI-only settings application path. */
-    internal fun isNativeAbiSettingsApplication(): Boolean = nativeAbiSettingsApplication.get()
+    internal fun isNativeAbiSettingsApplication(): Boolean = com.TTT.Pipe.NativeAbiSettingsScope.isActive()
 
     /**
      * Marks a native-ABI settings propagation while retaining the JVM copy contract.
@@ -71,15 +68,8 @@ object TpipeNative {
      * detach a copy for each leaf in this scope, avoiding Kotlin reflection while preventing nested mutable state
      * from being shared. Ordinary JVM callers remain on the original reflection-based deepCopy() implementation.
      */
-    internal fun <T> withNativeAbiSettingsApplication(block: () -> T): T {
-        val previous = nativeAbiSettingsApplication.get()
-        nativeAbiSettingsApplication.set(true)
-        return try {
-            block()
-        } finally {
-            nativeAbiSettingsApplication.set(previous)
-        }
-    }
+    internal fun <T> withNativeAbiSettingsApplication(block: () -> T): T =
+        com.TTT.Pipe.NativeAbiSettingsScope.withActive(block)
 
     /** Retain a provider target when ABI resource cleanup fails after handle release. */
     internal fun recordPendingProviderCleanup(pipe: Pipe, failure: Throwable) {
