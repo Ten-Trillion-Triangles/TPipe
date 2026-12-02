@@ -5,9 +5,14 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 class AbiHeaderFixedWidthTest {
+    private fun nativeCFile(relativePath: String): File {
+        val direct = File(relativePath)
+        return if (direct.exists()) direct else File("..", relativePath)
+    }
+
     @Test
     fun entryPointDeclarationsDoNotUsePlatformSizedCLong() {
-        val header = File("test/native/c/graalvm_abi.h")
+        val header = nativeCFile("test/native/c/graalvm_abi.h")
         assertTrue(header.isFile, "Expected checked-in C ABI header at ${header.absolutePath}")
 
         val platformSizedDeclarations = header.readLines().filter { line ->
@@ -27,7 +32,7 @@ class AbiHeaderFixedWidthTest {
 
     @Test
     fun nativeCTestSourcesDoNotUsePlatformSizedCLong() {
-        val sourceRoot = File("test/native/c")
+        val sourceRoot = nativeCFile("test/native/c")
         assertTrue(sourceRoot.isDirectory, "Expected native C test sources at ${sourceRoot.absolutePath}")
 
         val commentsAndLiterals = Regex("""/\*[\s\S]*?\*/|//[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")

@@ -49,7 +49,9 @@ class LocalContextPersistenceAbiSurfaceTest
             assertTrue(required.none(generatedSymbols::contains), "Memory-disabled inventory retained saved-page symbols")
         }
 
-        val header = Files.readString(java.nio.file.Path.of("test/native/c/graalvm_abi.h"))
+        val directHeader = java.nio.file.Path.of("test/native/c/graalvm_abi.h")
+        val headerPath = if(Files.exists(directHeader)) directHeader else java.nio.file.Path.of("../test/native/c/graalvm_abi.h")
+        val header = Files.readString(headerPath)
         val missingPrototypes = required - required.filter { header.contains(it) }.toSet()
         assertTrue(missingPrototypes.isEmpty(), "Saved-page C declarations are missing: $missingPrototypes")
     }
