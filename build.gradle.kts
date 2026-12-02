@@ -137,6 +137,7 @@ dependencies {
     implementation(kotlin("scripting-common"))
     implementation(kotlin("scripting-jvm"))
     implementation(kotlin("scripting-jvm-host"))
+    implementation(kotlin("reflect"))
 
     // Logging
     implementation(libs.logback.classic)

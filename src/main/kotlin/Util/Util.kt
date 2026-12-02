@@ -6,7 +6,6 @@ import com.TTT.P2P.P2PInterface
 import com.TTT.Pipeline.Pipeline
 import com.TTT.Context.ConverseHistory
 import com.TTT.Pipe.DummyPipe
-import org.graalvm.nativeimage.ImageInfo
 import kotlinx.coroutines.*
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -1276,23 +1275,36 @@ fun deepCopyInternal(
 
         if (observationNode != null) observationScope!!.observation.complete(observationNode, result)
         result
-    } catch (failure: org.graalvm.nativeimage.MissingReflectionRegistrationError) {
-        if (observationNode != null) observationScope!!.observation.noteFailure(observationNode, failure)
-        throw failure
     } catch (failure: java.lang.reflect.InvocationTargetException) {
         var cause: Throwable = failure
         while (cause is java.lang.reflect.InvocationTargetException && cause.targetException !== cause) {
             cause = cause.targetException
         }
-        val registrationFailure = cause as? org.graalvm.nativeimage.MissingReflectionRegistrationError
-        if (observationNode != null && registrationFailure != null) {
-            observationScope!!.observation.noteFailure(observationNode, registrationFailure)
-            throw registrationFailure
+        if (observationNode != null && isMissingReflectionRegistrationError(cause)) {
+            observationScope!!.observation.noteFailure(observationNode, cause)
+            throw cause
+        }
+        throw failure
+    } catch (failure: Throwable) {
+        if (observationNode != null && isMissingReflectionRegistrationError(failure)) {
+            observationScope!!.observation.noteFailure(observationNode, failure)
         }
         throw failure
     } finally {
         if (observationNode != null) observationScope!!.observation.leave(observationNode)
     }
+}
+
+private fun isNativeImageCode(): Boolean =
+    System.getProperty("org.graalvm.nativeimage.imagecode") != null
+
+private fun isMissingReflectionRegistrationError(failure: Throwable?): Boolean {
+    var current = failure
+    while (current != null) {
+        if (current.javaClass.name == "org.graalvm.nativeimage.MissingReflectionRegistrationError") return true
+        current = current.cause
+    }
+    return false
 }
 
 /**
@@ -1637,7 +1649,7 @@ private fun isDataClassForClone(value: Any): Boolean
     // Native Image because their implementation metadata is not part of the application reflection set.
     // They are collection values, not user data classes; classify them directly without weakening metadata
     // failures for application classes or changing data classes that implement collection interfaces.
-    if (ImageInfo.inImageCode() &&
+    if (isNativeImageCode() &&
         (value is Collection<*> || value is Map<*, *>) &&
         value.javaClass.name.startsWith("kotlin.collections."))
     {
