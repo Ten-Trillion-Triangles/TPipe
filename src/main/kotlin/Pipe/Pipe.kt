@@ -9741,11 +9741,10 @@ abstract class Pipe : P2PInterface, ProviderInterface
         snapshot.model?.let { setModel(it) }
         snapshot.promptMode?.let { setPromptMode(it) }
 
-        snapshot.supportsNativeJson?.let { supportsNativeJson = it }
-
         snapshot.multimodalInput?.let { setMultimodalInput(it) }
         snapshot.jsonInput?.let { setJsonInput(it) }
         snapshot.jsonOutput?.let { setJsonOutput(it) }
+        snapshot.supportsNativeJson?.let { supportsNativeJson = it }
         snapshot.pcpContext?.let { setPcPContext(it) }
         snapshot.systemPrompt?.let { setSystemPrompt(it) }
         snapshot.userPrompt?.let { setUserPrompt(it) }

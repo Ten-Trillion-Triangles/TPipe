@@ -2,6 +2,7 @@ package genericOpenAIPipe
 
 import com.TTT.Pipe.Pipe
 import com.TTT.P2P.P2PException
+import com.TTT.Structs.PipeSettings
 import com.TTT.Util.deserialize
 import com.TTT.Util.serialize
 import genericOpenAIPipe.env.*
@@ -1430,8 +1431,15 @@ fun testPresencePenaltySerialization()
 
 class GenericOpenAIPipeWireFormatTest
 {
+    private fun readResponseFormat(pipe: GenericOpenAIPipe): ResponseFormat?
+    {
+        return pipe::class.java.getDeclaredField("responseFormat")
+            .apply { isAccessible = true }
+            .get(pipe) as ResponseFormat?
+    }
+
     @Test
-    fun onApplySystemPromptComplete_setsJsonObjectWhenJsonOutputPresent()
+    fun onApplySystemPromptComplete_noOpWhenPromptInjectionActiveViaSetJsonOutput()
     {
         val pipe = GenericOpenAIPipe().apply {
             setSystemPrompt("base")
@@ -1439,10 +1447,50 @@ class GenericOpenAIPipeWireFormatTest
             applySystemPrompt()
         }
 
-        val rf = pipe::class.java.getDeclaredField("responseFormat")
-            .apply { isAccessible = true }
-            .get(pipe) as ResponseFormat?
-        assertNotNull(rf, "responseFormat should be auto-set when jsonOutput is non-empty")
+        assertEquals(
+            null,
+            readResponseFormat(pipe),
+            "responseFormat should stay null when setJsonOutput activates TPipe prompt injection (supportsNativeJson = false)"
+        )
+    }
+
+    @Test
+    fun onApplySystemPromptComplete_noOpWhenRequireJsonPromptInjectionCalled()
+    {
+        val genericPipe = GenericOpenAIPipe().apply {
+            setSystemPrompt("base")
+            requireJsonPromptInjection()
+            setJsonOutput("""{"pathName":"example_string"}""")
+            applySystemPrompt()
+        }
+        assertEquals(null, readResponseFormat(genericPipe))
+
+        val mantlePipe = GenericOpenAIPipe().apply {
+            setBedrockMantle("us-east-1", "google.gemma-4-31b")
+            setSystemPrompt("base")
+            requireJsonPromptInjection()
+            setJsonOutput("""{"pathName":"example_string"}""")
+            applySystemPrompt()
+        }
+        assertEquals(null, readResponseFormat(mantlePipe))
+    }
+
+    @Test
+    fun onApplySystemPromptComplete_setsJsonObjectWhenSupportsNativeJsonTrueAndJsonOutputPresent()
+    {
+        val pipe = GenericOpenAIPipe().apply {
+            applyPipeSettings(
+                PipeSettings(
+                    systemPrompt = "base",
+                    jsonOutput = """{"a":1}""",
+                    supportsNativeJson = true
+                )
+            )
+            applySystemPrompt()
+        }
+
+        val rf = readResponseFormat(pipe)
+        assertNotNull(rf, "responseFormat should be auto-set when supportsNativeJson is true and jsonOutput is non-empty")
         assertEquals("json_object", rf.type)
         assertEquals(null, rf.jsonSchema)
     }
@@ -1450,8 +1498,9 @@ class GenericOpenAIPipeWireFormatTest
     @Test
     fun onApplySystemPromptComplete_noOpWhenResponseFormatAlreadySet()
     {
-        val pipe = GenericOpenAIPipe().apply {
+        val schemaPipe = GenericOpenAIPipe().apply {
             setSystemPrompt("base")
+            requireJsonPromptInjection()
             setJsonOutput("""{"pathName":"x","pathSchema":"y"}""")
             setResponseFormat(
                 "json_schema",
@@ -1459,11 +1508,21 @@ class GenericOpenAIPipeWireFormatTest
             applySystemPrompt()
         }
 
-        val rf = pipe::class.java.getDeclaredField("responseFormat")
-            .apply { isAccessible = true }
-            .get(pipe) as ResponseFormat
-        assertEquals("json_schema", rf.type)
-        // User-set response_format wins over auto-derived.
+        val schemaRf = readResponseFormat(schemaPipe)
+        assertNotNull(schemaRf)
+        assertEquals("json_schema", schemaRf.type)
+
+        val jsonObjectPipe = GenericOpenAIPipe().apply {
+            setSystemPrompt("base")
+            requireJsonPromptInjection()
+            setJsonOutput("""{"pathName":"x"}""")
+            setResponseFormat("json_object")
+            applySystemPrompt()
+        }
+
+        val jsonObjectRf = readResponseFormat(jsonObjectPipe)
+        assertNotNull(jsonObjectRf)
+        assertEquals("json_object", jsonObjectRf.type)
     }
 
     @Test
@@ -1471,34 +1530,46 @@ class GenericOpenAIPipeWireFormatTest
     {
         val pipe = GenericOpenAIPipe()
             .setSystemPrompt("base")
-            .applySystemPrompt()
+            .applySystemPrompt() as GenericOpenAIPipe
 
-        val rf = pipe::class.java.getDeclaredField("responseFormat")
-            .apply { isAccessible = true }
-            .get(pipe)
-        assertEquals(null, rf, "responseFormat should be null when jsonOutput is empty")
+        assertEquals(null, readResponseFormat(pipe), "responseFormat should be null when jsonOutput is empty")
     }
 
     @Test
-    fun onApplySystemPromptComplete_noOpWhenSupportsNativeJson()
+    fun onApplySystemPromptComplete_clearsAutoDerivedFormatWhenPromptInjectionEnabledLater()
     {
         val pipe = GenericOpenAIPipe().apply {
-            setSystemPrompt("base")
-            setJsonOutput("""{"a":1}""")
+            applyPipeSettings(
+                PipeSettings(
+                    systemPrompt = "base",
+                    jsonOutput = """{"a":1}""",
+                    supportsNativeJson = true
+                )
+            )
+            applySystemPrompt()
         }
+        assertEquals("json_object", readResponseFormat(pipe)?.type)
 
-        // Manually flip supportsNativeJson to true to simulate a provider-native pipe.
-        val field = pipe::class.java.superclass.getDeclaredField("supportsNativeJson")
-        field.isAccessible = true
-        field.setBoolean(pipe, true)
+        pipe.requireJsonPromptInjection()
 
-        // Now apply the system prompt with the native-JSON flag enabled.
+        val buildGenericRequest = GenericOpenAIPipe::class.java.getDeclaredMethod(
+            "buildGenericRequest",
+            List::class.java,
+            Boolean::class.javaPrimitiveType
+        ).apply { isAccessible = true }
+        val wireRequest = buildGenericRequest.invoke(
+            pipe,
+            listOf(ChatMessage(role = "user", content = MessageContent.TextContent("hi"))),
+            false
+        ) as GenericOpenAIChatRequest
+        assertEquals(
+            null,
+            wireRequest.responseFormat,
+            "buildGenericRequest must omit stale auto-derived responseFormat once prompt injection is enabled"
+        )
+
         pipe.applySystemPrompt()
-
-        val rf = pipe::class.java.getDeclaredField("responseFormat")
-            .apply { isAccessible = true }
-            .get(pipe)
-        assertEquals(null, rf, "responseFormat should be null when supportsNativeJson is true")
+        assertEquals(null, readResponseFormat(pipe))
     }
 
     @Test

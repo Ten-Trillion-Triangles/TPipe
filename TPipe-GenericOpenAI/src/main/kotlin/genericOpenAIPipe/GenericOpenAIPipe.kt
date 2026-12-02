@@ -229,6 +229,13 @@ class GenericOpenAIPipe : Pipe()
     private var responseFormat: ResponseFormat? = null
 
     /**
+     * Tracks whether [responseFormat] was auto-derived from `jsonOutput` in
+     * [onApplySystemPromptComplete] rather than explicitly set by the caller.
+     */
+    @kotlinx.serialization.Transient
+    private var responseFormatAutoDerived: Boolean = false
+
+    /**
      * Whether to enable structured outputs via json_schema.
      */
     @kotlinx.serialization.Transient
@@ -442,7 +449,7 @@ class GenericOpenAIPipe : Pipe()
         tools = tools,
         toolChoice = toolChoice,
         parallelToolCalls = parallelToolCalls,
-        responseFormat = responseFormat,
+        responseFormat = if(responseFormatAutoDerived && !shouldAutoDeriveWireJsonObject()) null else responseFormat,
         structuredOutputs = structuredOutputs,
         modalities = modalities,
         reasoning = reasoningConfig,
@@ -570,29 +577,54 @@ class GenericOpenAIPipe : Pipe()
     fun setResponseFormat(type: String, jsonSchema: kotlinx.serialization.json.JsonObject? = null): GenericOpenAIPipe
     {
         responseFormat = ResponseFormat(type = type, jsonSchema = jsonSchema)
+        responseFormatAutoDerived = false
         return this
     }
 
     /**
-     * Wire-format completion hook — translates TPipe's pipe.jsonOutput (and related
-     * pipe-level state) into the OpenAI/Anthropic-compatible response_format field
-     * so the provider API enforces JSON-mode at the wire instead of relying on
-     * prompt-only instructions.
+     * Narrow escape hatch for specific models or providers that strictly
+     * mandate wire-level `response_format` to function even when TPipe
+     * prompt-injection (`supportsNativeJson = false`) is active.
      *
-     * If the user already called [setResponseFormat] explicitly, that wins. If the
-     * pipe advertises native JSON support ([supportsNativeJson] = true), no wire
-     * format is set. Otherwise, when pipe.jsonOutput is non-empty we set
-     * response_format to type "json_object" (the wire-level knob MiniMax-M2.7 and
-     * OpenAI-compatible chat-completions endpoints honor to lock the LLM into
-     * emitting valid JSON).
+     * Defaults to `false` so parent [Pipe] settings and caller intent always win.
+     */
+    private fun providerRequiresWireJsonFormat(): Boolean = false
+
+    private fun shouldAutoDeriveWireJsonObject(): Boolean =
+        jsonOutput.isNotBlank() && (supportsNativeJson || providerRequiresWireJsonFormat())
+
+    private fun clearAutoDerivedResponseFormatIfNeeded()
+    {
+        if(responseFormatAutoDerived)
+        {
+            responseFormat = null
+            responseFormatAutoDerived = false
+        }
+    }
+
+    /**
+     * Wire-format completion hook — honors the parent [Pipe] contract for
+     * native JSON vs. TPipe prompt-injected JSON:
+     *
+     * - If the caller explicitly called [setResponseFormat], that always wins.
+     * - If `supportsNativeJson` is `false` (the caller or [setJsonOutput] /
+     *   [requireJsonPromptInjection] / [enableHarnessMode] selected TPipe's
+     *   prompt-injection JSON system), no wire-level `response_format` is
+     *   injected unless [providerRequiresWireJsonFormat] explicitly mandates it.
+     * - If `supportsNativeJson` is `true` and `jsonOutput` is non-blank,
+     *   translate `jsonOutput` into `response_format = {"type": "json_object"}`.
      */
     override fun onApplySystemPromptComplete()
     {
-        if(responseFormat != null) return
-        if(supportsNativeJson) return
-        if(jsonOutput.isBlank()) return
+        if(responseFormat != null && !responseFormatAutoDerived) return
+        if(!shouldAutoDeriveWireJsonObject())
+        {
+            clearAutoDerivedResponseFormatIfNeeded()
+            return
+        }
 
         responseFormat = ResponseFormat(type = "json_object", jsonSchema = null)
+        responseFormatAutoDerived = true
     }
 
     /**
