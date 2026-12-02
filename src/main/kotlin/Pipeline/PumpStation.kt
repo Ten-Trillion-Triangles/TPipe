@@ -304,6 +304,11 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
         internalAgent?.clearStreamingCallbacksRecursive()
     }
 
+    override suspend fun abortRecursive()
+    {
+        internalAgent?.abortRecursive()
+    }
+
     /**
      * Name of the path. Used by the [PumpStation] harnesses to locate this path when signals are sent to it
      * from the dispatcher agent.
@@ -717,6 +722,21 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
             }
         }
     }
+
+    /**
+     * Applies station-level default truncation settings without replacing explicit
+     * settings configured directly on this path.
+     */
+    internal fun applyDefaultTruncationSettings(settings: TruncationSettings?)
+    {
+        if(truncationSettings == null && settings != null)
+        {
+            truncationSettings = settings
+        }
+    }
+
+    /** Internal accessor for verifying inherited path truncation settings in tests. */
+    internal fun getTruncationSettingsInternal(): TruncationSettings? = truncationSettings
 
     /**
      * Marks this path as one that runs in the background when invoked by the harness.
@@ -1996,11 +2016,21 @@ suspend fun interruptNow(text: String)
     internal var goalAgentBuilderFunction: (suspend (harness: PumpStation) -> P2PInterface)? = null
 
     /**
-     * Optional post-success agent. Fires inside [runExitFlow] after the goal agent passes,
-     * or on the no-goal-agent / passPipeline-routed exit paths. Receives the goal agent's
-     * output (or the harness's exit-flow content when no goal agent is configured). Output
-     * becomes the harness's final deliverable on pass; a [MultimodalContent.terminatePipeline]
-     * result halts the harness with [PumpStationExitReason.JudgeComplete] without re-loop.
+     * Optional post-success agent. Fires inside [runExitFlow] after the goal
+     * agent passes, or on the no-goal-agent / passPipeline-routed exit paths.
+     * Receives the harness's pruned [turnHistory] (the same view judge/dispatch
+     * see) as its input — not the goal agent's output. The goal agent's job is
+     * to loop back and update turn history on compliance failure; the post-goal
+     * surface needs the full run context to do its work (schema enforcement,
+     * output shaping, cross-turn reasoning). May set
+     * [MultimodalContent.terminatePipeline] on its result to signal failure.
+     * Output becomes the harness's final deliverable on pass; a
+     * [MultimodalContent.terminatePipeline] result halts the harness with
+     * [PumpStationExitReason.JudgeComplete] without re-loop.
+     *
+     * Path output is NOT in the inline history by default; if your post-goal
+     * agent needs the path's actual [MultimodalContent], read it from
+     * `taskState.lastPathResult` inside a [postGoalFunction] lambda.
      *
      * @see [postGoalAgentBuilderFunction] for runtime override
      * @see [postGoalFunction] for the synchronous transform that precedes this agent
@@ -2014,10 +2044,18 @@ suspend fun interruptNow(text: String)
     internal var postGoalAgentBuilderFunction: (suspend (harness: PumpStation) -> P2PInterface)? = null
 
     /**
-     * Optional DITL function fired inside [runExitFlow] after the goal agent passes (or
-     * when no goal agent is configured and the harness is exiting through [runExitFlow]).
-     * Synchronous transform: receives the goal agent's output and returns a possibly-modified
-     * [MultimodalContent]. Precedes [postGoalAgent] when both are configured.
+     * Optional DITL function fired inside [runExitFlow] after the goal agent
+     * passes (or when no goal agent is configured and the harness is exiting
+     * through [runExitFlow]). Synchronous transform: receives the harness's
+     * pruned [turnHistory] content (the same input [postGoalAgent] will see)
+     * and returns a possibly-modified [MultimodalContent]. Precedes
+     * [postGoalAgent] when both are configured.
+     *
+     * Use this lambda to read `taskState.lastPathResult` and inject the path's
+     * actual output into the post-goal agent's input — the inline
+     * [CONVERSATION HISTORY] block does not contain the path's
+     * [MultimodalContent] directly (path execution stores a serialized form,
+     * not the raw object).
      */
     internal var postGoalFunction: (suspend (MultimodalContent, PumpStation) -> MultimodalContent)? = null
 
@@ -2203,12 +2241,6 @@ private fun pathKey(name: String): String = name.lowercase()
      * or async as turns are stored. Is injected if present, prior to the turn history in the agent's context.
      */
     internal var turnSummary = ""
-
-    /**
-     * If true, and the dispatch agent generates invalid json for a path request, throw an error, and
-     * exit the PumpStation harness on the spot.
-     */
-    private var stopHarnessOnInvalidPathRequest = false
 
     /**
      * Mirror of [PumpStationFailurePolicy.requirePathSelectionRationale].
@@ -2462,12 +2494,6 @@ private fun pathKey(name: String): String = name.lowercase()
     val failurePolicy = PumpStationFailurePolicy()
 
     /**
-     * Background event queue for async events from background paths, lorebook, and summary agents.
-     * The foreground loop drains this queue at safe phase boundaries.
-     */
-    private val backgroundEventQueue = Channel<PumpStationEvent>(Channel.UNLIMITED)
-
-    /**
      * When true, a MultiPath dispatch that fans out a batch of async paths
      * joins on an [AllPathsSettled] wait before returning to the loop —
      * making "wait for every path I called to return" a first-class mode.
@@ -2604,9 +2630,9 @@ private fun pathKey(name: String): String = name.lowercase()
     private var asyncJobsScopedToStation: Boolean = true
 
     /**
-     * Optional test observability hook. When set, every [PumpStationEvent] emitted via [emitEvent]
-     * is also dispatched synchronously to this observer. Used by tests to assert on event flow
-     * without having to drain the [backgroundEventQueue] channel.
+     * Optional test/developer observability hook. The atomic holder preserves the legacy
+     * replacement semantics of [setEventObserver] while allowing event publication to cross
+     * coroutine/thread boundaries safely.
      */
     @kotlinx.serialization.Transient
     private val eventObserver = java.util.concurrent.atomic.AtomicReference<((PumpStationEvent) -> Unit)?>(null)
@@ -3636,8 +3662,7 @@ private fun pathKey(name: String): String = name.lowercase()
     }
 
     /**
-     * Emits a PumpStation event. Called by inner PathObject to emit events
-     * from within path execution without needing backgroundEventQueue visibility.
+     * Emits a PumpStation event through the single publication path.
      */
     private fun emitEvent(event: PumpStationEvent)
     {
@@ -3825,14 +3850,10 @@ private fun pathKey(name: String): String = name.lowercase()
 
     //=====================================Group M accessors========================================================
     // Internal accessors so PumpStationLoop.kt extension functions (Group M: main
-    // loop wiring) can read the private [preInitAgent], [eventObserver],
-    // [backgroundEventQueue], and [maxTurns] fields. These fields are read
-    // by runPreInitPhase/runFinalizationPhase/runHarnessLoop/runTurn and
-    // drainBackgroundEventQueue.
+    // loop wiring) can read the private [preInitAgent] and [maxTurns] fields.
 
     internal val preInitAgentInternal get() = preInitAgent
     internal val eventObserverInternal get() = eventObserver.get()
-    internal val backgroundEventQueueInternal get() = backgroundEventQueue
     internal val maxTurnsInternal get() = maxTurns
 
     //=====================================Group O accessors========================================================
@@ -3868,7 +3889,7 @@ private fun pathKey(name: String): String = name.lowercase()
     // by external observers. tripKillSwitch() marks the harness as tripped and
     // also sets taskState so the loop exits on the next checkPauseGuards() call.
     // forceHalt() additionally wakes any suspended loop via notifyResume() and
-    // emits a HarnessFailed event on the background event queue.
+    // emits a HarnessFailed event through the synchronous event funnel.
 
     /**
      * Trip the kill switch. The harness will halt on the next checkPauseGuards() call.
@@ -3892,7 +3913,7 @@ private fun pathKey(name: String): String = name.lowercase()
      * Force the harness to halt. Use this as an emergency exit from a paused state.
      * Sets [PumpStationTaskState.exitReason], marks the task as [PumpStationStatus.Failed],
      * notifies the suspended loop to wake up and exit, and emits a [HarnessFailed] event
-     * on the [backgroundEventQueue].
+     * through the normal event publication path.
      */
     suspend fun forceHalt(reason: PumpStationExitReason)
     {
@@ -4239,6 +4260,7 @@ private fun pathKey(name: String): String = name.lowercase()
         path.setNativeOutputCaptureFunction(nativeOutputCaptureFunction)
         path.applyDefaultAgentBuilderFunction(agentBuilderFunction)
         path.applyDefaultExecutionFunction(executionFunction)
+        path.applyDefaultTruncationSettings(truncationSettings)
         pathList[pathKey(path.pathName)] = path
     }
 
@@ -7202,6 +7224,7 @@ private fun pathKey(name: String): String = name.lowercase()
         path.setNativeOutputCaptureFunction(nativeOutputCaptureFunction)
         path.applyDefaultAgentBuilderFunction(agentBuilderFunction)
         path.applyDefaultExecutionFunction(executionFunction)
+        path.applyDefaultTruncationSettings(truncationSettings)
         reservePaths[pathKey(path.pathName)] = path
         return this
     }

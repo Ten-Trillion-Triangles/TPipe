@@ -139,11 +139,15 @@ internal suspend fun PumpStation.refreshAgentInstances()
  */
 internal fun PumpStation.refreshPipelinesPrompts()
 {
-    applyPromptsToPipeline(judgeAgent, buildJudgeSystemPrompt(), buildJudgeFooter())
-    applyPromptsToPipeline(dispatchAgent, buildDispatchSystemPrompt(), buildDispatchFooter())
-    if (goalAgent is Pipeline)
-{
-        applyPromptsToPipeline(goalAgent as Pipeline, buildGoalSystemPrompt(), null)
+    val judgePrompt = customJudgeSystemPrompt ?: buildJudgeSystemPrompt()
+    val dispatchPrompt = customDispatchSystemPrompt ?: buildDispatchSystemPrompt()
+    val goalPrompt = customGoalSystemPrompt ?: buildGoalSystemPrompt()
+
+    applyPromptsToPipeline(judgeAgent, judgePrompt, buildJudgeFooter())
+    applyPromptsToPipeline(dispatchAgent, dispatchPrompt, buildDispatchFooter())
+    if(goalAgent is Pipeline)
+    {
+        applyPromptsToPipeline(goalAgent as Pipeline, goalPrompt, null)
     }
 }
 
@@ -3399,9 +3403,8 @@ internal suspend fun PumpStation.runPostGoalHook(inputContent: MultimodalContent
 //=========================================Group M: Main Loop Wiring================================================
 // The keystone methods that wire all phase helpers into a single harness loop.
 // runPreInitPhase runs once at the start, runHarnessLoop drives the turn loop,
-// runTurn runs a single iteration, runFinalizationPhase emits completion/failure
-// and returns the final content, and drainBackgroundEventQueue flushes queued
-// events to the synchronous observer.
+// runTurn runs a single iteration, and runFinalizationPhase emits
+// completion/failure before returning the final content.
 
 //=========================================Pre-Init Phase===========================================================
 
@@ -3745,7 +3748,7 @@ internal fun PumpStation.pruneRawTurnHistory()
 //=========================================Finalization Phase======================================================
 
 /**
- * Finalization phase. Drains any pending background events, awaits in-flight
+ * Finalization phase. Awaits in-flight
  * background jobs (bounded by [memoryUpdateTimeoutMs]), and runs a final
  * compaction if the context fill ratio is still above [compactionThreshold].
  * Emits either [HarnessCompleted] or [HarnessFailed] based on whether
@@ -3867,33 +3870,6 @@ internal suspend fun PumpStation.runFinalizationPhase(): MultimodalContent
     // lastPathResult (e.g. tests that wire paths without going through invokePath).
     return taskState.lastPathResult ?: (taskState.latestContent ?: MultimodalContent())
 }
-
-//=========================================Background Event Drain=================================================
-
-/**
- * Drain all events currently buffered in [backgroundEventQueue] and dispatch
- * each to the synchronous [eventObserver]. Runs synchronously (no coroutine
- * suspension) so it can be called from the finalization phase on the same
- * thread that produced the events.
- */
-internal fun PumpStation.drainBackgroundEventQueue()
-{
-    val observer = eventObserverInternal ?: return
-    while(true)
-{
-        val result = backgroundEventQueueInternal.tryReceive()
-        if(result.isSuccess)
-{
-            observer(result.getOrThrow())
-        }
-
-        else
-        {
-            break
-        }
-    }
-}
-
 
 /**
  * Read token usage from a [P2PInterface] when it is a [Pipeline]. Returns null for opaque

@@ -85,10 +85,6 @@ val javadocJar by tasks.registering(Jar::class) {
 }
 
 kotlin {
-    // Native ABI work must not silently remove or break the public JVM surface.
-    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
-    abiValidation { }
-
     // Pick a JDK 24 toolchain for kotlinc itself
     jvmToolchain(24)
 

@@ -912,7 +912,8 @@ class OpenRouterPipe : Pipe()
             promptCacheOptions = promptCacheOptions,
             metadata = openRouterMetadata,
             models = fallbackModels,
-            stopServerToolsWhen = stopServerToolsWhen
+            stopServerToolsWhen = stopServerToolsWhen,
+            modalities = modalities
         )
     }
 

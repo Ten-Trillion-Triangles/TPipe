@@ -292,7 +292,7 @@ data class PipeSettings(
     )
 
     /** Preserves the old copy/copy$default descriptors and carries forward the new role value. */
-    @Deprecated("Binary compatibility bridge")
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     fun copy(
         pipeName: String? = this.pipeName,
         provider: ProviderName? = this.provider,

@@ -1173,10 +1173,12 @@ object P2PRegistry
                     {
                         val preExistingAgents = agentListMutex.withLock { Agents.toMap() }
 
-                        val freshInstance = if(agent.factory != null)
+                        val effectiveFactory = agent.factory ?: factory
+                        val freshInstance = if(effectiveFactory != null)
                         {
-                            agent.factory!!.invoke()
+                            effectiveFactory.invoke()
                         }
+
                         else
                         {
                             val clone = cloneInstance(agent.container)

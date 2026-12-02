@@ -1,5 +1,6 @@
 package com.TTT.PipeContextProtocol
 
+import com.TTT.Context.ContextAccessDeniedException
 import java.lang.reflect.InvocationTargetException
 import kotlinx.coroutines.CancellationException
 import kotlin.reflect.*
@@ -230,24 +231,12 @@ class LambdaFunction<T>(
         catch(e: InvocationTargetException)
         {
             val cause = e.targetException ?: e.cause
-            var causeType: Class<*>? = cause?.javaClass
-            var isContextAccessDenied = false
-            while(causeType != null)
+            when(cause)
             {
-                if(causeType.name == "com.TTT.Context.ContextAccessDeniedException")
-                {
-                    isContextAccessDenied = true
-                    break
-                }
-
-                causeType = causeType.superclass
+                is ContextAccessDeniedException -> throw cause
+                is CancellationException -> throw cause
+                else -> throw e
             }
-
-            if(cause != null && (cause is CancellationException || isContextAccessDenied))
-            {
-                throw cause
-            }
-            throw e
         }
     }
     

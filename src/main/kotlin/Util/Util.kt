@@ -852,19 +852,7 @@ inline fun <reified T : Any> T.deepCopy(): T
 }
 
 /**
-internal fun takeObservedDeepCopy(
-    source: Any,
-    declaredType: KClass<*> = source::class,
-    allowManualFallback: Boolean = false,
-): Any? = deepCopyObservationScope.get()?.observation?.take(source, declaredType, allowManualFallback)
-
-/**
- * Maximum recursion depth for [deepCopyInternal] before bailing out to a shared-by-reference
- * fallback. Higher than [CLONE_RECURSION_CAP] because deepCopy runs on whole-content graphs
- * (MultimodalContent -> context/miniBank/tools -> nested maps -> snapshot levels) where 16 is too
- * tight; 64 still bounds any blowup while leaving generous headroom.
- */
-private const val DEEP_COPY_RECURSION_CAP: Int = 64
+ * Records deep-copy attempts for ABI fallback recovery when Native Image lacks reflection metadata.
  * The journal is scoped to an ABI operation and does not change the ordinary JVM deep-copy path.
  */
 internal class DeepCopyObservation
@@ -1978,6 +1966,7 @@ internal fun constructPipeFromTemplateWithClass(
         template.preInitFunction?.let { newPipe.preInitFunction = it }
         template.onFailure?.let { newPipe.onFailure = it }
         template.postGenerateFunction?.let { newPipe.postGenerateFunction = it }
+        template.messageFunction?.let { newPipe.messageFunction = it }
     }
 
     if(copyMetadata)

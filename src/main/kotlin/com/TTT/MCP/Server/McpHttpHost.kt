@@ -24,10 +24,14 @@ import java.security.MessageDigest
 private fun Application.installMcpBearerAuth(path: String, authKey: String)
 {
     val expectedToken = authKey.toByteArray(StandardCharsets.UTF_8)
+    val normalizedPath = path.trimEnd('/')
 
     intercept(ApplicationCallPipeline.Call) {
         val requestPath = call.request.path()
-        if(requestPath == path || requestPath == "$path/")
+        val matchesProtectedPath = normalizedPath.isEmpty() ||
+            requestPath == normalizedPath ||
+            requestPath.startsWith("$normalizedPath/")
+        if(matchesProtectedPath)
         {
             val authorization = call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single
             val token = authorization

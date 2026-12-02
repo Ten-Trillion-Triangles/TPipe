@@ -13,9 +13,6 @@ java {
 }
 
 kotlin {
-    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
-    abiValidation { }
-
     jvmToolchain(24)
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_24)

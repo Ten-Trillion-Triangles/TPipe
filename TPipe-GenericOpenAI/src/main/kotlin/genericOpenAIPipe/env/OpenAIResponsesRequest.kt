@@ -59,6 +59,7 @@ data class OpenAIResponsesRequest(
 )
 {
     /** Retains the pre-store/include JVM constructor and default-argument descriptors. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     constructor(
         model: String,
         input: List<OpenAIResponsesMessageItem>,
@@ -94,6 +95,7 @@ data class OpenAIResponsesRequest(
     )
 
     /** Retains the original data-class copy ABI and carries new wire fields forward. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     fun copy(
         model: String = this.model,
         input: List<OpenAIResponsesMessageItem> = this.input,
@@ -126,6 +128,7 @@ data class OpenAIResponsesRequest(
         reasoning = reasoning,
         user = user,
         promptCacheOptions = promptCacheOptions,
+        serviceTier = this.serviceTier,
     )
 }
 
@@ -142,9 +145,11 @@ data class OpenAIResponsesMessageItem(
 )
 {
     /** Retains the original `(role, content)` constructor descriptor. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     constructor(role: String, content: List<OpenAIResponsesInputPart>): this(null, role, content)
 
     /** Retains the original data-class copy ABI while carrying [type] forward. */
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     fun copy(
         role: String = this.role,
         content: List<OpenAIResponsesInputPart> = this.content,

@@ -10,5 +10,7 @@ include("TPipe-Tuner")
 include("TPipe-TraceServer")
 include("TPipe-GenericOpenAI")
 include("TPipe-Codex")
-include("TPipe-Native")
+if (providers.gradleProperty("tpipe.skipNative").orNull?.toBoolean() != true) {
+    include("TPipe-Native")
+}
 include("agentcore-live-smoke")

@@ -1,5 +1,6 @@
 package com.TTT.PipeContextProtocol
 
+import com.TTT.Context.ContextAccessDeniedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 
@@ -95,19 +96,19 @@ class FunctionInvoker
                 error = null
             )
         }
+
         catch(e: CancellationException)
         {
             throw e
         }
+
+        catch(e: ContextAccessDeniedException)
+        {
+            throw e
+        }
+
         catch(e: Exception)
         {
-            // ContextAccessDeniedException is a committed-main type whose owning
-            // ContextAccess module is still being reconciled into this worktree.
-            // Compare its JVM binary name here so the denial still crosses the
-            // invoker boundary unchanged without adding a temporary duplicate type
-            // or depending on Kotlin reflection.
-            if(e.javaClass.name == "com.TTT.Context.ContextAccessDeniedException") throw e
-
             InvocationResult(
                 success = false,
                 returnValue = null,

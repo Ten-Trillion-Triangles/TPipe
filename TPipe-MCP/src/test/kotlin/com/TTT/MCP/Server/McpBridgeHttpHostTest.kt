@@ -109,12 +109,18 @@ class McpBridgeHttpHostTest {
         }
     }
 
-    private fun sendJsonRpcRequest(method: String, params: Map<String, Any>? = null, token: String? = null): Pair<Int, String> {
+    private fun sendJsonRpcRequest(
+        method: String,
+        params: Map<String, Any>? = null,
+        token: String? = null,
+        path: String = "/mcp/bridge",
+    ): Pair<Int, String>
+    {
         lastAuthChallenge = null
         if (serverPort <= 0) {
             return -1 to "Server not started (serverPort=$serverPort)"
         }
-        val url = URL("http://127.0.0.1:$serverPort/mcp/bridge")
+        val url = URL("http://127.0.0.1:$serverPort$path")
         val conn = url.openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
@@ -315,6 +321,36 @@ class McpBridgeHttpHostTest {
             assertEquals("Should return 401 when the Bearer token is missing", 401, status)
             assertEquals("Rejected requests should receive the Bearer challenge", "Bearer", lastAuthChallenge)
         }
+
+        finally
+        {
+            System.clearProperty("TPIPE_MCP_JSON")
+            stopServer()
+        }
+    }
+
+    @Test
+    fun testAuthRejectsSubpathWithoutTokenReturns401()
+    {
+        System.setProperty("TPIPE_MCP_JSON", testMcpJson)
+        try
+        {
+            startServer(0, validAuthKey)
+
+            val (status, _) = sendJsonRpcRequest(
+                "initialize",
+                mapOf(
+                    "protocolVersion" to "2024-11-05",
+                    "capabilities" to emptyMap<String, Any>(),
+                    "clientInfo" to mapOf("name" to "test", "version" to "1.0"),
+                ),
+                path = "/mcp/bridge/subpath",
+            )
+
+            assertEquals("Should return 401 when the Bearer token is missing on subpaths", 401, status)
+            assertEquals("Rejected requests should receive the Bearer challenge", "Bearer", lastAuthChallenge)
+        }
+
         finally
         {
             System.clearProperty("TPIPE_MCP_JSON")

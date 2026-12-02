@@ -29,9 +29,9 @@ class GenericOpenAIDataClassCompatibilityTest
         )
 
         assertTrue(RequestSerializationOptions::class.isData)
-        assertTrue(legacyConstructor.isSynthetic.not())
+        assertTrue(java.lang.reflect.Modifier.isPublic(legacyConstructor.modifiers))
         assertTrue(legacyDefaultConstructor.isSynthetic)
-        assertTrue(legacyCopy.isSynthetic.not())
+        assertTrue(java.lang.reflect.Modifier.isPublic(legacyCopy.modifiers))
         assertTrue(legacyCopyDefault.isSynthetic)
 
         val policy = OpenAIResponsesWirePolicy(forceStreaming = true)
@@ -114,21 +114,28 @@ class GenericOpenAIDataClassCompatibilityTest
 
         assertTrue(OpenAIResponsesMessageItem::class.isData)
         assertTrue(OpenAIResponsesRequest::class.isData)
-        assertTrue(itemLegacyConstructor.isSynthetic.not())
-        assertTrue(itemLegacyCopy.isSynthetic.not())
+        assertTrue(java.lang.reflect.Modifier.isPublic(itemLegacyConstructor.modifiers))
+        assertTrue(java.lang.reflect.Modifier.isPublic(itemLegacyCopy.modifiers))
         assertTrue(itemLegacyCopyDefault.isSynthetic)
-        assertTrue(requestLegacyConstructor.isSynthetic.not())
-        assertTrue(requestLegacyCopy.isSynthetic.not())
+        assertTrue(java.lang.reflect.Modifier.isPublic(requestLegacyConstructor.modifiers))
+        assertTrue(java.lang.reflect.Modifier.isPublic(requestLegacyCopy.modifiers))
         assertTrue(requestLegacyCopyDefault.isSynthetic)
 
         val oldContent = listOf<OpenAIResponsesInputPart>(OpenAIResponsesInputPart.InputTextPart("old"))
-        val oldItem = OpenAIResponsesMessageItem("user", oldContent)
+        val oldItem = itemLegacyConstructor.newInstance("user", oldContent) as OpenAIResponsesMessageItem
         assertEquals("user", oldItem.role)
         assertEquals(oldContent, oldItem.copy().content)
 
-        val request = OpenAIResponsesRequest("model", listOf(oldItem), store = false, include = listOf("reasoning"))
+        val request = OpenAIResponsesRequest(
+            model = "model",
+            input = listOf(oldItem),
+            store = false,
+            include = listOf("reasoning"),
+            serviceTier = "flex",
+        )
         assertEquals(false, request.copy().store)
-        assertEquals(listOf("reasoning"), requestLegacyCopy.invoke(
+        assertEquals("flex", request.copy(stream = true).serviceTier)
+        val copiedLegacy = requestLegacyCopy.invoke(
             request,
             request.model,
             request.input,
@@ -144,6 +151,9 @@ class GenericOpenAIDataClassCompatibilityTest
             request.reasoning,
             request.user,
             request.promptCacheOptions,
-        ).let { (it as OpenAIResponsesRequest).include })
+        ) as OpenAIResponsesRequest
+        assertEquals(listOf("reasoning"), copiedLegacy.include)
+        assertEquals(false, copiedLegacy.store)
+        assertEquals("flex", copiedLegacy.serviceTier)
     }
 }

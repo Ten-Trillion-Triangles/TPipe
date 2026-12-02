@@ -48,11 +48,11 @@ class McpHttpHostTest
         }
     }
 
-    private fun sendInitializeRequest(token: String? = null): McpHttpResponse
+    private fun sendInitializeRequest(token: String? = null, path: String = "/mcp"): McpHttpResponse
     {
         if(serverPort <= 0) return McpHttpResponse(-1, "Server not started", null)
 
-        val conn = URL("http://127.0.0.1:$serverPort/mcp").openConnection() as HttpURLConnection
+        val conn = URL("http://127.0.0.1:$serverPort$path").openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
         conn.setRequestProperty("Accept", "application/json, text/event-stream")
@@ -109,6 +109,15 @@ class McpHttpHostTest
     {
         startServer(0, validAuthKey)
         assertEquals("Server should accept a valid Bearer token", 200, sendInitializeRequest(validAuthKey).status)
+    }
+
+    @Test
+    fun testAuthEnabledRejectsSubpathWithoutToken()
+    {
+        startServer(0, validAuthKey)
+        val response = sendInitializeRequest(path = "/mcp/subpath")
+        assertEquals("Server should reject a missing Bearer token on subpaths", 401, response.status)
+        assertEquals("Rejected requests should receive the Bearer challenge", "Bearer", response.challenge)
     }
 
     @Test

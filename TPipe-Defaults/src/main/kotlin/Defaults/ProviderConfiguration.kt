@@ -193,7 +193,7 @@ data class BedrockGridConfiguration(
     var pipeCount: Int = 1
 ) : ProviderConfiguration()
 {
-    @Deprecated("Binary compatibility bridge")
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     constructor(
         region: String,
         model: String,
@@ -218,7 +218,7 @@ data class BedrockGridConfiguration(
     )
 
     /** Legacy binary-compatibility `copy` bridge preserving the pre-`pipeCount` signature. */
-    @Deprecated("Binary compatibility bridge")
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     fun copy(
         region: String = this.region,
         model: String = this.model,
@@ -397,7 +397,7 @@ data class OllamaGridConfiguration(
     val useBearerAuth: Boolean = false
 ) : ProviderConfiguration()
 {
-    @Deprecated("Binary compatibility bridge")
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     constructor(
         model: String,
         host: String = "localhost",
@@ -417,7 +417,7 @@ data class OllamaGridConfiguration(
     )
 
     /** Legacy binary-compatibility `copy` bridge preserving the pre-`pipeCount` signature. */
-    @Deprecated("Binary compatibility bridge")
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
     fun copy(
         model: String = this.model,
         host: String = this.host,
