@@ -19,9 +19,11 @@ import com.TTT.P2P.P2PTrustedRegistrySource
 import com.TTT.P2P.SupportedContentTypes
 import com.TTT.P2P.DefaultP2PHostedRegistryPolicy
 import com.TTT.PipeContextProtocol.Transport
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import kotlinx.coroutines.withTimeout
@@ -570,5 +572,94 @@ class P2PRegistryTrustedRegistrySourceTest
                 )
             )
         )
+    }
+
+    @Test
+    fun removeAndClearClientAgentsReconcileTrustedSourceMappingsAndSynchronization()
+    {
+        runBlocking {
+            val transport = P2PTransport(Transport.Tpipe, "trusted-source-remove-clear")
+            val hostedRegistry = hostedRegistry(transport)
+            try
+            {
+                registerHostedRegistry(hostedRegistry, transport)
+                val firstPublish = publishAgentListing(transport, "alpha-agent", "Alpha Agent")
+                val secondPublish = publishAgentListing(transport, "beta-agent", "Beta Agent")
+                assertTrue(firstPublish.accepted && secondPublish.accepted)
+
+                P2PRegistry.addTrustedRegistrySource(
+                    P2PTrustedRegistrySource(
+                        sourceId = "source-remove-clear",
+                        transport = transport,
+                        autoPullOnRegister = true
+                    )
+                )
+
+                assertEquals(2, P2PRegistry.listTrustedImportedAgents().size)
+                assertEquals(
+                    2,
+                    P2PRegistry.getTrustedRegistrySourceStatuses()
+                        .first { it.sourceId == "source-remove-clear" }
+                        .importedAgentCount
+                )
+
+                // listingId != agentName ("alpha-agent"); must still remove trusted record & update count.
+                assertTrue(P2PRegistry.removeClientAgent("alpha-agent"))
+                val remaining = P2PRegistry.listTrustedImportedAgents()
+                assertEquals(listOf("beta-agent"), remaining.map { it.agentName })
+                assertEquals(
+                    1,
+                    P2PRegistry.getTrustedRegistrySourceStatuses()
+                        .first { it.sourceId == "source-remove-clear" }
+                        .importedAgentCount
+                )
+
+                // Re-pulling must cleanly re-import alpha-agent without desyncing tracking maps.
+                P2PRegistry.pullTrustedRegistrySources(listOf("source-remove-clear"))
+                assertEquals(setOf("alpha-agent", "beta-agent"), P2PRegistry.listTrustedImportedAgents().map { it.agentName }.toSet())
+
+                P2PRegistry.clearClientAgents()
+                assertTrue(P2PRegistry.listTrustedImportedAgents().isEmpty())
+                assertEquals(
+                    0,
+                    P2PRegistry.getTrustedRegistrySourceStatuses()
+                        .first { it.sourceId == "source-remove-clear" }
+                        .importedAgentCount
+                )
+
+                // Concurrent remove/clear + pull/list must not throw ConcurrentModificationException.
+                val errors = mutableListOf<Throwable>()
+                val pullJob = launch(Dispatchers.Default) {
+                    runCatching {
+                        repeat(15) {
+                            P2PRegistry.pullTrustedRegistrySources(listOf("source-remove-clear"))
+                            P2PRegistry.listTrustedImportedAgents()
+                        }
+                    }.onFailure { synchronized(errors) { errors.add(it) } }
+                }
+
+                val mutateJob = launch(Dispatchers.Default) {
+                    runCatching {
+                        repeat(30) { idx ->
+                            P2PRegistry.removeClientAgent(if(idx % 2 == 0) "alpha-agent" else "beta-agent")
+                            if(idx % 7 == 0)
+                            {
+                                P2PRegistry.clearClientAgents()
+                            }
+                        }
+                    }.onFailure { synchronized(errors) { errors.add(it) } }
+                }
+
+                pullJob.join()
+                mutateJob.join()
+                assertTrue(errors.isEmpty(), "Concurrent remove/clear/pull threw: $errors")
+            }
+
+            finally
+            {
+                P2PRegistry.clearTrustedRegistryImportState()
+                P2PRegistry.remove(transport)
+            }
+        }
     }
 }

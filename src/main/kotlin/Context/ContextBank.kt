@@ -1733,7 +1733,9 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote = false))
         {
-            return requireRemotePersistenceBackend().getContextWindow(key) != null
+            return getRemoteCreateMutex(key).withLock {
+                requireRemotePersistenceBackend().getContextWindow(key) != null
+            }
         }
         return contextWindowExistsLocallySuspend(key)
     }
@@ -1774,29 +1776,31 @@ object ContextBank
         val mode = getStorageMode(key)
         if(shouldUseRemotePersistence(mode, skipRemote = false))
         {
-            val backend = remotePersistenceBackendOrNull()
-            return if(activeScope != null)
-            {
-                try
+            return getRemoteCreateMutex(key).withLock {
+                val backend = remotePersistenceBackendOrNull()
+                if(activeScope != null)
                 {
-                    (backend as? ContextResourceMetadataBackend)
-                        ?.resourceExists(ContextResourceKind.CONTEXT_WINDOW, key) == true
+                    try
+                    {
+                        (backend as? ContextResourceMetadataBackend)
+                            ?.resourceExists(ContextResourceKind.CONTEXT_WINDOW, key) == true
+                    }
+
+                    catch(e: ContextAccessDeniedException)
+                    {
+                        throw ContextAccessDeniedException(
+                            ContextAccessOperation.WRITE,
+                            ContextResourceKind.CONTEXT_WINDOW,
+                            key,
+                            e.reason
+                        )
+                    }
                 }
 
-                catch(e: ContextAccessDeniedException)
+                else
                 {
-                    throw ContextAccessDeniedException(
-                        ContextAccessOperation.WRITE,
-                        ContextResourceKind.CONTEXT_WINDOW,
-                        key,
-                        e.reason
-                    )
+                    backend?.getContextWindow(key) != null
                 }
-            }
-
-            else
-            {
-                backend?.getContextWindow(key) != null
             }
         }
         return contextWindowExistsLocallySuspend(key)
@@ -1832,7 +1836,9 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote = false))
         {
-            return requireRemotePersistenceBackend().getTodoList(key) != null
+            return getRemoteTodoCreateMutex(key).withLock {
+                requireRemotePersistenceBackend().getTodoList(key) != null
+            }
         }
         return todoListExistsLocallySuspend(key)
     }
@@ -1875,6 +1881,7 @@ object ContextBank
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
             return getRemoteCreateMutex(key).withLock {
+                val existedRemotely = requireRemotePersistenceBackend().deleteContextWindow(key)
                 val localExisted = getPageMutex(key).withLock {
                     val filePath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
                     val existedInMemory = bank.remove(key) != null
@@ -1885,7 +1892,6 @@ object ContextBank
                     existedInMemory || existedOnDisk || existedAsRetrievalBinding
                 }
 
-                val existedRemotely = requireRemotePersistenceBackend().deleteContextWindow(key)
                 val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
                 metadataBackend?.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
                 existedRemotely || localExisted
@@ -1924,6 +1930,7 @@ object ContextBank
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
             return getRemoteTodoCreateMutex(key).withLock {
+                val existedRemotely = requireRemotePersistenceBackend().deleteTodoList(key)
                 val localExisted = getTodoMutex(key).withLock {
                     val filePath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
                     val existedInMemory = todoList.remove(key) != null
@@ -1932,7 +1939,6 @@ object ContextBank
                     existedInMemory || existedOnDisk
                 }
 
-                val existedRemotely = requireRemotePersistenceBackend().deleteTodoList(key)
                 val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
                 metadataBackend?.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
                 existedRemotely || localExisted
@@ -2338,15 +2344,17 @@ object ContextBank
         val mode = getStorageMode(key)
         if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            if(ContextLock.isPageLockedSuspend(key, skipRemote))
-            {
-                return ContextWindow()
-            }
+            return getRemoteCreateMutex(key).withLock {
+                if(ContextLock.isPageLockedSuspend(key, skipRemote))
+                {
+                    return@withLock ContextWindow()
+                }
 
-            return snapshotContextWindow(
-                requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow(),
-                copy
-            )
+                snapshotContextWindow(
+                    requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow(),
+                    copy
+                )
+            }
         }
 
         if(ContextLock.isPageLockedSuspend(key, skipRemote))
@@ -2410,14 +2418,16 @@ object ContextBank
         val mode = getStorageMode(key)
         if(shouldUseRemotePersistence(mode, skipRemote))
         {
-            if(!skipRemote && ContextLock.isPageLockedSuspend(key, skipRemote))
-            {
-                return ContextWindow()
-            }
+            return getRemoteCreateMutex(key).withLock {
+                if(!skipRemote && ContextLock.isPageLockedSuspend(key, skipRemote))
+                {
+                    return@withLock ContextWindow()
+                }
 
-            val context = requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow()
-            block(context)
-            return context
+                val context = requireRemotePersistenceBackend().getContextWindow(key) ?: ContextWindow()
+                block(context)
+                context
+            }
         }
 
         return getPageMutex(key).withLock {
@@ -2849,15 +2859,17 @@ object ContextBank
         }
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            if(ContextLock.isPageLockedSuspend(key, skipRemote))
-            {
-                return TodoList()
-            }
+            return getRemoteTodoCreateMutex(key).withLock {
+                if(ContextLock.isPageLockedSuspend(key, skipRemote))
+                {
+                    return@withLock TodoList()
+                }
 
-            return snapshotTodoList(
-                requireRemotePersistenceBackend().getTodoList(key) ?: TodoList(),
-                copy
-            )
+                snapshotTodoList(
+                    requireRemotePersistenceBackend().getTodoList(key) ?: TodoList(),
+                    copy
+                )
+            }
         }
 
         trackAccess(key)

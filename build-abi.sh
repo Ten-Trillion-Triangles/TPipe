@@ -50,8 +50,8 @@ fi
     -Dorg.gradle.jvmargs=-Xmx4g \
     -PtpipeAbi.outputDirectory="$OUTPUT_DIR" \
     -PtpipeAbi.outputBaseName="$ABI_BASE_NAME" \
-    "${GRADLE_REFLECTION_PREFIXES[@]}" \
-    "${GRADLE_REFLECTION_CLASSPATH[@]}" \
+    ${GRADLE_REFLECTION_PREFIXES[@]+"${GRADLE_REFLECTION_PREFIXES[@]}"} \
+    ${GRADLE_REFLECTION_CLASSPATH[@]+"${GRADLE_REFLECTION_CLASSPATH[@]}"} \
     "$@"
 if [ ! -f "$OUTPUT_DIR/$ABI_LIBRARY" ]; then
     echo "Build failed: expected platform shared library was not produced: $OUTPUT_DIR/$ABI_LIBRARY" >&2

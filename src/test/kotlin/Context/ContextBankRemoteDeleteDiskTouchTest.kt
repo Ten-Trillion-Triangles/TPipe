@@ -2,14 +2,20 @@ package com.TTT.Context
 
 import com.TTT.Config.TPipeConfig
 import com.TTT.Context.Persistence.ContextPersistenceBackend
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -111,21 +117,123 @@ class ContextBankRemoteDeleteDiskTouchTest
         assertFalse(localFile.exists(), "pre-existing local file must be removed on remote delete")
     }
 
+    /** Failed remote delete must preserve local state, disk files, and REMOTE mode for retry. */
+    @Test
+    fun failedRemoteDeletePreservesLocalStateAndRemoteMetadataForRetry() = runBlocking {
+        val backend = RecordingRemoteBackend()
+        backend.contextWindows[existingContextKey] = ContextWindow()
+        backend.todoLists[todoKey] = TodoList()
+        backend.failNextContextDelete = true
+        backend.failNextTodoDelete = true
+
+        ContextBank.setRemotePersistenceBackend(backend)
+        ContextBank.setStorageMode(existingContextKey, StorageMode.REMOTE)
+        ContextBank.setStorageMode(todoKey, StorageMode.REMOTE)
+
+        localLorebookDir().mkdirs()
+        localTodoDir().mkdirs()
+        val localBankFile = File(localLorebookDir(), "$existingContextKey.bank").apply { writeText("{\"contextElements\":[]}") }
+        val localTodoFile = File(localTodoDir(), "$todoKey.todo").apply { writeText("{\"items\":[]}") }
+        ContextBank.registerRetrievalFunction(existingContextKey) { ContextWindow() }
+
+        assertFailsWith<IllegalStateException> {
+            ContextBank.deleteContextWindowSuspend(existingContextKey)
+        }
+
+        assertFailsWith<IllegalStateException> {
+            ContextBank.deleteTodoListSuspend(todoKey)
+        }
+
+        assertTrue(localBankFile.exists(), "local bank file must survive failed remote delete")
+        assertTrue(localTodoFile.exists(), "local todo file must survive failed remote delete")
+        assertEquals(StorageMode.REMOTE, ContextBank.getStorageMode(existingContextKey))
+        assertEquals(StorageMode.REMOTE, ContextBank.getStorageMode(todoKey))
+        assertNotNull(ContextBank.retrievalFunctionForKey(existingContextKey))
+
+        // Retry now succeeds remotely and cleans local state.
+        assertTrue(ContextBank.deleteContextWindowSuspend(existingContextKey))
+        assertTrue(ContextBank.deleteTodoListSuspend(todoKey))
+        assertFalse(localBankFile.exists())
+        assertFalse(localTodoFile.exists())
+        assertFalse(backend.contextWindows.containsKey(existingContextKey))
+        assertFalse(backend.todoLists.containsKey(todoKey))
+    }
+
+    /** Remote reads/existence checks serialize with in-flight remote delete on the same key. */
+    @Test
+    fun remoteReadSerializesBehindInFlightRemoteDelete() = runBlocking {
+        val deleteStarted = CompletableDeferred<Unit>()
+        val releaseDelete = CompletableDeferred<Unit>()
+        val readEnteredBackend = CompletableDeferred<Unit>()
+        val backend = RecordingRemoteBackend(
+            onDeleteContext = {
+                deleteStarted.complete(Unit)
+                releaseDelete.await()
+            },
+            onGetContext = {
+                readEnteredBackend.complete(Unit)
+            }
+        )
+        backend.contextWindows[contextKey] = ContextWindow()
+        ContextBank.setRemotePersistenceBackend(backend)
+        ContextBank.setStorageMode(contextKey, StorageMode.REMOTE)
+
+        val deleteJob = launch(Dispatchers.Default) {
+            ContextBank.deleteContextWindowSuspend(contextKey)
+        }
+
+        deleteStarted.await()
+
+        val readJob = launch(Dispatchers.Default) {
+            assertFalse(ContextBank.contextWindowExistsSuspend(contextKey))
+        }
+
+        kotlinx.coroutines.delay(50)
+        assertFalse(readEnteredBackend.isCompleted, "remote existence check must wait for in-flight remote delete")
+
+        releaseDelete.complete(Unit)
+        withTimeout(5_000) {
+            deleteJob.join()
+            readJob.join()
+        }
+
+        assertTrue(readEnteredBackend.isCompleted)
+    }
+
     /** Recording fake backend for delete-path tests. */
-    private class RecordingRemoteBackend : ContextPersistenceBackend
+    private class RecordingRemoteBackend(
+        private val onDeleteContext: (suspend () -> Unit)? = null,
+        private val onGetContext: (suspend () -> Unit)? = null
+    ) : ContextPersistenceBackend
     {
         override val id: String = "remote-delete-disk-fake"
         val contextWindows = mutableMapOf<String, ContextWindow>()
         val todoLists = mutableMapOf<String, TodoList>()
+        var failNextContextDelete = false
+        var failNextTodoDelete = false
 
-        override suspend fun getContextWindow(key: String): ContextWindow? = contextWindows[key]
+        override suspend fun getContextWindow(key: String): ContextWindow?
+        {
+            onGetContext?.invoke()
+            return contextWindows[key]
+        }
 
         override suspend fun putContextWindow(key: String, window: ContextWindow)
         {
             contextWindows[key] = window
         }
 
-        override suspend fun deleteContextWindow(key: String): Boolean = contextWindows.remove(key) != null
+        override suspend fun deleteContextWindow(key: String): Boolean
+        {
+            onDeleteContext?.invoke()
+            if(failNextContextDelete)
+            {
+                failNextContextDelete = false
+                throw IllegalStateException("simulated context delete failure")
+            }
+
+            return contextWindows.remove(key) != null
+        }
 
         override suspend fun listContextWindowKeys(): List<String> = contextWindows.keys.toList()
 
@@ -136,7 +244,16 @@ class ContextBankRemoteDeleteDiskTouchTest
             todoLists[key] = todoList
         }
 
-        override suspend fun deleteTodoList(key: String): Boolean = todoLists.remove(key) != null
+        override suspend fun deleteTodoList(key: String): Boolean
+        {
+            if(failNextTodoDelete)
+            {
+                failNextTodoDelete = false
+                throw IllegalStateException("simulated todo delete failure")
+            }
+
+            return todoLists.remove(key) != null
+        }
 
         override suspend fun listTodoListKeys(): List<String> = todoLists.keys.toList()
     }

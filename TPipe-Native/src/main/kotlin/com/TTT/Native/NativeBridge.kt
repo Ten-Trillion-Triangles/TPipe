@@ -90886,7 +90886,7 @@ private object PipeCallbackTokens
     @JvmName("p2pInterfaceSetKillSwitchCallbackToken")
     fun p2pInterfaceSetKillSwitchCallbackToken(handle: TpipeHandle, token: Long): Int
     {
-        if(TpipeAbiFeature.P2P.not()) return -7
+        if(TpipeAbiFeature.P2P.not() || TpipeAbiFeature.CALLBACKS.not()) return -7
         val p2p = p2pInterfaceFromHandle(handle) ?: return -2
         val killSwitch = p2p.killSwitch ?: return -5
         val updated = if(token != 0L)
@@ -90905,7 +90905,15 @@ private object PipeCallbackTokens
         }
 
         p2p.killSwitch = updated
-        HandleRegistry.findByTarget(killSwitch)?.let { HandleRegistry.replaceTarget(it.handle, updated) }
+        HandleRegistry.forEachLive { entry ->
+            val candidate = entry.target as? com.TTT.P2P.P2PInterface
+            if(candidate != null && candidate !== p2p && candidate.killSwitch === killSwitch)
+            {
+                candidate.killSwitch = updated
+            }
+        }
+
+        HandleRegistry.replaceAllTargets(killSwitch, updated)
 
         return 0
     }

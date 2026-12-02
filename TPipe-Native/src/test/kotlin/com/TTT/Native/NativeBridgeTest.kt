@@ -13570,4 +13570,49 @@ class NativeBridgeTest
         assertEquals(17, TpipeHandle.indexOf(handle))
         assertEquals(0, TpipeHandle.generationOf(handle))
     }
+
+    @Test
+    fun `p2pInterfaceSetKillSwitchCallbackToken updates aliased handles and shared interfaces`()
+    {
+        TpipeNative.init(null)
+        val ksHandle1 = NativeBridge.createKillSwitch()
+        assertTrue(ksHandle1 > 0L)
+        val pipeAHandle = NativeBridge.createPipe()
+        val pipeBHandle = NativeBridge.createPipe()
+        val pipeline = com.TTT.Pipeline.Pipeline()
+        val pipelineHandle = HandleRegistry.allocate(HandleKind.PIPELINE, pipeline).raw
+        val pipeA = TpipeNative.resolveHandle(pipeAHandle, HandleKind.PIPE)!!.target as com.TTT.Pipe.Pipe
+        val pipeB = TpipeNative.resolveHandle(pipeBHandle, HandleKind.PIPE)!!.target as com.TTT.Pipe.Pipe
+        val callbackToken = CallbackRegistry.register(
+            CallbackRegistry.CallbackKind.VOID_STRING_CALLBACK,
+            1L,
+            0L
+        )
+        try
+        {
+            assertEquals(0, p2pInterfaceSetKillSwitchHandle(pipeAHandle, TpipeHandle.fromRaw(ksHandle1)))
+            assertEquals(0, p2pInterfaceSetKillSwitchHandle(pipeBHandle, TpipeHandle.fromRaw(ksHandle1)))
+            assertEquals(0, p2pInterfaceSetKillSwitchHandle(TpipeHandle.fromRaw(pipelineHandle), TpipeHandle.fromRaw(ksHandle1)))
+
+            // pipelineGetKillSwitchHandle allocates a second aliased handle for the same KillSwitch instance.
+            val ksHandle2 = NativeBridge.pipelineGetKillSwitchHandle(TpipeHandle.fromRaw(pipelineHandle))
+            assertTrue(ksHandle2 > 0L && ksHandle2 != ksHandle1)
+
+            // Updating the callback on pipeA must update both ksHandle1 and ksHandle2 AND pipeB.killSwitch.
+            assertEquals(0, p2pInterfaceSetKillSwitchCallbackToken(pipeAHandle, callbackToken))
+            assertTrue(pipeA.killSwitch === pipeB.killSwitch)
+            assertTrue(pipeA.killSwitch === pipeline.killSwitch)
+
+            // Mutating limits via either aliased handle must still update all shared interfaces.
+            assertEquals(0, NativeBridge.killSwitchSetInputTokenLimit(ksHandle2, 1234, 1))
+            assertEquals(1234, pipeA.killSwitch?.inputTokenLimit)
+            assertEquals(1234, pipeB.killSwitch?.inputTokenLimit)
+        }
+
+        finally
+        {
+            CallbackRegistry.release(callbackToken)
+            TpipeNative.shutdown()
+        }
+    }
 }

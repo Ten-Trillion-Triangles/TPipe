@@ -242,8 +242,7 @@ object TraceServerRegistry {
         get() = resolveStore()
         private set(newStore)
         {
-            resolvedStore = newStore
-            storeInitializationFailure = null
+            storeResolution = StoreResolution(newStore, null)
         }
 
     /**
@@ -253,13 +252,18 @@ object TraceServerRegistry {
      * forwards it through the thread-local error channel) sees the real cause
      * instead of an opaque linkage error.
      */
-    @Volatile
-    var storeInitializationFailure: String? = null
-        private set
+    val storeInitializationFailure: String?
+        get() = storeResolution?.initializationFailure
 
-    /** Backing field for [store]; `null` until the first access resolves it. */
+    /** Atomic pair of the active [TraceStore] and its initialization diagnostic. */
+    private data class StoreResolution(
+        val store: TraceStore,
+        val initializationFailure: String? = null
+    )
+
+    /** Backing state for [store] and [storeInitializationFailure]; `null` until resolved. */
     @Volatile
-    private var resolvedStore: TraceStore? = null
+    private var storeResolution: StoreResolution? = null
 
     /**
      * Returns the active [store], opening the default [FileBackedTraceStore] on
@@ -269,20 +273,20 @@ object TraceServerRegistry {
      */
     private fun resolveStore(): TraceStore
     {
-        val resolved = resolvedStore
+        val resolved = storeResolution?.store
         if(resolved != null) return resolved
         synchronized(this)
         {
-            val current = resolvedStore
+            val current = storeResolution?.store
             if(current != null) return current
             val directory = defaultStoreDirectory()
             val opened = if(directory == null)
             {
-                recordStoreInitializationFailure(
+                val description =
                     "TraceServerRegistry found no usable user home for its default trace store; " +
                         "using an in-memory store"
-                )
-                InMemoryTraceStore()
+                logStoreInitializationFailure(description)
+                StoreResolution(InMemoryTraceStore(), description)
             }
 
             else
@@ -290,8 +294,8 @@ object TraceServerRegistry {
                 openFileBackedStore(directory)
             }
 
-            resolvedStore = opened
-            return opened
+            storeResolution = opened
+            return opened.store
         }
     }
 
@@ -308,31 +312,29 @@ object TraceServerRegistry {
 
     /**
      * Opens a [FileBackedTraceStore] rooted at [directory]. On failure the
-     * real cause is recorded through [recordStoreInitializationFailure] and an
-     * [InMemoryTraceStore] is returned so the registry stays usable.
+     * real cause is logged and returned alongside a degraded [InMemoryTraceStore]
+     * so the registry stays usable without mutating shared state mid-construction.
      */
-    private fun openFileBackedStore(directory: Path): TraceStore
+    private fun openFileBackedStore(directory: Path): StoreResolution
     {
         return try
         {
-            storeInitializationFailure = null
-            FileBackedTraceStore(directory)
+            StoreResolution(FileBackedTraceStore(directory), null)
         }
 
         catch(failure: Exception)
         {
-            recordStoreInitializationFailure(
+            val description =
                 "FileBackedTraceStore could not be opened at $directory: " +
                     "${failure::class.java.name}: ${failure.message}"
-            )
-            InMemoryTraceStore()
+            logStoreInitializationFailure(description)
+            StoreResolution(InMemoryTraceStore(), description)
         }
     }
 
-    /** Records and logs the human-readable cause of a degraded store resolution. */
-    private fun recordStoreInitializationFailure(description: String)
+    /** Logs the human-readable cause of a degraded store resolution. */
+    private fun logStoreInitializationFailure(description: String)
     {
-        storeInitializationFailure = description
         System.err.println("[TraceServerRegistry] $description")
     }
 
@@ -405,9 +407,9 @@ object TraceServerRegistry {
         var previous: TraceStore?
         val opened = synchronized(this) {
             val next = openFileBackedStore(directory)
-            previous = resolvedStore
-            resolvedStore = next
-            next
+            previous = storeResolution?.store
+            storeResolution = next
+            next.store
         }
 
         if(previous !== null && previous !== opened)
@@ -426,7 +428,7 @@ object TraceServerRegistry {
     fun configureStore(newStore: TraceStore)
     {
         val previous = synchronized(this) {
-            val prev = resolvedStore
+            val prev = storeResolution?.store
             store = newStore
             prev
         }

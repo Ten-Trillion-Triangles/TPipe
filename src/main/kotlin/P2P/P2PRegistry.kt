@@ -196,7 +196,7 @@ object P2PRegistry
     private val trustedRegistryImportCollisions = linkedMapOf<Pair<String, String>, P2PTrustedRegistryImportCollision>()
     private val trustedRegistrySourceStatusById = linkedMapOf<String, P2PTrustedRegistrySourceStatus>()
 
-    private val trustedRegistryStateMutex = Mutex()
+    private val trustedRegistryStateLock = Any()
     private val trustedRegistryRefreshLifecycleLock = Any()
     /** Marks executions of the refresh coroutine, including suspend callbacks that switch dispatchers. */
     private val trustedRegistryRefreshExecution = ThreadLocal<Boolean>()
@@ -304,20 +304,28 @@ object P2PRegistry
      */
     fun removeClientAgent(agentName: String): Boolean
     {
-        val removedDescriptor = clientAgentList.remove(agentName) != null
-        val removedTemplate = requestTemplates.remove(agentName) != null
-        val sourceId = trustedImportedSourceIdByAgentName.remove(agentName)
-        if(sourceId != null)
-        {
-            val sourceAgents = trustedImportedAgentsBySourceId[sourceId]
-            sourceAgents?.remove(agentName)
-            if(sourceAgents != null && sourceAgents.isEmpty())
+        return synchronized(trustedRegistryStateLock) {
+            val removedDescriptor = clientAgentList.remove(agentName) != null
+            val removedTemplate = requestTemplates.remove(agentName) != null
+            val sourceId = trustedImportedSourceIdByAgentName.remove(agentName)
+            if(sourceId != null)
             {
-                trustedImportedAgentsBySourceId.remove(sourceId)
-            }
-        }
+                val sourceAgents = trustedImportedAgentsBySourceId[sourceId]
+                sourceAgents?.entries?.removeIf { (_, record) -> record.agentName == agentName }
+                if(sourceAgents != null && sourceAgents.isEmpty())
+                {
+                    trustedImportedAgentsBySourceId.remove(sourceId)
+                }
 
-        return removedDescriptor || removedTemplate
+                trustedRegistrySourceStatusById[sourceId]?.let { existingStatus ->
+                    trustedRegistrySourceStatusById[sourceId] = existingStatus.copy(
+                        importedAgentCount = trustedImportedAgentsBySourceId[sourceId]?.size ?: 0
+                    )
+                }
+            }
+
+            removedDescriptor || removedTemplate
+        }
     }
 
     /**
@@ -327,10 +335,18 @@ object P2PRegistry
      */
     fun clearClientAgents()
     {
-        clientAgentList.clear()
-        requestTemplates.clear()
-        trustedImportedAgentsBySourceId.clear()
-        trustedImportedSourceIdByAgentName.clear()
+        synchronized(trustedRegistryStateLock) {
+            clientAgentList.clear()
+            requestTemplates.clear()
+            val affectedSourceIds = trustedImportedAgentsBySourceId.keys.toList()
+            trustedImportedAgentsBySourceId.clear()
+            trustedImportedSourceIdByAgentName.clear()
+            affectedSourceIds.forEach { sourceId ->
+                trustedRegistrySourceStatusById[sourceId]?.let { existingStatus ->
+                    trustedRegistrySourceStatusById[sourceId] = existingStatus.copy(importedAgentCount = 0)
+                }
+            }
+        }
     }
 
     /**
@@ -353,7 +369,7 @@ object P2PRegistry
             }
         )
 
-        trustedRegistryStateMutex.withLock {
+        synchronized(trustedRegistryStateLock) {
             trustedRegistrySourcesById[normalizedSource.sourceId] = normalizedSource
             trustedRegistrySourceStatusById.putIfAbsent(
                 normalizedSource.sourceId,
@@ -372,7 +388,7 @@ object P2PRegistry
      */
     suspend fun removeTrustedRegistrySource(sourceId: String)
     {
-        trustedRegistryStateMutex.withLock {
+        synchronized(trustedRegistryStateLock) {
             trustedRegistrySourcesById.remove(sourceId)
             removeImportedAgentsLocked(sourceId)
             trustedRegistrySourceStatusById.remove(sourceId)
@@ -384,7 +400,7 @@ object P2PRegistry
      */
     suspend fun getTrustedRegistrySourceIds(): List<String>
     {
-        return trustedRegistryStateMutex.withLock {
+        return synchronized(trustedRegistryStateLock) {
             trustedRegistrySourcesById.keys.toList()
         }
     }
@@ -394,7 +410,7 @@ object P2PRegistry
      */
     suspend fun getTrustedRegistryImportCollisions(): List<P2PTrustedRegistryImportCollision>
     {
-        return trustedRegistryStateMutex.withLock {
+        return synchronized(trustedRegistryStateLock) {
             trustedRegistryImportCollisions.values.map { it.copy() }
         }
     }
@@ -404,7 +420,7 @@ object P2PRegistry
      */
     suspend fun getTrustedRegistrySourceStatuses(): List<P2PTrustedRegistrySourceStatus>
     {
-        return trustedRegistryStateMutex.withLock {
+        return synchronized(trustedRegistryStateLock) {
             trustedRegistrySourceStatusById.values.map { it.copy() }
         }
     }
@@ -414,7 +430,7 @@ object P2PRegistry
      */
     suspend fun listTrustedImportedAgents(): List<P2PTrustedImportedAgentInfo>
     {
-        return trustedRegistryStateMutex.withLock {
+        return synchronized(trustedRegistryStateLock) {
             trustedImportedAgentsBySourceId.flatMap { (sourceId, records) ->
                 records.values.map { record ->
                     P2PTrustedImportedAgentInfo(
@@ -436,7 +452,7 @@ object P2PRegistry
     suspend fun clearTrustedRegistryImportState()
     {
         stopTrustedRegistryAutoRefresh()
-        trustedRegistryStateMutex.withLock {
+        synchronized(trustedRegistryStateLock) {
             trustedRegistrySourcesById.clear()
             trustedImportedAgentsBySourceId.keys.toList().forEach { sourceId ->
                 removeImportedAgentsLocked(sourceId)
@@ -456,7 +472,7 @@ object P2PRegistry
      */
     suspend fun pullTrustedRegistrySources(sourceIds: List<String> = emptyList())
     {
-        val sources = trustedRegistryStateMutex.withLock {
+        val sources = synchronized(trustedRegistryStateLock) {
             val ids = if(sourceIds.isEmpty()) trustedRegistrySourcesById.keys.toList() else sourceIds
             ids.mapNotNull { sourceId -> trustedRegistrySourcesById[sourceId]?.copy(
                 transport = trustedRegistrySourcesById[sourceId]!!.transport.deepCopy(),
@@ -466,7 +482,7 @@ object P2PRegistry
 
         sources.forEach { source ->
             val pullStartedAt = System.currentTimeMillis()
-            trustedRegistryStateMutex.withLock {
+            synchronized(trustedRegistryStateLock) {
                 val existing = trustedRegistrySourceStatusById[source.sourceId]
                     ?: P2PTrustedRegistrySourceStatus(sourceId = source.sourceId)
                 trustedRegistrySourceStatusById[source.sourceId] = existing.copy(
@@ -488,7 +504,7 @@ object P2PRegistry
 
             if(!result.accepted)
             {
-                trustedRegistryStateMutex.withLock {
+                synchronized(trustedRegistryStateLock) {
                     val existing = trustedRegistrySourceStatusById[source.sourceId]
                         ?: P2PTrustedRegistrySourceStatus(sourceId = source.sourceId)
                     trustedRegistrySourceStatusById[source.sourceId] = existing.copy(
@@ -531,7 +547,7 @@ object P2PRegistry
                 acceptedListings.add(listing.deepCopy())
             }
 
-            trustedRegistryStateMutex.withLock {
+            synchronized(trustedRegistryStateLock) {
                 reconcileTrustedSourceLocked(source, acceptedListings)
                 val existing = trustedRegistrySourceStatusById[source.sourceId]
                     ?: P2PTrustedRegistrySourceStatus(sourceId = source.sourceId)
@@ -615,7 +631,7 @@ object P2PRegistry
         trustedRegistryRefreshJob = refreshScope.launch(trustedRegistryRefreshExecution.asContextElement(true)) {
             while(isActive)
             {
-                val sourceIds = trustedRegistryStateMutex.withLock {
+                val sourceIds = synchronized(trustedRegistryStateLock) {
                     trustedRegistrySourcesById.values
                         .filter { it.includeInAutoRefresh }
                         .map { it.sourceId }

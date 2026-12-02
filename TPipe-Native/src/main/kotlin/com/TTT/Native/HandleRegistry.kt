@@ -251,6 +251,29 @@ object HandleRegistry
     }
 
     /**
+     * Replace every live handle referencing [oldTarget] (by reference
+     * equality) with [newTarget] while preserving handle identities, kinds,
+     * and contexts. Used when immutable data-class instances aliased by
+     * multiple handles are replaced via `copy(...)`.
+     */
+    internal fun replaceAllTargets(oldTarget: Any, newTarget: Any): Int
+    {
+        return synchronized(allocationLock) {
+            var replaced = 0
+            entries.entries.forEach { mapEntry ->
+                val current = mapEntry.value
+                if(current.target === oldTarget)
+                {
+                    mapEntry.setValue(Entry(current.handle, current.kind, newTarget, current.context))
+                    replaced++
+                }
+            }
+
+            replaced
+        }
+    }
+
+    /**
      * Find or allocate a handle wrapping [target]. If [target] is already
      * wrapped by a live handle, return that handle. Otherwise allocate a
      * new handle of [kind] wrapping [target].
