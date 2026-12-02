@@ -41,12 +41,9 @@ public final class Defaults/BedrockConfiguration : Defaults/ProviderConfiguratio
 }
 
 public final class Defaults/BedrockGridConfiguration : Defaults/ProviderConfiguration {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;)V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;I)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component10 ()I
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Z
@@ -55,16 +52,13 @@ public final class Defaults/BedrockGridConfiguration : Defaults/ProviderConfigur
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()LDefaults/DistributionGridDefaultsConfiguration;
-	public final synthetic fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;)LDefaults/BedrockGridConfiguration;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;I)LDefaults/BedrockGridConfiguration;
-	public static synthetic fun copy$default (LDefaults/BedrockGridConfiguration;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;IILjava/lang/Object;)LDefaults/BedrockGridConfiguration;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;)LDefaults/BedrockGridConfiguration;
 	public static synthetic fun copy$default (LDefaults/BedrockGridConfiguration;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LDefaults/DistributionGridDefaultsConfiguration;ILjava/lang/Object;)LDefaults/BedrockGridConfiguration;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAccessKey ()Ljava/lang/String;
 	public final fun getGridDefaults ()LDefaults/DistributionGridDefaultsConfiguration;
 	public final fun getInferenceProfile ()Ljava/lang/String;
 	public final fun getModel ()Ljava/lang/String;
-	public final fun getPipeCount ()I
 	public final fun getProfileName ()Ljava/lang/String;
 	public final fun getRegion ()Ljava/lang/String;
 	public final fun getSecretKey ()Ljava/lang/String;
@@ -75,7 +69,6 @@ public final class Defaults/BedrockGridConfiguration : Defaults/ProviderConfigur
 	public final fun setGridDefaults (LDefaults/DistributionGridDefaultsConfiguration;)V
 	public final fun setInferenceProfile (Ljava/lang/String;)V
 	public final fun setModel (Ljava/lang/String;)V
-	public final fun setPipeCount (I)V
 	public final fun setProfileName (Ljava/lang/String;)V
 	public final fun setRegion (Ljava/lang/String;)V
 	public final fun setSecretKey (Ljava/lang/String;)V
@@ -462,30 +455,22 @@ public final class Defaults/OllamaConfiguration : Defaults/ProviderConfiguration
 }
 
 public final class Defaults/OllamaGridConfiguration : Defaults/ProviderConfiguration {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;IZ)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()I
 	public final fun component4 ()J
 	public final fun component5 ()Z
 	public final fun component6 ()LDefaults/DistributionGridDefaultsConfiguration;
-	public final fun component7 ()I
-	public final fun component8 ()Z
-	public final synthetic fun copy (Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;)LDefaults/OllamaGridConfiguration;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;IZ)LDefaults/OllamaGridConfiguration;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;)LDefaults/OllamaGridConfiguration;
 	public static synthetic fun copy$default (LDefaults/OllamaGridConfiguration;Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;ILjava/lang/Object;)LDefaults/OllamaGridConfiguration;
-	public static synthetic fun copy$default (LDefaults/OllamaGridConfiguration;Ljava/lang/String;Ljava/lang/String;IJZLDefaults/DistributionGridDefaultsConfiguration;IZILjava/lang/Object;)LDefaults/OllamaGridConfiguration;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getGridDefaults ()LDefaults/DistributionGridDefaultsConfiguration;
 	public final fun getHost ()Ljava/lang/String;
 	public final fun getModel ()Ljava/lang/String;
-	public final fun getPipeCount ()I
 	public final fun getPort ()I
 	public final fun getTimeout ()J
-	public final fun getUseBearerAuth ()Z
 	public final fun getUseHttps ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

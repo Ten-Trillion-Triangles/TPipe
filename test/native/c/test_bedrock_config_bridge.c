@@ -364,22 +364,6 @@ static void test_provider_configuration_validation(graal_isolatethread_t* thread
         check(TPipe_BedrockGridConfig_validate(thread, bedrock_grid) == 1,
               "restored BedrockGridConfiguration passes validation");
 
-        int original_bedrock_grid_pipe_count = TPipe_BedrockGridConfig_getPipeCount(thread, bedrock_grid);
-        check(original_bedrock_grid_pipe_count > 0,
-              "read positive Bedrock grid pipe count before validation boundaries");
-        check(TPipe_BedrockGridConfig_setPipeCount(thread, bedrock_grid, 0) == TPIPE_OK,
-              "set zero Bedrock grid pipe count");
-        check(TPipe_BedrockGridConfig_validate(thread, bedrock_grid) == 1,
-              "Bedrock grid validation intentionally ignores zero pipe count");
-        check(TPipe_BedrockGridConfig_setPipeCount(thread, bedrock_grid, -1) == TPIPE_OK,
-              "set negative Bedrock grid pipe count");
-        check(TPipe_BedrockGridConfig_validate(thread, bedrock_grid) == 1,
-              "Bedrock grid validation intentionally ignores negative pipe count");
-        check(TPipe_BedrockGridConfig_setPipeCount(thread, bedrock_grid, original_bedrock_grid_pipe_count) == TPIPE_OK,
-              "restore Bedrock grid pipe count after validation boundaries");
-        check(TPipe_BedrockGridConfig_validate(thread, bedrock_grid) == 1,
-              "restored BedrockGridConfiguration passes validation");
-
         check(TPipe_BedrockGridConfig_setRegion(thread, bedrock_grid, "") == TPIPE_OK,
               "clear Bedrock grid region");
         check(TPipe_BedrockGridConfig_validate(thread, bedrock_grid) == 0,
@@ -433,17 +417,6 @@ static void test_provider_configuration_validation(graal_isolatethread_t* thread
               "negative Ollama grid port fails validation");
         check(TPipe_OllamaGridConfig_setPort(thread, ollama_grid, 11434) == TPIPE_OK,
               "restore Ollama grid port after validation boundaries");
-
-        check(TPipe_OllamaGridConfig_setPipeCount(thread, ollama_grid, 0) == TPIPE_OK,
-              "set zero Ollama grid pipe count");
-        check(TPipe_OllamaGridConfig_validate(thread, ollama_grid) == 1,
-              "Ollama grid validation intentionally ignores zero pipe count");
-        check(TPipe_OllamaGridConfig_setPipeCount(thread, ollama_grid, -1) == TPIPE_OK,
-              "set negative Ollama grid pipe count");
-        check(TPipe_OllamaGridConfig_validate(thread, ollama_grid) == 1,
-              "Ollama grid validation intentionally ignores negative pipe count");
-        check(TPipe_OllamaGridConfig_setPipeCount(thread, ollama_grid, 1) == TPIPE_OK,
-              "restore Ollama grid pipe count after validation boundaries");
 
         check(TPipe_OllamaGridConfig_validate(thread, ollama_grid) == 1,
               "restored OllamaGridConfiguration passes validation");

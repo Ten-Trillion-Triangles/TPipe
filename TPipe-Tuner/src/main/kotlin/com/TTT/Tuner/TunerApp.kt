@@ -121,8 +121,7 @@ fun runTuner(args: Array<String>): String
         System.err.println("Usage: tuner --expected-tokens <integer> [--test-string \"<string>\"] [--print-default-string]")
         System.err.println("Omit --test-string or provide an empty value to use the default stress-test string.")
         System.err.println("Use --print-default-string to emit the default string without running the tuner.")
-        System.exit(1)
-        return ""
+        throw IllegalArgumentException("Expected tokens must be a positive integer.")
     }
 
     println("Starting Tuner with Expected Tokens: $expectedTokens")
@@ -216,8 +215,7 @@ fun runTuner(args: Array<String>): String
 
     if(bestConfig == null) {
         System.err.println("Failed to find any viable combinations.")
-        System.exit(1)
-        return ""
+        throw IllegalStateException("Failed to find any viable combinations.")
     }
 
     println("Best base configuration found with count $bestCount (Diff: $bestDiff)")
@@ -288,5 +286,19 @@ fun runTuner(args: Array<String>): String
  */
 fun main(args: Array<String>)
 {
-    runTuner(args)
+    try {
+        runTuner(args)
+    }
+
+    catch(failure: IllegalArgumentException)
+    {
+        failure.message?.let { System.err.println(it) }
+        kotlin.system.exitProcess(1)
+    }
+
+    catch(failure: IllegalStateException)
+    {
+        failure.message?.let { System.err.println(it) }
+        kotlin.system.exitProcess(1)
+    }
 }

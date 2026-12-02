@@ -7,7 +7,6 @@ dokka-version = "2.0.0"
 aws-sdk-kotlin = "1.8.47"
 smithy-kotlin = "1.7.9"
 graalvm-version = "24.0.2"
-graalvm-buildtools-version = "0.10.6"
 
 [libraries]
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor-version" }
@@ -28,4 +27,3 @@ ktor = { id = "io.ktor.plugin", version.ref = "ktor-version" }
 kotlin-plugin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin-version" }
 shadow = { id = "com.gradleup.shadow", version = "8.3.6" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka-version" }
-graalvm-native = { id = "org.graalvm.buildtools.native", version.ref = "graalvm-buildtools-version" }

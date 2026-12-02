@@ -14758,20 +14758,6 @@ public final class TPipeBootstrap {
         try { return NativeBridge.INSTANCE.p2pRegistryClearGlobalAuthMechanismCallback(); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
-    @CEntryPoint(name = "TPipe_P2PRegistry_setFactoryCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_P2PRegistry_setFactoryCallback(IsolateThread thread, long token) {
-        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.p2pRegistrySetFactoryCallback(token); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-    @CEntryPoint(name = "TPipe_P2PRegistry_clearFactoryCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_P2PRegistry_clearFactoryCallback(IsolateThread thread) {
-        if (!TpipeAbiFeatures.P2P) return ErrorCode.FEATURE_DISABLED;
-        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.p2pRegistryClearFactoryCallback(); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
 
     @CEntryPoint(name = "TPipe_P2PRegistry_getAgentListMutexHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static long TPipe_P2PRegistry_getAgentListMutexHandle(IsolateThread thread) {
@@ -38539,18 +38525,6 @@ public final class TPipeBootstrap {
             return NativeBridge.INSTANCE.bedrockGridConfigSetRegion(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), valueBytes);
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
-    @CEntryPoint(name = "TPipe_BedrockGridConfig_getPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_BedrockGridConfig_getPipeCount(IsolateThread thread, long handle) {
-        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigGetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-    @CEntryPoint(name = "TPipe_BedrockGridConfig_setPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_BedrockGridConfig_setPipeCount(IsolateThread thread, long handle, int value) {
-        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.bedrockGridConfigSetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
     @CEntryPoint(name = "TPipe_BedrockGridConfig_getInferenceProfile", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_BedrockGridConfig_getInferenceProfile(IsolateThread thread, long handle, CCharPointer buffer, CIntPointer bufferSize) {
         try {
@@ -38756,36 +38730,6 @@ public final class TPipeBootstrap {
     public static int TPipe_OllamaGridConfig_setUseHttps(IsolateThread thread, long handle, int value) {
         if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
         try { return NativeBridge.INSTANCE.ollamaGridConfigSetUseHttps(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-    @CEntryPoint(name = "TPipe_OllamaGridConfig_getPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_OllamaGridConfig_getPipeCount(IsolateThread thread, long handle) {
-        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.ollamaGridConfigGetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-    @CEntryPoint(name = "TPipe_OllamaGridConfig_setPipeCount", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_OllamaGridConfig_setPipeCount(IsolateThread thread, long handle, int value) {
-        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.ollamaGridConfigSetPipeCount(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-    @CEntryPoint(name = "TPipe_OllamaGridConfig_getUseBearerAuth", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_OllamaGridConfig_getUseBearerAuth(IsolateThread thread, long handle, CIntPointer outValue, CIntPointer outHasValue) {
-        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try {
-            int[] outArr = new int[1];
-            int[] hasArr = new int[1];
-            int rc = NativeBridge.INSTANCE.ollamaGridConfigGetUseBearerAuth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), outArr, hasArr);
-            if (outValue.isNonNull()) { outValue.write(0, outArr[0]); }
-            if (outHasValue.isNonNull()) { outHasValue.write(hasArr[0]); }
-            return rc;
-        } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-    @CEntryPoint(name = "TPipe_OllamaGridConfig_setUseBearerAuth", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_OllamaGridConfig_setUseBearerAuth(IsolateThread thread, long handle, int value, int hasValue) {
-        if (!TpipeAbiFeatures.PIPE) return ErrorCode.FEATURE_DISABLED;
-        try { return NativeBridge.INSTANCE.ollamaGridConfigSetUseBearerAuth(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), value, hasValue); }
         catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
@@ -40237,30 +40181,6 @@ public final class TPipeBootstrap {
     // read-only accessors — setting these from C would corrupt
     // the PumpStation's internal state machine.
 
-    @CEntryPoint(name = "TPipe_PumpStation_getTruncationSettingsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static long TPipe_PumpStation_getTruncationSettingsHandle(IsolateThread thread, long handle) {
-        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.pumpStationGetTruncationSettingsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return -2L; }
-    }
-
-    //============================================= PumpStation truncationSettings setter (Cycle 208) ===
-    //
-    // 1 new TPipe_PumpStation_setTruncationSettingsHandle entry point
-    // — the cross-handle counterpart of TPipe_PumpStation_getTruncationSettingsHandle
-    // (cycle 194). The setter takes a TRUNCATION_SETTINGS handle and
-    // replaces the PumpStation's private `truncationSettings` field via
-    // reflection. Pass child_handle = 0 to clear the field.
-    //
-    // Returns 0 on success, -2 on invalid handle, -3 on null handle,
-    // -7 when PIPELINE feature is disabled.
-
-    @CEntryPoint(name = "TPipe_PumpStation_setTruncationSettingsHandle", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_PumpStation_setTruncationSettingsHandle(IsolateThread thread, long handle, long child_handle) {
-        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.pumpStationSetTruncationSettingsHandle(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), child_handle); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
     @CEntryPoint(name = "TPipe_PumpStation_getRunsInBackground", publishAs = CEntryPoint.Publish.SymbolOnly)
     public static int TPipe_PumpStation_getRunsInBackground(IsolateThread thread, long handle) {
         if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
@@ -40318,52 +40238,6 @@ public final class TPipeBootstrap {
             writeOutResult(outBuf, sizeArr, buffer, bufferSize);
             return rc;
         } catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-
-    //============================================= PumpStation lambda FFIs (Cycle 196) ===================
-    //
-    // 2 new TPipe_PumpStation_set*Callback entry points for the
-    // PumpStation's private lambda FFI fields:
-    //   - agentBuilderFunction: (suspend (MutableList<Any>?) -> P2PInterface)?
-    //   - executionFunction: (suspend (MMC, PumpStation, ConverseHistory?, String) -> MMC)?
-    //
-    // agentBuilder uses HANDLE_NOARGS_CALLBACK (kind 10):
-    //   tpipe_handle_t fn(uint64_t user_data)
-    // executionFunction uses STRING_STRING_CALLBACK (kind 11):
-    //   const char* fn(uint64_t user_data, const char* arg_json, size_t arg_len)
-    // and returns JSON for new MultimodalContent.
-    // The execution payload includes temporary content/history handles,
-    // the station handle, turnSummary, and serialized content/history
-    // snapshots. Handles are valid only during the callback. token = 0
-    // clears the field.
-
-    @CEntryPoint(name = "TPipe_PumpStation_setAgentBuilderFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_PumpStation_setAgentBuilderFunctionCallback(IsolateThread thread, long handle, long token) {
-        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.pumpStationSetAgentBuilderFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-    @CEntryPoint(name = "TPipe_PumpStation_clearAgentBuilderFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_PumpStation_clearAgentBuilderFunctionCallback(IsolateThread thread, long handle) {
-        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.pumpStationClearAgentBuilderFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-    @CEntryPoint(name = "TPipe_PumpStation_setExecutionFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_PumpStation_setExecutionFunctionCallback(IsolateThread thread, long handle, long token) {
-        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.pumpStationSetExecutionFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle), token); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
-    }
-    @CEntryPoint(name = "TPipe_PumpStation_clearExecutionFunctionCallback", publishAs = CEntryPoint.Publish.SymbolOnly)
-    public static int TPipe_PumpStation_clearExecutionFunctionCallback(IsolateThread thread, long handle) {
-        if (!TpipeAbiFeatures.PIPELINE) return ErrorCode.FEATURE_DISABLED;
-        if (!TpipeAbiFeatures.CALLBACKS) return ErrorCode.FEATURE_DISABLED;
-        try { return com.TTT.Native.NativeBridgeKt.pumpStationClearExecutionFunctionCallback(com.TTT.Native.TpipeHandleJvm.fromRaw(handle)); }
-        catch (Throwable t) { TpipeNative.INSTANCE.setLastError(t); return ErrorCode.UNKNOWN; }
     }
 
     @CEntryPoint(name = "TPipe_PumpStation_executePathLocal", publishAs = CEntryPoint.Publish.SymbolOnly)

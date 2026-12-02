@@ -121,6 +121,18 @@ class McpHttpHostTest
     }
 
     @Test
+    fun testAuthEnabledRejectsNormalizedAndPercentEncodedPathBypass()
+    {
+        startServer(0, validAuthKey)
+        for(bypassPath in listOf("//mcp", "/%6dcp"))
+        {
+            val response = sendInitializeRequest(path = bypassPath)
+            assertEquals("Server should reject unauthenticated $bypassPath", 401, response.status)
+            assertEquals("Rejected $bypassPath should receive the Bearer challenge", "Bearer", response.challenge)
+        }
+    }
+
+    @Test
     fun testNoAuthServerAcceptsRequests()
     {
         startServer(0)

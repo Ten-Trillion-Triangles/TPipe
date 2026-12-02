@@ -1152,11 +1152,16 @@ internal fun PumpStation.buildUserMessageForTurn(history: ConverseHistory): Stri
 /**
  * Build the goal-agent content using the configured history source and transport.
  *
- * @param history Explicit history override used by the no-goal post-goal path.
  * @return Goal-validation content assembled with the selected history.
  */
 internal fun PumpStation.buildGoalContent(): MultimodalContent = buildGoalContent(goalHistoryForValidation())
 
+/**
+ * Build the goal-agent content using an explicit history snapshot.
+ *
+ * @param history Explicit history override used by the no-goal post-goal path.
+ * @return Goal-validation content assembled with [history].
+ */
 internal fun PumpStation.buildGoalContent(history: ConverseHistory): MultimodalContent
 {
     val base = buildTurnContent(history)

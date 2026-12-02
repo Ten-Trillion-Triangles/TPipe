@@ -108,7 +108,7 @@ C strings are UTF-8 null-terminated. The host allocates; the ABI copies. To pass
 ## Build
 
 ```bash
-./gradlew tpipeAbiSharedLibrary
+./gradlew :TPipe-Native:tpipeAbiSharedLibrary
 # Produces build/native-image/libtpipe-abi.so (or .dll / .dylib)
 ```
 
@@ -120,7 +120,7 @@ Each cycle runs:
 
 1. **C test program** (`test/native/c/test_tpipe_abi.c`) — drives representative symbols from each enabled feature group, asserts behavior, returns 0 on success.
 2. **LLDB harness** (`test/native/lldb/smoke.lldb`) — loads the .so, sets breakpoints on every entry point in cycle scope, calls them, prints state. Used for interactive debugging when the C test fails.
-3. **Kotlin regression test** (`src/test/kotlin/com/TTT/Native/`) — exercises the Kotlin shim layer in isolation, no native-image required. Faster signal.
+3. **Kotlin regression test** (`TPipe-Native/src/test/kotlin/com/TTT/Native/`) — exercises the Kotlin shim layer in isolation, no native-image required. Faster signal.
 
 The C test is the gate. The Kotlin test is the development loop. The LLDB harness is the deep debugger.
 

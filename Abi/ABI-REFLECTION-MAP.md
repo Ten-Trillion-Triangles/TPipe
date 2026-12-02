@@ -11,7 +11,7 @@ This file is the starting point for the `reflection` sweep lens (see [ABI-SWEEP-
 
 ## 1. Where the ABI uses reflection
 
-Census of `src/main/kotlin/com/TTT/Native/NativeBridge.kt` (2026-09-25):
+Census of `TPipe-Native/src/main/kotlin/com/TTT/Native/NativeBridge.kt` (2026-09-25):
 
 | mechanism | call sites (2026-09-25) | current (2026-10-24) | what it needs registered |
 |---|---|---|---|

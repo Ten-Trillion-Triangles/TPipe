@@ -39,7 +39,7 @@ data class KillSwitch(
      * Not part of the JSON wire format — see class KDoc.
      */
     @Transient
-    var onTripped: (KillSwitchContext) -> Nothing = { ctx -> throw KillSwitchException(ctx) }
+    val onTripped: (KillSwitchContext) -> Nothing = { ctx -> throw KillSwitchException(ctx) }
 )
 
 /**

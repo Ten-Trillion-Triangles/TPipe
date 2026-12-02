@@ -780,7 +780,7 @@ val tpipeAbiSharedLibrary by tasks.registering {
         val resolvedRuntimeArtifacts = classpathProvider.get()
         val runtimeEntries = resolvedRuntimeArtifacts
             .filterNot {
-                it.name == "TPipe-MCP-1.0.0-all.jar"
+                it.name.endsWith("-all.jar")
             }
             .filter { artifact ->
                 val projectName = owningTpipeProject(artifact) ?: return@filter true

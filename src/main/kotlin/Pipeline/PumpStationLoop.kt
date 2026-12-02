@@ -3046,6 +3046,7 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
         permits = maxConcurrentBackgroundAgentsInternal.coerceAtLeast(1)
     )
     val dispatcher = asyncScope
+    val accessScope = ContextAccess.currentScope()
 
     for (slot in additionalHarnessAgentSlotsInternal)
 {
@@ -3061,7 +3062,6 @@ internal suspend fun PumpStation.runBackgroundAgentsPhase()
             else kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.GlobalScope.coroutineContext)
 
         val slotJob = backgroundMutex.withLock {
-            val accessScope = ContextAccess.currentScope()
             val launched = launchOn.launch {
                 try
                 {

@@ -1692,7 +1692,9 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            return requireRemotePersistenceBackend().deleteContextWindow(key)
+            return getRemoteCreateMutex(key).withLock {
+                requireRemotePersistenceBackend().deleteContextWindow(key)
+            }
         }
 
         val bankDir = "${TPipeConfig.getLorebookDir()}/${key}.bank"
@@ -1772,29 +1774,29 @@ object ContextBank
         val mode = getStorageMode(key)
         if(shouldUseRemotePersistence(mode, skipRemote = false))
         {
-            return getPageMutex(key).withLock {
-                val backend = remotePersistenceBackendOrNull()
-                if(activeScope != null)
+            val backend = remotePersistenceBackendOrNull()
+            return if(activeScope != null)
+            {
+                try
                 {
-                    try
-                    {
-                        (backend as? ContextResourceMetadataBackend)
-                            ?.resourceExists(ContextResourceKind.CONTEXT_WINDOW, key) == true
-                    }
-                    catch(e: ContextAccessDeniedException)
-                    {
-                        throw ContextAccessDeniedException(
-                            ContextAccessOperation.WRITE,
-                            ContextResourceKind.CONTEXT_WINDOW,
-                            key,
-                            e.reason
-                        )
-                    }
+                    (backend as? ContextResourceMetadataBackend)
+                        ?.resourceExists(ContextResourceKind.CONTEXT_WINDOW, key) == true
                 }
-                else
+
+                catch(e: ContextAccessDeniedException)
                 {
-                    backend?.getContextWindow(key) != null
+                    throw ContextAccessDeniedException(
+                        ContextAccessOperation.WRITE,
+                        ContextResourceKind.CONTEXT_WINDOW,
+                        key,
+                        e.reason
+                    )
                 }
+            }
+
+            else
+            {
+                backend?.getContextWindow(key) != null
             }
         }
         return contextWindowExistsLocallySuspend(key)
@@ -1872,17 +1874,21 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            val existedRemotely = requireRemotePersistenceBackend().deleteContextWindow(key)
-            val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-            metadataBackend?.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
-            return getPageMutex(key).withLock {
-                val filePath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
-                val existedInMemory = bank.remove(key) != null
-                val existedOnDisk = if(File(filePath).exists()) MemoryPersistence.deleteMemoryFile(filePath) else false
-                val existedAsRetrievalBinding = retrievalFunctions.remove(key) != null
-                writeBackFunctions.remove(key)
-                storageMetadata.remove(key)
-                existedRemotely || existedInMemory || existedOnDisk || existedAsRetrievalBinding
+            return getRemoteCreateMutex(key).withLock {
+                val localExisted = getPageMutex(key).withLock {
+                    val filePath = "${TPipeConfig.getLorebookDir()}/${key}.bank"
+                    val existedInMemory = bank.remove(key) != null
+                    val existedOnDisk = MemoryPersistence.deleteMemoryFile(filePath)
+                    val existedAsRetrievalBinding = retrievalFunctions.remove(key) != null
+                    writeBackFunctions.remove(key)
+                    storageMetadata.remove(key)
+                    existedInMemory || existedOnDisk || existedAsRetrievalBinding
+                }
+
+                val existedRemotely = requireRemotePersistenceBackend().deleteContextWindow(key)
+                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+                metadataBackend?.deleteResourceMetadata(ContextResourceKind.CONTEXT_WINDOW, key)
+                existedRemotely || localExisted
             }
         }
 
@@ -1917,15 +1923,19 @@ object ContextBank
         )
         if(shouldUseRemotePersistence(getStorageMode(key), skipRemote))
         {
-            val existedRemotely = requireRemotePersistenceBackend().deleteTodoList(key)
-            val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
-            metadataBackend?.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
-            return getTodoMutex(key).withLock {
-                val filePath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
-                val existedInMemory = todoList.remove(key) != null
-                val existedOnDisk = if(File(filePath).exists()) MemoryPersistence.deleteMemoryFile(filePath) else false
-                storageMetadata.remove(key)
-                existedRemotely || existedInMemory || existedOnDisk
+            return getRemoteTodoCreateMutex(key).withLock {
+                val localExisted = getTodoMutex(key).withLock {
+                    val filePath = "${TPipeConfig.getTodoListDir()}/${key}.todo"
+                    val existedInMemory = todoList.remove(key) != null
+                    val existedOnDisk = MemoryPersistence.deleteMemoryFile(filePath)
+                    storageMetadata.remove(key)
+                    existedInMemory || existedOnDisk
+                }
+
+                val existedRemotely = requireRemotePersistenceBackend().deleteTodoList(key)
+                val metadataBackend = remotePersistenceBackendOrNull() as? ContextResourceMetadataBackend
+                metadataBackend?.deleteResourceMetadata(ContextResourceKind.TODO_LIST, key)
+                existedRemotely || localExisted
             }
         }
 

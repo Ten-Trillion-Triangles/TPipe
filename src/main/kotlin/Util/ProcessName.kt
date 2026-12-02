@@ -45,6 +45,18 @@ object ProcessName {
     @Volatile
     private var argv0Capacity: Long? = null
 
+    private val capacityLock = Any()
+
+    private fun resolveOrInitCapacity(segment: MemorySegment): Long
+    {
+        argv0Capacity?.let { return it }
+        synchronized(capacityLock) {
+            return argv0Capacity ?: findContiguousCapacity(segment).also {
+                argv0Capacity = it
+            }
+        }
+    }
+
     /**
      * Rewrites the OS-visible process label. Safe to call multiple times — the
      * most recent label wins. Returns true if the OS accepted the rename, false
@@ -60,9 +72,7 @@ object ProcessName {
 
         val result = runCatching {
             val nameSegment = readProgramInvocationNameSegment() ?: return@runCatching false
-            val capacity = argv0Capacity ?: findContiguousCapacity(nameSegment).also {
-                argv0Capacity = it
-            }
+            val capacity = resolveOrInitCapacity(nameSegment)
 
             if (capacity < sanitized.length.toLong()) {
                 return@runCatching false
@@ -87,13 +97,11 @@ object ProcessName {
     /** Capture the current process label so a failed transactional init can restore it. */
     fun snapshot(): String?
     {
+        if(!isLinux) return null
         lastAppliedLabel?.let { return it }
         return runCatching {
             val segment = readProgramInvocationNameSegment() ?: return@runCatching null
-            if(argv0Capacity == null)
-            {
-                argv0Capacity = findContiguousCapacity(segment)
-            }
+            resolveOrInitCapacity(segment)
 
             val bytes = ByteArray(4096)
             var length = 0

@@ -5194,18 +5194,6 @@ int TPipe_DistributionGridBootstrapCatalogSourceStatus_setTrustRejectedCount(gra
 int TPipe_P2PRegistry_setGlobalAuthMechanismCallback(graal_isolatethread_t* thread, tpipe_callback_token_t token);
 int TPipe_P2PRegistry_clearGlobalAuthMechanismCallback(graal_isolatethread_t* thread);
 
-/*  Cycle 189: 1 new TPipe_* export. Binds a C function pointer
- *  to the `factory: (suspend () -> P2PInterface)?` field on the
- *  P2PRegistry singleton. The C function (HANDLE_NOARGS_CALLBACK
- *  kind 10) takes no args and returns a tpipe_handle_t pointing
- *  to a registered P2PInterface. token = 0 clears the field.
- *
- *  The P2PRegistry is a Kotlin object singleton, so this entry
- *  point does not take a handle. */
-
-int TPipe_P2PRegistry_setFactoryCallback(graal_isolatethread_t* thread, tpipe_callback_token_t token);
-int TPipe_P2PRegistry_clearFactoryCallback(graal_isolatethread_t* thread);
-
 /* Cycle 280: JVM-owned P2PRegistry.agentListMutex. Owner token zero uses
  * the original null-owner semantics; nonzero tokens map to stable JVM owner
  * identities for holdsLock/unlock validation. The Mutex itself is never closed
@@ -5334,7 +5322,6 @@ int TPipe_DistributionGrid_clearOutcomeTransformationHookCallback(graal_isolatet
  *  PumpStation's private fields that were not previously
  *  exposed. All are read-only accessors.
  *
- *   - TPipe_PumpStation_getTruncationSettingsHandle (TruncationSettings cross-handle)
  *   - TPipe_PumpStation_getRunsInBackground (bool)
  *   - TPipe_PumpStation_getSuppressHistoryEmit (bool)
  *   - TPipe_PumpStation_getMaxConcurrentBackgroundAgents (int)
@@ -5352,18 +5339,6 @@ int TPipe_DistributionGrid_clearOutcomeTransformationHookCallback(graal_isolatet
  *  Returns 0 on success, -2 on invalid handle, -5 on missing
  *  field, -7 when PIPELINE feature is disabled. */
 
-int64_t TPipe_PumpStation_getTruncationSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle);
-
-/*  Cycle 208: 1 new TPipe_PumpStation_set*Handle entry point
- *  closing the cross-handle pair for PumpStation.truncationSettings.
- *  The setter takes a TRUNCATION_SETTINGS handle and replaces
- *  the PumpStation's private `truncationSettings` field via
- *  reflection. Pass child_handle = 0 to clear the field.
- *
- *  Returns 0 on success, -2 on invalid handle, -3 on null
- *  handle, -7 when PIPELINE feature is disabled. */
-
-int TPipe_PumpStation_setTruncationSettingsHandle(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_handle_t child_handle);
 int TPipe_PumpStation_getRunsInBackground(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getSuppressHistoryEmit(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_PumpStation_getMaxConcurrentBackgroundAgents(graal_isolatethread_t* thread, tpipe_handle_t handle);
@@ -5389,31 +5364,6 @@ double TPipe_PumpStation_getCompactionThreshold(graal_isolatethread_t* thread, t
 int TPipe_Splitter_getActivatorKeyCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_Splitter_getActivatorKeysJson(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 
-/*  Cycle 196: 2 new TPipe_PumpStation_set*Callback entry points
- *  for the PumpStation's private lambda FFI fields:
- *   - TPipe_PumpStation_setAgentBuilderFunctionCallback:
- *     (suspend (MutableList<Any>?) -> P2PInterface)? — C returns
- *     a stringified handle (P2PInterface).
- *   - TPipe_PumpStation_setExecutionFunctionCallback:
- *     (suspend (MMC, PumpStation, ConverseHistory?, String) -> MMC)?
- *     C returns JSON for the new MultimodalContent.
- *
- *  agentBuilderFunction uses HANDLE_NOARGS_CALLBACK (kind 10):
- *    tpipe_handle_t fn(uint64_t user_data)
- *  executionFunction uses STRING_STRING_CALLBACK (kind 11):
- *    const char* fn(uint64_t user_data, const char* arg_json, size_t arg_len)
- *  The execution callback receives an object with contentHandle,
- *  stationHandle, turnHistoryHandle, turnSummary, content, and turnHistory.
- *  Its returned JSON is deserialized as the execution result. Handles are
- *  valid only while the callback is running. token = 0 clears the field.
- *
- *  Returns 0 on success, -2 on invalid handle, -7 when
- *  PIPELINE feature is disabled. */
-
-int TPipe_PumpStation_setAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
-int TPipe_PumpStation_clearAgentBuilderFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
-int TPipe_PumpStation_setExecutionFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle, tpipe_callback_token_t token);
-int TPipe_PumpStation_clearExecutionFunctionCallback(graal_isolatethread_t* thread, tpipe_handle_t handle);
 /* Execute an attached PathObject through PumpStation's normal path funnel.
  * The returned content handle is newly-owned when the path returns a new
  * object. Callback-provided temporary handles are valid only during the
@@ -8634,11 +8584,10 @@ int TPipe_JunctionBinding_setRequirementsHandle(graal_isolatethread_t* thread, t
  *   - 1 release:    TPipe_BedrockGridConfig_release
  *   - 2 model:      TPipe_BedrockGridConfig_getModel, _setModel
  *   - 2 region:     TPipe_BedrockGridConfig_getRegion, _setRegion
- *   - 2 pipeCount:  TPipe_BedrockGridConfig_getPipeCount, _setPipeCount
  *   - 2 inference:  TPipe_BedrockGridConfig_getInferenceProfile, _setInferenceProfile
  *   - 1 useConverse: TPipe_BedrockGridConfig_getUseConverseApi (read-only)
  *
- *  OllamaGridConfiguration (16):
+ *  OllamaGridConfiguration:
  *   - 1 factory:    TPipe_OllamaGridConfig_create
  *   - 1 release:    TPipe_OllamaGridConfig_release
  *   - 2 model:      TPipe_OllamaGridConfig_getModel, _setModel
@@ -8646,9 +8595,6 @@ int TPipe_JunctionBinding_setRequirementsHandle(graal_isolatethread_t* thread, t
  *   - 2 port:       TPipe_OllamaGridConfig_getPort, _setPort
  *   - 2 timeout:    TPipe_OllamaGridConfig_getTimeout (Long), _setTimeout
  *   - 2 useHttps:   TPipe_OllamaGridConfig_getUseHttps, _setUseHttps
- *   - 2 pipeCount:  TPipe_OllamaGridConfig_getPipeCount, _setPipeCount
- *   - 2 useBearer:  TPipe_OllamaGridConfig_getUseBearerAuth (nullable Boolean),
- *                   _setUseBearerAuth
  *
  *  The 4 nullable credential String fields on BedrockGridConfiguration
  *  (accessKey, secretKey, sessionToken, profileName) and the
@@ -8663,8 +8609,6 @@ int TPipe_BedrockGridConfig_getModel(graal_isolatethread_t* thread, tpipe_handle
 int TPipe_BedrockGridConfig_setModel(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_BedrockGridConfig_getRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_BedrockGridConfig_setRegion(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
-int TPipe_BedrockGridConfig_getPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
-int TPipe_BedrockGridConfig_setPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
 int TPipe_BedrockGridConfig_getInferenceProfile(graal_isolatethread_t* thread, tpipe_handle_t handle, char* buffer, int* buffer_size);
 int TPipe_BedrockGridConfig_setInferenceProfile(graal_isolatethread_t* thread, tpipe_handle_t handle, const char* value);
 int TPipe_BedrockGridConfig_getUseConverseApi(graal_isolatethread_t* thread, tpipe_handle_t handle);
@@ -8682,10 +8626,6 @@ int64_t TPipe_OllamaGridConfig_getTimeout(graal_isolatethread_t* thread, tpipe_h
 int TPipe_OllamaGridConfig_setTimeout(graal_isolatethread_t* thread, tpipe_handle_t handle, int64_t value);
 int TPipe_OllamaGridConfig_getUseHttps(graal_isolatethread_t* thread, tpipe_handle_t handle);
 int TPipe_OllamaGridConfig_setUseHttps(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
-int TPipe_OllamaGridConfig_getPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle);
-int TPipe_OllamaGridConfig_setPipeCount(graal_isolatethread_t* thread, tpipe_handle_t handle, int value);
-int TPipe_OllamaGridConfig_getUseBearerAuth(graal_isolatethread_t* thread, tpipe_handle_t handle, int* out_value, int* out_has_value);
-int TPipe_OllamaGridConfig_setUseBearerAuth(graal_isolatethread_t* thread, tpipe_handle_t handle, int value, int has_value);
 int TPipe_OllamaGridConfig_validate(graal_isolatethread_t* thread, tpipe_handle_t handle);
 
 /*  Cycle 238: 16 new TPipe_*Config_* entry points for the

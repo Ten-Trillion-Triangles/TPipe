@@ -1,7 +1,7 @@
 package com.TTT.Pipeline
 
-@kotlinx.serialization.Serializable
 /** Value-only attribution for one PumpStation session update. */
+@kotlinx.serialization.Serializable
 data class PumpStationSessionSource(
     val runId: String,
     val depth: Int,

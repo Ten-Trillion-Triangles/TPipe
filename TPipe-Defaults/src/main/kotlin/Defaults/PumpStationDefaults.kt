@@ -142,12 +142,14 @@ object PumpStationDefaults
     ): ManagedCodexValue<PumpStation>
     {
         require(configuration.validate()) { "Invalid Codex configuration: $configuration" }
-        val authManager = CodexDefaults.createAuthManager(configuration)
+        var authManager: CodexAuthManager? = null
         return try
         {
+            val createdAuthManager = CodexDefaults.createAuthManager(configuration)
+            authManager = createdAuthManager
             val station = pumpStation("codex-defaults") {
-                judgeAgent = buildCodexPipeline(configuration, authManager, DEFAULT_JUDGE_PROMPT)
-                dispatchAgent = buildCodexPipeline(configuration, authManager, DEFAULT_DISPATCH_PROMPT)
+                judgeAgent = buildCodexPipeline(configuration, createdAuthManager, DEFAULT_JUDGE_PROMPT)
+                dispatchAgent = buildCodexPipeline(configuration, createdAuthManager, DEFAULT_DISPATCH_PROMPT)
 
                 val ksConfig = recommendedKillSwitchConfig()
                 killSwitchConfiguration = KillSwitch(
@@ -161,11 +163,15 @@ object PumpStationDefaults
                 tracingConfiguration = TraceConfig(enabled = true)
                 configure()
             }
-            ManagedCodexValue(station, authManager)
+            ManagedCodexValue(station, createdAuthManager)
         }
         catch(e: Exception)
         {
-            CodexDefaults.closeAuthManagerForNativeAbi(authManager)
+            authManager?.let { manager ->
+                runCatching { CodexDefaults.closeAuthManagerForNativeAbi(manager) }
+                    .onFailure { closeErr -> e.addSuppressed(closeErr) }
+            }
+
             throw RuntimeException("Failed to create Codex PumpStation: ${e.message}", e)
         }
     }

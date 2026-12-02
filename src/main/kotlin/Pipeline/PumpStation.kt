@@ -415,17 +415,20 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
     }
 
     /**
-     * Resolve the PCP request carried by a path input. ABI-Modern callers pass the
-     * typed request through [MultimodalContent.tools]; text-encoded requests remain
-     * supported for parity with the committed JVM implementation.
+     * Resolve the PCP request carried by a path input. Text-encoded requests are checked
+     * first to preserve ordinary JVM behavior; structured [MultimodalContent.tools] is used
+     * only as a fallback when [MultimodalContent.text] is blank.
      */
     private fun pcpRequestFrom(content: MultimodalContent): PcPRequest?
     {
-        val toolsRequest = content.tools.takeIf {
-            it.tPipeContextOptions.functionName.isNotBlank()
+        if(content.text.isNotBlank())
+        {
+            return extractJson<PcPRequest>(content.text)
         }
 
-        return toolsRequest ?: extractJson<PcPRequest>(content.text)
+        return content.tools.takeIf {
+            it.tPipeContextOptions.functionName.isNotBlank()
+        } ?: extractJson<PcPRequest>(content.text)
     }
 
     /**
@@ -691,54 +694,6 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
     }
 
     /**
-     * Applies a station-level default execution function without replacing a function explicitly configured on
-     * this path. This is used when a path is attached to a [PumpStation].
-     */
-    internal fun applyDefaultExecutionFunction(
-        function: (suspend (content: MultimodalContent, stationRef: PumpStation, turnHistory: ConverseHistory?, turnSummary: String) -> MultimodalContent)?,
-    )
-    {
-        if(executionFunction == null && function != null)
-        {
-            executionFunction = function
-        }
-    }
-
-    /**
-     * Applies a station-level agent builder without replacing an explicit
-     * path builder. The path invokes the station callback with its owning
-     * PumpStation, retaining the original station-level function signature.
-     */
-    internal fun applyDefaultAgentBuilderFunction(
-        function: (suspend (PumpStation) -> P2PInterface)?,
-    )
-    {
-        if(agentBuilderFunction == null && function != null)
-        {
-            agentBuilderFunction = {
-                val station = parentInterface as? PumpStation
-                    ?: throw IllegalStateException("PathObject has no PumpStation parent")
-                function.invoke(station)
-            }
-        }
-    }
-
-    /**
-     * Applies station-level default truncation settings without replacing explicit
-     * settings configured directly on this path.
-     */
-    internal fun applyDefaultTruncationSettings(settings: TruncationSettings?)
-    {
-        if(truncationSettings == null && settings != null)
-        {
-            truncationSettings = settings
-        }
-    }
-
-    /** Internal accessor for verifying inherited path truncation settings in tests. */
-    internal fun getTruncationSettingsInternal(): TruncationSettings? = truncationSettings
-
-    /**
      * Marks this path as one that runs in the background when invoked by the harness.
      * When true, the harness is expected to launch the path on its background scheduler
      * rather than awaiting the result inline.
@@ -837,7 +792,7 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
     * Open so [com.TTT.Pipeline.SuperPath] and other subclasses can extend the mechanism stack
     * while keeping the inherited priority order intact.
     */
-    internal open suspend fun execute(
+    internal suspend fun execute(
         content: MultimodalContent,
         station: PumpStation,
         turnHistory: ConverseHistory?,
@@ -845,7 +800,7 @@ open class PathObject(override var killSwitch: KillSwitch? = null) : P2PInterfac
     ): MultimodalContent = execute(content, station, turnHistory, turnSummary, true)
 
     /** Execute with explicit control-path registration for foreground/background dispatch. */
-    internal suspend fun execute(
+    internal open suspend fun execute(
         content: MultimodalContent,
         station: PumpStation,
         turnHistory: ConverseHistory?,
@@ -1150,36 +1105,6 @@ class PumpStation(
             pathList.values.forEach { it.killSwitch = value }
             reservePaths.values.forEach { it.killSwitch = value }
         }
-
-    /**
-     * Default agent builder function applied to new [PathObject]s created by this
-     * PumpStation. The C ABI's `pumpStationSetAgentBuilderFunctionCallback` writes
-     * here via reflection; new paths added after the assignment inherit the value.
-     * Cycle 297 addition: the bridge code in NativeBridge.kt expects these fields on
-     * the PumpStation itself, not just on individual PathObjects.
-     */
-    @kotlinx.serialization.Transient
-    var agentBuilderFunction: (suspend (com.TTT.Pipeline.PumpStation) -> com.TTT.P2P.P2PInterface)? = null
-
-    /**
-     * Default execution function applied to new [PathObject]s. See [agentBuilderFunction].
-     */
-    @kotlinx.serialization.Transient
-    var executionFunction: (
-        suspend (content: com.TTT.Pipe.MultimodalContent,
-                 stationRef: PumpStation,
-                 turnHistory: com.TTT.Context.ConverseHistory?,
-                 turnSummary: String) -> com.TTT.Pipe.MultimodalContent
-    )? = null
-
-    /**
-     * Truncation settings applied to new [PathObject]s. The C ABI's
-     * `pumpStationSetTruncationSettingsHandle` writes here via reflection. Cycle 298
-     * promotion: original per-path field on PathObject, mirrored here so the
-     * station-level setter has somewhere to write.
-     */
-    @kotlinx.serialization.Transient
-    var truncationSettings: TruncationSettings? = null
 
     /**
      * The steering service instance used by the harness loop to inject [MultimodalContent]
@@ -4258,9 +4183,6 @@ private fun pathKey(name: String): String = name.lowercase()
         path.killSwitch = _killSwitch
         path.setNativeRevealWhen(nativeRevealWhenCallback)
         path.setNativeOutputCaptureFunction(nativeOutputCaptureFunction)
-        path.applyDefaultAgentBuilderFunction(agentBuilderFunction)
-        path.applyDefaultExecutionFunction(executionFunction)
-        path.applyDefaultTruncationSettings(truncationSettings)
         pathList[pathKey(path.pathName)] = path
     }
 
@@ -4970,7 +4892,6 @@ private fun pathKey(name: String): String = name.lowercase()
     /** Internal access for prompt refreshes in PumpStationLoop.kt. */
     internal val implementationPlanInternal: String? get() = implementationPlan
 
-    /** Apply the plan to each control agent whose prompt contract is owned by this station. */
     private var todoPageKey: String = ""
     private var todoInjectionPoint: com.TTT.Enums.TodoInjectionPoint = com.TTT.Enums.TodoInjectionPoint.AfterUserPromptWithConverse
     private var todoListInstructions: String = ""
@@ -5362,7 +5283,8 @@ private fun pathKey(name: String): String = name.lowercase()
     /**
      * Sets the post-success DITL function. Fires inside [runExitFlow] after the goal
      * agent passes (or on the no-goal-agent path). Synchronous transformation of the
-     * goal output that precedes [postGoalAgent] when both are configured.
+     * harness's pruned [turnHistory] content (the same input [postGoalAgent] will see)
+     * that precedes [postGoalAgent] when both are configured.
      *
      * @param fn The transformation function, or null to clear the binding.
      * @return This PumpStation instance for method chaining.
@@ -7222,9 +7144,6 @@ private fun pathKey(name: String): String = name.lowercase()
         path.killSwitch = _killSwitch
         path.setNativeRevealWhen(nativeRevealWhenCallback)
         path.setNativeOutputCaptureFunction(nativeOutputCaptureFunction)
-        path.applyDefaultAgentBuilderFunction(agentBuilderFunction)
-        path.applyDefaultExecutionFunction(executionFunction)
-        path.applyDefaultTruncationSettings(truncationSettings)
         reservePaths[pathKey(path.pathName)] = path
         return this
     }

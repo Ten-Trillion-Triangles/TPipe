@@ -13,12 +13,14 @@ import io.modelcontextprotocol.kotlin.sdk.server.StdioServerTransport
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.asSink
 import kotlinx.io.asSource
 import kotlinx.io.buffered
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 
 /**
@@ -29,11 +31,15 @@ private class SessionInputStream(private val delegate: InputStream) : InputStrea
 {
     private val eofGate = CountDownLatch(1)
 
+    @Volatile
+    private var closed = false
+
     /** Release the initial EOF latch once the MCP session close callback is attached. */
     fun releaseInitialEof() = eofGate.countDown()
 
     override fun read(): Int
     {
+        if(closed) return -1
         val value = try {
             delegate.read()
         }
@@ -52,6 +58,7 @@ private class SessionInputStream(private val delegate: InputStream) : InputStrea
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int
     {
+        if(closed) return -1
         val count = try {
             delegate.read(buffer, offset, length)
         }
@@ -68,12 +75,21 @@ private class SessionInputStream(private val delegate: InputStream) : InputStrea
 
     override fun close()
     {
-        // A transport may close the wrapper while its reader is blocked on the
-        // initial EOF gate. Always release that gate so exceptional transport
-        // teardown cannot strand the host coroutine.
+        // Release any pending EOF gate and mark closed without closing process-global System.in.
+        closed = true
         eofGate.countDown()
-        delegate.close()
     }
+}
+
+private class NonClosingOutputStream(private val delegate: OutputStream) : OutputStream()
+{
+    override fun write(b: Int) = delegate.write(b)
+
+    override fun write(b: ByteArray, off: Int, len: Int) = delegate.write(b, off, len)
+
+    override fun flush() = delegate.flush()
+
+    override fun close() = delegate.flush()
 }
 
 /**
@@ -181,9 +197,10 @@ class McpBridgeServerHost(
     suspend fun runOnce() {
         PcpRegistry.updateGlobalContext(pcpContext)
         val input = SessionInputStream(System.`in`)
+        val output = NonClosingOutputStream(System.out)
         val transport = StdioServerTransport(
             input.asSource().buffered(),
-            System.out.asSink().buffered()
+            output.asSink().buffered()
         )
         try {
             val session = server.createSession(transport)
@@ -209,9 +226,10 @@ class McpBridgeServerHost(
     suspend fun runLoop() {
         PcpRegistry.updateGlobalContext(pcpContext)
         val input = SessionInputStream(System.`in`)
+        val output = NonClosingOutputStream(System.out)
         val transport = StdioServerTransport(
             input.asSource().buffered(),
-            System.out.asSink().buffered()
+            output.asSink().buffered()
         )
         try {
             val session = server.createSession(transport)
@@ -219,6 +237,11 @@ class McpBridgeServerHost(
             session.onClose { closed.complete(Unit) }
             input.releaseInitialEof()
             closed.await()
+        }
+
+        catch(_: CancellationException)
+        {
+            // Expected when shutdown() is called
         }
 
         finally {

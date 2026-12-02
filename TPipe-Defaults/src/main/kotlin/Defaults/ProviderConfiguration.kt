@@ -189,59 +189,9 @@ data class BedrockGridConfiguration(
     var secretKey: String? = null,
     var sessionToken: String? = null,
     var profileName: String? = null,
-    var gridDefaults: DistributionGridDefaultsConfiguration = DistributionGridDefaultsConfiguration(),
-    var pipeCount: Int = 1
+    var gridDefaults: DistributionGridDefaultsConfiguration = DistributionGridDefaultsConfiguration()
 ) : ProviderConfiguration()
 {
-    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
-    constructor(
-        region: String,
-        model: String,
-        inferenceProfile: String = "",
-        useConverseApi: Boolean = true,
-        accessKey: String? = null,
-        secretKey: String? = null,
-        sessionToken: String? = null,
-        profileName: String? = null,
-        gridDefaults: DistributionGridDefaultsConfiguration = DistributionGridDefaultsConfiguration()
-    ) : this(
-        region = region,
-        model = model,
-        inferenceProfile = inferenceProfile,
-        useConverseApi = useConverseApi,
-        accessKey = accessKey,
-        secretKey = secretKey,
-        sessionToken = sessionToken,
-        profileName = profileName,
-        gridDefaults = gridDefaults,
-        pipeCount = 1
-    )
-
-    /** Legacy binary-compatibility `copy` bridge preserving the pre-`pipeCount` signature. */
-    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
-    fun copy(
-        region: String = this.region,
-        model: String = this.model,
-        inferenceProfile: String = this.inferenceProfile,
-        useConverseApi: Boolean = this.useConverseApi,
-        accessKey: String? = this.accessKey,
-        secretKey: String? = this.secretKey,
-        sessionToken: String? = this.sessionToken,
-        profileName: String? = this.profileName,
-        gridDefaults: DistributionGridDefaultsConfiguration = this.gridDefaults
-    ): BedrockGridConfiguration = copy(
-        region = region,
-        model = model,
-        inferenceProfile = inferenceProfile,
-        useConverseApi = useConverseApi,
-        accessKey = accessKey,
-        secretKey = secretKey,
-        sessionToken = sessionToken,
-        profileName = profileName,
-        gridDefaults = gridDefaults,
-        pipeCount = this.pipeCount
-    )
-
     override fun validate(): Boolean = region.isNotBlank() && model.isNotBlank()
 
     internal fun toProviderConfiguration(): BedrockConfiguration
@@ -392,50 +342,9 @@ data class OllamaGridConfiguration(
     val port: Int = 11434,
     val timeout: Long = 30000,
     val useHttps: Boolean = false,
-    val gridDefaults: DistributionGridDefaultsConfiguration = DistributionGridDefaultsConfiguration(),
-    val pipeCount: Int = 1,
-    val useBearerAuth: Boolean = false
+    val gridDefaults: DistributionGridDefaultsConfiguration = DistributionGridDefaultsConfiguration()
 ) : ProviderConfiguration()
 {
-    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
-    constructor(
-        model: String,
-        host: String = "localhost",
-        port: Int = 11434,
-        timeout: Long = 30000,
-        useHttps: Boolean = false,
-        gridDefaults: DistributionGridDefaultsConfiguration = DistributionGridDefaultsConfiguration()
-    ) : this(
-        model = model,
-        host = host,
-        port = port,
-        timeout = timeout,
-        useHttps = useHttps,
-        gridDefaults = gridDefaults,
-        pipeCount = 1,
-        useBearerAuth = false
-    )
-
-    /** Legacy binary-compatibility `copy` bridge preserving the pre-`pipeCount` signature. */
-    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
-    fun copy(
-        model: String = this.model,
-        host: String = this.host,
-        port: Int = this.port,
-        timeout: Long = this.timeout,
-        useHttps: Boolean = this.useHttps,
-        gridDefaults: DistributionGridDefaultsConfiguration = this.gridDefaults
-    ): OllamaGridConfiguration = copy(
-        model = model,
-        host = host,
-        port = port,
-        timeout = timeout,
-        useHttps = useHttps,
-        gridDefaults = gridDefaults,
-        pipeCount = this.pipeCount,
-        useBearerAuth = this.useBearerAuth
-    )
-
     override fun validate(): Boolean = host.isNotBlank() && model.isNotBlank() && port > 0
 
     internal fun toProviderConfiguration(): OllamaConfiguration

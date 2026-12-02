@@ -414,6 +414,12 @@ class FileBackedTraceStore(
             return
         }
 
+        catch(failure: java.io.UncheckedIOException)
+        {
+            System.err.println("[FileBackedTraceStore] could not list replayable event logs: ${failure.message}")
+            return
+        }
+
         for(file in files)
         {
             val pipelineId = file.fileName.toString().removeSuffix(".jsonl")

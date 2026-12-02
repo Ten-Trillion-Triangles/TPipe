@@ -54,5 +54,6 @@ data class P2PRequirements(
     var multiPageBudgetSettings: TokenBudgetSettings? = null,
     var allowMultiPageContext: Boolean = true,
     var maxBinarySize: Int = 20 * 1024, //20MB default.
+    @kotlinx.serialization.Transient
     var authMechanism: (suspend (authBody: String) -> Boolean)? = null
 )

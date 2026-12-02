@@ -1106,31 +1106,6 @@ object NativeBridge
     private val pumpStationExternalContextBindings =
         java.util.concurrent.ConcurrentHashMap<Long, PumpStationExternalContextBinding>()
 
-    /** State needed to restore a JVM PumpStation execution function after an ABI binding is cleared. */
-    internal data class PumpStationExecutionFunctionBinding(
-        val stationHandle: Long,
-        val previous: (suspend (
-            com.TTT.Pipe.MultimodalContent,
-            com.TTT.Pipeline.PumpStation,
-            com.TTT.Context.ConverseHistory?,
-            String,
-        ) -> com.TTT.Pipe.MultimodalContent)?,
-    )
-
-    /** ABI-owned PumpStation execution functions. */
-    internal val pumpStationExecutionFunctionBindings =
-        java.util.concurrent.ConcurrentHashMap<Long, PumpStationExecutionFunctionBinding>()
-
-    /** State needed to restore a JVM PumpStation agent-builder function after an ABI binding is cleared. */
-    internal data class PumpStationAgentBuilderFunctionBinding(
-        val stationHandle: Long,
-        val previous: (suspend (com.TTT.Pipeline.PumpStation) -> com.TTT.P2P.P2PInterface)?,
-    )
-
-    /** ABI-owned PumpStation agent-builder functions. */
-    internal val pumpStationAgentBuilderFunctionBindings =
-        java.util.concurrent.ConcurrentHashMap<Long, PumpStationAgentBuilderFunctionBinding>()
-
     /** Identity key for the four named PumpStation agent-builder callback fields. */
     private class PumpStationNamedAgentBuilderCallbackKey(
         val target: Any,
@@ -1676,14 +1651,6 @@ object NativeBridge
 
         pumpStationExternalContextBindings.keys.toList().forEach { stationHandle ->
             clearPumpStationExternalContextProvider(TpipeHandle.fromRaw(stationHandle))
-        }
-
-        pumpStationExecutionFunctionBindings.keys.toList().forEach { stationHandle ->
-            clearPumpStationExecutionFunctionCallback(TpipeHandle.fromRaw(stationHandle))
-        }
-
-        pumpStationAgentBuilderFunctionBindings.keys.toList().forEach { stationHandle ->
-            clearPumpStationAgentBuilderFunctionCallback(TpipeHandle.fromRaw(stationHandle))
         }
 
         pumpStationNamedAgentBuilderCallbackBindings.keys.toList().forEach { key ->
@@ -15541,8 +15508,6 @@ object NativeBridge
         val released = HandleRegistry.release(handle) {
             clearPumpStationEventObserver(handle)
             clearPumpStationExternalContextProvider(handle)
-            clearPumpStationExecutionFunctionCallback(handle)
-            clearPumpStationAgentBuilderFunctionCallback(handle)
             clearPumpStationPrePruneTransformCallback(handle)
             clearPumpStationCompactionRolledBackFunctionCallback(handle)
             ContainerCallbackTokens.clear(it.target)
@@ -50751,66 +50716,6 @@ object NativeBridge
      * PolicySettings, or a path-based setter).
      */
 
-    /**
-     * Bind a token to the `factory: (suspend () -> P2PInterface)?` field
-     * on the P2PRegistry singleton. The C function is called with no
-     * args and returns a tpipe_handle_t (HANDLE_NOARGS_CALLBACK kind).
-     *
-     * The C function is expected to produce a P2PInterface instance and
-     * wrap it in a handle. The Kotlin side looks up the handle's target
-     * and casts it to P2PInterface.
-     *
-     * P2PRegistry is a singleton, so this entry point does not take a
-     * handle. token = 0 clears the field.
-     */
-    fun p2pRegistrySetFactoryCallback(token: Long): Int
-    {
-        if(TpipeAbiFeature.P2P.not()) return -7
-        if(TpipeAbiFeature.CALLBACKS.not()) return -7
-        if(token != 0L)
-        {
-            val callback = CallbackRegistry.lookup(token)
-            if(callback == null || callback.kind != CallbackRegistry.CallbackKind.HANDLE_NOARGS_CALLBACK) return -5
-        }
-
-        return try {
-            val target = com.TTT.P2P.P2PRegistry
-            val field = target::class.java.getDeclaredField("factory")
-            field.isAccessible = true
-            if(token == 0L)
-            {
-                clearProcessGlobalCallback(target, "factory")
-            }
-
-            else
-            {
-                val callback: suspend () -> com.TTT.P2P.P2PInterface? = {
-                    val handle = NativeCallbackDispatcher.fireHandleNoArgs(
-                        token,
-                        HandleKind.P2P_INTERFACE,
-                    )
-                    if(handle == 0L) null
-                    else HandleRegistry.lookup(TpipeHandle.fromRaw(handle))?.target as? com.TTT.P2P.P2PInterface
-                }
-
-                val key = ProcessGlobalCallbackKey(target, "factory")
-                processGlobalCallbackBindings.putIfAbsent(
-                    key,
-                    ProcessGlobalCallbackBinding(field.get(target)),
-                )
-                field.set(target, callback)
-            }
-
-            0
-        }
-
-        catch(t: Throwable)
-        {
-            TpipeNative.setLastError(t)
-            -1
-        }
-    }
-
     /** Remove one ABI-owned process-global callback and restore its JVM callback, if any. */
     private fun clearProcessGlobalCallback(target: Any, fieldName: String): Int
     {
@@ -50836,15 +50741,6 @@ object NativeBridge
     {
         if(TpipeAbiFeature.P2P.not()) return -7
         return clearProcessGlobalCallback(com.TTT.P2P.P2PRegistry, "globalAuthMechanism")
-    }
-
-    /** Explicitly clear the ABI-owned P2PRegistry factory callback. */
-    @JvmName("p2pRegistryClearFactoryCallback")
-    fun p2pRegistryClearFactoryCallback(): Int
-    {
-        if(TpipeAbiFeature.P2P.not()) return -7
-        if(TpipeAbiFeature.CALLBACKS.not()) return -7
-        return clearProcessGlobalCallback(com.TTT.P2P.P2PRegistry, "factory")
     }
 
     //============================================= JunctionBinding per-field accessors (Cycle 191) =======
@@ -51128,7 +51024,6 @@ object NativeBridge
     //   - 1 release:    releaseBedrockGridConfiguration
     //   - 2 model:      bedrockGridConfigGetModel, bedrockGridConfigSetModel
     //   - 2 region:     bedrockGridConfigGetRegion, bedrockGridConfigSetRegion
-    //   - 2 pipeCount:  bedrockGridConfigGetPipeCount, bedrockGridConfigSetPipeCount
     //   - 2 inference:  bedrockGridConfigGetInferenceProfile, bedrockGridConfigSetInferenceProfile
     //   - 1 useConverse: bedrockGridConfigGetUseConverseApi (read-only)
     //
@@ -61147,35 +61042,6 @@ object NativeBridge
         catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
     }
 
-    @JvmName("bedrockGridConfigGetPipeCount")
-    fun bedrockGridConfigGetPipeCount(handle: TpipeHandle): Int
-    {
-        if(TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("pipeCount")
-            f.isAccessible = true
-            (f.get(entry.target) as? Int) ?: -2
-        }
-
-        catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("bedrockGridConfigSetPipeCount")
-    fun bedrockGridConfigSetPipeCount(handle: TpipeHandle, value: Int): Int
-    {
-        if(TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.BEDROCK_GRID_CONFIGURATION) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("pipeCount")
-            f.isAccessible = true
-            f.set(entry.target, value)
-            0
-        }
-
-        catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
     @JvmName("bedrockGridConfigGetInferenceProfile")
     fun bedrockGridConfigGetInferenceProfile(handle: TpipeHandle, buffer: ByteArray?, bufferSize: IntArray): Int
     {
@@ -61367,10 +61233,6 @@ object NativeBridge
     //   - 2 port:     ollamaGridConfigGetPort, setPort
     //   - 2 timeout:  ollamaGridConfigGetTimeout, setTimeout
     //   - 2 useHttps: ollamaGridConfigGetUseHttps, setUseHttps
-    //   - 2 pipeCount: ollamaGridConfigGetPipeCount, setPipeCount
-    //   - 2 useBearer: ollamaGridConfigGetUseBearerAuth, setUseBearerAuth
-    //     (the JVM field is a non-null Boolean with a false default; hasValue=0
-    //      therefore restores false rather than writing null)
 
         @JvmName("createOllamaGridConfiguration")
     fun createOllamaGridConfiguration(model: ByteArray): TpipeHandle
@@ -61550,67 +61412,6 @@ object NativeBridge
             val f = entry.target.javaClass.getDeclaredField("useHttps")
             f.isAccessible = true
             f.setBoolean(entry.target, value != 0)
-            0
-        }
-
-        catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("ollamaGridConfigGetPipeCount")
-    fun ollamaGridConfigGetPipeCount(handle: TpipeHandle): Int
-    {
-        if(TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("pipeCount")
-            f.isAccessible = true
-            (f.get(entry.target) as? Int) ?: -2
-        }
-
-        catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("ollamaGridConfigSetPipeCount")
-    fun ollamaGridConfigSetPipeCount(handle: TpipeHandle, value: Int): Int
-    {
-        if(TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("pipeCount")
-            f.isAccessible = true
-            f.set(entry.target, value)
-            0
-        }
-
-        catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("ollamaGridConfigGetUseBearerAuth")
-    fun ollamaGridConfigGetUseBearerAuth(handle: TpipeHandle, outValue: IntArray, outHasValue: IntArray): Int
-    {
-        if(TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("useBearerAuth")
-            f.isAccessible = true
-            val v = f.getBoolean(entry.target)
-            outValue[0] = if(v) 1 else 0
-            outHasValue[0] = 1
-            0
-        }
-
-        catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
-    }
-
-    @JvmName("ollamaGridConfigSetUseBearerAuth")
-    fun ollamaGridConfigSetUseBearerAuth(handle: TpipeHandle, value: Int, hasValue: Int): Int
-    {
-        if(TpipeAbiFeature.DISTRIBUTION_GRID.not()) return -7
-        val entry = TpipeNative.resolveHandle(handle, HandleKind.OLLAMA_GRID_CONFIGURATION) ?: return -2
-        return try {
-            val f = entry.target.javaClass.getDeclaredField("useBearerAuth")
-            f.isAccessible = true
-            f.setBoolean(entry.target, hasValue != 0 && value != 0)
             0
         }
 
@@ -91088,20 +90889,23 @@ private object PipeCallbackTokens
         if(TpipeAbiFeature.P2P.not()) return -7
         val p2p = p2pInterfaceFromHandle(handle) ?: return -2
         val killSwitch = p2p.killSwitch ?: return -5
-        if(token != 0L)
+        val updated = if(token != 0L)
         {
             val callback = CallbackRegistry.lookup(token)
             if(callback == null || callback.kind != CallbackRegistry.CallbackKind.VOID_STRING_CALLBACK) return -5
-            killSwitch.onTripped = { context ->
+            killSwitch.copy(onTripped = { context ->
                 NativeCallbackDispatcher.fireVoidString(token, p2pKillSwitchContextJson(context))
                 throw com.TTT.P2P.KillSwitchException(context)
-            }
+            })
         }
 
         else
         {
-            killSwitch.onTripped = { context -> throw com.TTT.P2P.KillSwitchException(context) }
+            killSwitch.copy(onTripped = { context -> throw com.TTT.P2P.KillSwitchException(context) })
         }
+
+        p2p.killSwitch = updated
+        HandleRegistry.findByTarget(killSwitch)?.let { HandleRegistry.replaceTarget(it.handle, updated) }
 
         return 0
     }
@@ -91290,66 +91094,6 @@ fun manifoldSetAgentPipeNamesJson(handle: TpipeHandle, value: ByteArray): Int
     catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
 }
 
-@JvmName("pumpStationGetTruncationSettingsHandle")
-fun pumpStationGetTruncationSettingsHandle(handle: TpipeHandle): Long =
-    pumpStationGetChildHandleImpl(
-        (TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2).target as com.TTT.Pipeline.PumpStation,
-        "truncationSettings", HandleKind.TRUNCATION_SETTINGS
-    )
-
-private fun pumpStationGetChildHandleImpl(p: com.TTT.Pipeline.PumpStation, fieldName: String, kind: HandleKind): Long
-{
-    if(TpipeAbiFeature.PIPELINE.not()) return -7L
-    val f = try {
-        com.TTT.Pipeline.PumpStation::class.java.getDeclaredField(fieldName).also { it.isAccessible = true }
-    }
-
-    catch(_: NoSuchFieldException)
-    {
-        return -5L.also { TpipeNative.setLastError(-5, "Unknown field: $fieldName on ${p.javaClass.name}") }
-    }
-
-    val child = f.get(p) ?: return 0L
-    val existing = HandleRegistry.findByTarget(child)
-    if(existing != null) return existing.handle.raw
-    val newHandle = HandleRegistry.allocate(kind, child)
-    return if(newHandle.isNull) -6L else newHandle.raw
-}
-
-@JvmName("pumpStationSetTruncationSettingsHandle")
-fun pumpStationSetTruncationSettingsHandle(handle: TpipeHandle, childHandle: Long): Int
-{
-    if(TpipeAbiFeature.PIPELINE.not()) return -7
-    val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-    // Cycle 308: if childHandle is non-zero, the child handle MUST resolve;
-    // an invalid child handle returns -2 instead of silently clearing the slot.
-    val childEntry: HandleRegistry.Entry? = if(childHandle == 0L)
-    {
-        null
-    }
-
-    else
-    {
-        TpipeNative.resolveHandle(TpipeHandle.fromRaw(childHandle), HandleKind.TRUNCATION_SETTINGS)
-            ?: return -2
-    }
-
-    val p = entry.target as com.TTT.Pipeline.PumpStation
-    return try {
-        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("truncationSettings")
-        f.isAccessible = true
-        f.set(p, childEntry?.target)
-        0
-    }
-
-    catch(_: NoSuchFieldException)
-    {
-        TpipeNative.setLastError(-5, "truncationSettings field not found"); -5
-    }
-
-    catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
-}
-
 @JvmName("pumpStationGetRunsInBackground")
 fun pumpStationGetRunsInBackground(handle: TpipeHandle): Int
 {
@@ -91440,189 +91184,6 @@ fun splitterGetActivatorKeysJson(handle: TpipeHandle, buffer: ByteArray?, buffer
     catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
 }
 
-
-@JvmName("pumpStationSetAgentBuilderFunctionCallback")
-fun pumpStationSetAgentBuilderFunctionCallback(handle: TpipeHandle, token: Long): Int
-{
-    if(TpipeAbiFeature.PIPELINE.not()) return -7
-    if(TpipeAbiFeature.CALLBACKS.not()) return -7
-    val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-    val p = entry.target as com.TTT.Pipeline.PumpStation
-    if(token != 0L)
-    {
-        val callback = CallbackRegistry.lookup(token)
-        if(callback == null || callback.kind != CallbackRegistry.CallbackKind.HANDLE_NOARGS_CALLBACK) return -5
-    }
-
-    return try {
-        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("agentBuilderFunction")
-        f.isAccessible = true
-        if(token == 0L)
-        {
-            clearPumpStationAgentBuilderFunctionCallback(handle)
-        }
-
-        else
-        {
-            val existing = NativeBridge.pumpStationAgentBuilderFunctionBindings[handle.raw]
-            @Suppress("UNCHECKED_CAST")
-            val previous = existing?.previous ?: (f.get(p) as? suspend (
-                com.TTT.Pipeline.PumpStation,
-            ) -> com.TTT.P2P.P2PInterface)
-            // token identifies a registered callback. Wrap it into a PumpStation
-            // typed callback. The actual fire logic delegates to NativeCallbackDispatcher.
-            val cb: suspend (com.TTT.Pipeline.PumpStation) -> com.TTT.P2P.P2PInterface = { _ ->
-                val handle = NativeCallbackDispatcher.fireHandleNoArgs(
-                    token,
-                    HandleKind.P2P_INTERFACE,
-                )
-                if(handle == 0L)
-                {
-                    // No C callback registered; throw to signal the failure to
-                    // the caller. The harness handles missing agents via the
-                    // existing no-internal-agent exception path.
-                    throw IllegalStateException("pumpStationSetAgentBuilderFunctionCallback: no P2PInterface returned by C token=$token")
-                }
-
-                else
-                {
-                    HandleRegistry.lookup(TpipeHandle.fromRaw(handle))?.target as com.TTT.P2P.P2PInterface
-                }
-            }
-
-            f.set(p, cb)
-            NativeBridge.pumpStationAgentBuilderFunctionBindings[handle.raw] =
-                NativeBridge.PumpStationAgentBuilderFunctionBinding(handle.raw, previous)
-        }
-
-        0
-    }
-
-    catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
-}
-
-/** Restore a pre-existing JVM PumpStation agent-builder function and remove the ABI override. */
-@JvmName("pumpStationClearAgentBuilderFunctionCallback")
-fun pumpStationClearAgentBuilderFunctionCallback(handle: TpipeHandle): Int =
-    clearPumpStationAgentBuilderFunctionCallback(handle)
-
-private fun clearPumpStationAgentBuilderFunctionCallback(handle: TpipeHandle): Int
-{
-    if(TpipeAbiFeature.PIPELINE.not()) return -7
-    val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-    val station = entry.target as? com.TTT.Pipeline.PumpStation ?: return -2
-    val binding = NativeBridge.pumpStationAgentBuilderFunctionBindings.remove(handle.raw) ?: return 0
-    val field = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("agentBuilderFunction")
-    field.isAccessible = true
-    field.set(station, binding.previous)
-    return 0
-}
-
-@JvmName("pumpStationSetExecutionFunctionCallback")
-fun pumpStationSetExecutionFunctionCallback(handle: TpipeHandle, token: Long): Int
-{
-    if(TpipeAbiFeature.PIPELINE.not()) return -7
-    val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-    val p = entry.target as com.TTT.Pipeline.PumpStation
-    return try {
-        val f = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("executionFunction")
-        f.isAccessible = true
-        if(token == 0L)
-        {
-            clearPumpStationExecutionFunctionCallback(handle)
-        }
-
-        else
-        {
-            val existing = NativeBridge.pumpStationExecutionFunctionBindings[handle.raw]
-            @Suppress("UNCHECKED_CAST")
-            val previous = existing?.previous ?: (f.get(p) as? suspend (
-                com.TTT.Pipe.MultimodalContent,
-                com.TTT.Pipeline.PumpStation,
-                com.TTT.Context.ConverseHistory?,
-                String,
-            ) -> com.TTT.Pipe.MultimodalContent)
-            // The public Kotlin field is a four-argument suspend function, while
-            // the stable C callback ABI carries one UTF-8 string. Pack the full
-            // invocation into JSON and expose temporary handles for the objects
-            // whose live APIs the C callback may need to inspect or mutate. The
-            // returned JSON is decoded with the original JVM serializer so this
-            // adapter does not replace MultimodalContent semantics on either side.
-            val cb: suspend (
-                com.TTT.Pipe.MultimodalContent,
-                com.TTT.Pipeline.PumpStation,
-                com.TTT.Context.ConverseHistory?,
-                String,
-            ) -> com.TTT.Pipe.MultimodalContent = { content, stationRef, turnHistory, turnSummary ->
-                val contentHandle = HandleRegistry.allocate(HandleKind.CONTENT, content)
-                if(contentHandle.isNull)
-                {
-                    TpipeNative.setLastError(-6, "Unable to allocate a content handle for execution callback")
-                    content
-                }
-
-                else
-                {
-                    val historyHandle = turnHistory?.let {
-                        HandleRegistry.allocate(HandleKind.CONVERSE_HISTORY, it)
-                    } ?: TpipeHandle.NULL
-                    try {
-                        val contentJson = runCatching { com.TTT.Util.serialize(content) }
-                            .getOrDefault("null")
-                        val historyJson = turnHistory?.let {
-                            runCatching { com.TTT.Util.serializeConverseHistory(it) }.getOrDefault("null")
-                        } ?: "null"
-                        val payload = JsonObject(
-                            mapOf(
-                                "contentHandle" to JsonPrimitive(contentHandle.raw),
-                                "stationHandle" to JsonPrimitive(handle.raw),
-                                "turnHistoryHandle" to JsonPrimitive(historyHandle.raw),
-                                "turnSummary" to JsonPrimitive(turnSummary),
-                                "content" to runCatching { Json.parseToJsonElement(contentJson) }
-                                    .getOrDefault(JsonNull),
-                                "turnHistory" to runCatching { Json.parseToJsonElement(historyJson) }
-                                    .getOrDefault(JsonNull),
-                            ),
-                        ).toString()
-                        val resultJson = NativeCallbackDispatcher.fireStringString(token, payload)
-                        if(resultJson.isNullOrBlank()) content
-                        else com.TTT.Util.deserialize<com.TTT.Pipe.MultimodalContent>(resultJson) ?: content
-                    }
-
-                    finally {
-                        if(!historyHandle.isNull) HandleRegistry.release(historyHandle)
-                        HandleRegistry.release(contentHandle)
-                    }
-                }
-            }
-
-            f.set(p, cb)
-            NativeBridge.pumpStationExecutionFunctionBindings[handle.raw] =
-                NativeBridge.PumpStationExecutionFunctionBinding(handle.raw, previous)
-        }
-
-        0
-    }
-
-    catch(t: Throwable) { TpipeNative.setLastError(t); -1 }
-}
-
-/** Restore a pre-existing JVM PumpStation execution function and remove the ABI override. */
-@JvmName("pumpStationClearExecutionFunctionCallback")
-fun pumpStationClearExecutionFunctionCallback(handle: TpipeHandle): Int =
-    clearPumpStationExecutionFunctionCallback(handle)
-
-private fun clearPumpStationExecutionFunctionCallback(handle: TpipeHandle): Int
-{
-    if(TpipeAbiFeature.PIPELINE.not()) return -7
-    val entry = TpipeNative.resolveHandle(handle, HandleKind.PUMP_STATION) ?: return -2
-    val station = entry.target as? com.TTT.Pipeline.PumpStation ?: return -2
-    val binding = NativeBridge.pumpStationExecutionFunctionBindings.remove(handle.raw) ?: return 0
-    val field = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("executionFunction")
-    field.isAccessible = true
-    field.set(station, binding.previous)
-    return 0
-}
 
 /** Execute one attached PathObject through PumpStation's normal path funnel. */
 @JvmName("pumpStationExecutePathLocal")

@@ -5,7 +5,6 @@ import io.ktor.http.auth.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.server.engine.*
-import io.ktor.server.request.path
 import io.ktor.server.response.respond
 import io.ktor.server.cio.CIO
 import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
@@ -28,32 +27,24 @@ data class McpHttpHostConfig(
     val path: String = "/mcp/bridge"
 )
 
-private fun Application.installBridgeMcpBearerAuth(path: String, authKey: String)
+private fun Application.installBridgeMcpBearerAuth(authKey: String)
 {
     val expectedToken = authKey.toByteArray(StandardCharsets.UTF_8)
-    val normalizedPath = path.trimEnd('/')
 
     intercept(ApplicationCallPipeline.Call) {
-        val requestPath = call.request.path()
-        val matchesProtectedPath = normalizedPath.isEmpty() ||
-            requestPath == normalizedPath ||
-            requestPath.startsWith("$normalizedPath/")
-        if(matchesProtectedPath)
-        {
-            val authorization = call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single
-            val token = authorization
-                ?.takeIf { it.authScheme.equals(AuthScheme.Bearer, ignoreCase = true) }
-                ?.blob
-            val valid = token?.let {
-                MessageDigest.isEqual(expectedToken, it.toByteArray(StandardCharsets.UTF_8))
-            } ?: false
+        val authorization = call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single
+        val token = authorization
+            ?.takeIf { it.authScheme.equals(AuthScheme.Bearer, ignoreCase = true) }
+            ?.blob
+        val valid = token?.let {
+            MessageDigest.isEqual(expectedToken, it.toByteArray(StandardCharsets.UTF_8))
+        } ?: false
 
-            if(!valid)
-            {
-                call.response.headers.append(HttpHeaders.WWWAuthenticate, AuthScheme.Bearer)
-                call.respond(HttpStatusCode.Unauthorized)
-                finish()
-            }
+        if(!valid)
+        {
+            call.response.headers.append(HttpHeaders.WWWAuthenticate, AuthScheme.Bearer)
+            call.respond(HttpStatusCode.Unauthorized)
+            finish()
         }
     }
 }
@@ -121,7 +112,7 @@ object McpBridgeHttpHost {
         return embeddedServer(CIO, host = config.bindAddress, port = config.port) {
             if(!config.authKey.isNullOrBlank())
             {
-                installBridgeMcpBearerAuth(config.path, config.authKey)
+                installBridgeMcpBearerAuth(config.authKey)
             }
 
             mcpStreamableHttp(config.path) { host.getServer() }

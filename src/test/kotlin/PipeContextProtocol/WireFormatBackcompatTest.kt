@@ -96,6 +96,8 @@ class WireFormatBackcompatTest
         val decoded = com.TTT.Util.deserialize<PcpRequestResult>(encoded)!!
 
         assertFalse(encoded.contains("nativeOutput"))
+        assertEquals("serialized output", decoded.output)
+        assertEquals(Transport.Tpipe, decoded.transport)
         assertNull(decoded.nativeOutput)
     }
 }

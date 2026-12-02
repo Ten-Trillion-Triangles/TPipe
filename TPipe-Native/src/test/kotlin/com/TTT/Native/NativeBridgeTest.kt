@@ -3025,139 +3025,6 @@ class NativeBridgeTest
     }
 
     @Test
-    fun `PumpStation execution callback is invoked with the full four argument contract`()
-    {
-        TpipeNative.init(null)
-        Arena.ofShared().use { arena ->
-            try {
-                val station = NativeBridge.createPumpStation()
-                val callbackMethod = MethodHandles.lookup().findStatic(
-                    NativeBridgeTest::class.java,
-                    "executionFunctionCallback",
-                    MethodType.methodType(
-                        MemorySegment::class.java,
-                        Long::class.javaPrimitiveType,
-                        MemorySegment::class.java,
-                        Long::class.javaPrimitiveType,
-                    ),
-                )
-                val callbackStub = Linker.nativeLinker().upcallStub(
-                    callbackMethod,
-                    NativeCallbackDispatcher.STRING_STRING_DESCRIPTOR,
-                    arena,
-                )
-                val token = CallbackRegistry.register(
-                    CallbackRegistry.CallbackKind.STRING_STRING_CALLBACK,
-                    callbackStub.address(),
-                    0L,
-                )
-                executionCallbackPayload.set(null)
-
-                assertEquals(0, pumpStationSetExecutionFunctionCallback(station, token))
-                val path = NativeBridge.pathObjectCreate()
-                assertFalse(path.isNull)
-                assertEquals(0, NativeBridge.pathObjectSetPathName(path, "native-execution".toByteArray()))
-                assertEquals(0, NativeBridge.pathObjectAddToPumpStation(path, station))
-                val pathInput = NativeBridge.createContent()
-                assertEquals(0, NativeBridge.contentSetText(pathInput, "path input"))
-                val pathResult = pumpStationExecutePathLocal(station, path, pathInput)
-                assertEquals(pathInput.raw, pathResult)
-                assertEquals(0, NativeBridge.releaseContent(pathInput))
-                assertEquals(0, NativeBridge.pathObjectRelease(path))
-
-                val field = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("executionFunction")
-                field.isAccessible = true
-                @Suppress("UNCHECKED_CAST")
-                val callback = field.get(HandleRegistry.lookup(station)!!.target) as suspend (
-                    com.TTT.Pipe.MultimodalContent,
-                    com.TTT.Pipeline.PumpStation,
-                    com.TTT.Context.ConverseHistory?,
-                    String,
-                ) -> com.TTT.Pipe.MultimodalContent
-
-                val content = com.TTT.Pipe.MultimodalContent(text = "input")
-                val history = com.TTT.Context.ConverseHistory()
-                val result = runBlocking {
-                    callback.invoke(
-                        content,
-                        HandleRegistry.lookup(station)!!.target as com.TTT.Pipeline.PumpStation,
-                        history,
-                        "summary",
-                    )
-                }
-
-                assertEquals("input", result.text)
-                val payload = executionCallbackPayload.get()
-                assertNotNull(payload)
-                assertTrue(payload!!.contains("\"contentHandle\":"))
-                assertTrue(payload.contains("\"stationHandle\":"))
-                assertTrue(payload.contains("\"turnHistoryHandle\":"))
-                assertTrue(payload.contains("\"turnSummary\":\"summary\""))
-                assertTrue(payload.contains("\"content\":"))
-                assertTrue(payload.contains("\"turnHistory\":"))
-
-                assertTrue(CallbackRegistry.release(token))
-                assertEquals(0, NativeBridge.releasePumpStation(station))
-            }
-
-            finally {
-                TpipeNative.shutdown()
-            }
-        }
-    }
-
-    @Test
-    fun `PumpStation execution callback clear without ABI binding preserves JVM function`()
-    {
-        TpipeNative.init(null)
-        try {
-            val station = NativeBridge.createPumpStation()
-            val stationTarget = HandleRegistry.lookup(station)!!.target as com.TTT.Pipeline.PumpStation
-            val field = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("executionFunction")
-            field.isAccessible = true
-            val original: suspend (
-                com.TTT.Pipe.MultimodalContent,
-                com.TTT.Pipeline.PumpStation,
-                com.TTT.Context.ConverseHistory?,
-                String,
-            ) -> com.TTT.Pipe.MultimodalContent = { content, _, _, _ -> content }
-            field.set(stationTarget, original)
-
-            assertEquals(0, pumpStationSetExecutionFunctionCallback(station, 0L))
-            assertSame(original, field.get(stationTarget))
-
-            assertEquals(0, NativeBridge.releasePumpStation(station))
-        }
-
-        finally {
-            TpipeNative.shutdown()
-        }
-    }
-
-    @Test
-    fun `PumpStation agent builder callback clear without ABI binding preserves JVM function`()
-    {
-        TpipeNative.init(null)
-        try {
-            val station = NativeBridge.createPumpStation()
-            val stationTarget = HandleRegistry.lookup(station)!!.target as com.TTT.Pipeline.PumpStation
-            val field = com.TTT.Pipeline.PumpStation::class.java.getDeclaredField("agentBuilderFunction")
-            field.isAccessible = true
-            val original: suspend (com.TTT.Pipeline.PumpStation) -> com.TTT.P2P.P2PInterface = { stationRef -> stationRef }
-            field.set(stationTarget, original)
-
-            assertEquals(0, pumpStationSetAgentBuilderFunctionCallback(station, 0L))
-            assertSame(original, field.get(stationTarget))
-
-            assertEquals(0, NativeBridge.releasePumpStation(station))
-        }
-
-        finally {
-            TpipeNative.shutdown()
-        }
-    }
-
-    @Test
     fun `PumpStation named agent builder callbacks clear without ABI binding preserve JVM functions`()
     {
         TpipeNative.init(null)
@@ -6510,45 +6377,25 @@ class NativeBridgeTest
         try {
             val registry = P2PRegistry
             val authOriginal: suspend (String) -> Boolean = { it == "jvm" }
-            val factoryOriginal: suspend () -> com.TTT.P2P.P2PInterface = {
-                object : com.TTT.P2P.P2PInterface {
-                    override var killSwitch: com.TTT.P2P.KillSwitch? = null
-                }
-            }
 
             registry.globalAuthMechanism = authOriginal
-            registry.factory = factoryOriginal
 
             assertEquals(0, NativeBridge.p2pRegistrySetGlobalAuthMechanismCallback(0L))
-            assertEquals(0, NativeBridge.p2pRegistrySetFactoryCallback(0L))
             assertSame(authOriginal, registry.globalAuthMechanism)
-            assertSame(factoryOriginal, registry.factory)
 
             assertEquals(-5, NativeBridge.p2pRegistrySetGlobalAuthMechanismCallback(123L))
-            assertEquals(-5, NativeBridge.p2pRegistrySetFactoryCallback(123L))
             assertSame(authOriginal, registry.globalAuthMechanism)
-            assertSame(factoryOriginal, registry.factory)
 
             val authToken = CallbackRegistry.register(
                 CallbackRegistry.CallbackKind.BOOL_STRING_CALLBACK,
                 1L,
                 0L,
             )
-            val factoryToken = CallbackRegistry.register(
-                CallbackRegistry.CallbackKind.HANDLE_NOARGS_CALLBACK,
-                1L,
-                0L,
-            )
             assertEquals(0, NativeBridge.p2pRegistrySetGlobalAuthMechanismCallback(authToken))
-            assertEquals(0, NativeBridge.p2pRegistrySetFactoryCallback(factoryToken))
             assertNotSame(authOriginal, registry.globalAuthMechanism)
-            assertNotSame(factoryOriginal, registry.factory)
             assertEquals(0, NativeBridge.p2pRegistryClearGlobalAuthMechanismCallback())
-            assertEquals(0, NativeBridge.p2pRegistryClearFactoryCallback())
             assertSame(authOriginal, registry.globalAuthMechanism)
-            assertSame(factoryOriginal, registry.factory)
             assertTrue(CallbackRegistry.release(authToken))
-            assertTrue(CallbackRegistry.release(factoryToken))
 
             val traceRegistry = com.TTT.TraceServer.TraceServerRegistry
             val agentOriginal: suspend (String?) -> Boolean = { it == "jvm" }
@@ -6571,7 +6418,6 @@ class NativeBridgeTest
 
         finally {
             P2PRegistry.globalAuthMechanism = null
-            P2PRegistry.factory = null
             com.TTT.TraceServer.TraceServerRegistry.agentAuthMechanism = null
             com.TTT.TraceServer.TraceServerRegistry.clientAuthMechanism = null
             TpipeNative.shutdown()
@@ -8534,38 +8380,6 @@ class NativeBridgeTest
 
             assertEquals(0, NativeBridge.releaseMcpProtocolHandler(handler))
             assertEquals(0, NativeBridge.releasePcpContext(context))
-        }
-
-        finally {
-            TpipeNative.shutdown()
-        }
-    }
-
-    @Test
-    fun `PumpStation agent builder default is inherited by newly added paths`()
-    {
-        TpipeNative.init(null)
-        try {
-            val stationHandle = NativeBridge.createPumpStation()
-            val pathHandle = NativeBridge.pathObjectCreate()
-            assertEquals(0, NativeBridge.pathObjectSetPathName(pathHandle, "builder-default".toByteArray()))
-
-            val station = HandleRegistry.lookup(stationHandle)!!.target as com.TTT.Pipeline.PumpStation
-            val expectedAgent = com.TTT.Pipeline.PumpStation()
-            station.agentBuilderFunction = { expectedAgent }
-            assertEquals(0, NativeBridge.pathObjectAddToPumpStation(pathHandle, stationHandle))
-
-            val field = com.TTT.Pipeline.PathObject::class.java.getDeclaredField("agentBuilderFunction")
-            field.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
-            val builder = field.get(HandleRegistry.lookup(pathHandle)!!.target) as suspend (
-                MutableList<Any>?,
-            ) -> com.TTT.P2P.P2PInterface
-            val actualAgent = runBlocking { builder.invoke(null) }
-            assertSame(expectedAgent, actualAgent)
-
-            assertEquals(0, NativeBridge.pathObjectRelease(pathHandle))
-            assertEquals(0, NativeBridge.releasePumpStation(stationHandle))
         }
 
         finally {

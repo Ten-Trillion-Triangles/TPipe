@@ -382,6 +382,38 @@ class McpBridgeHttpHostTest {
     }
 
     @Test
+    fun testAuthEnabledRejectsNormalizedAndPercentEncodedPathBypass()
+    {
+        System.setProperty("TPIPE_MCP_JSON", testMcpJson)
+        try
+        {
+            startServer(0, authKey = validAuthKey)
+
+            for(bypassPath in listOf("//mcp/bridge", "/mcp//bridge", "/mcp/%62ridge"))
+            {
+                val (status, _) = sendJsonRpcRequest(
+                    "initialize",
+                    mapOf(
+                        "protocolVersion" to "2024-11-05",
+                        "capabilities" to emptyMap<String, Any>(),
+                        "clientInfo" to mapOf("name" to "test", "version" to "1.0")
+                    ),
+                    path = bypassPath,
+                )
+
+                assertEquals("Should return 401 for unauthenticated $bypassPath", 401, status)
+                assertEquals("Should return Bearer challenge for $bypassPath", "Bearer", lastAuthChallenge)
+            }
+        }
+
+        finally
+        {
+            System.clearProperty("TPIPE_MCP_JSON")
+            stopServer()
+        }
+    }
+
+    @Test
     fun testMcpJsonToolsListViaHttpEndpoint()
     {
         System.setProperty("TPIPE_MCP_JSON", testMcpJson)

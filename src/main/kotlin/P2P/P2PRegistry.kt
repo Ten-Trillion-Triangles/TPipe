@@ -175,15 +175,6 @@ object P2PRegistry
     var globalAuthMechanism: (suspend (authBody: String) -> Boolean)? = null
 
     /**
-     * Default factory that produces a fresh P2PInterface for each inbound request.
-     * Set by the C ABI's TPipe_P2PRegistry_setFactoryCallback. When non-null,
-     * every request calls the factory, executes against the fresh instance, and
-     * disposes it — this is "ISOLATED" concurrency mode for P2P agents.
-     * Cycle 292: added to support TPipe_P2PRegistry_setFactoryCallback.
-     */
-    var factory: (suspend () -> P2PInterface)? = null
-
-    /**
      * Trusted hosted-registry sources used to import public AGENT listings into the client-side remote catalog.
      */
     private val trustedRegistrySourcesById = linkedMapOf<String, P2PTrustedRegistrySource>()
@@ -315,6 +306,17 @@ object P2PRegistry
     {
         val removedDescriptor = clientAgentList.remove(agentName) != null
         val removedTemplate = requestTemplates.remove(agentName) != null
+        val sourceId = trustedImportedSourceIdByAgentName.remove(agentName)
+        if(sourceId != null)
+        {
+            val sourceAgents = trustedImportedAgentsBySourceId[sourceId]
+            sourceAgents?.remove(agentName)
+            if(sourceAgents != null && sourceAgents.isEmpty())
+            {
+                trustedImportedAgentsBySourceId.remove(sourceId)
+            }
+        }
+
         return removedDescriptor || removedTemplate
     }
 
@@ -327,6 +329,8 @@ object P2PRegistry
     {
         clientAgentList.clear()
         requestTemplates.clear()
+        trustedImportedAgentsBySourceId.clear()
+        trustedImportedSourceIdByAgentName.clear()
     }
 
     /**
@@ -583,9 +587,27 @@ object P2PRegistry
 
     private fun startTrustedRegistryAutoRefreshLocked(intervalMillis: Long, nativeAbiOwned: Boolean)
     {
-        val refreshScheduler = Executors.newSingleThreadExecutor(trustedRegistryRefreshThreadFactory)
-        val refreshDispatcher = refreshScheduler.asCoroutineDispatcher()
-        val refreshScope = CoroutineScope(SupervisorJob() + refreshDispatcher)
+        val refreshScheduler = if(nativeAbiOwned)
+        {
+            Executors.newSingleThreadExecutor(trustedRegistryRefreshThreadFactory)
+        }
+
+        else
+        {
+            null
+        }
+
+        val refreshDispatcher = refreshScheduler?.asCoroutineDispatcher()
+        val refreshScope = if(refreshDispatcher != null)
+        {
+            CoroutineScope(SupervisorJob() + refreshDispatcher)
+        }
+
+        else
+        {
+            CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        }
+
         trustedRegistryRefreshScope = refreshScope
         trustedRegistryRefreshScheduler = refreshScheduler
         trustedRegistryRefreshDispatcher = refreshDispatcher
@@ -627,8 +649,12 @@ object P2PRegistry
             val ownedPendingShutdowns = trustedRegistryRefreshPendingShutdowns.filter { it.nativeAbiOwned }
             if(!hasOwnedActiveLoop && ownedPendingShutdowns.isEmpty()) return
 
-            trustedRegistryRefreshLifecycleRevision += 1
-            if(hasOwnedActiveLoop) detachTrustedRegistryRefreshLocked()
+            if(hasOwnedActiveLoop)
+            {
+                trustedRegistryRefreshLifecycleRevision += 1
+                detachTrustedRegistryRefreshLocked()
+            }
+
             trustedRegistryRefreshPendingShutdowns.filter { it.nativeAbiOwned }
         }
 
@@ -1173,10 +1199,9 @@ object P2PRegistry
                     {
                         val preExistingAgents = agentListMutex.withLock { Agents.toMap() }
 
-                        val effectiveFactory = agent.factory ?: factory
-                        val freshInstance = if(effectiveFactory != null)
+                        val freshInstance = if(agent.factory != null)
                         {
-                            effectiveFactory.invoke()
+                            agent.factory!!.invoke()
                         }
 
                         else

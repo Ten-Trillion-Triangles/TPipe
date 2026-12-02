@@ -18827,7 +18827,6 @@ static void test_final_4_context_types_cycle144_lifecycle(void) {
  *  TPipe_RegisterLambda) to function-typed fields on Kotlin objects:
  *  - TPipe_P2PRegistry_setGlobalAuthMechanismCallback(handle, token)
  *  - TPipe_P2PHostedRegistry_setAuthMechanismCallback(handle, token)
- *  - TPipe_P2PRegistry_setFactoryCallback(handle, token)
  *
  *  Each binds a token (from TPipe_RegisterLambda) to a Kotlin field of
  *  function type. The C function fires through the existing CallbackRegistry
@@ -21562,56 +21561,6 @@ static void test_pipe_private_fields_cycle188_lifecycle(void) {
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
 
-/*============================================= P2PRegistry factory lambda FFI (cycle 189) ======*/
-/*  1 new TPipe_P2PRegistry_setFactoryCallback entry point binds
- *  a C function pointer to the `factory: (suspend () -> P2PInterface)?`
- *  field on the P2PRegistry singleton. Uses existing
- *  HANDLE_NOARGS_CALLBACK (kind 10).
- *
- *  Tests:
- *   1. Setter accepts token 0 (clears the field) and returns 0
- *   2. Setter accepts a real callback token and binds it to factory
- *   3. Setter accepts token 0 again to clear */
-
-static tpipe_callback_token_t cycle189_factory_token = 0;
-
-static tpipe_handle_t cycle189_factory_callback(uint64_t user_data) {
-    /* Return 0 to mean "no agent" — this callback is only registered
-     * to verify the field-binding path; it doesn't need to return a
-     * real handle. */
-    (void)user_data;
-    return 0;
-}
-
-static void test_p2p_registry_factory_cycle189_lifecycle(void) {
-    printf("\n[p2p registry factory lambda FFI cycle 189]\n");
-    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
-
-    /* === Phase 1: clear factory with token = 0 === */
-    EXPECT_RC(TPipe_P2PRegistry_setFactoryCallback(g_thread, 0), TPIPE_OK);
-
-    /* === Phase 2: register a callback and bind to factory === */
-    cycle189_factory_token = TPipe_RegisterLambda(
-        g_thread, TPIPE_CALLBACK_KIND_HANDLE_NOARGS, (void*)cycle189_factory_callback, 0);
-    if (cycle189_factory_token != 0) {
-        g_pass++; printf("  PASS  %-50s = %" PRIu64 "\n", "TPipe_RegisterLambda factory", (tpipe_callback_token_t)cycle189_factory_token);
-    } else {
-        g_fail++; printf("  FAIL  TPipe_RegisterLambda factory\n");
-    }
-    EXPECT_RC(TPipe_P2PRegistry_setFactoryCallback(g_thread, cycle189_factory_token), TPIPE_OK);
-
-    /* === Phase 3: clear factory again === */
-    EXPECT_RC(TPipe_P2PRegistry_setFactoryCallback(g_thread, 0), TPIPE_OK);
-    EXPECT_RC(TPipe_P2PRegistry_clearFactoryCallback(g_thread), TPIPE_OK);
-
-    /* === Phase 4: release the callback === */
-    if (cycle189_factory_token != 0) {
-        EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle189_factory_token), TPIPE_OK);
-    }
-
-    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
-}
-
 /*============================================= DistributionGrid private fields (cycle 190) ==========*/
 /*  10 new TPipe_DistributionGrid_* entry points for DistributionGrid's
  *  private fields that were not previously exposed.
@@ -21920,10 +21869,6 @@ static void test_pump_station_private_fields_cycle194_lifecycle(void) {
 
     /* === Phase 1: cross-handle getters + bool defaults === */
     {
-        int64_t h = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
-        if (h == 0) { g_pass++; printf("  PASS  %-50s = 0 (unset)\n", "TPipe_PumpStation_getTruncationSettingsHandle default"); }
-        else { g_fail++; printf("  FAIL  TPipe_PumpStation_getTruncationSettingsHandle = %" PRId64 "\n", h); }
-
         int v = TPipe_PumpStation_getRunsInBackground(g_thread, ps);
         if (v == 0) { g_pass++; printf("  PASS  %-50s = 0 (default)\n", "TPipe_PumpStation_getRunsInBackground default"); }
         else { g_fail++; printf("  FAIL  TPipe_PumpStation_getRunsInBackground = %d\n", v); }
@@ -21981,7 +21926,6 @@ static void test_pump_station_private_fields_cycle194_lifecycle(void) {
     }
 
     /* === Phase 3: invalid handle returns -2 === */
-    EXPECT_RC(TPipe_PumpStation_getTruncationSettingsHandle(g_thread, 0xdeadbeefL), -2L);
     EXPECT_RC(TPipe_PumpStation_getRunsInBackground(g_thread, 0xdeadbeefL), -2);
     EXPECT_RC(TPipe_PumpStation_getCompactionThreshold(g_thread, 0xdeadbeefL), -2.0);
 
@@ -22111,11 +22055,6 @@ static int cycle196_execution_fired = 0;
 static int cycle196_execution_payload_has_handles = 0;
 static int cycle196_output_capture_fired = 0;
 
-static tpipe_handle_t cycle196_handle_noargs_cb(uint64_t user_data) {
-    (void)user_data;
-    return 0;
-}
-
 static char* cycle196_string_string_cb(uint64_t user_data, const char* arg, size_t arg_len) {
     (void)user_data;
     if (arg != NULL && arg_len > 0) {
@@ -22149,25 +22088,21 @@ static void test_pump_station_lambdas_cycle196_lifecycle(void) {
     EXPECT_NONZERO(ps);
 
     /* === Phase 1: clear with token = 0 === */
-    EXPECT_RC(TPipe_PumpStation_setAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
-    EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, 0), TPIPE_OK);
+    EXPECT_RC(TPipe_PumpStation_setOutputCaptureFunctionCallback(g_thread, ps, 0), TPIPE_OK);
 
-    /* === Phase 2: register 3 callbacks and bind each === */
-    cycle196_hook_tokens[0] = TPipe_RegisterLambda(
-        g_thread, TPIPE_CALLBACK_KIND_HANDLE_NOARGS, (void*)cycle196_handle_noargs_cb, 0);
-    cycle196_hook_tokens[1] = TPipe_RegisterLambda(
-        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle196_string_string_cb, 0);
+    /* === Phase 2: register output capture callback and bind === */
     cycle196_output_token = TPipe_RegisterLambda(
         g_thread, TPIPE_CALLBACK_KIND_VOID_MMC, (void*)cycle196_output_capture_cb, 0);
-    EXPECT_RC(TPipe_PumpStation_setAgentBuilderFunctionCallback(g_thread, ps, cycle196_hook_tokens[0]), TPIPE_OK);
-    EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, cycle196_hook_tokens[1]), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_setOutputCaptureFunctionCallback(g_thread, ps, cycle196_output_token), TPIPE_OK);
-    g_pass++; printf("  PASS  %-50s = 3 hooks bound\n", "All PS lambda setters accept real tokens");
+    g_pass++; printf("  PASS  %-50s = output capture hook bound\n", "PS output capture setter accepts real token");
 
-    /* === Phase 2b: execute a path through the bound four-argument callback === */
+    /* === Phase 2b: execute a path via PathObject executionFunction === */
     tpipe_handle_t path = TPipe_PathObject_create(g_thread);
     EXPECT_NONZERO(path);
     EXPECT_RC(TPipe_PathObject_setPathName(g_thread, path, "native-execution"), TPIPE_OK);
+    cycle196_hook_tokens[1] = TPipe_RegisterLambda(
+        g_thread, TPIPE_CALLBACK_KIND_STRING_STRING, (void*)cycle196_string_string_cb, 0);
+    EXPECT_RC(TPipe_PathObject_setExecutionFunctionCallback(g_thread, path, cycle196_hook_tokens[1]), TPIPE_OK);
     EXPECT_RC(TPipe_PathObject_addToPumpStation(g_thread, path, ps), TPIPE_OK);
     tpipe_handle_t input = TPipe_Content_create(g_thread);
     EXPECT_NONZERO(input);
@@ -22202,17 +22137,12 @@ static void test_pump_station_lambdas_cycle196_lifecycle(void) {
     }
 
     /* === Phase 3: clear again === */
-    EXPECT_RC(TPipe_PumpStation_setAgentBuilderFunctionCallback(g_thread, ps, 0), TPIPE_OK);
-    EXPECT_RC(TPipe_PumpStation_clearAgentBuilderFunctionCallback(g_thread, ps), TPIPE_OK);
-    EXPECT_RC(TPipe_PumpStation_setExecutionFunctionCallback(g_thread, ps, 0), TPIPE_OK);
-    EXPECT_RC(TPipe_PumpStation_clearExecutionFunctionCallback(g_thread, ps), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_setOutputCaptureFunctionCallback(g_thread, ps, 0), TPIPE_OK);
 
     /* === Phase 4: release the callbacks === */
-    for (int i = 0; i < 2; i++) {
-        if (cycle196_hook_tokens[i] != 0) {
-            EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle196_hook_tokens[i]), TPIPE_OK);
-        }
+    if (cycle196_hook_tokens[1] != 0) {
+        EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle196_hook_tokens[1]), TPIPE_OK);
+        cycle196_hook_tokens[1] = 0;
     }
     if (cycle196_output_token != 0) {
         EXPECT_RC(TPipe_UnregisterLambda(g_thread, cycle196_output_token), TPIPE_OK);
@@ -22792,76 +22722,6 @@ static void test_pump_station_remaining_lambdas_cycle207_lifecycle(void) {
         }
     }
 
-    EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
-    EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
-}
-
-/*============================================= PumpStation truncationSettingsHandle setter (cycle 208) =*/
-/*  1 new TPipe_PumpStation_setTruncationSettingsHandle entry point
- *  for the cross-handle pair of TPipe_PumpStation_getTruncationSettingsHandle
- *  (cycle 194). The setter replaces the PumpStation's private
- *  `truncationSettings` field via reflection.
- *
- *  Tests:
- *   1. Default (no truncationSettings set) — getter returns 0
- *   2. Create a TruncationSettings handle, set it, getter returns same handle
- *   3. Set with child_handle=0 to clear, getter returns 0
- *   4. Invalid parent handle returns -2
- *   5. Invalid child handle returns -2 */
-
-static void test_pump_station_truncation_settings_setter_cycle208_lifecycle(void) {
-    printf("\n[pump station truncation settings setter cycle 208]\n");
-    EXPECT_RC(TPipe_init(g_thread, NULL), TPIPE_OK);
-
-    tpipe_handle_t ps = TPipe_PumpStation_create(g_thread);
-    EXPECT_NONZERO(ps);
-
-    /* === Phase 1: default — no truncationSettings set === */
-    {
-        int64_t ts = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
-        if (ts == 0L) {
-            g_pass++; printf("  PASS  %-50s = 0 (no truncationSettings)\n", "getTruncationSettingsHandle default");
-        } else {
-            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %" PRId64 " (expected 0)\n", ts);
-        }
-    }
-
-    /* === Phase 2: create a TruncationSettings and bind it === */
-    tpipe_handle_t ts = TPipe_TruncationSettings_create(g_thread);
-    EXPECT_NONZERO(ts);
-
-    EXPECT_RC(TPipe_PumpStation_setTruncationSettingsHandle(g_thread, ps, ts), TPIPE_OK);
-    g_pass++; printf("  PASS  %-50s\n", "setTruncationSettingsHandle accepts valid child");
-
-    {
-        int64_t got = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
-        if (got == ts) {
-            g_pass++; printf("  PASS  %-50s = same handle\n", "getTruncationSettingsHandle after set");
-        } else {
-            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %" PRId64 " (expected %" PRIu64 ")\n", got, ts);
-        }
-    }
-
-    /* === Phase 3: clear with child_handle=0 === */
-    EXPECT_RC(TPipe_PumpStation_setTruncationSettingsHandle(g_thread, ps, 0), TPIPE_OK);
-    g_pass++; printf("  PASS  %-50s\n", "setTruncationSettingsHandle accepts child=0 to clear");
-
-    {
-        int64_t got = TPipe_PumpStation_getTruncationSettingsHandle(g_thread, ps);
-        if (got == 0L) {
-            g_pass++; printf("  PASS  %-50s = 0 (cleared)\n", "getTruncationSettingsHandle after clear");
-        } else {
-            g_fail++; printf("  FAIL  getTruncationSettingsHandle = %" PRId64 " (expected 0)\n", got);
-        }
-    }
-
-    /* === Phase 4: invalid parent handle returns -2 === */
-    EXPECT_RC(TPipe_PumpStation_setTruncationSettingsHandle(g_thread, 0xdeadbeefL, ts), -2);
-
-    /* === Phase 5: invalid child handle returns -2 === */
-    EXPECT_RC(TPipe_PumpStation_setTruncationSettingsHandle(g_thread, ps, 0xdeadbeefL), -2);
-
-    EXPECT_RC(TPipe_TruncationSettings_release(g_thread, ts), TPIPE_OK);
     EXPECT_RC(TPipe_PumpStation_release(g_thread, ps), TPIPE_OK);
     EXPECT_RC(TPipe_shutdown(g_thread), TPIPE_OK);
 }
@@ -28111,29 +27971,6 @@ static void test_tpipe_defaults_bedrock_grid_config_cycle237_lifecycle(void) {
         }
     }
 
-    /* === Phase 5: default pipeCount is 1 (not 2) — this is the
-     *  BedrockGridConfig variant of BedrockConfig which uses pipeCount=1
-     *  in toProviderConfiguration (it spawns a DistributionGrid). */
-    {
-        int p = TPipe_BedrockGridConfig_getPipeCount(g_thread, cfg);
-        if (p == 1) {
-            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_BedrockGridConfig_getPipeCount default");
-        } else {
-            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getPipeCount = %d (expected 1)\n", p);
-        }
-    }
-
-    /* === Phase 6: set + get pipeCount === */
-    EXPECT_RC(TPipe_BedrockGridConfig_setPipeCount(g_thread, cfg, 4), TPIPE_OK);
-    {
-        int p = TPipe_BedrockGridConfig_getPipeCount(g_thread, cfg);
-        if (p == 4) {
-            g_pass++; printf("  PASS  %-50s = 4\n", "TPipe_BedrockGridConfig_getPipeCount after set");
-        } else {
-            g_fail++; printf("  FAIL  TPipe_BedrockGridConfig_getPipeCount = %d (expected 4)\n", p);
-        }
-    }
-
     /* === Phase 7: default inferenceProfile is "" === */
     {
         char buf[16]; int sz = sizeof(buf);
@@ -28169,7 +28006,6 @@ static void test_tpipe_defaults_bedrock_grid_config_cycle237_lifecycle(void) {
 
     /* === Phase 10: invalid handle returns -2 === */
     EXPECT_RC(TPipe_BedrockGridConfig_setRegion(g_thread, 0xdeadbeefL, "us-east-1"), -2);
-    EXPECT_RC(TPipe_BedrockGridConfig_setPipeCount(g_thread, 0xdeadbeefL, 1), -2);
     EXPECT_RC(TPipe_BedrockGridConfig_getModel(g_thread, 0xdeadbeefL, NULL, NULL), -2);
 
     EXPECT_RC(TPipe_BedrockGridConfig_release(g_thread, cfg), TPIPE_OK);
@@ -28314,75 +28150,6 @@ static void test_tpipe_defaults_ollama_grid_config_cycle237_lifecycle(void) {
             g_pass++; printf("  PASS  %-50s = 1 (true)\n", "TPipe_OllamaGridConfig_getUseHttps after set");
         } else {
             g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseHttps = %d (expected 1)\n", v);
-        }
-    }
-
-    /* === Phase 12: default pipeCount is 1 (not 2) — DistributionGrid
-     *  variant of OllamaConfig which uses pipeCount=1. */
-    {
-        int p = TPipe_OllamaGridConfig_getPipeCount(g_thread, cfg);
-        if (p == 1) {
-            g_pass++; printf("  PASS  %-50s = 1\n", "TPipe_OllamaGridConfig_getPipeCount default");
-        } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getPipeCount = %d (expected 1)\n", p);
-        }
-    }
-
-    /* === Phase 13: set + get pipeCount === */
-    EXPECT_RC(TPipe_OllamaGridConfig_setPipeCount(g_thread, cfg, 3), TPIPE_OK);
-    {
-        int p = TPipe_OllamaGridConfig_getPipeCount(g_thread, cfg);
-        if (p == 3) {
-            g_pass++; printf("  PASS  %-50s = 3\n", "TPipe_OllamaGridConfig_getPipeCount after set");
-        } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getPipeCount = %d (expected 3)\n", p);
-        }
-    }
-
-    /* === Phase 14: default useBearerAuth is false === */
-    {
-        int v = 99; int hv = 99;
-        int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
-        if (rc == 0 && hv == 1 && v == 0) {
-            g_pass++; printf("  PASS  %-50s = false\n", "TPipe_OllamaGridConfig_getUseBearerAuth default");
-        } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth rc=%d v=%d hv=%d (expected false)\n", rc, v, hv);
-        }
-    }
-
-    /* === Phase 15: set + get useBearerAuth (true) === */
-    EXPECT_RC(TPipe_OllamaGridConfig_setUseBearerAuth(g_thread, cfg, 1, 1), TPIPE_OK);
-    {
-        int v = 0; int hv = 0;
-        int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
-        if (rc == 0 && hv == 1 && v == 1) {
-            g_pass++; printf("  PASS  %-50s = true\n", "TPipe_OllamaGridConfig_getUseBearerAuth after set");
-        } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth rc=%d v=%d hv=%d\n", rc, v, hv);
-        }
-    }
-
-    /* === Phase 16: set + get useBearerAuth (false) === */
-    EXPECT_RC(TPipe_OllamaGridConfig_setUseBearerAuth(g_thread, cfg, 0, 1), TPIPE_OK);
-    {
-        int v = 99; int hv = 99;
-        int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
-        if (rc == 0 && hv == 1 && v == 0) {
-            g_pass++; printf("  PASS  %-50s = false\n", "TPipe_OllamaGridConfig_getUseBearerAuth false");
-        } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth false rc=%d v=%d hv=%d\n", rc, v, hv);
-        }
-    }
-
-    /* === Phase 17: clear useBearerAuth with has_value=0 restores false === */
-    EXPECT_RC(TPipe_OllamaGridConfig_setUseBearerAuth(g_thread, cfg, 0, 0), TPIPE_OK);
-    {
-        int v = 99; int hv = 99;
-        int rc = TPipe_OllamaGridConfig_getUseBearerAuth(g_thread, cfg, &v, &hv);
-        if (rc == 0 && hv == 1 && v == 0) {
-            g_pass++; printf("  PASS  %-50s = false (reset)\n", "TPipe_OllamaGridConfig_getUseBearerAuth");
-        } else {
-            g_fail++; printf("  FAIL  TPipe_OllamaGridConfig_getUseBearerAuth clear rc=%d v=%d hv=%d\n", rc, v, hv);
         }
     }
 
@@ -41219,7 +40986,6 @@ int main(void) {
     test_multi_connector_private_fields_cycle186_lifecycle();
     test_connector_p2p_killswitch_cycle187_lifecycle();
     test_pipe_private_fields_cycle188_lifecycle();
-    test_p2p_registry_factory_cycle189_lifecycle();
     test_distribution_grid_private_fields_cycle190_lifecycle();
     test_junction_binding_cycle191_lifecycle();
     test_distribution_grid_hooks_cycle192_lifecycle();
@@ -41237,7 +41003,6 @@ int main(void) {
     test_pump_station_remaining_fields_cycle205_lifecycle();
     test_pipe_error_per_field_cycle206_lifecycle();
     test_pump_station_remaining_lambdas_cycle207_lifecycle();
-    test_pump_station_truncation_settings_setter_cycle208_lifecycle();
     test_bedrock_provider_module_cycle209_lifecycle();
     test_ollama_provider_module_cycle210_lifecycle();
     test_ollama_public_utilities_cycle281_lifecycle();

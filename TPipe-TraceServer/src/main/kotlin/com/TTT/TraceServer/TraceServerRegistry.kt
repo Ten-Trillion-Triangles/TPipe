@@ -253,6 +253,7 @@ object TraceServerRegistry {
      * forwards it through the thread-local error channel) sees the real cause
      * instead of an opaque linkage error.
      */
+    @Volatile
     var storeInitializationFailure: String? = null
         private set
 
@@ -401,12 +402,17 @@ object TraceServerRegistry {
      */
     fun initializeStoreFromDirectory(directory: Path): TraceStore
     {
-        val opened = openFileBackedStore(directory)
-        val previous = resolvedStore
-        resolvedStore = opened
+        var previous: TraceStore?
+        val opened = synchronized(this) {
+            val next = openFileBackedStore(directory)
+            previous = resolvedStore
+            resolvedStore = next
+            next
+        }
+
         if(previous !== null && previous !== opened)
         {
-            runCatching { previous.close() }
+            runCatching { previous?.close() }
         }
 
         return opened
@@ -419,9 +425,13 @@ object TraceServerRegistry {
      */
     fun configureStore(newStore: TraceStore)
     {
-        val previous = store
-        store = newStore
-        if(previous !== newStore)
+        val previous = synchronized(this) {
+            val prev = resolvedStore
+            store = newStore
+            prev
+        }
+
+        if(previous !== null && previous !== newStore)
         {
             runCatching { previous.close() }
         }
@@ -543,8 +553,8 @@ object TraceServerRegistry {
 
                     override fun remove(element: MutableMap.MutableEntry<String, Long>): Boolean
                     {
-                        if(!contains(element)) return false
-                        return backing.remove(element.key) != null
+                        val current = backing[element.key] ?: return false
+                        return current.expiresAt == element.value && backing.remove(element.key, current)
                     }
 
                     override fun clear() { backing.clear() }

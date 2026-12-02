@@ -334,7 +334,6 @@ public final class com/TTT/Context/ContextLock {
 	public static final field INSTANCE Lcom/TTT/Context/ContextLock;
 	public final fun addLock (Ljava/lang/String;Ljava/lang/String;ZZLkotlin/jvm/functions/Function0;Z)V
 	public static synthetic fun addLock$default (Lcom/TTT/Context/ContextLock;Ljava/lang/String;Ljava/lang/String;ZZLkotlin/jvm/functions/Function0;ZILjava/lang/Object;)V
-	public final fun addLockForCAbi (Ljava/lang/String;Ljava/lang/String;Z)V
 	public final fun addLockSuspend (Ljava/lang/String;Ljava/lang/String;ZZLkotlin/jvm/functions/Function0;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun addLockSuspend$default (Lcom/TTT/Context/ContextLock;Ljava/lang/String;Ljava/lang/String;ZZLkotlin/jvm/functions/Function0;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun addLockWithMutex (Ljava/lang/String;Ljava/lang/String;ZZLkotlin/jvm/functions/Function0;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -2554,7 +2553,6 @@ public final class com/TTT/P2P/KillSwitch {
 	public final fun getOnTripped ()Lkotlin/jvm/functions/Function1;
 	public final fun getOutputTokenLimit ()Ljava/lang/Integer;
 	public fun hashCode ()I
-	public final fun setOnTripped (Lkotlin/jvm/functions/Function1;)V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -4091,7 +4089,6 @@ public final class com/TTT/P2P/P2PRegistry {
 	public final fun externalP2PCall (Lcom/TTT/P2P/P2PRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun findAgentByName (Ljava/lang/String;)Lcom/TTT/P2P/P2PInterface;
 	public final fun getAgentListMutex ()Lkotlinx/coroutines/sync/Mutex;
-	public final fun getFactory ()Lkotlin/jvm/functions/Function1;
 	public final fun getGlobalAuthMechanism ()Lkotlin/jvm/functions/Function2;
 	public final fun getRequestTemplates ()Ljava/util/Map;
 	public final fun getTrustedRegistryImportCollisions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -4117,7 +4114,6 @@ public final class com/TTT/P2P/P2PRegistry {
 	public final fun removeTrustedRegistrySource (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun sendP2pRequest (Lcom/TTT/P2P/AgentRequest;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/P2P/P2PRequest;Lcom/TTT/P2P/P2PTransport;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun sendP2pRequest$default (Lcom/TTT/P2P/P2PRegistry;Lcom/TTT/P2P/AgentRequest;Ljava/lang/String;Ljava/lang/String;Lcom/TTT/P2P/P2PRequest;Lcom/TTT/P2P/P2PTransport;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun setFactory (Lkotlin/jvm/functions/Function1;)V
 	public final fun setGlobalAuthMechanism (Lkotlin/jvm/functions/Function2;)V
 	public final fun setRequestTemplates (Ljava/util/Map;)V
 	public final fun startTrustedRegistryAutoRefresh (J)V
@@ -14707,7 +14703,6 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun forceHalt (Lcom/TTT/Pipeline/PumpStationExitReason;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getActiveControlRoute ()Lcom/TTT/Pipeline/PumpStationControlRoute;
 	public final fun getAdditionalHarnessAgentSlots ()Ljava/util/List;
-	public final fun getAgentBuilderFunction ()Lkotlin/jvm/functions/Function2;
 	public final fun getAsyncJobGracePeriodMs ()Ljava/lang/Long;
 	public final fun getAsyncScope ()Lkotlinx/coroutines/CoroutineScope;
 	public final fun getBlowoutThreshold ()D
@@ -14717,7 +14712,6 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public fun getContextWindowFromInterface ()Lcom/TTT/Context/ContextWindow;
 	public final fun getDispatchAgent ()Lcom/TTT/Pipeline/Pipeline;
 	public final fun getDispatcherRules ()Ljava/util/List;
-	public final fun getExecutionFunction ()Lkotlin/jvm/functions/Function5;
 	public final fun getExternalContextProvider ()Lkotlin/jvm/functions/Function0;
 	public final fun getFailureAnalysis ()Lcom/TTT/Debug/FailureAnalysis;
 	public final fun getFailurePolicy ()Lcom/TTT/Pipeline/PumpStationFailurePolicy;
@@ -14773,7 +14767,6 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun getTraceId ()Ljava/lang/String;
 	public final fun getTraceReport (Lcom/TTT/Debug/TraceFormat;)Ljava/lang/String;
 	public static synthetic fun getTraceReport$default (Lcom/TTT/Pipeline/PumpStation;Lcom/TTT/Debug/TraceFormat;ILjava/lang/Object;)Ljava/lang/String;
-	public final fun getTruncationSettings ()Lcom/TTT/Pipe/TruncationSettings;
 	public final fun getTurnHistory ()Lcom/TTT/Context/ConverseHistory;
 	public final fun getVisiblePathDescriptorsForDispatch ()Lcom/TTT/Pipeline/PathDescriptionList;
 	public final fun getVisiblePathNames ()Ljava/util/List;
@@ -14807,7 +14800,6 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun retrieveStash (Ljava/lang/String;)Lcom/TTT/Context/ConverseData;
 	public final fun saveSnapshot ()Lcom/TTT/Pipeline/PumpStationSnapshot;
 	public fun sendMessage (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun setAgentBuilderFunction (Lkotlin/jvm/functions/Function2;)V
 	public final fun setAsyncAgentsAppendToTurnHistory (Z)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setAsyncJobGracePeriodMs (Ljava/lang/Long;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setAsyncJobsScopedToStation (Z)Lcom/TTT/Pipeline/PumpStation;
@@ -14828,7 +14820,6 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun setDispatchSystemPrompt (Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setEntryUserPrompt (Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setEventObserver (Lkotlin/jvm/functions/Function1;)Lcom/TTT/Pipeline/PumpStation;
-	public final fun setExecutionFunction (Lkotlin/jvm/functions/Function5;)V
 	public final fun setExternalContextProvider (Lkotlin/jvm/functions/Function0;)V
 	public final fun setExternalContextProvider (Lkotlin/jvm/functions/Function1;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setFailurePolicy (Lcom/TTT/Pipeline/PumpStationFailurePolicy;)Lcom/TTT/Pipeline/PumpStation;
@@ -14940,7 +14931,6 @@ public final class com/TTT/Pipeline/PumpStation : com/TTT/P2P/P2PInterface {
 	public final fun setTodoListInstructions (Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setTodoListPageKey (Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStation;
 	public fun setTokenBudgetRecursive (Lcom/TTT/Pipe/TokenBudgetSettings;)V
-	public final fun setTruncationSettings (Lcom/TTT/Pipe/TruncationSettings;)V
 	public final fun setUserGuidelines (Ljava/lang/String;)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setWaitAllPathsOnMultiDispatch (Z)Lcom/TTT/Pipeline/PumpStation;
 	public final fun setWaitDefaultTimeoutMs (Ljava/lang/Long;)Lcom/TTT/Pipeline/PumpStation;

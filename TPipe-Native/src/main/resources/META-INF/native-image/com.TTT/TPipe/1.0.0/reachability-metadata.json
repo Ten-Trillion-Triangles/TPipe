@@ -1110,12 +1110,6 @@
           "name": "safePruneStrategyPolicies"
         },
         {
-          "name": "agentBuilderFunction"
-        },
-        {
-          "name": "executionFunction"
-        },
-        {
           "name": "interventionAgentBuilderFunction"
         },
         {
@@ -1962,9 +1956,6 @@
       "fields": [
         {
           "name": "globalAuthMechanism"
-        },
-        {
-          "name": "factory"
         }
       ]
     },

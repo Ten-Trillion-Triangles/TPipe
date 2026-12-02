@@ -580,7 +580,7 @@ object ContextLock
      * @param pageKeys Comma-separated affected page keys; empty retains the legacy global-lock marker.
      * @param isPageKey True when [key] identifies a page rather than a lorebook entry.
      */
-    fun addLockForCAbi(
+    internal fun addLockForCAbi(
         key: String,
         pageKeys: String,
         isPageKey: Boolean

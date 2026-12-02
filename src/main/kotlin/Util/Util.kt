@@ -1350,9 +1350,11 @@ fun deepCopyInternal(
     catch(failure: java.lang.reflect.InvocationTargetException)
     {
         var cause: Throwable = failure
-        while(cause is java.lang.reflect.InvocationTargetException && cause.targetException !== cause)
+        while(cause is java.lang.reflect.InvocationTargetException)
         {
-            cause = cause.targetException
+            val next = cause.targetException ?: break
+            if(next === cause) break
+            cause = next
         }
 
         if(observationNode != null && isMissingReflectionRegistrationError(cause))

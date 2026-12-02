@@ -3411,7 +3411,7 @@ abstract class Pipe : P2PInterface, ProviderInterface
                 jsonRequirements += jsonOutputInstructions.ifEmpty { defaultJsonOutput }
             }
 
-            systemPrompt = systemPrompt + jsonRequirements
+            systemPrompt += jsonRequirements
         }
 
         //todo: Add support for a custom pcp instruction set. Low prio vs other options.

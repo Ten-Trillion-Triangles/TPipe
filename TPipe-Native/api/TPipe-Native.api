@@ -742,7 +742,6 @@ public final class com/TTT/Native/NativeBridge {
 	public final fun bedrockGridConfigGetGridDefaultsHandle (J)J
 	public final fun bedrockGridConfigGetInferenceProfile (J[B[I)I
 	public final fun bedrockGridConfigGetModel (J[B[I)I
-	public final fun bedrockGridConfigGetPipeCount (J)I
 	public final fun bedrockGridConfigGetProfileName (J[B[I)I
 	public final fun bedrockGridConfigGetRegion (J[B[I)I
 	public final fun bedrockGridConfigGetSecretKey (J[B[I)I
@@ -752,7 +751,6 @@ public final class com/TTT/Native/NativeBridge {
 	public final fun bedrockGridConfigSetGridDefaultsHandle (JJ)I
 	public final fun bedrockGridConfigSetInferenceProfile (J[B)I
 	public final fun bedrockGridConfigSetModel (J[B)I
-	public final fun bedrockGridConfigSetPipeCount (JI)I
 	public final fun bedrockGridConfigSetProfileName (J[BI)I
 	public final fun bedrockGridConfigSetRegion (J[B)I
 	public final fun bedrockGridConfigSetSecretKey (J[BI)I
@@ -3266,17 +3264,13 @@ public final class com/TTT/Native/NativeBridge {
 	public final fun ollamaGridConfigGetGridDefaultsHandle (J)J
 	public final fun ollamaGridConfigGetHost (J[B[I)I
 	public final fun ollamaGridConfigGetModel (J[B[I)I
-	public final fun ollamaGridConfigGetPipeCount (J)I
 	public final fun ollamaGridConfigGetPort (J)I
 	public final fun ollamaGridConfigGetTimeout (J)J
-	public final fun ollamaGridConfigGetUseBearerAuth (J[I[I)I
 	public final fun ollamaGridConfigGetUseHttps (J)I
 	public final fun ollamaGridConfigSetHost (J[B)I
 	public final fun ollamaGridConfigSetModel (J[B)I
-	public final fun ollamaGridConfigSetPipeCount (JI)I
 	public final fun ollamaGridConfigSetPort (JI)I
 	public final fun ollamaGridConfigSetTimeout (JJ)I
-	public final fun ollamaGridConfigSetUseBearerAuth (JII)I
 	public final fun ollamaGridConfigSetUseHttps (JI)I
 	public final fun ollamaGridConfigValidate (J)I
 	public final fun ollamaInputParamsGetFieldJson (J[B[B[I)I
@@ -3687,7 +3681,6 @@ public final class com/TTT/Native/NativeBridge {
 	public final fun p2pRegistryAgentListMutexUnlock (JJ)I
 	public final fun p2pRegistryCheckAgentRequirementsJson (JJJ[B[I)I
 	public final fun p2pRegistryClearClientAgents ()I
-	public final fun p2pRegistryClearFactoryCallback ()I
 	public final fun p2pRegistryClearGlobalAuthMechanism ()I
 	public final fun p2pRegistryClearGlobalAuthMechanismCallback ()I
 	public final fun p2pRegistryClearTrustedRegistryImportState ()I
@@ -3731,7 +3724,6 @@ public final class com/TTT/Native/NativeBridge {
 	public final fun p2pRegistryRequestTemplatesRemoveString (J[B)I
 	public final fun p2pRegistryRequestTemplatesSize (J)I
 	public final fun p2pRegistrySendP2pRequest (J[B[BJJ)J
-	public final fun p2pRegistrySetFactoryCallback (J)I
 	public final fun p2pRegistrySetGlobalAuthMechanismCallback (J)I
 	public final fun p2pRegistryStartTrustedRegistryAutoRefresh (J)I
 	public final fun p2pRegistryStopTrustedRegistryAutoRefresh ()I
@@ -6466,8 +6458,6 @@ public final class com/TTT/Native/NativeBridgeKt {
 	public static final fun pumpStationAddEventObserverCallback (JJ)J
 	public static final fun pumpStationCancelAllWaits (J)I
 	public static final fun pumpStationCancelWait (J[B)I
-	public static final fun pumpStationClearAgentBuilderFunctionCallback (J)I
-	public static final fun pumpStationClearExecutionFunctionCallback (J)I
 	public static final fun pumpStationClearForces (JII)I
 	public static final fun pumpStationClearGatewayRequests (J)I
 	public static final fun pumpStationClearMessageFunctionCallback (J)I
@@ -6497,7 +6487,6 @@ public final class com/TTT/Native/NativeBridgeKt {
 	public static final fun pumpStationGetSuppressHistoryEmit (J)Z
 	public static final fun pumpStationGetTodoInjectionPoint (J)I
 	public static final fun pumpStationGetTodoListPageKey (J[B[I)I
-	public static final fun pumpStationGetTruncationSettingsHandle (J)J
 	public static final fun pumpStationGetWaitAllPathsOnMultiDispatch (J)I
 	public static final fun pumpStationGetWaitDefaultTimeoutMs (J[J[I)I
 	public static final fun pumpStationHasMessageFunction (J)I
@@ -6513,8 +6502,6 @@ public final class com/TTT/Native/NativeBridgeKt {
 	public static final fun pumpStationRequestWaitOnCondition (J[BJIJI)J
 	public static final fun pumpStationRequestWaitOnEvent (J[B[BJJI)J
 	public static final fun pumpStationSendMessage (J[B[B[I[I)I
-	public static final fun pumpStationSetAgentBuilderFunctionCallback (JJ)I
-	public static final fun pumpStationSetExecutionFunctionCallback (JJ)I
 	public static final fun pumpStationSetGateway (JJ)I
 	public static final fun pumpStationSetGatewayStages (J[B)I
 	public static final fun pumpStationSetGoalTodoListInstructions (J[B)I
@@ -6527,7 +6514,6 @@ public final class com/TTT/Native/NativeBridgeKt {
 	public static final fun pumpStationSetTodoInjectionPoint (JI)I
 	public static final fun pumpStationSetTodoListInstructions (J[B)I
 	public static final fun pumpStationSetTodoListPageKey (J[B)I
-	public static final fun pumpStationSetTruncationSettingsHandle (JJ)I
 	public static final fun pumpStationSetWaitAllPathsOnMultiDispatch (JI)I
 	public static final fun pumpStationSetWaitDefaultTimeoutMs (JJI)I
 	public static final fun pumpStationSignalGateway (J[B)I
@@ -6888,7 +6874,6 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_BedrockGridConfig_getGridDefaultsHandle (Lorg/graalvm/nativeimage/IsolateThread;J)J
 	public static fun TPipe_BedrockGridConfig_getInferenceProfile (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_BedrockGridConfig_getModel (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
-	public static fun TPipe_BedrockGridConfig_getPipeCount (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_BedrockGridConfig_getProfileName (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_BedrockGridConfig_getRegion (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_BedrockGridConfig_getSecretKey (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -6899,7 +6884,6 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_BedrockGridConfig_setGridDefaultsHandle (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_BedrockGridConfig_setInferenceProfile (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_BedrockGridConfig_setModel (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_BedrockGridConfig_setPipeCount (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_BedrockGridConfig_setProfileName (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
 	public static fun TPipe_BedrockGridConfig_setRegion (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_BedrockGridConfig_setSecretKey (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;I)I
@@ -9642,18 +9626,14 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_OllamaGridConfig_getGridDefaultsHandle (Lorg/graalvm/nativeimage/IsolateThread;J)J
 	public static fun TPipe_OllamaGridConfig_getHost (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaGridConfig_getModel (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
-	public static fun TPipe_OllamaGridConfig_getPipeCount (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaGridConfig_getPort (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaGridConfig_getTimeout (Lorg/graalvm/nativeimage/IsolateThread;J)J
-	public static fun TPipe_OllamaGridConfig_getUseBearerAuth (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_OllamaGridConfig_getUseHttps (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaGridConfig_release (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaGridConfig_setHost (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_OllamaGridConfig_setModel (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_OllamaGridConfig_setPipeCount (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OllamaGridConfig_setPort (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OllamaGridConfig_setTimeout (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
-	public static fun TPipe_OllamaGridConfig_setUseBearerAuth (Lorg/graalvm/nativeimage/IsolateThread;JII)I
 	public static fun TPipe_OllamaGridConfig_setUseHttps (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_OllamaGridConfig_validate (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_OllamaInputParams_getFieldJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -10480,7 +10460,6 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_P2PRegistry_agentListMutexUnlock (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_P2PRegistry_checkAgentRequirementsJson (Lorg/graalvm/nativeimage/IsolateThread;JJJLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_P2PRegistry_clearClientAgents (Lorg/graalvm/nativeimage/IsolateThread;)I
-	public static fun TPipe_P2PRegistry_clearFactoryCallback (Lorg/graalvm/nativeimage/IsolateThread;)I
 	public static fun TPipe_P2PRegistry_clearGlobalAuthMechanism (Lorg/graalvm/nativeimage/IsolateThread;)I
 	public static fun TPipe_P2PRegistry_clearGlobalAuthMechanismCallback (Lorg/graalvm/nativeimage/IsolateThread;)I
 	public static fun TPipe_P2PRegistry_clearTrustedRegistryImportState (Lorg/graalvm/nativeimage/IsolateThread;)I
@@ -10524,7 +10503,6 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_P2PRegistry_requestTemplatesRemoveString (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_P2PRegistry_requestTemplatesSize (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_P2PRegistry_sendP2pRequest (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;JJ)J
-	public static fun TPipe_P2PRegistry_setFactoryCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_P2PRegistry_setGlobalAuthMechanismCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_P2PRegistry_startTrustedRegistryAutoRefresh (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_P2PRegistry_stopTrustedRegistryAutoRefresh (Lorg/graalvm/nativeimage/IsolateThread;)I
@@ -11588,11 +11566,9 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_cancelAsyncJobs (Lorg/graalvm/nativeimage/IsolateThread;JJI)I
 	public static fun TPipe_PumpStation_cancelWait (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_checkPathSafety (Lorg/graalvm/nativeimage/IsolateThread;JJJ)I
-	public static fun TPipe_PumpStation_clearAgentBuilderFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearCompactionRolledBackFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearDispatchAgentBuilderFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearEventObserverCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
-	public static fun TPipe_PumpStation_clearExecutionFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearExternalContextProviderCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_clearForces (Lorg/graalvm/nativeimage/IsolateThread;JII)I
 	public static fun TPipe_PumpStation_clearGatewayRequests (Lorg/graalvm/nativeimage/IsolateThread;J)I
@@ -11773,7 +11749,6 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_getTodoListPageKey (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getTraceId (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getTraceReport (Lorg/graalvm/nativeimage/IsolateThread;JILorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
-	public static fun TPipe_PumpStation_getTruncationSettingsHandle (Lorg/graalvm/nativeimage/IsolateThread;J)J
 	public static fun TPipe_PumpStation_getTurnHistoryHandle (Lorg/graalvm/nativeimage/IsolateThread;J)J
 	public static fun TPipe_PumpStation_getTurnSummary (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
 	public static fun TPipe_PumpStation_getUserGuidelines (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
@@ -11810,7 +11785,6 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_runWithCompletionCallback (Lorg/graalvm/nativeimage/IsolateThread;J)I
 	public static fun TPipe_PumpStation_saveSnapshot (Lorg/graalvm/nativeimage/IsolateThread;J)J
 	public static fun TPipe_PumpStation_sendMessage (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CCharPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;Lorg/graalvm/nativeimage/c/type/CIntPointer;)I
-	public static fun TPipe_PumpStation_setAgentBuilderFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setAsyncAgentsAppendToTurnHistory (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_setAsyncJobGracePeriodMs (Lorg/graalvm/nativeimage/IsolateThread;JII)I
 	public static fun TPipe_PumpStation_setAsyncJobsScopedToStation (Lorg/graalvm/nativeimage/IsolateThread;JI)I
@@ -11830,7 +11804,6 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_setDispatchSystemPrompt (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setEntryUserPrompt (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setEventObserverCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
-	public static fun TPipe_PumpStation_setExecutionFunctionCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setExternalContextProviderCallback (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setFailurePolicyJson (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setForegroundTurnInterval (Lorg/graalvm/nativeimage/IsolateThread;JI)I
@@ -11943,7 +11916,6 @@ public final class com/TTT/Native/TPipeBootstrap {
 	public static fun TPipe_PumpStation_setTodoInjectionPoint (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_setTodoListInstructions (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setTodoListPageKey (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
-	public static fun TPipe_PumpStation_setTruncationSettingsHandle (Lorg/graalvm/nativeimage/IsolateThread;JJ)I
 	public static fun TPipe_PumpStation_setUserGuidelines (Lorg/graalvm/nativeimage/IsolateThread;JLorg/graalvm/nativeimage/c/type/CCharPointer;)I
 	public static fun TPipe_PumpStation_setWaitAllPathsOnMultiDispatch (Lorg/graalvm/nativeimage/IsolateThread;JI)I
 	public static fun TPipe_PumpStation_setWaitDefaultTimeoutMs (Lorg/graalvm/nativeimage/IsolateThread;JJI)I

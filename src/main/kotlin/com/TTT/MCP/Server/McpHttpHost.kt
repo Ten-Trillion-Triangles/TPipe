@@ -8,7 +8,6 @@ import io.ktor.http.auth.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.server.engine.*
-import io.ktor.server.request.path
 import io.ktor.server.response.*
 import io.ktor.server.sse.*
 import io.ktor.server.cio.CIO
@@ -21,32 +20,24 @@ import kotlinx.coroutines.runBlocking
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 
-private fun Application.installMcpBearerAuth(path: String, authKey: String)
+private fun Application.installMcpBearerAuth(authKey: String)
 {
     val expectedToken = authKey.toByteArray(StandardCharsets.UTF_8)
-    val normalizedPath = path.trimEnd('/')
 
     intercept(ApplicationCallPipeline.Call) {
-        val requestPath = call.request.path()
-        val matchesProtectedPath = normalizedPath.isEmpty() ||
-            requestPath == normalizedPath ||
-            requestPath.startsWith("$normalizedPath/")
-        if(matchesProtectedPath)
-        {
-            val authorization = call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single
-            val token = authorization
-                ?.takeIf { it.authScheme.equals(AuthScheme.Bearer, ignoreCase = true) }
-                ?.blob
-            val valid = token?.let {
-                MessageDigest.isEqual(expectedToken, it.toByteArray(StandardCharsets.UTF_8))
-            } ?: false
+        val authorization = call.request.parseAuthorizationHeader() as? HttpAuthHeader.Single
+        val token = authorization
+            ?.takeIf { it.authScheme.equals(AuthScheme.Bearer, ignoreCase = true) }
+            ?.blob
+        val valid = token?.let {
+            MessageDigest.isEqual(expectedToken, it.toByteArray(StandardCharsets.UTF_8))
+        } ?: false
 
-            if(!valid)
-            {
-                call.response.headers.append(HttpHeaders.WWWAuthenticate, AuthScheme.Bearer)
-                call.respond(HttpStatusCode.Unauthorized)
-                finish()
-            }
+        if(!valid)
+        {
+            call.response.headers.append(HttpHeaders.WWWAuthenticate, AuthScheme.Bearer)
+            call.respond(HttpStatusCode.Unauthorized)
+            finish()
         }
     }
 }
@@ -124,7 +115,7 @@ object McpHttpHost {
     ): EmbeddedServer<*, *> = embeddedServer(CIO, host = bindAddress, port = port) {
         if(!authKey.isNullOrBlank())
         {
-            installMcpBearerAuth("/mcp", authKey)
+            installMcpBearerAuth(authKey)
         }
 
         mcpStreamableHttp("/mcp") { host.getServer() }

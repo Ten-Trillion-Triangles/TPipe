@@ -55,7 +55,8 @@ internal object CodexDefaults
 
         catch(t: Throwable)
         {
-            closeAuthManagerForNativeAbi(managedPipeline.authManager)
+            runCatching { closeAuthManagerForNativeAbi(managedPipeline.authManager) }
+                .onFailure { closeErr -> t.addSuppressed(closeErr) }
             throw t
         }
     }
@@ -75,7 +76,8 @@ internal object CodexDefaults
 
         catch(t: Throwable)
         {
-            closeAuthManagerForNativeAbi(authManager)
+            runCatching { closeAuthManagerForNativeAbi(authManager) }
+                .onFailure { closeErr -> t.addSuppressed(closeErr) }
             throw t
         }
     }
@@ -90,7 +92,8 @@ internal object CodexDefaults
 
         catch(t: Throwable)
         {
-            closeAuthManagerForNativeAbi(authManager)
+            runCatching { closeAuthManagerForNativeAbi(authManager) }
+                .onFailure { closeErr -> t.addSuppressed(closeErr) }
             throw t
         }
     }

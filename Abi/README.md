@@ -12,7 +12,6 @@ This directory contains the spec set, plan, and reports for the TPipe GraalVM Na
   - [`graalvm-abi-host-requirements.md`](specs/graalvm-abi-host-requirements.md) — what the C host must provide
   - [`graalvm-abi-feature-toggles.md`](specs/graalvm-abi-feature-toggles.md) — the Gradle DSL for compile-time feature selection
   - [`graalvm-abi-callback-bridge.md`](specs/graalvm-abi-callback-bridge.md) — how C function pointers are bridged into the JVM
-- **Cycle plan:** [REVIEW-abi-cycle-1.md](REVIEW-abi-cycle-1.md) — what cycle 1 ships, what's deferred, how to verify
 - **Source layout:**
   - `TPipe-Native/src/main/kotlin/com/TTT/Native/` — Kotlin shim layer (TpipeNative, NativeBridge, TpipeAbiFeature, HandleTypes, HandleRegistry, CallbackRegistry)
   - `TPipe-Native/src/main/java/com/TTT/Native/` — Java bootstrap and hosted Native Image features (TPipeBootstrap with @CEntryPoint, reflection/foreign registration, ErrorCode)
