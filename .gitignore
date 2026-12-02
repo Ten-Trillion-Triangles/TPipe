@@ -19,7 +19,7 @@ replay_pid*
 # resource) to be tracked so they ship in the published jar. Whitelist
 # that specific subtree.
 META-INF/
-!src/main/resources/META-INF/
+!TPipe-Native/src/main/resources/META-INF/
 
 # IDE
 .idea/
@@ -96,3 +96,8 @@ aws/
 # Git worktree directory (skill: using-git-worktrees)
 /.worktrees
 *.hprof
+__pycache__/
+*.pyc
+test/native/c/test_tpipe_abi
+test/native/c/test_feature_selection
+test/native/c/test_p2p_feature_selection
